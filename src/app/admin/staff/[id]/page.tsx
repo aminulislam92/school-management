@@ -71,9 +71,9 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
           {!isMe && (
             <div className="pt-2">
               {s.isActive ? (
-                <RowActionButton action={setStaffActiveAction} fields={{ staffId: s.id, active: "0" }} label={t("deactivate")} confirmLabel={t("deactivateConfirm")} errors="staffErrors" variant="outline" />
+                <RowActionButton key="off" action={setStaffActiveAction} fields={{ staffId: s.id, active: "0" }} label={t("deactivate")} confirmLabel={t("deactivateConfirm")} errors="staffErrors" variant="outline" />
               ) : (
-                <RowActionButton action={setStaffActiveAction} fields={{ staffId: s.id, active: "1" }} label={t("activate")} errors="staffErrors" variant="outline" />
+                <RowActionButton key="on" action={setStaffActiveAction} fields={{ staffId: s.id, active: "1" }} label={t("activate")} errors="staffErrors" variant="outline" />
               )}
             </div>
           )}

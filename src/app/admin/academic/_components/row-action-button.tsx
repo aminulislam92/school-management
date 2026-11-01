@@ -23,12 +23,20 @@ export function RowActionButton({
   confirmLabel?: string;
   variant?: "ghost" | "outline" | "default";
   /** Where the refusal messages live in messages/*.json. */
-  errors?: "academicErrors" | "guardianErrors" | "tcErrors" | "staffErrors";
+  errors?: "academicErrors" | "guardianErrors" | "tcErrors" | "staffErrors" | "userErrors";
 }) {
   const t = useTranslations(errors);
   const tf = useTranslations("academicForm");
   const [state, formAction, pending] = useActionState(action, {});
   const [asking, setAsking] = useState(false);
+  // After a successful click, stop asking "are you sure?". Otherwise, when the page swaps this
+  // button for another one in the same place (switch off → switch on), React keeps this state
+  // and the new button would open already in its red "confirm" step.
+  const [seenAt, setSeenAt] = useState(state.at);
+  if (state.at !== seenAt) {
+    setSeenAt(state.at);
+    if (!state.error) setAsking(false);
+  }
 
   if (confirmLabel && !asking) {
     return (

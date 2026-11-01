@@ -1396,5 +1396,62 @@
     "lastAdmin": "The school needs at least one active admin. Make someone else admin first.",
     "self": "You can't switch yourself off.",
     "notFound": "Not found."
+  },
+  "usersPage": {
+    "title": "Users (logins)",
+    "hint": "Every login in the school: staff, students, guardians. Switching a login off deletes nothing; it only stops logging in. To change a staff member's roles, open their staff profile.",
+    "kind": "Kind",
+    "kinds": {
+      "all": "Everyone",
+      "staff": "Staff",
+      "student": "Students",
+      "guardian": "Guardians"
+    },
+    "status": "Status",
+    "statuses": {
+      "active": "On",
+      "inactive": "Off",
+      "all": "All"
+    },
+    "search": "Search",
+    "searchHint": "Name, phone, e-mail or Student ID",
+    "empty": "No logins here.",
+    "summary": "{total, number} logins · showing {from, number}–{to, number}",
+    "name": "Whose",
+    "loginWith": "Login",
+    "roles": "Roles",
+    "lastLogin": "Last login",
+    "actions": "Actions",
+    "never": "Never",
+    "you": "You",
+    "off": "Off",
+    "locked": "Locked for now",
+    "mustChange": "Must change password",
+    "reset": "Reset password",
+    "resetConfirm": "Yes, give a new password",
+    "cancel": "Cancel",
+    "newPassword": "New temporary password (shown only now):",
+    "copy": "Copy",
+    "copied": "Copied",
+    "deactivate": "Switch off",
+    "deactivateConfirm": "Yes, switch off",
+    "activate": "Switch on",
+    "roleNames": {
+      "STUDENT": "Student",
+      "GUARDIAN": "Guardian",
+      "SUPER_ADMIN": "Super admin"
+    },
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page, number} of {pages, number}"
+  },
+  "userErrors": {
+    "self": "You can't switch off your own login.",
+    "lastAdmin": "The school needs at least one active admin.",
+    "notFound": "Not found.",
+    "useOwnPage": "To change your own password, use “Change password” in the top menu.",
+    "inactive": "A switched-off login can't get a new password. Switch it on first.",
+    "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password."
   }
 }
