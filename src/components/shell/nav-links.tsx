@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Contact,
   CalendarCheck,
   ChartColumn,
   CreditCard,
@@ -35,6 +36,7 @@ import { activeHref, type NavIcon } from "./nav-types";
 const ICONS: Record<NavIcon, LucideIcon> = {
   home: LayoutDashboard,
   students: Users,
+  guardians: Contact,
   attendance: CalendarCheck,
   fees: Wallet,
   feeSetup: Coins,

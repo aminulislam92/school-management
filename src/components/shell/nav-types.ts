@@ -6,6 +6,7 @@ import { can, type Permission } from "@/server/auth/permissions";
 export type NavIcon =
   | "home"
   | "students"
+  | "guardians"
   | "attendance"
   | "fees"
   | "feeSetup"

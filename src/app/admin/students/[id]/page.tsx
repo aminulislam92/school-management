@@ -18,9 +18,12 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { signedFileUrl } from "@/server/storage/signed-url";
-import { ageOn } from "@/server/students/admission-schema";
+import { linkGuardianAction, setPrimaryGuardianAction, unlinkGuardianAction } from "@/server/guardians/guardian-actions";
+import { ageOn, MAX_GUARDIANS } from "@/server/students/admission-schema";
 import { studentHistory } from "@/server/students/edit";
 import { canSeeStudent, getStudentProfile, type StudentProfile } from "@/server/students/profile";
+import { RowActionButton } from "../../academic/_components/row-action-button";
+import { GuardianForm } from "../../guardians/_components/guardian-form";
 import { StudentPhoto } from "../_components/student-photo";
 
 const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
@@ -145,7 +148,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
 
       <div id={`tab-${tab}`}>
         {tab === "info" && <InfoTab p={p} />}
-        {tab === "guardians" && <GuardiansTab p={p} linkSiblings={canWrite} />}
+        {tab === "guardians" && <GuardiansTab p={p} canWrite={canWrite} />}
         {tab === "enrollments" && <EnrollmentsTab p={p} />}
         {tab === "history" && <HistoryTab studentId={p.id} />}
         {(tab === "attendance" || tab === "fees" || tab === "results") && (
@@ -200,7 +203,7 @@ async function InfoTab({ p }: { p: StudentProfile }) {
   );
 }
 
-async function GuardiansTab({ p, linkSiblings }: { p: StudentProfile; linkSiblings: boolean }) {
+async function GuardiansTab({ p, canWrite }: { p: StudentProfile; canWrite: boolean }) {
   const t = await getTranslations("studentProfile");
   const f = await getTranslations("admissionForm");
   const bn = (await getLocale()) === "bn";
@@ -223,11 +226,34 @@ async function GuardiansTab({ p, linkSiblings }: { p: StudentProfile; linkSiblin
               </a>
               {g.occupation && <p>{f("occupation")}: {g.occupation}</p>}
               {g.nid && <p>{t("nid")}: <span className="font-mono">{g.nid}</span></p>}
+              {canWrite && (
+                <div className="flex flex-wrap items-center gap-1 pt-2">
+                  {!g.isPrimary && (
+                    <RowActionButton action={setPrimaryGuardianAction} fields={{ studentId: p.id, guardianId: g.id }} label={t("makePrimary")} variant="outline" errors="guardianErrors" />
+                  )}
+                  <Link href={`/admin/guardians/${g.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                    {t("editGuardian")}
+                  </Link>
+                  {!g.isPrimary && (
+                    <RowActionButton action={unlinkGuardianAction} fields={{ studentId: p.id, guardianId: g.id }} label={t("removeGuardian")} confirmLabel={t("removeGuardianConfirm")} errors="guardianErrors" />
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
       </div>
       {p.guardians.length > 0 && <p className="text-xs text-muted-foreground">{t("primaryHint")}</p>}
+      {canWrite && p.guardians.length < MAX_GUARDIANS && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("addGuardian")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GuardianForm mode="link" action={linkGuardianAction} studentId={p.id} />
+          </CardContent>
+        </Card>
+      )}
       {p.siblings.length > 0 && (
         <Card>
           <CardHeader>
@@ -238,7 +264,7 @@ async function GuardiansTab({ p, linkSiblings }: { p: StudentProfile; linkSiblin
               {p.siblings.map((s) => (
                 <li key={s.id}>
                   <span className="font-mono text-muted-foreground">{s.studentCode}</span>{" "}
-                  {linkSiblings ? (
+                  {canWrite ? (
                     <Link href={`/admin/students/${s.id}`} className="hover:underline">{bn ? s.nameBn : s.nameEn}</Link>
                   ) : (
                     bn ? s.nameBn : s.nameEn
@@ -301,6 +327,8 @@ async function EnrollmentsTab({ p }: { p: StudentProfile }) {
 
 const ENUM_FIELDS: Record<string, string> = { gender: "genders", religion: "religions" };
 const DATE_FIELDS = new Set(["dateOfBirth", "admissionDate"]);
+// Events with no "before" (someone was added / removed): just the name.
+const ONE_SIDED = new Set(["guardianAdded", "guardianRemoved"]);
 
 async function HistoryTab({ studentId }: { studentId: number }) {
   const { sdb } = await getSchoolDb();
@@ -343,11 +371,15 @@ async function HistoryTab({ studentId }: { studentId: number }) {
                 {keys.map((k) => (
                   <li key={k} className="grid gap-x-2 sm:grid-cols-[10rem_1fr]">
                     <span className="text-muted-foreground">{label(k)}</span>
-                    <span>
-                      <span className="text-muted-foreground line-through">{show(k, r.before[k])}</span>
-                      {" → "}
+                    {ONE_SIDED.has(k) ? (
                       <span>{show(k, r.after[k])}</span>
-                    </span>
+                    ) : (
+                      <span>
+                        <span className="text-muted-foreground line-through">{show(k, r.before[k])}</span>
+                        {" → "}
+                        <span>{show(k, r.after[k])}</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -15,14 +15,17 @@ export function RowActionButton({
   label,
   confirmLabel,
   variant = "ghost",
+  errors = "academicErrors",
 }: {
   action: (prev: RowActionState, formData: FormData) => Promise<RowActionState>;
   fields: Record<string, string | number>;
   label: string;
   confirmLabel?: string;
   variant?: "ghost" | "outline" | "default";
+  /** Where the refusal messages live in messages/*.json. */
+  errors?: "academicErrors" | "guardianErrors";
 }) {
-  const t = useTranslations("academicErrors");
+  const t = useTranslations(errors);
   const tf = useTranslations("academicForm");
   const [state, formAction, pending] = useActionState(action, {});
   const [asking, setAsking] = useState(false);

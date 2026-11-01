@@ -90,7 +90,8 @@
       "superDashboard": "Dashboard",
       "schools": "Schools",
       "plans": "Plans",
-      "subscriptions": "Subscriptions"
+      "subscriptions": "Subscriptions",
+      "guardians": "Guardians"
     }
   },
   "dashboard": {
@@ -1083,7 +1084,12 @@
     "nid": "National ID",
     "edit": "Edit",
     "saved": "Changes saved.",
-    "unchanged": "Nothing was changed, so there was nothing to save."
+    "unchanged": "Nothing was changed, so there was nothing to save.",
+    "makePrimary": "Make primary",
+    "editGuardian": "Edit",
+    "removeGuardian": "Remove",
+    "removeGuardianConfirm": "Yes, remove",
+    "addGuardian": "Add a guardian"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1119,7 +1125,60 @@
       "roll": "Roll",
       "group": "Group",
       "electives": "Elective subjects",
-      "fourth": "4th subject"
+      "fourth": "4th subject",
+      "primaryGuardian": "Primary guardian",
+      "guardianAdded": "Guardian added",
+      "guardianRemoved": "Guardian removed"
     }
+  },
+  "guardiansPage": {
+    "title": "Guardians",
+    "hint": "Each guardian appears once, with all their children. Click a name to change their details.",
+    "search": "Search",
+    "clear": "Clear",
+    "searchHint": "Name, phone, or a child's name / Student ID",
+    "empty": "No guardians yet. They are added at admission.",
+    "noMatch": "Nobody matches this search.",
+    "summary": "{total, number} guardians · showing {from, number}–{to, number}",
+    "name": "Name",
+    "children": "Children",
+    "primary": "Primary",
+    "noChildren": "No children linked",
+    "statuses": {
+      "ACTIVE": "Studying",
+      "LEFT": "Left",
+      "GRADUATED": "Graduated"
+    },
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page, number} of {pages, number}",
+    "back": "Guardian list"
+  },
+  "guardianForm": {
+    "save": "Save",
+    "add": "Add",
+    "saved": "Saved.",
+    "unchanged": "Nothing was changed.",
+    "linked": "Guardian added.",
+    "editHint": "These details change for all of this guardian's children at once.",
+    "found": "Already here: {name}. Children: {children}. Adding links the same person.",
+    "notFound": "Nobody has this number; a new guardian will be added.",
+    "badPhone": "That number isn't right."
+  },
+  "guardianErrors": {
+    "phone": "Enter a valid mobile number (01XXXXXXXXX).",
+    "guardianName": "Enter the guardian's name.",
+    "nid": "An NID has 10, 13 or 17 digits.",
+    "occupation": "The occupation is too long.",
+    "relation": "Pick a relation.",
+    "phoneTaken": "Another guardian ({name}) has this number. If it's the same person, add them from the student's profile.",
+    "alreadyLinked": "This guardian is already linked to this student.",
+    "twoParents": "This student already has a guardian with this relation (father/mother). Pick “Other” for someone else.",
+    "tooManyGuardians": "A student can have at most 3 guardians.",
+    "notLinked": "This guardian isn't linked to this student.",
+    "primaryCantRemove": "The primary guardian can't be removed. Make someone else primary first.",
+    "lastGuardian": "At least one guardian is needed.",
+    "notFound": "Not found."
   }
 }
