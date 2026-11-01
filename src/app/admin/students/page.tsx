@@ -126,7 +126,7 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
                       <TableCell className="font-mono text-sm">{s.studentCode}</TableCell>
                       <TableCell>
                         <div className="font-medium">
-                          {name}
+                          <Link href={`/admin/students/${s.id}`} className="hover:underline">{name}</Link>
                           {s.status !== "ACTIVE" && (
                             <Badge variant="outline" className="ml-2">{t(`filters.statuses.${s.status}`)}</Badge>
                           )}

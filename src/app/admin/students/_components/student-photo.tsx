@@ -1,7 +1,8 @@
 "use client";
 
 // A student's photo with "choose / change / remove".
-// size "lg": a passport-size frame with buttons (after admission, later the profile page).
+// size "lg": a passport-size frame with buttons and hints (right after admission).
+// size "md": the same frame with small buttons under it (profile page header).
 // size "sm": a small picture in a list row; clicking it picks a new photo.
 // Phone photos are often 4–10 MB: the browser shrinks them first, so the upload
 // is quick on mobile data. The server still checks and cleans everything.
@@ -37,7 +38,7 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId: number; name: string; url: string | null; size?: "lg" | "sm" }) {
+export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId: number; name: string; url: string | null; size?: "lg" | "md" | "sm" }) {
   const t = useTranslations("studentPhoto");
   const input = useRef<HTMLInputElement>(null);
   const [src, setSrc] = useState(url);
@@ -132,16 +133,46 @@ export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId:
     );
   }
 
+  const frame = (
+    <div className="flex h-40 w-30 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file
+        <img id={`photo-${studentId}`} src={src} alt={name} className="size-full object-cover" />
+      ) : (
+        <UserRound className="size-12" />
+      )}
+    </div>
+  );
+  const errorLine = error && (
+    <p id={`photo-error-${studentId}`} role="alert" className="text-sm text-destructive">
+      {errorText}
+    </p>
+  );
+
+  if (size === "md") {
+    return (
+      <div className="w-30 shrink-0 space-y-1">
+        {frame}
+        {fileInput}
+        <div className="flex">
+          <Button type="button" variant="ghost" size="sm" className="flex-1 px-1" disabled={busy} onClick={() => input.current?.click()} title={t("formats")}>
+            {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ImageUp className="size-4" />}
+            {src ? t("change") : t("choose")}
+          </Button>
+          {src && (
+            <Button type="button" variant="ghost" size="sm" className="px-1.5" disabled={busy} onClick={() => void remove()} aria-label={t("remove")} title={t("remove")}>
+              <Trash2 className="size-4" />
+            </Button>
+          )}
+        </div>
+        {errorLine}
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-start gap-4">
-      <div className="flex h-40 w-30 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file
-          <img id={`photo-${studentId}`} src={src} alt={name} className="size-full object-cover" />
-        ) : (
-          <UserRound className="size-12" />
-        )}
-      </div>
+      {frame}
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("title")}</p>
         <p className="text-xs text-muted-foreground">{t("hint")}</p>
@@ -158,11 +189,7 @@ export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId:
             </Button>
           )}
         </div>
-        {error && (
-          <p id={`photo-error-${studentId}`} role="alert" className="text-sm text-destructive">
-            {errorText}
-          </p>
-        )}
+        {errorLine}
         <p className="text-xs text-muted-foreground">{t("formats")}</p>
       </div>
     </div>

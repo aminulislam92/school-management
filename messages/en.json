@@ -1029,5 +1029,53 @@
       "notFound": "Student not found.",
       "failed": "That didn't work. Check the internet and try again."
     }
+  },
+  "studentProfile": {
+    "back": "Student list",
+    "studentId": "Student ID",
+    "classSection": "Class · Section",
+    "roll": "Roll",
+    "group": "Group",
+    "session": "Session",
+    "guardianPhone": "Guardian's phone",
+    "statuses": {
+      "ACTIVE": "Studying",
+      "LEFT": "Left (TC)",
+      "GRADUATED": "Graduated"
+    },
+    "tabsLabel": "Profile sections",
+    "tabs": {
+      "info": "Details",
+      "guardians": "Guardians",
+      "enrollments": "Class history",
+      "attendance": "Attendance",
+      "fees": "Fees",
+      "results": "Results"
+    },
+    "later": {
+      "attendance": "Monthly attendance will show here once attendance is set up.",
+      "fees": "Dues, receipts and payment history will show here once fees are set up.",
+      "results": "Each exam's result will show here once exams and results are set up."
+    },
+    "age": "{n, number} years",
+    "notGiven": "Not given",
+    "sameAsPresent": "Same as present address",
+    "primary": "Primary",
+    "primaryHint": "The primary guardian gets the SMS and can log in to the portal.",
+    "siblings": "Brothers and sisters (same guardian)",
+    "subjects": "Subjects",
+    "electives": "Electives",
+    "fourth": "4th subject",
+    "enrollmentStatus": "Outcome",
+    "current": "Current",
+    "enrollmentStatuses": {
+      "ACTIVE": "Studying",
+      "PROMOTED": "Promoted",
+      "DETAINED": "Kept in the same class",
+      "LEFT": "Left",
+      "GRADUATED": "Graduated"
+    },
+    "previousSchool": "Previous school",
+    "nid": "National ID"
   }
 }

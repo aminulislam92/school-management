@@ -427,6 +427,7 @@ function Created({ created }: { created: NonNullable<AdmissionFormState["created
         <StudentPhoto studentId={created.studentId} name={created.name} url={null} />
         <div className="flex flex-wrap gap-2">
           {/* A full page load on purpose: a clean, empty form. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see above */}
           <a href="/admin/students/new" className={buttonVariants()}>
             {t("another")}
           </a>

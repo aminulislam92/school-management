@@ -7,6 +7,7 @@ import { createSchool } from "@/server/super/schools";
 import { AdmissionInput, admitStudent } from "./admission";
 import { parseStudentListParams, type StudentScope } from "./list-query";
 import { listFilterOptions, listSessions, listStudents, studentScope } from "./list";
+import { canSeeStudent, getStudentProfile } from "./profile";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -74,7 +75,7 @@ beforeAll(async () => {
   id.sumi = await admit("সুমি আক্তার", "Sumi Akter", id.sixA, 3, "01733333333");
   await admit("জামাল", "Jamal", id.sixB, 1, "01744444444");
   for (let i = 0; i < 27; i++) await admit("অতিরিক্ত", `Extra ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? "A" : ""}`, id.sixB, i + 2, "01755555555");
-  await admit("নাদিয়া", "Nadia", id.nineA, 1, "01766666666");
+  id.nadia = await admit("নাদিয়া", "Nadia", id.nineA, 1, "01766666666");
   await admit("রফিক", "Rafiq", id.elevenA, 1, "01777777777", id.college);
   await db.student.update({ where: { id: id.karim }, data: { status: "LEFT" } });
 
@@ -192,5 +193,42 @@ describe("teachers see only their own classes and sections", () => {
     expect(await listFilterOptions(sdb(), idle)).toEqual({ classes: [], sections: [] });
     const collegeOnly = await studentScope(sdb(), { id: id.teacherUser, roles: ["TEACHER", "CLASS_TEACHER"] }, [id.college]);
     expect(collegeOnly).toEqual({ all: false, classIds: [], sectionIds: [] });
+  });
+});
+
+describe("student profile", () => {
+  it("has the details, guardians, brothers/sisters and enrollments", async () => {
+    // Karim's family: link him to Rahim's father too.
+    const father = await db.studentGuardian.findFirstOrThrow({ where: { studentId: id.rahim } });
+    await db.studentGuardian.create({ data: { studentId: id.karim, guardianId: father.guardianId, relation: "FATHER", isPrimary: false } });
+
+    const p = await getStudentProfile(sdb(), id.rahim);
+    expect(p && [p.studentCode, p.nameEn, p.dateOfBirth, p.admissionDate]).toEqual([`${year}-0001`, "Rahim Uddin", "2014-03-15", `${year}-01-05`]);
+    expect(p?.guardians.map((g) => [g.relation, g.isPrimary, g.phone])).toEqual([["FATHER", true, "01711111111"]]);
+    expect(p?.siblings.map((x) => [x.nameEn, x.status])).toEqual([["Karim", "LEFT"]]);
+    expect(p?.enrollments.map((e) => [e.section, e.roll, e.isCurrent])).toEqual([["A", 1, true]]);
+  });
+
+  it("4th subject is shown apart from the other electives", async () => {
+    const e = await db.enrollment.findFirstOrThrow({ where: { studentId: id.nadia } });
+    const bio = await db.subject.create({ data: { schoolId: S, nameBn: "জীববিজ্ঞান", nameEn: "Biology", code: "138" } });
+    await db.enrollmentSubject.createMany({ data: [{ schoolId: S, enrollmentId: e.id, subjectId: bio.id }, { schoolId: S, enrollmentId: e.id, subjectId: id.subject }] });
+    await db.enrollment.update({ where: { id: e.id }, data: { optionalSubjectId: id.subject } });
+    const p = await getStudentProfile(sdb(), id.nadia);
+    expect(p?.enrollments[0].fourth?.nameEn).toBe("Math");
+    expect(p?.enrollments[0].electives.map((x) => x.nameEn)).toEqual(["Biology"]);
+  });
+
+  it("another school can't open it", async () => {
+    expect(await getStudentProfile(forSchool(other), id.rahim)).toBeNull();
+  });
+
+  it("teachers open only their own students' profiles", async () => {
+    const teacher = { id: id.teacherUser, roles: ["TEACHER", "CLASS_TEACHER"] as const };
+    expect(await canSeeStudent(sdb(), teacher, id.nadia)).toBe(true); // Nine A: teaches there
+    expect(await canSeeStudent(sdb(), teacher, id.rahim)).toBe(false); // Six A: not theirs
+    expect(await canSeeStudent(sdb(), { id: id.teacherUser, roles: ["CLASS_TEACHER"] }, id.nadia)).toBe(false);
+    expect(await canSeeStudent(sdb(), { id: id.idleUser, roles: ["TEACHER"] }, id.nadia)).toBe(false);
+    expect(await canSeeStudent(sdb(), { id: actor, roles: ["OFFICE_STAFF"] }, id.rahim)).toBe(true);
   });
 });

@@ -1029,5 +1029,53 @@
       "notFound": "শিক্ষার্থী পাওয়া যায়নি।",
       "failed": "হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
     }
+  },
+  "studentProfile": {
+    "back": "শিক্ষার্থীর তালিকা",
+    "studentId": "Student ID",
+    "classSection": "ক্লাস · সেকশন",
+    "roll": "রোল",
+    "group": "গ্রুপ",
+    "session": "সেশন",
+    "guardianPhone": "অভিভাবকের ফোন",
+    "statuses": {
+      "ACTIVE": "পড়ছে",
+      "LEFT": "চলে গেছে (TC)",
+      "GRADUATED": "পাস করে বেরিয়েছে"
+    },
+    "tabsLabel": "প্রোফাইলের অংশ",
+    "tabs": {
+      "info": "তথ্য",
+      "guardians": "অভিভাবক",
+      "enrollments": "ক্লাসের ইতিহাস",
+      "attendance": "হাজিরা",
+      "fees": "ফি",
+      "results": "রেজাল্ট"
+    },
+    "later": {
+      "attendance": "হাজিরা চালু হলে এখানে মাসভিত্তিক উপস্থিতি দেখাবে।",
+      "fees": "ফি চালু হলে এখানে বকেয়া, রিসিট আর পেমেন্টের ইতিহাস দেখাবে।",
+      "results": "পরীক্ষা ও রেজাল্ট চালু হলে এখানে প্রতিটি পরীক্ষার ফল দেখাবে।"
+    },
+    "age": "{n, number} বছর",
+    "notGiven": "দেওয়া হয়নি",
+    "sameAsPresent": "বর্তমান ঠিকানার মতোই",
+    "primary": "প্রাথমিক",
+    "primaryHint": "প্রাথমিক অভিভাবক SMS পান এবং পোর্টালে লগইন করতে পারেন।",
+    "siblings": "ভাই-বোন (একই অভিভাবক)",
+    "subjects": "বিষয়",
+    "electives": "ঐচ্ছিক",
+    "fourth": "৪র্থ বিষয়",
+    "enrollmentStatus": "ফল",
+    "current": "চলতি",
+    "enrollmentStatuses": {
+      "ACTIVE": "পড়ছে",
+      "PROMOTED": "উত্তীর্ণ",
+      "DETAINED": "একই ক্লাসে থেকেছে",
+      "LEFT": "চলে গেছে",
+      "GRADUATED": "পাস করে বেরিয়েছে"
+    },
+    "previousSchool": "আগের স্কুল",
+    "nid": "জাতীয় পরিচয়পত্র"
   }
 }

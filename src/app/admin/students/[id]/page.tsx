@@ -1,0 +1,279 @@
+// /admin/students/[id]?tab=guardians
+// One page, tabs in the address: each tab is a link, so a tab can be bookmarked and
+// "Back" works. Attendance, fees and results get filled in by their own phases.
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeft, Phone, UserRound } from "lucide-react";
+import { cn } from "cn";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { dateOnly, toDhakaYmd } from "@/lib/dates";
+import { getSchoolDb } from "@/lib/tenant";
+import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
+import { signedFileUrl } from "@/server/storage/signed-url";
+import { ageOn } from "@/server/students/admission-schema";
+import { canSeeStudent, getStudentProfile, type StudentProfile } from "@/server/students/profile";
+import { StudentPhoto } from "../_components/student-photo";
+
+const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results"] as const;
+type Tab = (typeof TABS)[number];
+
+type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function StudentProfilePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<Skeleton className="h-[30rem] w-full max-w-5xl" />}>
+        <Profile params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Profile({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const user = await requirePermission("student.read");
+  await connection(); // the age and the photo address depend on today
+  const { sdb } = await getSchoolDb();
+  const id = Number((await params).id);
+  // Not in this school, or (for a teacher) not one of their students: the same "not found",
+  // so nobody can find out which ids exist.
+  if (!Number.isInteger(id) || id <= 0 || !(await canSeeStudent(sdb, user, id))) notFound();
+  const p = await getStudentProfile(sdb, id);
+  if (!p) notFound();
+
+  const raw = (await searchParams).tab;
+  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : "info";
+  const t = await getTranslations("studentProfile");
+  const bn = (await getLocale()) === "bn";
+  const format = await getFormatter();
+  const canWrite = can(user.roles, "student.write");
+  const name = bn ? p.nameBn : p.nameEn;
+  const now = p.enrollments.find((e) => e.isCurrent) ?? p.enrollments[0];
+  const primary = p.guardians.find((g) => g.isPrimary) ?? p.guardians[0];
+  const photo = signedFileUrl(p.photoUrl);
+
+  return (
+    <div className="max-w-5xl space-y-4">
+      <Link href="/admin/students" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" />
+        {t("back")}
+      </Link>
+
+      <Card>
+        <CardContent className="flex flex-col gap-6 pt-6 sm:flex-row">
+          {canWrite ? (
+            <StudentPhoto size="md" studentId={p.id} name={name} url={photo} />
+          ) : (
+            <div className="flex h-40 w-30 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file
+                <img src={photo} alt={name} className="size-full object-cover" />
+              ) : (
+                <UserRound className="size-12" />
+              )}
+            </div>
+          )}
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 id="student-name" className="text-2xl font-semibold">{name}</h1>
+              {p.status !== "ACTIVE" && <Badge variant="outline">{t(`statuses.${p.status}`)}</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">{bn ? p.nameEn : p.nameBn}</p>
+            <dl id="summary" className="grid grid-cols-2 gap-x-6 gap-y-2 pt-2 text-sm sm:grid-cols-3">
+              <Fact label={t("studentId")}><span className="font-mono">{p.studentCode}</span></Fact>
+              <Fact label={t("classSection")}>
+                {now ? `${bn ? now.class.nameBn : now.class.nameEn} · ${now.section}` : "—"}
+              </Fact>
+              <Fact label={t("roll")}>{now ? format.number(now.roll) : "—"}</Fact>
+              {now?.group && <Fact label={t("group")}>{bn ? now.group.nameBn : now.group.nameEn}</Fact>}
+              <Fact label={t("session")}>{now?.session ?? "—"}</Fact>
+              <Fact label={t("guardianPhone")}>
+                {primary ? (
+                  <a href={`tel:${primary.phone}`} className="inline-flex items-center gap-1 tabular-nums hover:underline">
+                    <Phone className="size-3.5" />
+                    {primary.phone}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </Fact>
+            </dl>
+          </div>
+        </CardContent>
+      </Card>
+
+      <nav aria-label={t("tabsLabel")} className="flex gap-1 overflow-x-auto border-b">
+        {TABS.map((x) => (
+          <Link
+            key={x}
+            href={x === "info" ? `/admin/students/${p.id}` : `/admin/students/${p.id}?tab=${x}`}
+            aria-current={x === tab ? "page" : undefined}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap",
+              x === tab ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t(`tabs.${x}`)}
+          </Link>
+        ))}
+      </nav>
+
+      <div id={`tab-${tab}`}>
+        {tab === "info" && <InfoTab p={p} />}
+        {tab === "guardians" && <GuardiansTab p={p} linkSiblings={canWrite} />}
+        {tab === "enrollments" && <EnrollmentsTab p={p} />}
+        {(tab === "attendance" || tab === "fees" || tab === "results") && (
+          <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t(`later.${tab}`)}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="truncate">{children}</dd>
+    </div>
+  );
+}
+
+const blood = (b: string | null) => (b ? b.replace("_POS", "+").replace("_NEG", "−") : null);
+
+async function InfoTab({ p }: { p: StudentProfile }) {
+  const t = await getTranslations("studentProfile");
+  const f = await getTranslations("admissionForm");
+  const format = await getFormatter();
+  const date = (ymd: string) => format.dateTime(dateOnly(ymd), { dateStyle: "long", timeZone: "UTC" });
+  const age = ageOn(p.dateOfBirth, toDhakaYmd(new Date()));
+  const rows: [string, React.ReactNode][] = [
+    [f("dateOfBirth"), <>{date(p.dateOfBirth)} <span className="text-muted-foreground">({t("age", { n: age })})</span></>],
+    [f("gender"), f(`genders.${p.gender}`)],
+    [f("religion"), f(`religions.${p.religion}`)],
+    [f("bloodGroup"), blood(p.bloodGroup) ?? t("notGiven")],
+    [f("birthRegNo"), p.birthRegNo ? <span className="font-mono">{p.birthRegNo}</span> : t("notGiven")],
+    [f("admissionDate"), date(p.admissionDate)],
+    [t("previousSchool"), p.previousSchool ?? t("notGiven")],
+    [f("presentAddress"), p.presentAddress ?? t("notGiven")],
+    [f("permanentAddress"), p.permanentAddress === p.presentAddress && p.presentAddress ? t("sameAsPresent") : (p.permanentAddress ?? t("notGiven"))],
+  ];
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-sm whitespace-pre-line">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+async function GuardiansTab({ p, linkSiblings }: { p: StudentProfile; linkSiblings: boolean }) {
+  const t = await getTranslations("studentProfile");
+  const f = await getTranslations("admissionForm");
+  const bn = (await getLocale()) === "bn";
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        {p.guardians.map((g) => (
+          <Card key={g.id} data-guardian={g.phone}>
+            <CardHeader>
+              <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                {g.name}
+                <span className="text-sm font-normal text-muted-foreground">({f(`relations.${g.relation}`)})</span>
+                {g.isPrimary && <Badge>{t("primary")}</Badge>}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm">
+              <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 tabular-nums hover:underline">
+                <Phone className="size-3.5" />
+                {g.phone}
+              </a>
+              {g.occupation && <p>{f("occupation")}: {g.occupation}</p>}
+              {g.nid && <p>{t("nid")}: <span className="font-mono">{g.nid}</span></p>}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      {p.guardians.length > 0 && <p className="text-xs text-muted-foreground">{t("primaryHint")}</p>}
+      {p.siblings.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("siblings")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul id="siblings" className="space-y-1 text-sm">
+              {p.siblings.map((s) => (
+                <li key={s.id}>
+                  <span className="font-mono text-muted-foreground">{s.studentCode}</span>{" "}
+                  {linkSiblings ? (
+                    <Link href={`/admin/students/${s.id}`} className="hover:underline">{bn ? s.nameBn : s.nameEn}</Link>
+                  ) : (
+                    bn ? s.nameBn : s.nameEn
+                  )}
+                  {s.status !== "ACTIVE" && <Badge variant="outline" className="ml-2">{t(`statuses.${s.status}`)}</Badge>}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+async function EnrollmentsTab({ p }: { p: StudentProfile }) {
+  const t = await getTranslations("studentProfile");
+  const bn = (await getLocale()) === "bn";
+  const format = await getFormatter();
+  const subj = (s: { nameBn: string; nameEn: string; code: string }) => `${s.code} ${bn ? s.nameBn : s.nameEn}`;
+  return (
+    <div className="overflow-x-auto rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("session")}</TableHead>
+            <TableHead>{t("classSection")}</TableHead>
+            <TableHead className="text-right">{t("roll")}</TableHead>
+            <TableHead>{t("subjects")}</TableHead>
+            <TableHead>{t("enrollmentStatus")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {p.enrollments.map((e) => (
+            <TableRow key={e.id} data-enrollment={e.session}>
+              <TableCell>
+                {e.session}
+                {e.isCurrent && <Badge variant="outline" className="ml-2">{t("current")}</Badge>}
+              </TableCell>
+              <TableCell>
+                {bn ? e.class.nameBn : e.class.nameEn} · {e.section}
+                {e.group && <div className="text-xs text-muted-foreground">{bn ? e.group.nameBn : e.group.nameEn}</div>}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{format.number(e.roll)}</TableCell>
+              <TableCell className="text-sm">
+                {e.electives.length === 0 && !e.fourth && <span className="text-muted-foreground">—</span>}
+                {e.electives.length > 0 && <div>{t("electives")}: {e.electives.map(subj).join(", ")}</div>}
+                {e.fourth && <div>{t("fourth")}: {subj(e.fourth)}</div>}
+              </TableCell>
+              <TableCell>{t(`enrollmentStatuses.${e.status}`)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
