@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { admitStudentAction, lookupGuardianAction, type AdmissionFormState, type GuardianLookup } from "@/server/students/admission-actions";
 import { BLOOD_GROUPS, GENDERS, MAX_GUARDIANS, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 import type { AdmissionOptions } from "@/server/students/admission";
+import { StudentPhoto } from "../_components/student-photo";
 
 type Values = Record<string, string | string[]>;
 const selectClass =
@@ -423,6 +424,7 @@ function Created({ created }: { created: NonNullable<AdmissionFormState["created
         <p id="student-code" className="font-mono text-3xl font-semibold tracking-wider">
           {created.studentCode}
         </p>
+        <StudentPhoto studentId={created.studentId} name={created.name} url={null} />
         <div className="flex flex-wrap gap-2">
           {/* A full page load on purpose: a clean, empty form. */}
           <a href="/admin/students/new" className={buttonVariants()}>

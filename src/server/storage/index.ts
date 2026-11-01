@@ -1,4 +1,4 @@
-// File storage (logos, signatures, later student photos and attachments).
+// File storage (logos, signatures, student photos, later attachments).
 // The app only talks to `FileStore`, so moving to S3-compatible storage
 // (task T7.9) means adding one driver here and changing `.env` — no other code.
 //   STORAGE_DRIVER=local   STORAGE_DIR=./storage   (default; files on this server's disk)
@@ -60,7 +60,7 @@ export function getFileStore(): FileStore {
   throw new Error(`STORAGE_DRIVER "${driver}" is not available yet (S3 comes in task T7.9).`);
 }
 
-/** The address the browser uses for a stored file. */
+/** The address of a PUBLIC file (the school logo). Private files: signedFileUrl() in ./signed-url. */
 export const fileUrl = (key: string | null | undefined) => (key ? `/api/files/${key}` : null);
 
 /** Content type from the file name (we only store a few kinds). */

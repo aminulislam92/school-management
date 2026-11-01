@@ -974,13 +974,35 @@
   "studentsPage": {
     "title": "Students",
     "admit": "New admission",
-    "recentHint": "Latest admissions. Search, filters and Excel/PDF come next.",
+    "recentHint": "Latest admissions. Click a photo to add or change it. Search, filters and Excel/PDF come next.",
     "empty": "No students yet.",
     "comingSoon": "The list of your classes' students is coming soon.",
     "studentId": "Student ID",
     "name": "Name",
     "classSection": "Class · Section",
     "roll": "Roll",
-    "admittedOn": "Admitted"
+    "admittedOn": "Admitted",
+    "photo": "Photo"
+  },
+  "studentPhoto": {
+    "title": "Student photo",
+    "hint": "Passport style, face in the middle. Used on ID cards and admit cards.",
+    "choose": "Add photo",
+    "change": "Change",
+    "remove": "Remove",
+    "uploading": "Uploading...",
+    "formats": "PNG, JPG or WebP. Big phone photos are fine; they are shrunk automatically.",
+    "addFor": "Add a photo of {name}",
+    "changeFor": "Change the photo of {name}",
+    "errors": {
+      "tooBig": "The image is too big; use less than {mb, number} MB.",
+      "notImage": "This is not a PNG, JPG or WebP image.",
+      "noFile": "No file received.",
+      "login": "Please log in again.",
+      "forbidden": "You don't have permission for this.",
+      "badRequest": "The request is not valid.",
+      "notFound": "Student not found.",
+      "failed": "That didn't work. Check the internet and try again."
+    }
   }
 }

@@ -1,17 +1,20 @@
-// POST /api/files/upload — multipart form: `kind` + `file`.
-// Today: the school logo and the head teacher's signature (ADMIN only).
-// Later kinds (student photos, attachments) add a line to KINDS.
-import { getCurrentSchool } from "@/lib/tenant";
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` for a student photo).
+// logo, signature: ADMIN (settings.manage). studentPhoto: office staff (student.write).
+// Later kinds (staff photos, attachments) add a line to KINDS.
+import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
-import { fileUrl } from "@/server/storage";
-import { MAX_UPLOAD_BYTES, type ImageKind } from "@/server/storage/images";
+import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
+import { signedFileUrl } from "@/server/storage/signed-url";
+import { setStudentPhoto } from "@/server/students/photo";
 
-const KINDS: Record<ImageKind, Permission> = {
+const KINDS = {
   logo: "settings.manage",
   signature: "settings.manage",
-};
+  studentPhoto: "student.write",
+} satisfies Record<string, Permission>;
+type Kind = keyof typeof KINDS;
 
 const fail = (error: string, status: number) => Response.json({ ok: false, error }, { status });
 
@@ -34,15 +37,25 @@ export async function POST(request: Request) {
   } catch {
     return fail("badRequest", 400);
   }
-  const kind = String(form.get("kind") ?? "") as ImageKind;
-  if (!(kind in KINDS)) return fail("badRequest", 400);
-  if (!can(user.roles, KINDS[kind])) return fail("forbidden", 403);
+  const kind = String(form.get("kind") ?? "");
+  if (!Object.hasOwn(KINDS, kind)) return fail("badRequest", 400);
+  if (!can(user.roles, KINDS[kind as Kind])) return fail("forbidden", 403);
 
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("noFile", 400);
   if (file.size > MAX_UPLOAD_BYTES) return fail("tooBig", 413);
+  const upload = Buffer.from(await file.arrayBuffer());
 
-  const result = await setSchoolImage(school.id, kind, Buffer.from(await file.arrayBuffer()), user.id);
-  if (!result.ok) return fail(result.error, 400);
-  return Response.json({ ok: true, url: fileUrl(result.key) });
+  let result;
+  if (kind === "studentPhoto") {
+    const studentId = Number(form.get("studentId"));
+    if (!Number.isInteger(studentId) || studentId <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setStudentPhoto(sdb, school.id, studentId, upload, user.id);
+  } else {
+    result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
+  }
+  if (!result.ok) return fail(result.error, result.error === "notFound" ? 404 : 400);
+  // The logo is public; the others need a signed address.
+  return Response.json({ ok: true, url: kind === "logo" ? `/api/files/${result.key}` : signedFileUrl(result.key) });
 }

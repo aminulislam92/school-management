@@ -214,7 +214,7 @@ export async function recentAdmissions(sdb: SchoolDb, take = 20) {
     orderBy: { id: "desc" },
     take,
     select: {
-      id: true, studentCode: true, nameBn: true, nameEn: true, admissionDate: true, status: true,
+      id: true, studentCode: true, nameBn: true, nameEn: true, admissionDate: true, status: true, photoUrl: true,
       enrollments: { orderBy: { id: "desc" }, take: 1, select: { roll: true, class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } } } },
     },
   });

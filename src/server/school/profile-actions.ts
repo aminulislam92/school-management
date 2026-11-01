@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentSchool } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import type { ImageKind } from "@/server/storage/images";
+import type { SchoolImageKind } from "@/server/storage/images";
 import { parseProfileForm, PROFILE_FIELDS } from "./profile-schema";
 import { removeSchoolImage, updateSchoolProfile } from "./profile";
 
@@ -41,6 +41,6 @@ export async function removeSchoolImageAction(formData: FormData) {
   const user = await assertPermission("settings.manage");
   const kind = formData.get("kind");
   if (kind !== "logo" && kind !== "signature") return;
-  await removeSchoolImage(await currentSchoolId(), kind satisfies ImageKind, user.id);
+  await removeSchoolImage(await currentSchoolId(), kind satisfies SchoolImageKind, user.id);
   revalidatePath("/", "layout");
 }

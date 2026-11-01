@@ -2,19 +2,25 @@
 // - checks the real file type from its content (not the name or the browser's word),
 // - shrinks big phone photos, and fixes rotation from the camera,
 // - drops hidden data (GPS location, camera details) by re-encoding,
-// - saves as PNG (keeps a transparent logo/signature background).
+// - logo/signature: PNG (keeps a transparent background), fits inside the box;
+// - student/staff photo: JPEG (much smaller for photos), cut to a 3:4 passport shape
+//   so every photo is the same size on ID cards, admit cards and lists.
 import "server-only";
 import sharp from "sharp";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB before processing
 
 export const IMAGE_SIZES = {
-  logo: { width: 512, height: 512 },
-  signature: { width: 600, height: 240 },
+  logo: { width: 512, height: 512, crop: false },
+  signature: { width: 600, height: 240, crop: false },
+  photo: { width: 300, height: 400, crop: true },
 } as const;
 export type ImageKind = keyof typeof IMAGE_SIZES;
+export type SchoolImageKind = Exclude<ImageKind, "photo">;
 
-export type ImageResult = { ok: true; png: Buffer } | { ok: false; error: "tooBig" | "notImage" };
+export type ImageResult =
+  | { ok: true; data: Buffer; ext: "png" | "jpg" }
+  | { ok: false; error: "tooBig" | "notImage" };
 
 export async function cleanImage(input: Buffer, kind: ImageKind): Promise<ImageResult> {
   if (input.length > MAX_UPLOAD_BYTES) return { ok: false, error: "tooBig" };
@@ -22,13 +28,22 @@ export async function cleanImage(input: Buffer, kind: ImageKind): Promise<ImageR
     const meta = await sharp(input, { limitInputPixels: 40_000_000 }).metadata();
     if (!meta.format || !["jpeg", "png", "webp"].includes(meta.format)) return { ok: false, error: "notImage" };
 
-    const { width, height } = IMAGE_SIZES[kind];
-    const png = await sharp(input, { limitInputPixels: 40_000_000 })
-      .rotate() // follow the camera's orientation, then forget it
+    const { width, height, crop } = IMAGE_SIZES[kind];
+    const image = sharp(input, { limitInputPixels: 40_000_000 }).rotate(); // follow the camera's orientation, then forget it
+    if (crop) {
+      // Fill the whole 3:4 frame (cut the extra sides off, centred); a transparent PNG gets a white background.
+      const data = await image
+        .resize({ width, height, fit: "cover", position: "centre" })
+        .flatten({ background: "#ffffff" })
+        .jpeg({ quality: 82, mozjpeg: true })
+        .toBuffer();
+      return { ok: true, data, ext: "jpg" };
+    }
+    const data = await image
       .resize({ width, height, fit: "inside", withoutEnlargement: true })
       .png({ compressionLevel: 9 })
       .toBuffer();
-    return { ok: true, png };
+    return { ok: true, data, ext: "png" };
   } catch {
     return { ok: false, error: "notImage" }; // broken or fake image
   }

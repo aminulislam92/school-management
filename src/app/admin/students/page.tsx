@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { UserPlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,7 +10,9 @@ import { dateOnly } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
+import { signedFileUrl } from "@/server/storage/signed-url";
 import { recentAdmissions } from "@/server/students/admission";
+import { StudentPhoto } from "./_components/student-photo";
 
 // For now: the latest admissions. Search, filters and export come in T2.5.
 export default function StudentsPage() {
@@ -43,6 +46,7 @@ async function Students() {
   // Teachers may only see their own classes; that filter comes with the full list (T2.5).
   if (!canAdmit) return <div className="space-y-4">{header}<p className="text-sm text-muted-foreground">{t("comingSoon")}</p></div>;
 
+  await connection(); // photo addresses depend on the current time
   const { sdb } = await getSchoolDb();
   const rows = await recentAdmissions(sdb);
   return (
@@ -56,6 +60,7 @@ async function Students() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12"><span className="sr-only">{t("photo")}</span></TableHead>
                 <TableHead>{t("studentId")}</TableHead>
                 <TableHead>{t("name")}</TableHead>
                 <TableHead>{t("classSection")}</TableHead>
@@ -66,6 +71,9 @@ async function Students() {
             <TableBody>
               {rows.map((s) => (
                 <TableRow key={s.id} data-student={s.studentCode}>
+                  <TableCell className="py-1.5">
+                    <StudentPhoto size="sm" studentId={s.id} name={bn ? s.nameBn : s.nameEn} url={signedFileUrl(s.photoUrl)} />
+                  </TableCell>
                   <TableCell className="font-mono text-sm">{s.studentCode}</TableCell>
                   <TableCell>
                     <div className="font-medium">{bn ? s.nameBn : s.nameEn}</div>

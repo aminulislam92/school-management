@@ -5,12 +5,12 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { getFileStore } from "@/server/storage";
-import { cleanImage, type ImageKind } from "@/server/storage/images";
+import { cleanImage, type SchoolImageKind } from "@/server/storage/images";
 import { PROFILE_FIELDS, type SchoolProfileInput } from "./profile-schema";
 
 export * from "./profile-schema";
 
-const FIELD: Record<ImageKind, "logoUrl" | "signatureUrl"> = { logo: "logoUrl", signature: "signatureUrl" };
+const FIELD: Record<SchoolImageKind, "logoUrl" | "signatureUrl"> = { logo: "logoUrl", signature: "signatureUrl" };
 
 const profileSelect = {
   code: true,
@@ -71,7 +71,7 @@ export async function updateSchoolProfile(schoolId: number, input: SchoolProfile
 }
 
 /** The stored file key of the logo or signature. */
-async function currentImageKey(schoolId: number, kind: ImageKind) {
+async function currentImageKey(schoolId: number, kind: SchoolImageKind) {
   const school = await db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { logoUrl: true, signatureUrl: true } });
   return kind === "logo" ? school.logoUrl : school.signatureUrl;
 }
@@ -79,14 +79,14 @@ async function currentImageKey(schoolId: number, kind: ImageKind) {
 export type ImageSaveResult = { ok: true; key: string } | { ok: false; error: "tooBig" | "notImage" };
 
 /** Cleans and stores a new logo/signature, then removes the old file. */
-export async function setSchoolImage(schoolId: number, kind: ImageKind, upload: Buffer, actorId: number): Promise<ImageSaveResult> {
+export async function setSchoolImage(schoolId: number, kind: SchoolImageKind, upload: Buffer, actorId: number): Promise<ImageSaveResult> {
   const cleaned = await cleanImage(upload, kind);
   if (!cleaned.ok) return cleaned;
 
   const store = getFileStore();
   // A new random name each time: browsers may cache the old picture forever.
-  const key = `schools/${schoolId}/${kind}-${randomBytes(6).toString("hex")}.png`;
-  await store.put(key, cleaned.png);
+  const key = `schools/${schoolId}/${kind}-${randomBytes(6).toString("hex")}.${cleaned.ext}`;
+  await store.put(key, cleaned.data);
 
   const field = FIELD[kind];
   try {
@@ -105,7 +105,7 @@ export async function setSchoolImage(schoolId: number, kind: ImageKind, upload: 
   return { ok: true, key };
 }
 
-export async function removeSchoolImage(schoolId: number, kind: ImageKind, actorId: number) {
+export async function removeSchoolImage(schoolId: number, kind: SchoolImageKind, actorId: number) {
   const field = FIELD[kind];
   const oldKey = await currentImageKey(schoolId, kind);
   if (!oldKey) return;
