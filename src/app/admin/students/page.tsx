@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, UserPlus, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, UserPlus, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -93,10 +93,23 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
         </p>
       ) : (
         <>
-          <p id="list-summary" className="text-sm text-muted-foreground">
-            {t("summary", { total: list.total, from, to })}
-            {canWrite && <span className="hidden sm:inline"> · {t("photoHint")}</span>}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p id="list-summary" className="text-sm text-muted-foreground">
+              {t("summary", { total: list.total, from, to })}
+              {canWrite && <span className="hidden sm:inline"> · {t("photoHint")}</span>}
+            </p>
+            {/* The same filters, as a file. A plain link: the browser downloads it. */}
+            <a
+              id="export-excel"
+              href={listHref(query, { page: 1 }).replace("/admin/students", "/api/export/students")}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              title={t("excelHint")}
+              download
+            >
+              <FileSpreadsheet className="size-4" />
+              {t("excel")}
+            </a>
+          </div>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>

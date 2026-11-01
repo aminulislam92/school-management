@@ -1,0 +1,43 @@
+// GET /api/export/students?classId=9&q=রহিম → an Excel file of that list.
+// A route handler (not a page) because it returns a file. Every check a page would
+// do happens here too: this school's site, a logged-in user, the permission, and
+// the row limits (a teacher gets only their own classes) inside the export itself.
+import { getCurrentSchool } from "@/lib/tenant";
+import { getCurrentUser } from "@/server/auth/dal";
+import { can, type Permission } from "@/server/auth/permissions";
+import { forSchool } from "@/server/db/school-db";
+import { studentsWorkbook } from "@/server/export/students";
+import { attachmentHeader, XLSX_TYPE } from "@/server/export/xlsx";
+
+// One line per report: the permission it needs and how it is built.
+const REPORTS = {
+  students: { permission: "student.read", build: studentsWorkbook },
+} satisfies Record<string, { permission: Permission; build: typeof studentsWorkbook }>;
+
+const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {
+  const { report } = await params;
+  if (!Object.hasOwn(REPORTS, report)) return plain("Not found", 404);
+  const { permission, build } = REPORTS[report as keyof typeof REPORTS];
+
+  const school = await getCurrentSchool();
+  if (!school) return plain("Not found", 404);
+  const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
+  if (!user || user.mustChangePassword) return plain("Please log in", 401);
+  if (!can(user.roles, permission)) return plain("Forbidden", 403);
+
+  const search = new URL(request.url).searchParams;
+  const query = Object.fromEntries([...new Set(search.keys())].map((k) => [k, search.get(k) ?? ""]));
+  const { buffer, fileName } = await build(forSchool(school.id), school, user, query);
+
+  return new Response(new Uint8Array(buffer), {
+    headers: {
+      "Content-Type": XLSX_TYPE,
+      "Content-Disposition": attachmentHeader(fileName),
+      "Content-Length": String(buffer.length),
+      "Cache-Control": "private, no-store", // personal data: never keep a copy in a cache
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

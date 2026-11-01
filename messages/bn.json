@@ -1011,7 +1011,9 @@
       "searchHint": "নাম, Student ID, রোল বা অভিভাবকের ফোন",
       "apply": "খুঁজুন",
       "clear": "মুছুন"
-    }
+    },
+    "excel": "Excel",
+    "excelHint": "এই ফিল্টারের সব শিক্ষার্থী Excel ফাইলে নিন"
   },
   "studentPhoto": {
     "title": "শিক্ষার্থীর ছবি",
@@ -1226,5 +1228,32 @@
     "notFound": "শিক্ষার্থী পাওয়া যায়নি।",
     "sectionFull": "সেকশনে এখন সিট খালি নেই ({n, number} জন)। আগে সেকশনের সিট বাড়ান বা অন্য সেকশনে নিন।",
     "planLimit": "প্ল্যানের সীমা ({n, number} জন) পূর্ণ। প্ল্যান বাড়াতে যোগাযোগ করুন।"
+  },
+  "studentExport": {
+    "sheet": "শিক্ষার্থী",
+    "title": "{school} — শিক্ষার্থী তালিকা",
+    "made": "মোট {count, number} জন · তৈরি: {when}",
+    "truncated": "অনেক বেশি শিক্ষার্থী: প্রথম {n, number} জন দেওয়া হলো। ফিল্টার দিয়ে ভাগ করে নিন।",
+    "cols": {
+      "studentId": "Student ID",
+      "nameBn": "নাম (বাংলা)",
+      "nameEn": "নাম (ইংরেজি)",
+      "class": "ক্লাস",
+      "section": "সেকশন",
+      "group": "গ্রুপ",
+      "roll": "রোল",
+      "session": "সেশন",
+      "gender": "লিঙ্গ",
+      "religion": "ধর্ম",
+      "dateOfBirth": "জন্মতারিখ",
+      "bloodGroup": "রক্তের গ্রুপ",
+      "birthRegNo": "জন্ম নিবন্ধন নম্বর",
+      "guardian": "প্রাথমিক অভিভাবক",
+      "relation": "সম্পর্ক",
+      "phone": "অভিভাবকের ফোন",
+      "address": "বর্তমান ঠিকানা",
+      "admissionDate": "ভর্তির তারিখ",
+      "status": "অবস্থা"
+    }
   }
 }

@@ -6,7 +6,7 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { AdmissionInput, admitStudent } from "./admission";
 import { parseStudentListParams, type StudentScope } from "./list-query";
-import { listFilterOptions, listSessions, listStudents, studentScope } from "./list";
+import { exportStudents, listFilterOptions, listSessions, listStudents, studentScope } from "./list";
 import { canSeeStudent, getStudentProfile } from "./profile";
 
 const run = Date.now().toString(36);
@@ -193,6 +193,17 @@ describe("teachers see only their own classes and sections", () => {
     expect(await listFilterOptions(sdb(), idle)).toEqual({ classes: [], sections: [] });
     const collegeOnly = await studentScope(sdb(), { id: id.teacherUser, roles: ["TEACHER", "CLASS_TEACHER"] }, [id.college]);
     expect(collegeOnly).toEqual({ all: false, classIds: [], sectionIds: [] });
+  });
+});
+
+describe("Excel export", () => {
+  it("all matching students, not one page; same filters and teacher limits as the list", async () => {
+    const { viewingIds } = await listSessions(sdb());
+    const all = await exportStudents(sdb(), parseStudentListParams({ sectionId: String(id.sixB) }), { all: true }, viewingIds);
+    expect([all.total, all.rows.length, all.truncated]).toEqual([28, 28, false]);
+    expect(all.rows[0].student.guardians[0].guardian.phone).toBe("01744444444");
+    const teacher = await studentScope(sdb(), { id: id.teacherUser, roles: ["TEACHER"] }, viewingIds);
+    expect((await exportStudents(sdb(), parseStudentListParams({ status: "ALL" }), teacher, viewingIds)).rows.map((r) => r.student.nameEn)).toEqual(["Nadia"]);
   });
 });
 

@@ -1011,7 +1011,9 @@
       "searchHint": "Name, Student ID, roll or guardian's phone",
       "apply": "Search",
       "clear": "Clear"
-    }
+    },
+    "excel": "Excel",
+    "excelHint": "Download every student in this filter as an Excel file"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1226,5 +1228,32 @@
     "notFound": "Student not found.",
     "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
     "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade."
+  },
+  "studentExport": {
+    "sheet": "Students",
+    "title": "{school} — student list",
+    "made": "{count, number} students · made: {when}",
+    "truncated": "Too many students: the first {n, number} are included. Narrow it down with the filters.",
+    "cols": {
+      "studentId": "Student ID",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "class": "Class",
+      "section": "Section",
+      "group": "Group",
+      "roll": "Roll",
+      "session": "Session",
+      "gender": "Gender",
+      "religion": "Religion",
+      "dateOfBirth": "Date of birth",
+      "bloodGroup": "Blood group",
+      "birthRegNo": "Birth registration no.",
+      "guardian": "Primary guardian",
+      "relation": "Relation",
+      "phone": "Guardian's phone",
+      "address": "Present address",
+      "admissionDate": "Admission date",
+      "status": "Status"
+    }
   }
 }

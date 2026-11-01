@@ -46,7 +46,8 @@ export async function listFilterOptions(sdb: SchoolDb, scope: StudentScope) {
   return { classes, sections: sections.map((s) => ({ id: s.id, name: s.name, classId: s.classId, isActive: s.isActive })) };
 }
 
-export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope: StudentScope, sessionIds: number[]) {
+/** The filter shared by the list page and the Excel export, so both always show the same students. */
+export function studentListWhere(query: StudentListQuery, scope: StudentScope, sessionIds: number[]): Prisma.EnrollmentWhereInput {
   const and: Prisma.EnrollmentWhereInput[] = [{ sessionId: { in: sessionIds } }];
   const limit = scopeWhere(scope);
   if (limit) and.push(limit);
@@ -55,14 +56,19 @@ export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope
   if (query.status !== "ALL") and.push({ student: { status: query.status } });
   const search = searchWhere(interpretSearch(query.q));
   if (search) and.push(search);
-  const where: Prisma.EnrollmentWhereInput = { AND: and };
+  return { AND: and };
+}
 
+const LIST_ORDER: Prisma.EnrollmentOrderByWithRelationInput[] = [{ class: { order: "asc" } }, { section: { name: "asc" } }, { roll: "asc" }, { id: "asc" }];
+
+export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope: StudentScope, sessionIds: number[]) {
+  const where = studentListWhere(query, scope, sessionIds);
   const total = await sdb.enrollment.count({ where });
   const pages = pageCount(total);
   const page = Math.min(query.page, pages); // page 9 of 3 → the last page
   const rows = await sdb.enrollment.findMany({
     where,
-    orderBy: [{ class: { order: "asc" } }, { section: { name: "asc" } }, { roll: "asc" }, { id: "asc" }],
+    orderBy: LIST_ORDER,
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     select: {
@@ -84,3 +90,32 @@ export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope
 }
 
 export type StudentListRow = Awaited<ReturnType<typeof listStudents>>["rows"][number];
+
+/** Most rows one Excel file may hold (a big school has a few thousand students). */
+export const EXPORT_LIMIT = 10_000;
+
+/** Every matching student (not one page), with the columns the Excel file needs. */
+export async function exportStudents(sdb: SchoolDb, query: StudentListQuery, scope: StudentScope, sessionIds: number[]) {
+  const where = studentListWhere(query, scope, sessionIds);
+  const total = await sdb.enrollment.count({ where });
+  const rows = await sdb.enrollment.findMany({
+    where,
+    orderBy: LIST_ORDER,
+    take: EXPORT_LIMIT,
+    select: {
+      roll: true,
+      session: { select: { name: true } },
+      class: { select: { nameBn: true, nameEn: true } },
+      section: { select: { name: true } },
+      group: { select: { nameBn: true, nameEn: true } },
+      student: {
+        select: {
+          studentCode: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, bloodGroup: true,
+          birthRegNo: true, presentAddress: true, admissionDate: true, status: true, leftAt: true,
+          guardians: { where: { isPrimary: true }, take: 1, select: { relation: true, guardian: { select: { name: true, phone: true } } } },
+        },
+      },
+    },
+  });
+  return { rows, total, truncated: total > rows.length };
+}
