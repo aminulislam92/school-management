@@ -134,7 +134,7 @@ Actions: `updateSchoolProfile`, `updateGeneralSettings`, `saveSmsProvider`, `set
 | `/admin/academic/routine` | A | সেকশনের সাপ্তাহিক রুটিন গ্রিড, শিক্ষক ডাবল বুকিং চেক | 9.2 |
 | `/admin/academic/holidays` | A | ছুটির তালিকা | 2.6 |
 
-Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSection`, `saveSubject`, `saveClassSubjects`, `assignSubjectTeacher`, `assignClassTeacher`, `saveRoutinePeriod`, `deleteRoutinePeriod`, `saveHoliday`, `deleteHoliday`
+Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSection`, `saveSubject`, `saveClassSubjects`, `saveSectionTeachers` (one section: class teacher + subject teachers), `copyTeachers` (from the previous session), `saveRoutinePeriod`, `deleteRoutinePeriod`, `saveHoliday`, `deleteHoliday`
 
 ### 5.4 শিক্ষার্থী ও অভিভাবক — `server/actions/students.ts`
 

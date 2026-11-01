@@ -565,7 +565,8 @@
     "sections": "Sections",
     "subjects": "Subjects",
     "classSubjects": "Class subjects",
-    "holidays": "Holidays"
+    "holidays": "Holidays",
+    "teachers": "Teachers"
   },
   "classes": {
     "title": "Classes",
@@ -633,7 +634,15 @@
     "paperFollowsParent": "A paper can't be switched off or deleted alone; change the parent subject.",
     "subjectInClasses": "A class still has this subject. Remove it from the class first.",
     "subjectUsed": "This subject has been used, so it can't be deleted. Switch it off instead.",
-    "classSubjectUsed": "Exams or 4th-subject choices use it, so it can't be removed."
+    "classSubjectUsed": "Exams or 4th-subject choices use it, so it can't be removed.",
+    "teachers": {
+      "section": "Section not found or switched off.",
+      "session": "That session is not for this class.",
+      "subject": "This section does not study that subject.",
+      "staff": "The chosen teacher was not found or is inactive.",
+      "class": "Class not found or switched off.",
+      "nothingToCopy": "Nothing to copy: nobody in the earlier session, or every slot is already filled."
+    }
   },
   "sectionsPage": {
     "title": "Sections",
@@ -1314,7 +1323,12 @@
     "you": "You",
     "deactivate": "Mark as left",
     "deactivateConfirm": "Yes, their login stops too",
-    "activate": "Working again"
+    "activate": "Working again",
+    "teaching": "Teaching this session",
+    "teachingNone": "No class or subject assigned yet.",
+    "teachingEdit": "Teacher assignments",
+    "classTeacherOf": "Class teacher",
+    "subjectsOf": "Subjects"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1453,5 +1467,37 @@
     "useOwnPage": "To change your own password, use “Change password” in the top menu.",
     "inactive": "A switched-off login can't get a new password. Switch it on first.",
     "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password."
+  },
+  "teachersPage": {
+    "title": "Teacher assignments",
+    "hint": "Pick the class teacher of each section and a teacher for each subject. Teachers only see the students, attendance and marks of their own sections and subjects.",
+    "pickClass": "Pick a class",
+    "noClasses": "No active classes.",
+    "session": "Session",
+    "current": "current",
+    "show": "Show",
+    "noSession": "No session yet. Add one on the “Sessions” tab first.",
+    "noCollegeSession": "No college session for Class 11–12 yet. Add one on the “Sessions” tab first.",
+    "noSections": "{name} has no active sections. Add them on the “Sections” tab first.",
+    "copy": "Copy from {from}",
+    "copyHint": "New session? If nothing changed:",
+    "classTeacher": "Class teacher",
+    "subjectTeachers": "Subject teachers",
+    "nobody": "— nobody —",
+    "inactive": "inactive",
+    "noSubjects": "This class has no subjects yet. Add them on the “Class subjects” tab.",
+    "unassigned": "{n, number} subjects without a teacher",
+    "save": "Save",
+    "saved": "Saved",
+    "unchanged": "Nothing changed",
+    "noStaff": "No active staff.",
+    "addStaff": "Add staff",
+    "warn": {
+      "inactive": "{name} is inactive. Pick someone else.",
+      "noLogin": "{name} has no login (or it is off), so they can’t use this yet. Give them a login on their staff profile.",
+      "noTeacherRole": "{name} lacks the “Teacher” role, so they can’t take attendance or enter marks. Add it on their staff profile.",
+      "noClassTeacherRole": "{name} lacks the “Class teacher” role. Add it on their staff profile.",
+      "twoSections": "This teacher is also class teacher of: {list}"
+    }
   }
 }

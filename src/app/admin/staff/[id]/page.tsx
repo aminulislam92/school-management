@@ -12,6 +12,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { createStaffLoginAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
 import { getStaff } from "@/server/staff/staff";
+import { teachingOf } from "@/server/academic/teachers";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { RowActionButton } from "../../academic/_components/row-action-button";
 import { StudentPhoto } from "../../students/_components/student-photo";
@@ -45,6 +46,9 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
   const name = bn ? (s.nameBn ?? s.nameEn) : s.nameEn;
   const created = (await searchParams).created === "1";
   const isMe = s.userId === me.id;
+  const teaching = await teachingOf(sdb, s.id);
+  const showTeaching = teaching.classTeacher.length + teaching.subjects.length > 0 || s.roles.some((r) => r === "TEACHER" || r === "CLASS_TEACHER");
+  const label = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
 
   return (
     <div className="max-w-4xl space-y-4">
@@ -104,6 +108,43 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
           />
         </CardContent>
       </Card>
+
+      {showTeaching && (
+        <Card id="teaching">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between gap-2 text-base">
+              {t("teaching")}
+              <Link href="/admin/academic/teachers" className="text-sm font-normal text-muted-foreground underline-offset-4 hover:underline">
+                {t("teachingEdit")}
+              </Link>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {teaching.classTeacher.length === 0 && teaching.subjects.length === 0 ? (
+              <p className="text-muted-foreground">{t("teachingNone")}</p>
+            ) : (
+              <>
+                {teaching.classTeacher.length > 0 && (
+                  <p>
+                    <span className="text-muted-foreground">{t("classTeacherOf")}: </span>
+                    {teaching.classTeacher.map((a) => `${label(a.section.class)} ${a.section.name}`).join(", ")}
+                  </p>
+                )}
+                {teaching.subjects.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-muted-foreground">{t("subjectsOf")}:</span>
+                    {teaching.subjects.map((a, i) => (
+                      <Badge key={i} variant="outline">
+                        {label(a.section.class)} {a.section.name} · {label(a.subject)}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
