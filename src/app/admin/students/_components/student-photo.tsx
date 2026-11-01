@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Camera, ImageUp, LoaderCircle, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
+import { removeStaffPhotoAction } from "@/server/staff/staff-actions";
 import { removeStudentPhotoAction } from "@/server/students/photo-actions";
 
 const MAX_MB = 5; // what the server accepts
@@ -38,7 +39,20 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId: number; name: string; url: string | null; size?: "lg" | "md" | "sm" }) {
+/** `owner: "staff"` uses the same component for a teacher's photo (`studentId` is then the staff id). */
+export function StudentPhoto({
+  studentId,
+  name,
+  url,
+  size = "lg",
+  owner = "student",
+}: {
+  studentId: number;
+  name: string;
+  url: string | null;
+  size?: "lg" | "md" | "sm";
+  owner?: "student" | "staff";
+}) {
   const t = useTranslations("studentPhoto");
   const input = useRef<HTMLInputElement>(null);
   const [src, setSrc] = useState(url);
@@ -53,8 +67,8 @@ export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId:
       const small = await shrink(file);
       if (small.size > MAX_MB * 1024 * 1024) return setError("tooBig");
       const body = new FormData();
-      body.set("kind", "studentPhoto");
-      body.set("studentId", String(studentId));
+      body.set("kind", owner === "staff" ? "staffPhoto" : "studentPhoto");
+      body.set(owner === "staff" ? "staffId" : "studentId", String(studentId));
       body.set("file", small, "photo.jpg");
       const res = await fetch("/api/files/upload", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; url?: string };
@@ -72,7 +86,7 @@ export function StudentPhoto({ studentId, name, url, size = "lg" }: { studentId:
     setError(null);
     setBusy(true);
     try {
-      const r = await removeStudentPhotoAction(studentId);
+      const r = await (owner === "staff" ? removeStaffPhotoAction : removeStudentPhotoAction)(studentId);
       if (r.ok) setSrc(null);
       else setError("failed");
     } catch {

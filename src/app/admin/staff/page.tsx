@@ -1,0 +1,126 @@
+// /admin/staff?show=inactive&q=রহিমা — teachers and staff, with their login and roles.
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Search, UserPlus, UserRound } from "lucide-react";
+import { cn } from "cn";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getSchoolDb } from "@/lib/tenant";
+import { requirePermission } from "@/server/auth/dal";
+import { listStaff, type StaffListFilter } from "@/server/staff/staff";
+import { signedFileUrl } from "@/server/storage/signed-url";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const SHOW = ["active", "inactive", "all"] as const;
+
+export default function StaffPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<Skeleton className="h-96 w-full max-w-5xl" />}>
+        <Staff searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Staff({ searchParams }: { searchParams: SearchParams }) {
+  await requirePermission("staff.manage");
+  await connection(); // photo addresses depend on the current time
+  const t = await getTranslations("staffPage");
+  const tl = await getTranslations("staffLogin");
+  const bn = (await getLocale()) === "bn";
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const show = (SHOW as readonly string[]).includes(one(sp.show)) ? (one(sp.show) as StaffListFilter["show"]) : "active";
+  const q = one(sp.q).trim().slice(0, 60);
+  const { sdb } = await getSchoolDb();
+  const rows = await listStaff(sdb, { q, show });
+  const href = (s: string) => `/admin/staff?${new URLSearchParams({ ...(s !== "active" ? { show: s } : {}), ...(q ? { q } : {}) })}`;
+
+  return (
+    <div className="max-w-5xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <Link href="/admin/staff/new" className={buttonVariants()}>
+          <UserPlus className="size-4" />
+          {t("add")}
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <nav aria-label={t("show")} className="flex gap-1 rounded-lg border p-0.5">
+          {SHOW.map((s) => (
+            <Link key={s} href={href(s)} aria-current={s === show ? "page" : undefined} className={cn("rounded-md px-3 py-1 text-sm", s === show ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {t(`shows.${s}`)}
+            </Link>
+          ))}
+        </nav>
+        <form role="search" action="/admin/staff" className="flex flex-1 gap-2">
+          {show !== "active" && <input type="hidden" name="show" value={show} />}
+          <Input key={q} id="staff-q" name="q" type="search" defaultValue={q} placeholder={t("searchHint")} aria-label={t("search")} className="max-w-xs" />
+          <Button type="submit" size="sm" variant="outline" className="h-8">
+            <Search className="size-4" />
+            {t("search")}
+          </Button>
+        </form>
+      </div>
+
+      {rows.length === 0 ? (
+        <p id="list-empty" className="rounded-md border p-6 text-center text-sm text-muted-foreground">{q ? t("noMatch") : t("empty")}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12"><span className="sr-only">{t("photo")}</span></TableHead>
+                <TableHead>{t("name")}</TableHead>
+                <TableHead>{t("designation")}</TableHead>
+                <TableHead>{t("phone")}</TableHead>
+                <TableHead>{t("login")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((s) => {
+                const photo = signedFileUrl(s.photoUrl);
+                const name = bn ? (s.nameBn ?? s.nameEn) : s.nameEn;
+                return (
+                  <TableRow key={s.id} data-staff={s.phone} className={s.isActive ? undefined : "text-muted-foreground"}>
+                    <TableCell className="py-1.5">
+                      <div className="flex h-12 w-9 items-center justify-center overflow-hidden rounded border bg-muted text-muted-foreground">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file */}
+                        {photo ? <img src={photo} alt={name} className="size-full object-cover" /> : <UserRound className="size-5" />}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Link href={`/admin/staff/${s.id}`} className="font-medium hover:underline">{name}</Link>
+                      {bn && s.nameBn && <div className="text-xs text-muted-foreground">{s.nameEn}</div>}
+                      {!s.isActive && <Badge variant="outline" className="ml-1">{t("inactive")}</Badge>}
+                    </TableCell>
+                    <TableCell className="text-sm">{s.designation}</TableCell>
+                    <TableCell className="text-sm tabular-nums">{s.phone}</TableCell>
+                    <TableCell>
+                      {s.user ? (
+                        <div className="flex flex-wrap gap-1">
+                          {s.user.roles.map((r) => (
+                            <Badge key={r.role} variant="outline">{tl(`roleNames.${r.role}`)}</Badge>
+                          ))}
+                          {!s.user.isActive && <Badge variant="destructive">{t("loginOff")}</Badge>}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{t("noLogin")}</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}

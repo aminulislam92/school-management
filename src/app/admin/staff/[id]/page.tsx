@@ -1,0 +1,125 @@
+// /admin/staff/[id] — the person (details, photo), their login and roles, and switching them off.
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getSchoolDb } from "@/lib/tenant";
+import { requirePermission } from "@/server/auth/dal";
+import { createStaffLoginAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
+import { getStaff } from "@/server/staff/staff";
+import { signedFileUrl } from "@/server/storage/signed-url";
+import { RowActionButton } from "../../academic/_components/row-action-button";
+import { StudentPhoto } from "../../students/_components/student-photo";
+import { LoginCard } from "../_components/login-card";
+import { StaffForm } from "../_components/staff-form";
+
+type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function StaffMemberPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<Skeleton className="h-[36rem] w-full max-w-4xl" />}>
+        <StaffMember params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function StaffMember({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const me = await requirePermission("staff.manage");
+  await connection(); // photo address depends on the current time
+  const { sdb } = await getSchoolDb();
+  const id = Number((await params).id);
+  const s = Number.isInteger(id) && id > 0 ? await getStaff(sdb, id) : null; // through sdb: other schools' ids aren't found
+  if (!s) notFound();
+  const t = await getTranslations("staffPage");
+  const tl = await getTranslations("staffLogin");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const name = bn ? (s.nameBn ?? s.nameEn) : s.nameEn;
+  const created = (await searchParams).created === "1";
+  const isMe = s.userId === me.id;
+
+  return (
+    <div className="max-w-4xl space-y-4">
+      <Link href="/admin/staff" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" />
+        {t("back")}
+      </Link>
+      {created && (
+        <p id="created" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="size-4" />
+          {t("createdNote")}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <StudentPhoto owner="staff" size="md" studentId={s.id} name={name} url={signedFileUrl(s.photoUrl)} />
+        <div className="flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 id="staff-name" className="text-2xl font-semibold">{name}</h1>
+            {!s.isActive && <Badge variant="outline">{t("inactive")}</Badge>}
+            {isMe && <Badge variant="outline">{t("you")}</Badge>}
+          </div>
+          <p className="text-sm text-muted-foreground">{s.designation} · {s.phone}</p>
+          {!isMe && (
+            <div className="pt-2">
+              {s.isActive ? (
+                <RowActionButton action={setStaffActiveAction} fields={{ staffId: s.id, active: "0" }} label={t("deactivate")} confirmLabel={t("deactivateConfirm")} errors="staffErrors" variant="outline" />
+              ) : (
+                <RowActionButton action={setStaffActiveAction} fields={{ staffId: s.id, active: "1" }} label={t("activate")} errors="staffErrors" variant="outline" />
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{tl("title")}</CardTitle>
+          {s.user && (
+            <CardDescription id="login-info">
+              {tl("loginWith")}: <span className="font-mono">{[s.user.phone, s.user.email].filter(Boolean).join(" / ")}</span>
+              {" · "}
+              {s.user.lastLoginAt
+                ? tl("lastLogin", { when: format.dateTime(s.user.lastLoginAt, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }) })
+                : tl("neverLoggedIn")}
+              {!s.user.isActive && <> · <span className="text-destructive">{tl("off")}</span></>}
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent>
+          <LoginCard
+            hasLogin={!!s.user}
+            roles={s.roles}
+            canMake={s.isActive}
+            createAction={createStaffLoginAction.bind(null, s.id)}
+            rolesAction={setStaffRolesAction.bind(null, s.id)}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("details")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <StaffForm
+            action={updateStaffAction.bind(null, s.id)}
+            submitLabel={t("save")}
+            initial={{
+              nameBn: s.nameBn ?? "", nameEn: s.nameEn, designation: s.designation, phone: s.phone, email: s.email ?? "",
+              joiningDate: s.joiningDate ?? "", qualification: s.qualification ?? "", indexNo: s.indexNo ?? "",
+            }}
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -41,7 +42,11 @@ export async function deleteSession() {
 
 /** The verified session, only if it belongs to the site being visited. */
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
-  const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  // Checking the token's expiry reads the clock: tell Next.js this is request-time work
+  // (otherwise its prefetch check complains about `new Date()` while prerendering).
+  await connection();
+  const session = await verifySession(token);
   if (!session) return null;
 
   const tenant = await getTenantHost();

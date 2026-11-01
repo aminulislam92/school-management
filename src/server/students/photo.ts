@@ -1,6 +1,6 @@
-// A student's photo: cleaned (see storage/images.ts), stored under the school's
-// folder with a fresh random name, and the old file removed.
-// Student.photoUrl holds the storage key ("schools/12/students/7-ab12cd.jpg");
+// A person's photo (student or staff): cleaned (see storage/images.ts), stored under
+// the school's folder with a fresh random name, and the old file removed.
+// `photoUrl` holds the storage key ("schools/12/students/7-ab12cd.jpg");
 // pages turn it into a short-lived signed address with signedFileUrl().
 import "server-only";
 import { randomBytes } from "node:crypto";
@@ -10,38 +10,56 @@ import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
 
 export type PhotoResult = { ok: true; key: string } | { ok: false; error: "tooBig" | "notImage" | "notFound" };
+export type PhotoOwner = "student" | "staff";
 
-export async function setStudentPhoto(sdb: SchoolDb, schoolId: number, studentId: number, upload: Buffer, actorId: number): Promise<PhotoResult> {
-  // Through sdb: another school's student is simply "not found".
-  const student = await sdb.student.findUnique({ where: { id: studentId }, select: { id: true, photoUrl: true } });
-  if (!student) return { ok: false, error: "notFound" };
+const FOLDER: Record<PhotoOwner, string> = { student: "students", staff: "staff" };
+const ENTITY: Record<PhotoOwner, string> = { student: "Student", staff: "Staff" };
+
+// Through sdb: another school's student/staff is simply "not found".
+function current(sdb: SchoolDb, owner: PhotoOwner, id: number) {
+  const args = { where: { id }, select: { photoUrl: true } } as const;
+  return owner === "student" ? sdb.student.findUnique(args) : sdb.staff.findUnique(args);
+}
+
+async function save(tx: Parameters<Parameters<SchoolDb["$transaction"]>[0]>[0], owner: PhotoOwner, id: number, photoUrl: string | null) {
+  if (owner === "student") await tx.student.update({ where: { id }, data: { photoUrl } });
+  else await tx.staff.update({ where: { id }, data: { photoUrl } });
+}
+
+export async function setPhoto(sdb: SchoolDb, schoolId: number, owner: PhotoOwner, id: number, upload: Buffer, actorId: number): Promise<PhotoResult> {
+  const row = await current(sdb, owner, id);
+  if (!row) return { ok: false, error: "notFound" };
 
   const cleaned = await cleanImage(upload, "photo");
   if (!cleaned.ok) return cleaned;
 
   const store = getFileStore();
-  const key = `schools/${schoolId}/students/${studentId}-${randomBytes(6).toString("hex")}.${cleaned.ext}`;
+  const key = `schools/${schoolId}/${FOLDER[owner]}/${id}-${randomBytes(6).toString("hex")}.${cleaned.ext}`;
   await store.put(key, cleaned.data);
   try {
     await sdb.$transaction(async (tx) => {
-      await tx.student.update({ where: { id: studentId }, data: { photoUrl: key } });
-      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { photoUrl: student.photoUrl }, after: { photoUrl: key } });
+      await save(tx, owner, id, key);
+      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: ENTITY[owner], entityId: id, before: { photoUrl: row.photoUrl }, after: { photoUrl: key } });
     });
   } catch (e) {
     await store.delete(key).catch(() => {}); // the database didn't take it: don't keep the file
     throw e;
   }
-  if (student.photoUrl) await store.delete(student.photoUrl).catch(() => {}); // a leftover file is harmless
+  if (row.photoUrl) await store.delete(row.photoUrl).catch(() => {}); // a leftover file is harmless
   return { ok: true, key };
 }
 
-export async function removeStudentPhoto(sdb: SchoolDb, schoolId: number, studentId: number, actorId: number): Promise<boolean> {
-  const student = await sdb.student.findUnique({ where: { id: studentId }, select: { photoUrl: true } });
-  if (!student?.photoUrl) return false;
+export async function removePhoto(sdb: SchoolDb, schoolId: number, owner: PhotoOwner, id: number, actorId: number): Promise<boolean> {
+  const row = await current(sdb, owner, id);
+  if (!row?.photoUrl) return false;
   await sdb.$transaction(async (tx) => {
-    await tx.student.update({ where: { id: studentId }, data: { photoUrl: null } });
-    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { photoUrl: student.photoUrl }, after: { photoUrl: null } });
+    await save(tx, owner, id, null);
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: ENTITY[owner], entityId: id, before: { photoUrl: row.photoUrl }, after: { photoUrl: null } });
   });
-  await getFileStore().delete(student.photoUrl).catch(() => {});
+  await getFileStore().delete(row.photoUrl).catch(() => {});
   return true;
 }
+
+// The student versions (used since T2.4).
+export const setStudentPhoto = (sdb: SchoolDb, schoolId: number, studentId: number, upload: Buffer, actorId: number) => setPhoto(sdb, schoolId, "student", studentId, upload, actorId);
+export const removeStudentPhoto = (sdb: SchoolDb, schoolId: number, studentId: number, actorId: number) => removePhoto(sdb, schoolId, "student", studentId, actorId);

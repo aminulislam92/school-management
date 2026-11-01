@@ -1,18 +1,18 @@
-// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` for a student photo).
-// logo, signature: ADMIN (settings.manage). studentPhoto: office staff (student.write).
-// Later kinds (staff photos, attachments) add a line to KINDS.
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo).
+// logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
 import { signedFileUrl } from "@/server/storage/signed-url";
-import { setStudentPhoto } from "@/server/students/photo";
+import { setPhoto } from "@/server/students/photo";
 
 const KINDS = {
   logo: "settings.manage",
   signature: "settings.manage",
   studentPhoto: "student.write",
+  staffPhoto: "staff.manage",
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -47,11 +47,12 @@ export async function POST(request: Request) {
   const upload = Buffer.from(await file.arrayBuffer());
 
   let result;
-  if (kind === "studentPhoto") {
-    const studentId = Number(form.get("studentId"));
-    if (!Number.isInteger(studentId) || studentId <= 0) return fail("badRequest", 400);
+  if (kind === "studentPhoto" || kind === "staffPhoto") {
+    const owner = kind === "staffPhoto" ? "staff" : "student";
+    const id = Number(form.get(owner === "staff" ? "staffId" : "studentId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
-    result = await setStudentPhoto(sdb, school.id, studentId, upload, user.id);
+    result = await setPhoto(sdb, school.id, owner, id, upload, user.id);
   } else {
     result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
   }
