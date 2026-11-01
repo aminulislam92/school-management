@@ -2,40 +2,51 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { UserPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserPlus, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { dateOnly } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { signedFileUrl } from "@/server/storage/signed-url";
-import { recentAdmissions } from "@/server/students/admission";
+import { listFilterOptions, listSessions, listStudents, studentScope } from "@/server/students/list";
+import { isEmptyScope, listHref, PAGE_SIZE, parseStudentListParams } from "@/server/students/list-query";
 import { StudentPhoto } from "./_components/student-photo";
+import { StudentFilters } from "./student-filters";
 
-// For now: the latest admissions. Search, filters and export come in T2.5.
-export default function StudentsPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function StudentsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-6">
-      <Suspense fallback={<Skeleton className="h-72 w-full max-w-4xl" />}>
-        <Students />
+      <Suspense fallback={<Skeleton className="h-96 w-full max-w-6xl" />}>
+        <Students searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Students() {
+async function Students({ searchParams }: { searchParams: SearchParams }) {
   const user = await requirePermission("student.read");
+  await connection(); // photo addresses depend on the current time
   const t = await getTranslations("studentsPage");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const canAdmit = can(user.roles, "student.write");
+  const canWrite = can(user.roles, "student.write");
+
+  const query = parseStudentListParams(await searchParams);
+  const { sdb } = await getSchoolDb();
+  const { sessions, viewingIds } = await listSessions(sdb, query.sessionId);
+  // Teachers: only their own classes/sections. Checked here, next to the data, not just by hiding menus.
+  const scope = await studentScope(sdb, user, viewingIds);
+  const [options, list] = await Promise.all([listFilterOptions(sdb, scope), listStudents(sdb, query, scope, viewingIds)]);
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      {canAdmit && (
+      {canWrite && (
         <Link href="/admin/students/new" className={buttonVariants()}>
           <UserPlus className="size-4" />
           {t("admit")}
@@ -43,50 +54,142 @@ async function Students() {
       )}
     </div>
   );
-  // Teachers may only see their own classes; that filter comes with the full list (T2.5).
-  if (!canAdmit) return <div className="space-y-4">{header}<p className="text-sm text-muted-foreground">{t("comingSoon")}</p></div>;
 
-  await connection(); // photo addresses depend on the current time
-  const { sdb } = await getSchoolDb();
-  const rows = await recentAdmissions(sdb);
+  if (isEmptyScope(scope)) {
+    return (
+      <div className="max-w-6xl space-y-4">
+        {header}
+        <p id="no-assignment" className="rounded-md border bg-muted/30 p-4 text-sm text-muted-foreground">{t("noAssignment")}</p>
+      </div>
+    );
+  }
+
+  const className = (c: { nameBn: string; nameEn: string }) => (bn ? c.nameBn : c.nameEn);
+  const filterOptions = {
+    sessions: sessions.map((s) => ({ id: s.id, label: s.name })),
+    classes: options.classes.map((c) => ({ id: c.id, label: className(c) })),
+    sections: options.sections.map((s) => ({ id: s.id, classId: s.classId, label: s.name })),
+  };
+  const values = {
+    sessionId: query.sessionId ? String(query.sessionId) : "",
+    classId: query.classId ? String(query.classId) : "",
+    sectionId: query.sectionId ? String(query.sectionId) : "",
+    status: query.status,
+    q: query.q,
+  };
+  const from = (list.page - 1) * PAGE_SIZE + 1;
+  const to = from + list.rows.length - 1;
+  const filtered = listHref(query, { page: 1 }) !== "/admin/students";
+
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="max-w-6xl space-y-4">
       {header}
-      <p className="text-sm text-muted-foreground">{t("recentHint")}</p>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("empty")}</p>
+      {/* key: fresh boxes when the address changes (Back button, "clear"). */}
+      <StudentFilters key={listHref(query, { page: 1 })} options={filterOptions} values={values} />
+
+      {list.total === 0 ? (
+        <p id="list-empty" className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+          {filtered ? t("noMatch") : t("empty")}
+        </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12"><span className="sr-only">{t("photo")}</span></TableHead>
-                <TableHead>{t("studentId")}</TableHead>
-                <TableHead>{t("name")}</TableHead>
-                <TableHead>{t("classSection")}</TableHead>
-                <TableHead className="text-right">{t("roll")}</TableHead>
-                <TableHead>{t("admittedOn")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((s) => (
-                <TableRow key={s.id} data-student={s.studentCode}>
-                  <TableCell className="py-1.5">
-                    <StudentPhoto size="sm" studentId={s.id} name={bn ? s.nameBn : s.nameEn} url={signedFileUrl(s.photoUrl)} />
-                  </TableCell>
-                  <TableCell className="font-mono text-sm">{s.studentCode}</TableCell>
-                  <TableCell>
-                    <div className="font-medium">{bn ? s.nameBn : s.nameEn}</div>
-                    <div className="text-xs text-muted-foreground">{bn ? s.nameEn : s.nameBn}</div>
-                  </TableCell>
-                  <TableCell className="text-sm">{s.now ? `${bn ? s.now.class.nameBn : s.now.class.nameEn} · ${s.now.section.name}` : "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">{s.now ? format.number(s.now.roll) : "—"}</TableCell>
-                  <TableCell className="text-sm">{format.dateTime(dateOnly(s.admissionDate), { dateStyle: "medium", timeZone: "UTC" })}</TableCell>
+        <>
+          <p id="list-summary" className="text-sm text-muted-foreground">
+            {t("summary", { total: list.total, from, to })}
+            {canWrite && <span className="hidden sm:inline"> · {t("photoHint")}</span>}
+          </p>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12"><span className="sr-only">{t("photo")}</span></TableHead>
+                  <TableHead>{t("studentId")}</TableHead>
+                  <TableHead>{t("name")}</TableHead>
+                  <TableHead>{t("classSection")}</TableHead>
+                  <TableHead className="text-right">{t("roll")}</TableHead>
+                  <TableHead>{t("guardian")}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {list.rows.map((e) => {
+                  const s = e.student;
+                  const name = bn ? s.nameBn : s.nameEn;
+                  const g = s.guardians[0];
+                  return (
+                    <TableRow key={e.id} data-student={s.studentCode}>
+                      <TableCell className="py-1.5">
+                        {canWrite ? (
+                          <StudentPhoto size="sm" studentId={s.id} name={name} url={signedFileUrl(s.photoUrl)} />
+                        ) : (
+                          <Thumb url={signedFileUrl(s.photoUrl)} name={name} />
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">{s.studentCode}</TableCell>
+                      <TableCell>
+                        <div className="font-medium">
+                          {name}
+                          {s.status !== "ACTIVE" && (
+                            <Badge variant="outline" className="ml-2">{t(`filters.statuses.${s.status}`)}</Badge>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{bn ? s.nameEn : s.nameBn}</div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {className(e.class)} · {e.section.name}
+                        {e.group && <div className="text-xs text-muted-foreground">{bn ? e.group.nameBn : e.group.nameEn}</div>}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{format.number(e.roll)}</TableCell>
+                      <TableCell className="text-sm">
+                        {g ? (
+                          <>
+                            <div>{g.guardian.name}</div>
+                            <a href={`tel:${g.guardian.phone}`} className="text-xs text-muted-foreground tabular-nums hover:underline">
+                              {g.guardian.phone}
+                            </a>
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          {list.pages > 1 && (
+            <nav aria-label={t("pages")} className="flex items-center justify-between gap-2">
+              <PageLink href={list.page > 1 ? listHref(query, { page: list.page - 1 }) : null} rel="prev">
+                <ChevronLeft className="size-4" />
+                {t("prev")}
+              </PageLink>
+              <span id="page-of" className="text-sm text-muted-foreground">{t("pageOf", { page: list.page, pages: list.pages })}</span>
+              <PageLink href={list.page < list.pages ? listHref(query, { page: list.page + 1 }) : null} rel="next">
+                {t("next")}
+                <ChevronRight className="size-4" />
+              </PageLink>
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function PageLink({ href, rel, children }: { href: string | null; rel: "prev" | "next"; children: React.ReactNode }) {
+  const cls = buttonVariants({ variant: "outline", size: "sm" });
+  if (!href) return <span className={`${cls} pointer-events-none opacity-50`} aria-disabled>{children}</span>;
+  return <Link href={href} rel={rel} className={cls}>{children}</Link>;
+}
+
+/** Read-only small photo (teachers). */
+function Thumb({ url, name }: { url: string | null; name: string }) {
+  return (
+    <div className="flex h-12 w-9 items-center justify-center overflow-hidden rounded border bg-muted text-muted-foreground">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file
+        <img src={url} alt={name} className="size-full object-cover" />
+      ) : (
+        <UserRound className="size-5" />
       )}
     </div>
   );

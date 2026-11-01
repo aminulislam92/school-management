@@ -974,15 +974,40 @@
   "studentsPage": {
     "title": "Students",
     "admit": "New admission",
-    "recentHint": "Latest admissions. Click a photo to add or change it. Search, filters and Excel/PDF come next.",
     "empty": "No students yet.",
-    "comingSoon": "The list of your classes' students is coming soon.",
     "studentId": "Student ID",
     "name": "Name",
     "classSection": "Class · Section",
     "roll": "Roll",
-    "admittedOn": "Admitted",
-    "photo": "Photo"
+    "photo": "Photo",
+    "guardian": "Guardian",
+    "noAssignment": "You have not been given a class or section yet. When the admin assigns you as a subject teacher or class teacher, your students will show here.",
+    "noMatch": "Nobody matches this search. Change or clear the filters.",
+    "summary": "{total, number} students · showing {from, number}–{to, number}",
+    "photoHint": "Click a photo to add or change it",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page, number} of {pages, number}",
+    "filters": {
+      "session": "Session",
+      "currentSession": "Current session",
+      "class": "Class",
+      "allClasses": "All classes",
+      "section": "Section",
+      "allSections": "All sections",
+      "status": "Status",
+      "statuses": {
+        "ACTIVE": "Studying",
+        "LEFT": "Left (TC)",
+        "GRADUATED": "Graduated",
+        "ALL": "Everyone"
+      },
+      "search": "Search",
+      "searchHint": "Name, Student ID, roll or guardian's phone",
+      "apply": "Search",
+      "clear": "Clear"
+    }
   },
   "studentPhoto": {
     "title": "Student photo",

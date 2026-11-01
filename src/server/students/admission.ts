@@ -4,7 +4,7 @@
 // Always called with `sdb`; every id from the form is loaded through it first.
 import "server-only";
 import { Prisma } from "@prisma/client";
-import { dateOnly, ymdOf } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
 import { formatStudentCode, nextNumber, studentCounterKey } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
 import { admissionWarnings, type AdmissionInput, type AdmissionWarning } from "./admission-schema";
@@ -209,14 +209,3 @@ export async function admitStudent(
 }
 
 /** The latest admissions, for the students page until the full list (T2.5). */
-export async function recentAdmissions(sdb: SchoolDb, take = 20) {
-  const rows = await sdb.student.findMany({
-    orderBy: { id: "desc" },
-    take,
-    select: {
-      id: true, studentCode: true, nameBn: true, nameEn: true, admissionDate: true, status: true, photoUrl: true,
-      enrollments: { orderBy: { id: "desc" }, take: 1, select: { roll: true, class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } } } },
-    },
-  });
-  return rows.map(({ enrollments, admissionDate, ...s }) => ({ ...s, admissionDate: ymdOf(admissionDate), now: enrollments[0] ?? null }));
-}

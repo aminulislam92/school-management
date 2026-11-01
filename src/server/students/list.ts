@@ -1,0 +1,86 @@
+// The student list (/admin/students): one row per enrollment in the chosen session(s).
+// Filters and search rules are in ./list-query.ts; this file only talks to the database.
+import "server-only";
+import type { Prisma, Role } from "@prisma/client";
+import type { SchoolDb } from "@/server/db/school-db";
+import { PAGE_SIZE, pageCount, scopeWhere, searchWhere, interpretSearch, seesAllStudents, teacherScope, type StudentListQuery, type StudentScope } from "./list-query";
+
+/** The sessions the list shows: the chosen one, or the current one(s) (school + college). */
+export async function listSessions(sdb: SchoolDb, sessionId?: number) {
+  const sessions = await sdb.academicSession.findMany({
+    orderBy: [{ startDate: "desc" }, { id: "desc" }],
+    select: { id: true, name: true, type: true, isCurrent: true },
+  });
+  const chosen = sessionId ? sessions.filter((s) => s.id === sessionId) : sessions.filter((s) => s.isCurrent);
+  // No current session yet: fall back to the newest, so the list is never mysteriously empty.
+  const viewing = chosen.length ? chosen : sessions.slice(0, 1);
+  return { sessions, viewingIds: viewing.map((s) => s.id) };
+}
+
+/** Which students this user may see, from their assignments in these sessions. */
+export async function studentScope(sdb: SchoolDb, user: { id: number; roles: readonly Role[] }, sessionIds: number[]): Promise<StudentScope> {
+  if (seesAllStudents(user.roles)) return { all: true };
+  const staff = await sdb.staff.findFirst({ where: { userId: user.id }, select: { id: true } });
+  if (!staff || sessionIds.length === 0) return teacherScope(user.roles, { subjectClassIds: [], classTeacherSectionIds: [] });
+  const [subjects, classTeacher] = await Promise.all([
+    sdb.teacherSubjectAssignment.findMany({ where: { staffId: staff.id, sessionId: { in: sessionIds } }, select: { section: { select: { classId: true } } } }),
+    sdb.classTeacherAssignment.findMany({ where: { staffId: staff.id, sessionId: { in: sessionIds } }, select: { sectionId: true } }),
+  ]);
+  return teacherScope(user.roles, {
+    subjectClassIds: subjects.map((a) => a.section.classId),
+    classTeacherSectionIds: classTeacher.map((a) => a.sectionId),
+  });
+}
+
+/** Classes and sections for the filter boxes, limited to what the user may see. */
+export async function listFilterOptions(sdb: SchoolDb, scope: StudentScope) {
+  const sectionWhere: Prisma.SectionWhereInput = scope.all
+    ? {}
+    : { OR: [{ classId: { in: scope.classIds } }, { id: { in: scope.sectionIds } }] };
+  const sections = await sdb.section.findMany({
+    where: sectionWhere,
+    orderBy: [{ class: { order: "asc" } }, { name: "asc" }],
+    select: { id: true, name: true, classId: true, isActive: true, class: { select: { id: true, nameBn: true, nameEn: true, order: true } } },
+  });
+  const classes = [...new Map(sections.map((s) => [s.class.id, s.class])).values()];
+  return { classes, sections: sections.map((s) => ({ id: s.id, name: s.name, classId: s.classId, isActive: s.isActive })) };
+}
+
+export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope: StudentScope, sessionIds: number[]) {
+  const and: Prisma.EnrollmentWhereInput[] = [{ sessionId: { in: sessionIds } }];
+  const limit = scopeWhere(scope);
+  if (limit) and.push(limit);
+  if (query.classId) and.push({ classId: query.classId });
+  if (query.sectionId) and.push({ sectionId: query.sectionId });
+  if (query.status !== "ALL") and.push({ student: { status: query.status } });
+  const search = searchWhere(interpretSearch(query.q));
+  if (search) and.push(search);
+  const where: Prisma.EnrollmentWhereInput = { AND: and };
+
+  const total = await sdb.enrollment.count({ where });
+  const pages = pageCount(total);
+  const page = Math.min(query.page, pages); // page 9 of 3 → the last page
+  const rows = await sdb.enrollment.findMany({
+    where,
+    orderBy: [{ class: { order: "asc" } }, { section: { name: "asc" } }, { roll: "asc" }, { id: "asc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    select: {
+      id: true,
+      roll: true,
+      class: { select: { nameBn: true, nameEn: true } },
+      section: { select: { name: true } },
+      group: { select: { nameBn: true, nameEn: true } },
+      session: { select: { name: true } },
+      student: {
+        select: {
+          id: true, studentCode: true, nameBn: true, nameEn: true, photoUrl: true, status: true,
+          guardians: { where: { isPrimary: true }, take: 1, select: { relation: true, guardian: { select: { name: true, phone: true } } } },
+        },
+      },
+    },
+  });
+  return { rows, total, page, pages };
+}
+
+export type StudentListRow = Awaited<ReturnType<typeof listStudents>>["rows"][number];

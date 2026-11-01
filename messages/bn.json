@@ -974,15 +974,40 @@
   "studentsPage": {
     "title": "শিক্ষার্থী",
     "admit": "নতুন ভর্তি",
-    "recentHint": "সাম্প্রতিক ভর্তি। ছবিতে চাপ দিয়ে ছবি দিন বা বদলান। খোঁজা, ফিল্টার আর Excel/PDF পরের ধাপে আসছে।",
     "empty": "এখনো কোনো শিক্ষার্থী নেই।",
-    "comingSoon": "আপনার ক্লাসের শিক্ষার্থীর তালিকা শীঘ্রই আসছে।",
     "studentId": "Student ID",
     "name": "নাম",
     "classSection": "ক্লাস · সেকশন",
     "roll": "রোল",
-    "admittedOn": "ভর্তি",
-    "photo": "ছবি"
+    "photo": "ছবি",
+    "guardian": "অভিভাবক",
+    "noAssignment": "আপনাকে এখনো কোনো ক্লাস বা সেকশন দেওয়া হয়নি। অ্যাডমিন বিষয় শিক্ষক বা শ্রেণি শিক্ষক হিসেবে অ্যাসাইন করলে এখানে আপনার শিক্ষার্থীরা দেখাবে।",
+    "noMatch": "এই খোঁজে কাউকে পাওয়া যায়নি। ফিল্টার বদলে বা মুছে আবার দেখুন।",
+    "summary": "মোট {total, number} জন · {from, number}–{to, number} দেখাচ্ছে",
+    "photoHint": "ছবিতে চাপ দিয়ে ছবি দিন বা বদলান",
+    "pages": "পৃষ্ঠা",
+    "prev": "আগের",
+    "next": "পরের",
+    "pageOf": "পৃষ্ঠা {page, number} / {pages, number}",
+    "filters": {
+      "session": "সেশন",
+      "currentSession": "চলতি সেশন",
+      "class": "ক্লাস",
+      "allClasses": "সব ক্লাস",
+      "section": "সেকশন",
+      "allSections": "সব সেকশন",
+      "status": "অবস্থা",
+      "statuses": {
+        "ACTIVE": "পড়ছে",
+        "LEFT": "চলে গেছে (TC)",
+        "GRADUATED": "পাস করে বেরিয়েছে",
+        "ALL": "সবাই"
+      },
+      "search": "খুঁজুন",
+      "searchHint": "নাম, Student ID, রোল বা অভিভাবকের ফোন",
+      "apply": "খুঁজুন",
+      "clear": "মুছুন"
+    }
   },
   "studentPhoto": {
     "title": "শিক্ষার্থীর ছবি",
