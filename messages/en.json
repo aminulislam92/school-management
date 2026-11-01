@@ -1328,7 +1328,8 @@
     "teachingNone": "No class or subject assigned yet.",
     "teachingEdit": "Teacher assignments",
     "classTeacherOf": "Class teacher",
-    "subjectsOf": "Subjects"
+    "subjectsOf": "Subjects",
+    "attendance": "Staff attendance"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1499,5 +1500,57 @@
       "noClassTeacherRole": "{name} lacks the “Class teacher” role. Add it on their staff profile.",
       "twoSections": "This teacher is also class teacher of: {list}"
     }
+  },
+  "staffAttendance": {
+    "back": "Teachers & staff",
+    "title": "Staff attendance",
+    "hint": "Daily attendance of teachers and staff. Saving the same day again changes it.",
+    "views": "View",
+    "view": {
+      "day": "Day",
+      "month": "Month"
+    },
+    "date": "Date",
+    "show": "Show",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "taken": "Taken",
+    "notTaken": "Not taken yet",
+    "offHoliday": "Holiday: {title}. No attendance on days off.",
+    "offWeekly": "{day} is the weekly day off. No attendance on days off.",
+    "noStaff": "No active staff.",
+    "addStaff": "Add staff",
+    "tally": "Present {present, number} · Late {late, number} · Absent {absent, number} · Leave {leave, number}",
+    "defaultPresent": "Everyone starts as “present”; change only those who were absent or late.",
+    "allPresent": "All present",
+    "inactive": "inactive",
+    "status": {
+      "PRESENT": "Present",
+      "LATE": "Late",
+      "ABSENT": "Absent",
+      "LEAVE": "Leave"
+    },
+    "short": {
+      "PRESENT": "P",
+      "LATE": "L",
+      "ABSENT": "A",
+      "LEAVE": "Lv"
+    },
+    "save": "Save attendance",
+    "saved": "Saved ({n, number} changed)",
+    "unchanged": "Nothing changed",
+    "errors": {
+      "date": "That date is not valid.",
+      "future": "Attendance can’t be given for a future date.",
+      "offDay": "No attendance on a day off.",
+      "staff": "Someone on the sheet is not on the list. Refresh the page.",
+      "status": "Pick a status."
+    },
+    "name": "Name",
+    "missed": "{n, number} school days this month without attendance:",
+    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day."
   }
 }

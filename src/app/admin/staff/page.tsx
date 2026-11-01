@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Search, UserPlus, UserRound } from "lucide-react";
+import { CalendarCheck, Search, UserPlus, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -46,10 +46,16 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
     <div className="max-w-5xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <Link href="/admin/staff/new" className={buttonVariants()}>
-          <UserPlus className="size-4" />
-          {t("add")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/staff/attendance" className={buttonVariants({ variant: "outline" })}>
+            <CalendarCheck className="size-4" />
+            {t("attendance")}
+          </Link>
+          <Link href="/admin/staff/new" className={buttonVariants()}>
+            <UserPlus className="size-4" />
+            {t("add")}
+          </Link>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label={t("show")} className="flex gap-1 rounded-lg border p-0.5">
