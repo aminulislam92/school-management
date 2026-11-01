@@ -1089,7 +1089,12 @@
     "editGuardian": "Edit",
     "removeGuardian": "Remove",
     "removeGuardianConfirm": "Yes, remove",
-    "addGuardian": "Add a guardian"
+    "addGuardian": "Add a guardian",
+    "giveTc": "Give TC",
+    "tcDone": "TC given. The student is now in the “left” list.",
+    "leftNote": "Left on {date} · Reason: {reason}",
+    "undoTc": "Undo TC",
+    "undoTcConfirm": "Yes, studying again"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1104,7 +1109,9 @@
     "unknownUser": "Unknown user",
     "actions": {
       "ADMIT": "Admitted",
-      "UPDATE": "Details changed"
+      "UPDATE": "Details changed",
+      "TC": "TC given",
+      "TC_UNDO": "TC undone, studying again"
     },
     "photoAdded": "Photo added",
     "photoChanged": "Photo changed",
@@ -1128,8 +1135,10 @@
       "fourth": "4th subject",
       "primaryGuardian": "Primary guardian",
       "guardianAdded": "Guardian added",
-      "guardianRemoved": "Guardian removed"
-    }
+      "guardianRemoved": "Guardian removed",
+      "leftOn": "Left on"
+    },
+    "tcDetails": "Date: {date} · Reason: {reason}"
   },
   "guardiansPage": {
     "title": "Guardians",
@@ -1180,5 +1189,42 @@
     "primaryCantRemove": "The primary guardian can't be removed. Make someone else primary first.",
     "lastGuardian": "At least one guardian is needed.",
     "notFound": "Not found."
+  },
+  "tcPage": {
+    "back": "Back to profile",
+    "title": "{name}: TC (transfer certificate)",
+    "roll": "Roll",
+    "notActive": "This student isn't studying now, so a TC can't be given.",
+    "whatHappens": "Giving a TC will:",
+    "effects": {
+      "status": "Set the student to “left”; they no longer show in the normal list (the status filter still finds them).",
+      "seat": "Free their seat in the section; this year's roll number stays theirs.",
+      "login": "Stop the student's login and log out any phone that is still logged in.",
+      "kept": "Delete nothing: details, attendance, fees and results all stay. If it's a mistake, undo it from the profile."
+    },
+    "leftOn": "Date of leaving",
+    "reason": "Reason",
+    "reasonHint": "e.g. Admitted to another school",
+    "submit": "Give TC",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "reasons": {
+      "transfer": "Admitted to another school",
+      "moved": "Family moved away",
+      "financial": "Financial reasons",
+      "health": "Illness",
+      "marriage": "Marriage"
+    }
+  },
+  "tcErrors": {
+    "leftOn": "Enter a valid date.",
+    "reason": "Write a reason (2–200 characters).",
+    "future": "The date can't be in the future.",
+    "beforeAdmission": "The date can't be before the admission date.",
+    "notActive": "This student isn't studying now.",
+    "notLeft": "This student has no TC.",
+    "notFound": "Student not found.",
+    "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
+    "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade."
   }
 }

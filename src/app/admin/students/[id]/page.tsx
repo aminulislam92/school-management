@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, Pencil, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LogOut, Pencil, Phone, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { signedFileUrl } from "@/server/storage/signed-url";
+import { undoTcAction } from "@/server/students/leaving-actions";
 import { linkGuardianAction, setPrimaryGuardianAction, unlinkGuardianAction } from "@/server/guardians/guardian-actions";
 import { ageOn, MAX_GUARDIANS } from "@/server/students/admission-schema";
 import { studentHistory } from "@/server/students/edit";
@@ -58,7 +59,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const tabs = TABS.filter((x) => x !== "history" || canWrite);
   const sp = await searchParams;
   const tab: Tab = tabs.includes(sp.tab as Tab) ? (sp.tab as Tab) : "info";
-  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : null;
+  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : null;
   const t = await getTranslations("studentProfile");
   const bn = (await getLocale()) === "bn";
   const format = await getFormatter();
@@ -100,12 +101,35 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
               <h1 id="student-name" className="text-2xl font-semibold">{name}</h1>
               {p.status !== "ACTIVE" && <Badge variant="outline">{t(`statuses.${p.status}`)}</Badge>}
               {canWrite && (
-                <Link href={`/admin/students/${p.id}/edit`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "ml-auto")}>
-                  <Pencil className="size-4" />
-                  {t("edit")}
-                </Link>
+                <div className="ml-auto flex gap-1">
+                  <Link href={`/admin/students/${p.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <Pencil className="size-4" />
+                    {t("edit")}
+                  </Link>
+                  {p.status === "ACTIVE" && (
+                    <Link href={`/admin/students/${p.id}/tc`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      <LogOut className="size-4" />
+                      {t("giveTc")}
+                    </Link>
+                  )}
+                </div>
               )}
             </div>
+            {p.status === "LEFT" && (
+              <div id="left-note" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                <span>
+                  {t("leftNote", {
+                    date: p.leftAt ? format.dateTime(p.leftAt, { dateStyle: "medium", timeZone: "UTC" }) : "—",
+                    reason: p.leftReason ?? "—",
+                  })}
+                </span>
+                {canWrite && (
+                  <span className="ml-auto">
+                    <RowActionButton action={undoTcAction} fields={{ studentId: p.id }} label={t("undoTc")} confirmLabel={t("undoTcConfirm")} errors="tcErrors" variant="outline" />
+                  </span>
+                )}
+              </div>
+            )}
             <p className="text-sm text-muted-foreground">{bn ? p.nameEn : p.nameBn}</p>
             <dl id="summary" className="grid grid-cols-2 gap-x-6 gap-y-2 pt-2 text-sm sm:grid-cols-3">
               <Fact label={t("studentId")}><span className="font-mono">{p.studentCode}</span></Fact>
@@ -326,7 +350,7 @@ async function EnrollmentsTab({ p }: { p: StudentProfile }) {
 // ── Change history ─────────────────────────────────────────────────────
 
 const ENUM_FIELDS: Record<string, string> = { gender: "genders", religion: "religions" };
-const DATE_FIELDS = new Set(["dateOfBirth", "admissionDate"]);
+const DATE_FIELDS = new Set(["dateOfBirth", "admissionDate", "leftOn"]);
 // Events with no "before" (someone was added / removed): just the name.
 const ONE_SIDED = new Set(["guardianAdded", "guardianRemoved"]);
 
@@ -365,6 +389,11 @@ async function HistoryTab({ studentId }: { studentId: number }) {
                 {r.by ? (bn ? r.by.nameBn : r.by.nameEn) : t("unknownUser")}
               </span>
             </div>
+            {r.action === "TC" && (
+              <p className="mt-1 text-muted-foreground">
+                {t("tcDetails", { date: show("leftOn", r.after.leftOn), reason: String(r.after.reason ?? "—") })}
+              </p>
+            )}
             {r.action === "UPDATE" && (
               <ul className="mt-2 space-y-1">
                 {photo && <li>{t(photo)}</li>}

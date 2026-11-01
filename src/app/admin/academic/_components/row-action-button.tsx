@@ -23,7 +23,7 @@ export function RowActionButton({
   confirmLabel?: string;
   variant?: "ghost" | "outline" | "default";
   /** Where the refusal messages live in messages/*.json. */
-  errors?: "academicErrors" | "guardianErrors";
+  errors?: "academicErrors" | "guardianErrors" | "tcErrors";
 }) {
   const t = useTranslations(errors);
   const tf = useTranslations("academicForm");
@@ -52,7 +52,8 @@ export function RowActionButton({
       )}
       {state.error && (
         <span role="alert" className="text-sm text-destructive">
-          {t(state.error)}
+          {/* "sectionFull:40" → message with n = 40 */}
+          {t(state.error.split(":")[0], { n: state.error.split(":")[1] ?? "" })}
         </span>
       )}
     </form>

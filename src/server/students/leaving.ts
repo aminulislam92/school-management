@@ -1,0 +1,76 @@
+// A student leaves the school with a TC (US-3.7). Nothing is deleted:
+// - Student.status → LEFT, with the day and the reason,
+// - this year's enrollment → LEFT (the seat in the section is free again; the roll stays
+//   used, so nobody else gets "his" roll in the same year's registers),
+// - their login stops: the login check refuses a student who isn't ACTIVE, and their
+//   sessionVersion is bumped, so a phone that is still logged in is logged out at once.
+// A TC given by mistake can be undone the same day or later ("undo"), with the same
+// seat / plan-limit checks as an admission.
+// Unpaid fees will be warned about here once fees exist (T3.17).
+import "server-only";
+import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
+import { audit } from "@/server/audit";
+import type { SchoolDb } from "@/server/db/school-db";
+import { studentLimit } from "./admission";
+import type { TcInput } from "./leaving-schema";
+
+export type LeavingResult = { ok: true } | { ok: false; errors: Record<string, string> };
+const fail = (field: string, code: string): LeavingResult => ({ ok: false, errors: { [field]: code } });
+
+/** The enrollment that a TC closes: the current session's, else the newest. */
+const latestEnrollment = (sdb: SchoolDb, studentId: number) =>
+  sdb.enrollment.findFirst({
+    where: { studentId },
+    orderBy: [{ session: { isCurrent: "desc" } }, { session: { startDate: "desc" } }, { id: "desc" }],
+    select: { id: true, status: true, sessionId: true, sectionId: true, section: { select: { name: true, capacity: true } }, class: { select: { nameEn: true } } },
+  });
+
+export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number, input: TcInput, actorId: number, now = new Date()): Promise<LeavingResult> {
+  const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, admissionDate: true, userId: true } });
+  if (!s) return fail("form", "notFound");
+  if (s.status !== "ACTIVE") return fail("form", "notActive");
+  if (input.leftOn > toDhakaYmd(now)) return fail("leftOn", "future");
+  if (input.leftOn < ymdOf(s.admissionDate)) return fail("leftOn", "beforeAdmission");
+  const e = await latestEnrollment(sdb, studentId);
+
+  await sdb.$transaction(async (tx) => {
+    await tx.student.update({ where: { id: studentId }, data: { status: "LEFT", leftAt: dateOnly(input.leftOn), leftReason: input.reason } });
+    if (e?.status === "ACTIVE") await tx.enrollment.update({ where: { id: e.id }, data: { status: "LEFT" } });
+    // Logs out every device the student is logged in on.
+    if (s.userId) await tx.user.update({ where: { id: s.userId }, data: { sessionVersion: { increment: 1 } } });
+    await audit(tx, {
+      schoolId, userId: actorId, action: "TC", entity: "Student", entityId: studentId,
+      before: { status: "ACTIVE" },
+      after: { status: "LEFT", leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}) },
+    });
+  });
+  return { ok: true };
+}
+
+/** Takes back a TC given by mistake: the student studies again, in the same section and roll. */
+export async function undoTc(sdb: SchoolDb, schoolId: number, studentId: number, actorId: number, now = new Date()): Promise<LeavingResult> {
+  const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, leftAt: true, leftReason: true } });
+  if (!s) return fail("form", "notFound");
+  if (s.status !== "LEFT") return fail("form", "notLeft");
+
+  // Same limits as a new admission: the plan, and the section's seats.
+  const limit = await studentLimit(sdb, now);
+  if (limit.max !== null && limit.active >= limit.max) return fail("form", `planLimit:${limit.max}`);
+  const e = await latestEnrollment(sdb, studentId);
+  const reopen = e?.status === "LEFT";
+  if (reopen && e.section.capacity) {
+    const seated = await sdb.enrollment.count({ where: { sessionId: e.sessionId, sectionId: e.sectionId, status: "ACTIVE" } });
+    if (seated >= e.section.capacity) return fail("form", `sectionFull:${e.section.capacity}`);
+  }
+
+  await sdb.$transaction(async (tx) => {
+    await tx.student.update({ where: { id: studentId }, data: { status: "ACTIVE", leftAt: null, leftReason: null } });
+    if (reopen) await tx.enrollment.update({ where: { id: e.id }, data: { status: "ACTIVE" } });
+    await audit(tx, {
+      schoolId, userId: actorId, action: "TC_UNDO", entity: "Student", entityId: studentId,
+      before: { status: "LEFT", leftOn: s.leftAt ? ymdOf(s.leftAt) : null, reason: s.leftReason },
+      after: { status: "ACTIVE" },
+    });
+  });
+  return { ok: true };
+}
