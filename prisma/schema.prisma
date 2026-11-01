@@ -299,6 +299,7 @@ model School {
   students             Student[]
   guardians            Guardian[]
   enrollments          Enrollment[]
+  enrollmentSubjects   EnrollmentSubject[]
   staff                Staff[]
   staffAttendances     StaffAttendance[]
   attendances          Attendance[]
@@ -535,7 +536,7 @@ model SchoolClass {
 }
 
 model Group {
-  id       Int    @id @default(autoincrement())
+  id       Int     @id @default(autoincrement())
   schoolId Int
   nameBn   String // বিজ্ঞান
   nameEn   String // Science
@@ -590,6 +591,7 @@ model Subject {
   papers          Subject[]                  @relation("SubjectPapers")
   classSubjects   ClassSubject[]
   optionalFor     Enrollment[]               @relation("OptionalSubject")
+  takenBy         EnrollmentSubject[]
   subjectTeachers TeacherSubjectAssignment[]
   routinePeriods  RoutinePeriod[]
   examSubjects    ExamSubject[]
@@ -711,23 +713,41 @@ model Enrollment {
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
-  school          School            @relation(fields: [schoolId], references: [id])
-  student         Student           @relation(fields: [studentId], references: [id])
-  session         AcademicSession   @relation(fields: [sessionId], references: [id])
-  class           SchoolClass       @relation(fields: [classId], references: [id])
-  section         Section           @relation(fields: [sectionId], references: [id])
-  group           Group?            @relation(fields: [groupId], references: [id])
-  optionalSubject Subject?          @relation("OptionalSubject", fields: [optionalSubjectId], references: [id])
+  school          School              @relation(fields: [schoolId], references: [id])
+  student         Student             @relation(fields: [studentId], references: [id])
+  session         AcademicSession     @relation(fields: [sessionId], references: [id])
+  class           SchoolClass         @relation(fields: [classId], references: [id])
+  section         Section             @relation(fields: [sectionId], references: [id])
+  group           Group?              @relation(fields: [groupId], references: [id])
+  optionalSubject Subject?            @relation("OptionalSubject", fields: [optionalSubjectId], references: [id])
   attendances     Attendance[]
   discounts       StudentDiscount[]
   invoices        Invoice[]
   payments        Payment[]
   marks           Mark[]
   results         Result[]
+  electives       EnrollmentSubject[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
   @@index([schoolId, sessionId, classId])
+}
+
+// Classes 9–12: the elective subjects one student takes in one session (e.g. Biology and
+// Higher Math). Enrollment.optionalSubjectId says which of them is the 4th subject; the
+// others count as compulsory. A two-paper elective is stored as its papers.
+model EnrollmentSubject {
+  id           Int @id @default(autoincrement())
+  schoolId     Int
+  enrollmentId Int
+  subjectId    Int
+
+  school     School     @relation(fields: [schoolId], references: [id])
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  subject    Subject    @relation(fields: [subjectId], references: [id])
+
+  @@unique([enrollmentId, subjectId])
+  @@index([schoolId])
 }
 
 // ─────────────────────────────── Staff ───────────────────────────────

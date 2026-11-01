@@ -185,6 +185,18 @@ describe("creating", () => {
     expect(ok.gradeScaleId).toBe(gradeScaleA);
   });
 
+  it("parent and child created in the same transaction (e.g. a student and its guardian link)", async () => {
+    const item = await sdbA.$transaction(async (tx) => {
+      const scale = await tx.gradeScale.create({ data: { schoolId: A, name: "New in this transaction" } });
+      return tx.gradeScaleItem.create({ data: { gradeScaleId: scale.id, minPercent: "80", maxPercent: "100", letter: "A+", point: "5" } });
+    });
+    expect(item.letter).toBe("A+");
+    // Still refused: another school's parent, also inside a transaction.
+    await expect(
+      sdbA.$transaction((tx) => tx.gradeScaleItem.create({ data: { gradeScaleId: gradeScaleB, minPercent: "0", maxPercent: "1", letter: "X", point: "0" } })),
+    ).rejects.toBeInstanceOf(TenantViolationError);
+  });
+
   it("child row can't point at another school's parent", async () => {
     await expect(
       sdbA.classSubject.create({ data: { classId: classB, subjectId: subjectA } }),

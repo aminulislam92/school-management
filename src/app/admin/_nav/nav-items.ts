@@ -12,7 +12,7 @@ export const NAV: NavGroup[] = [
   {
     key: "daily",
     items: [
-      { key: "students", href: "/admin/students", icon: "students", permission: "student.read", ready: false },
+      { key: "students", href: "/admin/students", icon: "students", permission: "student.read", ready: true },
       { key: "attendance", href: "/admin/attendance", icon: "attendance", permission: "attendance.take", ready: false },
       { key: "collectFees", href: "/admin/fees/collect", icon: "fees", permission: "fee.collect", ready: false },
       { key: "marks", href: "/admin/marks", icon: "marks", permission: "marks.enter", ready: false },

@@ -55,6 +55,11 @@ export function forSchool(schoolId: number) {
     throw new TenantViolationError(`invalid schoolId: ${schoolId}`);
   }
 
+  // Rows created through THIS client (inside or outside a transaction). They were
+  // forced to this school by checkCreateData, so a child may point to them even
+  // before the transaction commits — `db` (outside the transaction) can't see them yet.
+  const createdHere = new Set<string>();
+
   async function checkCreateData(model: ModelName, data: Data) {
     const kind = modelKind(model);
 
@@ -85,6 +90,7 @@ export function forSchool(schoolId: number) {
     if (typeof parentId !== "number") {
       throw new TenantViolationError(`${model}: ${child.fk} is required`);
     }
+    if (createdHere.has(`${child.parent}:${parentId}`)) return;
     const found = await delegate(db, child.parent).count({
       where: { id: parentId, ...scopeWhere(child.parent, schoolId) },
     });
@@ -147,7 +153,11 @@ export function forSchool(schoolId: number) {
             await checkUpdateData(name, a.data as Data);
           }
 
-          return query(a as typeof args);
+          const result = await query(a as typeof args);
+          if ((operation === "create" || operation === "upsert") && result && typeof (result as Data).id === "number") {
+            createdHere.add(`${name}:${(result as Data).id}`);
+          }
+          return result;
         },
       },
     },
