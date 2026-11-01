@@ -890,7 +890,10 @@
       "rollTaken": "This roll is already taken in this section.",
       "sectionFull": "The section is full ({n} seats).",
       "birthRegTaken": "This birth registration number already exists ({code}).",
-      "planLimit": "The plan's student limit ({n}) is reached."
+      "planLimit": "The plan's student limit ({n}) is reached.",
+      "otherClass": "Can't move to a section of another class. Use promotion or TC to change class.",
+      "stale": "This student's class details changed meanwhile. Open the page again and edit.",
+      "notFound": "Student not found."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1050,7 +1053,8 @@
       "enrollments": "Class history",
       "attendance": "Attendance",
       "fees": "Fees",
-      "results": "Results"
+      "results": "Results",
+      "history": "Change history"
     },
     "later": {
       "attendance": "Monthly attendance will show here once attendance is set up.",
@@ -1076,6 +1080,46 @@
       "GRADUATED": "Graduated"
     },
     "previousSchool": "Previous school",
-    "nid": "National ID"
+    "nid": "National ID",
+    "edit": "Edit",
+    "saved": "Changes saved.",
+    "unchanged": "Nothing was changed, so there was nothing to save."
+  },
+  "studentEdit": {
+    "title": "{name}: edit details",
+    "back": "Back to profile",
+    "save": "Save",
+    "cancel": "Cancel",
+    "classHint": "Here you can only fix this year's section, roll, group and subjects. To move to another class, use promotion or TC (coming later).",
+    "acceptWarnings": "I've seen this, save anyway"
+  },
+  "studentHistory": {
+    "empty": "No changes yet.",
+    "unknownUser": "Unknown user",
+    "actions": {
+      "ADMIT": "Admitted",
+      "UPDATE": "Details changed"
+    },
+    "photoAdded": "Photo added",
+    "photoChanged": "Photo changed",
+    "photoRemoved": "Photo removed",
+    "fields": {
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "religion": "Religion",
+      "bloodGroup": "Blood group",
+      "birthRegNo": "Birth registration no.",
+      "admissionDate": "Admission date",
+      "previousSchool": "Previous school",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "section": "Section",
+      "roll": "Roll",
+      "group": "Group",
+      "electives": "Elective subjects",
+      "fourth": "4th subject"
+    }
   }
 }

@@ -6,9 +6,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Pencil, Phone, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -18,10 +19,11 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { ageOn } from "@/server/students/admission-schema";
+import { studentHistory } from "@/server/students/edit";
 import { canSeeStudent, getStudentProfile, type StudentProfile } from "@/server/students/profile";
 import { StudentPhoto } from "../_components/student-photo";
 
-const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results"] as const;
+const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
 type Tab = (typeof TABS)[number];
 
 type Params = Promise<{ id: string }>;
@@ -48,12 +50,15 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const p = await getStudentProfile(sdb, id);
   if (!p) notFound();
 
-  const raw = (await searchParams).tab;
-  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : "info";
+  const canWrite = can(user.roles, "student.write");
+  // The change history is for the people who make changes (admin, office).
+  const tabs = TABS.filter((x) => x !== "history" || canWrite);
+  const sp = await searchParams;
+  const tab: Tab = tabs.includes(sp.tab as Tab) ? (sp.tab as Tab) : "info";
+  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : null;
   const t = await getTranslations("studentProfile");
   const bn = (await getLocale()) === "bn";
   const format = await getFormatter();
-  const canWrite = can(user.roles, "student.write");
   const name = bn ? p.nameBn : p.nameEn;
   const now = p.enrollments.find((e) => e.isCurrent) ?? p.enrollments[0];
   const primary = p.guardians.find((g) => g.isPrimary) ?? p.guardians[0];
@@ -65,6 +70,13 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
         <ArrowLeft className="size-4" />
         {t("back")}
       </Link>
+
+      {saved && (
+        <p id="saved" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="size-4" />
+          {t(saved)}
+        </p>
+      )}
 
       <Card>
         <CardContent className="flex flex-col gap-6 pt-6 sm:flex-row">
@@ -84,6 +96,12 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
             <div className="flex flex-wrap items-center gap-2">
               <h1 id="student-name" className="text-2xl font-semibold">{name}</h1>
               {p.status !== "ACTIVE" && <Badge variant="outline">{t(`statuses.${p.status}`)}</Badge>}
+              {canWrite && (
+                <Link href={`/admin/students/${p.id}/edit`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "ml-auto")}>
+                  <Pencil className="size-4" />
+                  {t("edit")}
+                </Link>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">{bn ? p.nameEn : p.nameBn}</p>
             <dl id="summary" className="grid grid-cols-2 gap-x-6 gap-y-2 pt-2 text-sm sm:grid-cols-3">
@@ -110,7 +128,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
       </Card>
 
       <nav aria-label={t("tabsLabel")} className="flex gap-1 overflow-x-auto border-b">
-        {TABS.map((x) => (
+        {tabs.map((x) => (
           <Link
             key={x}
             href={x === "info" ? `/admin/students/${p.id}` : `/admin/students/${p.id}?tab=${x}`}
@@ -129,6 +147,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
         {tab === "info" && <InfoTab p={p} />}
         {tab === "guardians" && <GuardiansTab p={p} linkSiblings={canWrite} />}
         {tab === "enrollments" && <EnrollmentsTab p={p} />}
+        {tab === "history" && <HistoryTab studentId={p.id} />}
         {(tab === "attendance" || tab === "fees" || tab === "results") && (
           <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t(`later.${tab}`)}</p>
         )}
@@ -275,5 +294,67 @@ async function EnrollmentsTab({ p }: { p: StudentProfile }) {
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+// ── Change history ─────────────────────────────────────────────────────
+
+const ENUM_FIELDS: Record<string, string> = { gender: "genders", religion: "religions" };
+const DATE_FIELDS = new Set(["dateOfBirth", "admissionDate"]);
+
+async function HistoryTab({ studentId }: { studentId: number }) {
+  const { sdb } = await getSchoolDb();
+  const rows = await studentHistory(sdb, studentId);
+  const t = await getTranslations("studentHistory");
+  const f = await getTranslations("admissionForm");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+
+  const show = (key: string, v: unknown): string => {
+    if (v === null || v === undefined || v === "") return "—";
+    if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+    if (ENUM_FIELDS[key]) return f(`${ENUM_FIELDS[key]}.${v}`);
+    if (key === "bloodGroup") return String(v).replace("_POS", "+").replace("_NEG", "−");
+    if (DATE_FIELDS.has(key)) return format.dateTime(dateOnly(String(v)), { dateStyle: "medium", timeZone: "UTC" });
+    if (typeof v === "number") return format.number(v);
+    return String(v);
+  };
+  const label = (key: string) => (t.has(`fields.${key}`) ? t(`fields.${key}`) : key);
+
+  if (rows.length === 0) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+  return (
+    <ol id="history" className="space-y-3">
+      {rows.map((r) => {
+        const keys = Object.keys(r.after).filter((k) => k !== "photoUrl");
+        const photo = "photoUrl" in r.after ? (r.after.photoUrl ? (r.before.photoUrl ? "photoChanged" : "photoAdded") : "photoRemoved") : null;
+        return (
+          <li key={r.id} data-history={r.action} className="rounded-md border p-3 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-medium">{t.has(`actions.${r.action}`) ? t(`actions.${r.action}`) : r.action}</span>
+              <span className="text-xs text-muted-foreground">
+                {format.dateTime(r.at, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}
+                {" · "}
+                {r.by ? (bn ? r.by.nameBn : r.by.nameEn) : t("unknownUser")}
+              </span>
+            </div>
+            {r.action === "UPDATE" && (
+              <ul className="mt-2 space-y-1">
+                {photo && <li>{t(photo)}</li>}
+                {keys.map((k) => (
+                  <li key={k} className="grid gap-x-2 sm:grid-cols-[10rem_1fr]">
+                    <span className="text-muted-foreground">{label(k)}</span>
+                    <span>
+                      <span className="text-muted-foreground line-through">{show(k, r.before[k])}</span>
+                      {" → "}
+                      <span>{show(k, r.after[k])}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

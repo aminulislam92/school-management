@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { admissionErrors, admitStudent, bdPhone, findGuardianByPhone, parseAdmissionForm, type AdmissionWarning } from "./admission";
+import { admissionErrors, admitStudent, bdPhone, findGuardianByPhone, parseAdmissionForm, submittedValues, type AdmissionWarning } from "./admission";
 
 export type AdmissionFormState = {
   errors?: Record<string, string>;
@@ -13,21 +13,10 @@ export type AdmissionFormState = {
   at?: number; // new on every result, so the form re-creates its fields
 };
 
-/** Everything the user typed, to refill the form after an error or warning. */
-function submitted(f: FormData): Record<string, string | string[]> {
-  const out: Record<string, string | string[]> = {};
-  for (const key of new Set(f.keys())) {
-    if (key.startsWith("$")) continue;
-    const all = f.getAll(key).map(String);
-    out[key] = key === "enrollment.electiveSubjectIds" ? all : (all[0] ?? "");
-  }
-  return out;
-}
-
 export async function admitStudentAction(_prev: AdmissionFormState, formData: FormData): Promise<AdmissionFormState> {
   const user = await assertPermission("student.write");
   const { school, sdb } = await getSchoolDb();
-  const values = submitted(formData);
+  const values = submittedValues(formData);
 
   const parsed = parseAdmissionForm(formData);
   if (!parsed.success) return { errors: admissionErrors(parsed.error), values, at: Date.now() };

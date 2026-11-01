@@ -7,7 +7,9 @@ import { Prisma } from "@prisma/client";
 import { dateOnly } from "@/lib/dates";
 import { formatStudentCode, nextNumber, studentCounterKey } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
+import { audit } from "@/server/audit";
 import { admissionWarnings, type AdmissionInput, type AdmissionWarning } from "./admission-schema";
+import { checkEnrollment } from "./enrollment-check";
 
 export * from "./admission-schema";
 
@@ -97,50 +99,12 @@ export async function admitStudent(
   const limit = await studentLimit(sdb, now);
   if (limit.max !== null && limit.active >= limit.max) return fail("form", `planLimit:${limit.max}`);
 
-  // Session, section, class — all this school's (through sdb) and switched on.
-  const [session, section] = await Promise.all([
-    sdb.academicSession.findUnique({ where: { id: en.sessionId }, select: { id: true, type: true } }),
-    sdb.section.findUnique({ where: { id: en.sectionId }, select: { id: true, isActive: true, groupId: true, capacity: true, class: { select: { id: true, isActive: true, level: true, order: true, hasGroups: true } } } }),
-  ]);
-  if (!session) return fail("enrollment.sessionId", "session");
-  if (!section || !section.isActive || !section.class.isActive) return fail("enrollment.sectionId", "section");
-  const cls = section.class;
-  // Classes 11–12 belong to college sessions, Play–10 to school sessions.
-  if ((cls.level === "HIGHER_SECONDARY") !== (session.type === "COLLEGE")) return fail("enrollment.sessionId", "sessionType");
+  const check = await checkEnrollment(sdb, en);
+  if (!check.ok) return fail(check.field, check.code);
+  const { session, section, cls, groupId, electiveRows } = check;
 
-  // Group: required where the class has groups; a group-section fixes it.
-  let groupId = en.groupId;
-  if (!cls.hasGroups) {
-    if (groupId !== null) return fail("enrollment.groupId", "group");
-  } else {
-    groupId ??= section.groupId;
-    if (groupId === null) return fail("enrollment.groupId", "groupRequired");
-    if (section.groupId !== null && section.groupId !== groupId) return fail("enrollment.groupId", "groupNotSection");
-    if (!(await sdb.group.findUnique({ where: { id: groupId }, select: { isActive: true } }))?.isActive) return fail("enrollment.groupId", "group");
-  }
-
-  // Electives: only this class's 4th-subject candidates for this group. A two-paper
-  // subject (picked as its parent) is stored as its papers.
-  const candidates = await sdb.classSubject.findMany({
-    where: { classId: cls.id, type: "OPTIONAL", OR: [{ groupId: null }, { groupId }] },
-    select: { subject: { select: { id: true, paperOfId: true } } },
-  });
-  const papersOf = new Map<number, number[]>();
-  for (const c of candidates) {
-    const key = c.subject.paperOfId ?? c.subject.id;
-    papersOf.set(key, [...(papersOf.get(key) ?? []), c.subject.id]);
-  }
-  if (en.electiveSubjectIds.some((id) => !papersOf.has(id))) return fail("enrollment.electiveSubjectIds", "electiveNotOffered");
-  const electiveRows = en.electiveSubjectIds.flatMap((id) => papersOf.get(id)!);
-
-  // Roll free in this session + section; seats left; birth registration unique.
-  const [rollTaken, seated, brnTaken] = await Promise.all([
-    sdb.enrollment.count({ where: { sessionId: session.id, sectionId: section.id, roll: en.roll } }),
-    section.capacity ? sdb.enrollment.count({ where: { sessionId: session.id, sectionId: section.id, status: "ACTIVE" } }) : Promise.resolve(0),
-    student.birthRegNo ? sdb.student.findFirst({ where: { birthRegNo: student.birthRegNo }, select: { studentCode: true } }) : Promise.resolve(null),
-  ]);
-  if (rollTaken) return fail("enrollment.roll", "rollTaken");
-  if (section.capacity && seated >= section.capacity) return fail("enrollment.sectionId", `sectionFull:${section.capacity}`);
+  // Birth registration number: one student per number in a school.
+  const brnTaken = student.birthRegNo ? await sdb.student.findFirst({ where: { birthRegNo: student.birthRegNo }, select: { studentCode: true } }) : null;
   if (brnTaken) return fail("student.birthRegNo", `birthRegTaken:${brnTaken.studentCode}`);
 
   // Warnings: shown first; saved only once the user accepts them.
@@ -186,11 +150,9 @@ export async function admitStudent(
         if (electiveRows.length) {
           await tx.enrollmentSubject.createMany({ data: electiveRows.map((subjectId) => ({ schoolId, enrollmentId: e.id, subjectId })) });
         }
-        await tx.auditLog.create({
-          data: {
-            schoolId, userId: actorId, action: "ADMIT", entity: "Student", entityId: String(s.id),
-            after: { studentCode, nameEn: student.nameEn, sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
-          },
+        await audit(tx, {
+          schoolId, userId: actorId, action: "ADMIT", entity: "Student", entityId: s.id,
+          after: { studentCode, nameEn: student.nameEn, sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
         });
         return { studentId: s.id, studentCode };
       },

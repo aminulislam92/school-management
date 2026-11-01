@@ -4,6 +4,7 @@
 // pages turn it into a short-lived signed address with signedFileUrl().
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
@@ -24,9 +25,7 @@ export async function setStudentPhoto(sdb: SchoolDb, schoolId: number, studentId
   try {
     await sdb.$transaction(async (tx) => {
       await tx.student.update({ where: { id: studentId }, data: { photoUrl: key } });
-      await tx.auditLog.create({
-        data: { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: String(studentId), before: { photoUrl: student.photoUrl }, after: { photoUrl: key } },
-      });
+      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { photoUrl: student.photoUrl }, after: { photoUrl: key } });
     });
   } catch (e) {
     await store.delete(key).catch(() => {}); // the database didn't take it: don't keep the file
@@ -41,9 +40,7 @@ export async function removeStudentPhoto(sdb: SchoolDb, schoolId: number, studen
   if (!student?.photoUrl) return false;
   await sdb.$transaction(async (tx) => {
     await tx.student.update({ where: { id: studentId }, data: { photoUrl: null } });
-    await tx.auditLog.create({
-      data: { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: String(studentId), before: { photoUrl: student.photoUrl }, after: { photoUrl: null } },
-    });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { photoUrl: student.photoUrl }, after: { photoUrl: null } });
   });
   await getFileStore().delete(student.photoUrl).catch(() => {});
   return true;

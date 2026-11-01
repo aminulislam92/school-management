@@ -168,6 +168,17 @@ export function admissionFromForm(f: FormData) {
   };
 }
 
+/** Everything the user typed, to refill the form after an error or warning. */
+export function submittedValues(f: FormData): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {};
+  for (const key of new Set(f.keys())) {
+    if (key.startsWith("$")) continue; // React's own hidden fields
+    const all = f.getAll(key).map(String);
+    out[key] = key === "enrollment.electiveSubjectIds" ? all : (all[0] ?? "");
+  }
+  return out;
+}
+
 export function parseAdmissionForm(f: FormData) {
   return AdmissionInput.safeParse(admissionFromForm(f));
 }
