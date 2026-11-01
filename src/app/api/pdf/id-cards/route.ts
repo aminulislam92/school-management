@@ -1,0 +1,80 @@
+// GET /api/pdf/id-cards?studentId=7   — one student's card
+// GET /api/pdf/id-cards?sectionId=12  — the whole section (this session, studying students)
+// Opens in the browser's PDF viewer, ready to print at 100%.
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { dateOnly, toDhakaYmd } from "@/lib/dates";
+import { getCurrentSchool } from "@/lib/tenant";
+import { audit } from "@/server/audit";
+import { getCurrentUser } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
+import { forSchool } from "@/server/db/school-db";
+import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
+import { idCardsHtml } from "@/server/pdf/templates/id-cards";
+import { idCardData, type IdCardWhich } from "@/server/students/id-cards";
+
+const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+const posInt = (v: string | null) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+export async function GET(request: Request) {
+  const school = await getCurrentSchool();
+  if (!school) return plain("Not found", 404);
+  const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
+  if (!user || user.mustChangePassword) return plain("Please log in", 401);
+  if (!can(user.roles, "certificate.print")) return plain("Forbidden", 403);
+
+  const url = new URL(request.url);
+  const studentId = posInt(url.searchParams.get("studentId"));
+  const sectionId = posInt(url.searchParams.get("sectionId"));
+  const which: IdCardWhich | null = studentId ? { studentId } : sectionId ? { sectionId } : null;
+  if (!which) return plain("Choose a student or a section", 400);
+
+  const t = await getTranslations("idCard");
+  const sdb = forSchool(school.id); // another school's student or section simply gives no cards
+  // The school's own address, as the browser used it (request.url holds the server's
+  // internal address). The proxy already matched this host to this school.
+  const host = request.headers.get("host") ?? url.host;
+  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  const data = await idCardData(sdb, which, (id) => `${proto}://${host}/admin/students/${id}`);
+  if (data.cards.length === 0) return plain(t("none"), 404);
+
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  try {
+    const pdf = await htmlToPdf(
+      idCardsHtml({
+        data,
+        bn,
+        fontCss: await pdfFontCss(),
+        formatDate: (ymd) => format.dateTime(dateOnly(ymd), { dateStyle: "medium", timeZone: "UTC" }),
+        formatNumber: (n) => format.number(n),
+        labels: {
+          title: t("title"), studentId: t("studentId"), class: t("class"), section: t("section"), roll: t("roll"), group: t("group"),
+          blood: t("blood"), guardianPhone: t("guardianPhone"), session: t("session"), validUntil: t("validUntil"), headTeacher: t("headTeacher"), eiin: "EIIN",
+        },
+      }),
+    );
+    await audit(sdb, {
+      schoolId: school.id, userId: user.id, action: "PRINT", entity: "IdCard",
+      entityId: "studentId" in which ? `student:${which.studentId}` : `section:${which.sectionId}`,
+      after: { cards: data.cards.length },
+    });
+    const name = "studentId" in which ? `id-card-${data.cards[0].studentCode}` : `id-cards-${toDhakaYmd(new Date())}`;
+    return new Response(new Uint8Array(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${name}.pdf"`,
+        "Content-Length": String(pdf.length),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (e) {
+    // No browser on this server: say so plainly instead of a blank error page.
+    if (e instanceof PdfEngineError) return plain(`${t("noEngine")}\n\n${e.message}`, 503);
+    throw e;
+  }
+}

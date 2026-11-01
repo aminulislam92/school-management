@@ -1013,7 +1013,8 @@
       "clear": "Clear"
     },
     "excel": "Excel",
-    "excelHint": "Download every student in this filter as an Excel file"
+    "excelHint": "Download every student in this filter as an Excel file",
+    "idCards": "ID cards"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1096,7 +1097,8 @@
     "tcDone": "TC given. The student is now in the “left” list.",
     "leftNote": "Left on {date} · Reason: {reason}",
     "undoTc": "Undo TC",
-    "undoTcConfirm": "Yes, studying again"
+    "undoTcConfirm": "Yes, studying again",
+    "idCard": "ID card"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1255,5 +1257,30 @@
       "admissionDate": "Admission date",
       "status": "Status"
     }
+  },
+  "idCard": {
+    "title": "STUDENT ID CARD",
+    "studentId": "ID",
+    "class": "Class",
+    "section": "Sec.",
+    "roll": "Roll",
+    "group": "Group",
+    "blood": "Blood",
+    "guardianPhone": "Guardian",
+    "session": "Session",
+    "validUntil": "Valid till",
+    "headTeacher": "Head Teacher",
+    "none": "No studying students for this choice.",
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in .env."
+  },
+  "idCardsPage": {
+    "back": "Student list",
+    "title": "ID cards",
+    "hint": "A whole section's ID cards in one PDF. For one student, use “ID card” on their profile.",
+    "section": "Section (current session)",
+    "count": "{n, number} students",
+    "make": "Make PDF",
+    "empty": "No section has students in the current session.",
+    "printTip": "When printing choose “Actual size / 100%” (not Fit to page). {perPage} cards per A4 page; cut along the grey lines."
   }
 }

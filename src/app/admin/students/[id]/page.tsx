@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, LogOut, Pencil, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, IdCard, LogOut, Pencil, Phone, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -55,6 +55,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   if (!p) notFound();
 
   const canWrite = can(user.roles, "student.write");
+  const canPrint = can(user.roles, "certificate.print");
   // The change history is for the people who make changes (admin, office).
   const tabs = TABS.filter((x) => x !== "history" || canWrite);
   const sp = await searchParams;
@@ -106,6 +107,13 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     <Pencil className="size-4" />
                     {t("edit")}
                   </Link>
+                  {p.status === "ACTIVE" && canPrint && (
+                    // A file, not a page: opens the PDF in a new tab.
+                    <a id="id-card" href={`/api/pdf/id-cards?studentId=${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      <IdCard className="size-4" />
+                      {t("idCard")}
+                    </a>
+                  )}
                   {p.status === "ACTIVE" && (
                     <Link href={`/admin/students/${p.id}/tc`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                       <LogOut className="size-4" />

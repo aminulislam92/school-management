@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // PDF fonts are read from disk at run time, so tell the build to ship them too.
+  outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"] },
   partialPrefetching: true,
   turbopack: {
     rules: {
