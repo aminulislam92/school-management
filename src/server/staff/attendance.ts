@@ -5,28 +5,13 @@
 //     has a row that day (so switching someone off later doesn't hide their history)
 import "server-only";
 import type { AttendanceStatus } from "@prisma/client";
-import { addDays, dateOnly, isYmd, ymdOf } from "@/lib/dates";
+import { dateOnly, isYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { daysOfMonth, isAttendanceStatus, tally } from "@/server/services/attendance";
-import { weekdayOf } from "@/server/services/school-days";
+import { offDays } from "@/server/school/off-days";
 
-export type OffDay = { kind: "weekly"; day: string } | { kind: "holiday"; title: string };
-
-/** Weekly days off and holidays between two dates, by date. */
-async function offDays(sdb: SchoolDb, from: string, to: string): Promise<Map<string, OffDay>> {
-  const [setting, holidays] = await Promise.all([
-    sdb.schoolSetting.findFirst({ select: { weeklyHolidays: true } }),
-    sdb.holiday.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) } }, select: { date: true, title: true } }),
-  ]);
-  const weekly = (setting?.weeklyHolidays as string[] | undefined) ?? [];
-  const out = new Map<string, OffDay>();
-  for (let d = from; d <= to; d = addDays(d, 1)) {
-    if (weekly.includes(weekdayOf(d))) out.set(d, { kind: "weekly", day: weekdayOf(d) });
-  }
-  for (const h of holidays) out.set(ymdOf(h.date), { kind: "holiday", title: h.title }); // a holiday name wins over "Friday"
-  return out;
-}
+export type { OffDay } from "@/server/school/off-days";
 
 const staffSelect = { id: true, nameBn: true, nameEn: true, designation: true, isActive: true } as const;
 

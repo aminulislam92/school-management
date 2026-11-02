@@ -1607,5 +1607,32 @@
       "loginTaken": "A login with this Student ID already exists.",
       "nobody": "Everyone already has a login."
     }
+  },
+  "attendancePage": {
+    "title": "Attendance",
+    "back": "My sections",
+    "noSections": "You have no sections. When the admin gives you a section or subject (Academic setup → Teachers) it shows here.",
+    "students": "{n, number} students",
+    "taken": "Taken",
+    "notTaken": "Pending",
+    "countNote": "{n} sections in all.",
+    "notMine": "This section was not found, or you may not take its attendance.",
+    "noStudents": "No students in this section in the current session.",
+    "lastSaved": "Last saved by {who} at {when}",
+    "tapAbsent": "Everyone starts as “present”; tap “A” only for those who are absent.",
+    "roll": "Roll {n, number}",
+    "live": "Present {present, number} · Absent {absent, number} · Late {late, number} · Leave {leave, number}",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved ({n, number} changed)",
+    "errors": {
+      "date": "That date is not valid.",
+      "future": "Attendance can’t be given for a future date.",
+      "past": "Only the admin can change an earlier day. Refresh the page.",
+      "offDay": "Today is a day off; no attendance.",
+      "section": "You may not take attendance for this section.",
+      "student": "The list has changed. Refresh the page.",
+      "status": "Pick a status."
+    }
   }
 }
