@@ -27,6 +27,8 @@ import { RowActionButton } from "../../academic/_components/row-action-button";
 import { GuardianForm } from "../../guardians/_components/guardian-form";
 import { StudentPhoto } from "../_components/student-photo";
 import { StudentLoginCard } from "./student-login-card";
+import { StudentAttendanceView } from "@/components/attendance/student-attendance-view";
+import { studentAttendance } from "@/server/attendance/student";
 
 const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -186,7 +188,8 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
         {tab === "guardians" && <GuardiansTab p={p} canWrite={canWrite} />}
         {tab === "enrollments" && <EnrollmentsTab p={p} />}
         {tab === "history" && <HistoryTab studentId={p.id} />}
-        {(tab === "attendance" || tab === "fees" || tab === "results") && (
+        {tab === "attendance" && <AttendanceTab studentId={p.id} month={typeof sp.month === "string" ? sp.month : undefined} />}
+        {(tab === "fees" || tab === "results") && (
           <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t(`later.${tab}`)}</p>
         )}
       </div>
@@ -429,4 +432,13 @@ async function HistoryTab({ studentId }: { studentId: number }) {
       })}
     </ol>
   );
+}
+
+async function AttendanceTab({ studentId, month }: { studentId: number; month: string | undefined }) {
+  const t = await getTranslations("studentAttendance");
+  const bn = (await getLocale()) === "bn";
+  const { sdb } = await getSchoolDb();
+  const data = await studentAttendance(sdb, studentId, month, toDhakaYmd(new Date()));
+  if (!data) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("notEnrolled")}</p>;
+  return <StudentAttendanceView data={data} bn={bn} href={(m) => `/admin/students/${studentId}?tab=attendance&month=${m}`} />;
 }

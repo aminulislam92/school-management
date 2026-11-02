@@ -1071,7 +1071,6 @@
       "history": "Change history"
     },
     "later": {
-      "attendance": "Monthly attendance will show here once attendance is set up.",
       "fees": "Dues, receipts and payment history will show here once fees are set up.",
       "results": "Each exam's result will show here once exams and results are set up."
     },
@@ -1662,5 +1661,23 @@
     "left": "left",
     "presentPerDay": "Present per day",
     "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave not counted. Rates under 75% in red."
+  },
+  "studentAttendance": {
+    "where": "Session {session} · {class} {section}",
+    "sessionRate": "Session attendance",
+    "monthRate": "Attendance in {month}",
+    "absentDays": "Days absent",
+    "inSession": "in this session",
+    "counts": "Present {present, number} · Late {late, number} · Absent {absent, number} · Leave {leave, number}",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "weeklyOff": "Weekly day off",
+    "legend": "Green = present, yellow = late, red = absent, blue = leave, grey = day off, orange outline = a school day with no attendance taken.",
+    "byMonth": "By month",
+    "absentShort": "A {n, number}",
+    "absentList": "Days absent",
+    "noAbsent": "No absences this session.",
+    "more": "{n, number} more days",
+    "notEnrolled": "Not enrolled in any session, so no attendance."
   }
 }
