@@ -649,7 +649,18 @@
       "feeTypeUsed": "This type is already in use, so it can’t be deleted. Switch it off instead.",
       "session": "That session is not valid.",
       "nothingToCopy": "Nothing to copy: every box is already filled.",
-      "frequency": "Pick one."
+      "frequency": "Pick one.",
+      "studentCode": "Type a Student ID.",
+      "studentNotFound": "No student with this Student ID.",
+      "studentLeft": "The student has left.",
+      "notEnrolled": "Not enrolled in the current session.",
+      "feeTypeId": "Fee type not found or switched off.",
+      "duplicate": "This student already has an active discount on this fee. Switch that off first to change it.",
+      "percent": "A percent discount must be more than 0 and at most 100.",
+      "amount": "Type an amount above 0 (at most 2 decimals).",
+      "reason": "Write a reason (at least 3 letters).",
+      "type": "Pick a kind.",
+      "oldSession": "An earlier session’s discount can’t be changed."
     }
   },
   "sectionsPage": {
@@ -1691,7 +1702,8 @@
   "feeSetupTabs": {
     "label": "Fee setup",
     "types": "Fee types",
-    "structures": "Fee amounts"
+    "structures": "Fee amounts",
+    "discounts": "Discounts"
   },
   "feeTypes": {
     "title": "Fee types",
@@ -1749,5 +1761,41 @@
       "session": "Session not found.",
       "cell": "The grid has changed. Refresh the page."
     }
+  },
+  "discounts": {
+    "title": "Student discounts",
+    "hint": "Sibling discount, half free, full free… for the current session. To change one, switch it off and add a new one, so the history stays.",
+    "show": "Show",
+    "shows": {
+      "active": "On",
+      "inactive": "Off",
+      "all": "All"
+    },
+    "search": "Search",
+    "searchHint": "Name or Student ID",
+    "empty": "No discounts.",
+    "student": "Student",
+    "feeType": "On which fee",
+    "value": "Discount",
+    "reason": "Reason",
+    "roll": "Roll {n, number}",
+    "allFees": "All fees",
+    "fullFree": "Full free",
+    "approved": "{by} · {when}",
+    "activate": "Switch on",
+    "deactivate": "Switch off",
+    "deactivateConfirm": "Yes, switch off",
+    "addTitle": "New discount",
+    "addHint": "Type the Student ID (it is on the ID card). You are recorded as the approver.",
+    "studentCode": "Student ID",
+    "kind": "Kind",
+    "kinds": {
+      "PERCENT": "Percent (%)",
+      "FIXED": "Fixed taka"
+    },
+    "valueHint": "e.g. 50 (%) or 200 (taka)",
+    "reasonHint": "e.g. sibling discount — elder sister in Class Nine",
+    "add": "Give discount",
+    "added": "Discount given."
   }
 }

@@ -1,4 +1,4 @@
-// Fee setup (ADMIN): fee types and amounts. Discounts join these tabs in T3.6.
+// Fee setup (ADMIN): fee types, amounts and student discounts.
 import { getTranslations } from "next-intl/server";
 import { SectionTabs } from "@/components/shell/section-tabs";
 
@@ -11,6 +11,7 @@ export default async function FeeSetupLayout({ children }: { children: React.Rea
         tabs={[
           { href: "/admin/fees/types", label: t("types") },
           { href: "/admin/fees/structures", label: t("structures") },
+          { href: "/admin/fees/discounts", label: t("discounts") },
         ]}
       />
       {children}

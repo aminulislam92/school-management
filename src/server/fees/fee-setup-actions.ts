@@ -6,10 +6,13 @@ import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "@/server/academic/class-actions";
 import { FEE_TYPE_FIELDS, parseFeeTypeForm } from "./fee-type-schema";
 import { deleteFeeType, saveFeeType, setFeeTypeActive } from "./fee-types";
+import { DISCOUNT_FIELDS, parseDiscountForm } from "./discount-schema";
+import { addDiscount, setDiscountActive } from "./discounts";
 import { copyStructures, saveStructures } from "./structures";
 
 const TYPES = "/admin/fees/types";
 const STRUCTURES = "/admin/fees/structures";
+const DISCOUNTS = "/admin/fees/discounts";
 
 async function context() {
   const user = await assertPermission("fee.setup");
@@ -72,5 +75,27 @@ export async function copyStructuresAction(_prev: RowActionState, formData: Form
   if (!r.ok) return { error: `fees.${r.error}`, at: Date.now() };
   if (r.changed === 0) return { error: "fees.nothingToCopy", at: Date.now() };
   revalidatePath(STRUCTURES);
+  return { at: Date.now() };
+}
+
+// ── Discounts (US-6.3) ──────────────────────────────────────────────────
+
+export async function addDiscountAction(_prev: NamedFormState, formData: FormData): Promise<NamedFormState> {
+  const { user, schoolId, sdb } = await context();
+  const values = Object.fromEntries(DISCOUNT_FIELDS.map((k) => [k, String(formData.get(k) ?? "")]));
+  const parsed = parseDiscountForm(formData);
+  if (!parsed.success) return { errors: parsed.errors, values, at: Date.now() };
+  const r = await addDiscount(sdb, schoolId, parsed.data, user.id);
+  if (!r.ok) return { errors: { [r.field ?? "form"]: r.error }, values, at: Date.now() };
+  revalidatePath(DISCOUNTS);
+  // Keep the fee type and kind for the next one (often the same for siblings); clear the rest.
+  return { saved: true, values: { ...values, studentCode: "", value: "", reason: "" }, at: Date.now() };
+}
+
+export async function setDiscountActiveAction(_prev: RowActionState, formData: FormData): Promise<RowActionState> {
+  const { user, schoolId, sdb } = await context();
+  const r = await setDiscountActive(sdb, schoolId, Number(formData.get("id")), formData.get("active") === "1", user.id);
+  if (!r.ok) return { error: `fees.${r.error}`, at: Date.now() };
+  revalidatePath(DISCOUNTS);
   return { at: Date.now() };
 }
