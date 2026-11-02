@@ -2,12 +2,15 @@
 //   - one row per enrollment per day (unique enrollmentId + date); saving again the same day edits it
 //   - who may take it: ADMIN any section; CLASS_TEACHER their own section; TEACHER the sections
 //     they teach a subject in (T2.14 assignments, current session) — checked here, next to the data
-//   - not on a weekly day off or a holiday, not in the future; only today for now
-//     (editing an earlier day is ADMIN-only, T3.2)
+//   - not on a weekly day off or a holiday, not in the future
+//   - an earlier day (inside the current session) only with "attendance.editPast" (ADMIN),
+//     and every such change is written to the AuditLog (US-5.1, T3.2)
 import "server-only";
 import type { AttendanceStatus, Role } from "@prisma/client";
-import { dateOnly, isYmd } from "@/lib/dates";
+import { dateOnly, isYmd, ymdOf } from "@/lib/dates";
 import { sessionTypeOf } from "@/server/academic/teachers";
+import { audit } from "@/server/audit";
+import { can } from "@/server/auth/permissions";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays } from "@/server/school/off-days";
 import { isAttendanceStatus, tally } from "@/server/services/attendance";
@@ -16,7 +19,9 @@ export type Taker = { id: number; roles: readonly Role[] };
 
 /** The sections this user may take attendance for, with the session each one uses now. */
 export async function mySections(sdb: SchoolDb, user: Taker, today: string) {
-  const sessions = await sdb.academicSession.findMany({ where: { isCurrent: true }, select: { id: true, type: true, name: true } });
+  const sessions = (
+    await sdb.academicSession.findMany({ where: { isCurrent: true }, select: { id: true, type: true, name: true, startDate: true } })
+  ).map((x) => ({ ...x, startDate: ymdOf(x.startDate) }));
   let only: Set<number> | null = null; // null = all sections (admin)
   if (!user.roles.includes("ADMIN")) {
     only = new Set();
@@ -85,6 +90,9 @@ export async function attendanceSheet(sdb: SchoolDb, section: { id: number; sess
   };
 }
 
+/** May this user open (and save) an earlier day? */
+export const canEditPast = (user: Taker) => can(user.roles, "attendance.editPast");
+
 export type SaveResult = { ok: true; changed: number; absent: number } | { ok: false; error: string };
 
 /**
@@ -100,9 +108,12 @@ export async function saveAttendance(
 ): Promise<SaveResult> {
   if (!isYmd(input.date)) return { ok: false, error: "date" };
   if (input.date > today) return { ok: false, error: "future" };
-  if (input.date < today) return { ok: false, error: "past" }; // T3.2: admin may edit earlier days
+  const past = input.date < today;
+  if (past && !canEditPast(user)) return { ok: false, error: "past" };
   const section = await mayTake(sdb, user, input.sectionId, today);
   if (!section) return { ok: false, error: "section" };
+  // Earlier days: only inside this session (the sheet lists this session's students).
+  if (input.date < section.session.startDate) return { ok: false, error: "beforeSession" };
   const sheet = await attendanceSheet(sdb, section, input.date);
   if (sheet.off) return { ok: false, error: "offDay" };
 
@@ -116,6 +127,19 @@ export async function saveAttendance(
 
   const date = dateOnly(input.date);
   await sdb.$transaction(async (tx) => {
+    if (past) {
+      // "Roll 2 · Karim Hossain (2026-0002)": "ABSENT" → "LATE" — readable, only the changed students.
+      const label = (id: number) => {
+        const st = onSheet.get(id)!;
+        return `Roll ${st.roll} · ${st.nameEn} (${st.studentCode})`;
+      };
+      await audit(tx, {
+        schoolId, userId: user.id, action: sheet.taken ? "UPDATE" : "CREATE", entity: "Attendance",
+        entityId: `${input.date} · ${section.class.nameEn} ${section.name}`,
+        before: Object.fromEntries(changes.map((c) => [label(c.enrollmentId), onSheet.get(c.enrollmentId)!.status])),
+        after: Object.fromEntries(changes.map((c) => [label(c.enrollmentId), c.status])),
+      });
+    }
     for (const c of changes) {
       await tx.attendance.upsert({
         where: { enrollmentId_date: { enrollmentId: c.enrollmentId, date } },

@@ -1632,7 +1632,14 @@
       "offDay": "Today is a day off; no attendance.",
       "section": "You may not take attendance for this section.",
       "student": "The list has changed. Refresh the page.",
-      "status": "Pick a status."
-    }
+      "status": "Pick a status.",
+      "beforeSession": "That date is before the current session."
+    },
+    "date": "Date",
+    "show": "Show",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "pastNote": "You are looking at an earlier day. Changes here are written to the change log: who, when, and from what to what."
   }
 }

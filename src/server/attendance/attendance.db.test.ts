@@ -157,4 +157,28 @@ describe("student attendance", () => {
     }
     expect(await db.attendance.count({ where: { schoolId: S, status: "ABSENT" } })).toBe(0);
   });
+
+  it("earlier days: only the admin, only inside the session, and every change is logged", async () => {
+    // A teacher can't, even for their own section.
+    expect(await save(who.ct, id.sixA, { [id.e1]: "ABSENT" }, "2026-11-10")).toEqual({ ok: false, error: "past" });
+    // The admin takes a missed day (Tue 10 Nov) and then corrects it.
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT", [id.e2]: "ABSENT", [id.e3]: "PRESENT" }, "2026-11-10")).toEqual({ ok: true, changed: 3, absent: 1 });
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT", [id.e2]: "LEAVE", [id.e3]: "PRESENT" }, "2026-11-10")).toEqual({ ok: true, changed: 1, absent: 0 });
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT", [id.e2]: "LEAVE", [id.e3]: "PRESENT" }, "2026-11-10")).toEqual({ ok: true, changed: 0, absent: 0 });
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: "Attendance" }, orderBy: { id: "asc" } });
+    expect(logs.map((l) => [l.action, l.entityId, l.userId === who.admin.id])).toEqual([
+      ["CREATE", "2026-11-10 · Class Six A", true],
+      ["UPDATE", "2026-11-10 · Class Six A", true],
+    ]);
+    expect([logs[1].before, logs[1].after]).toEqual([{ "Roll 2 · S1 (2026-0001)": "ABSENT" }, { "Roll 2 · S1 (2026-0001)": "LEAVE" }]);
+    // Today's saves (earlier tests) wrote no log: same-day edits by the taker are normal work.
+    expect(logs.some((l) => l.entityId.startsWith(TODAY))).toBe(false);
+    // Still no days off, nothing before the session, and the other day's rows are separate.
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT" }, "2026-11-11")).toEqual({ ok: false, error: "offDay" });
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT" }, "2026-11-06")).toEqual({ ok: false, error: "offDay" }); // Friday
+    expect(await save(who.admin, id.sixA, { [id.e1]: "PRESENT" }, "2025-12-30")).toEqual({ ok: false, error: "beforeSession" });
+    const sec = (await mayTake(sdb(), who.admin, id.sixA, TODAY))!;
+    expect((await attendanceSheet(sdb(), sec, "2026-11-10")).students.map((x) => x.status)).toEqual(["PRESENT", "LEAVE", "PRESENT"]);
+    expect((await attendanceSheet(sdb(), sec, TODAY)).students.map((x) => x.status)).toEqual(["PRESENT", "LATE", "PRESENT"]);
+  });
 });
