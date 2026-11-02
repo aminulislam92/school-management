@@ -26,6 +26,7 @@ import { canSeeStudent, getStudentProfile, type StudentProfile } from "@/server/
 import { RowActionButton } from "../../academic/_components/row-action-button";
 import { GuardianForm } from "../../guardians/_components/guardian-form";
 import { StudentPhoto } from "../_components/student-photo";
+import { StudentLoginCard } from "./student-login-card";
 
 const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -161,6 +162,8 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
           </div>
         </CardContent>
       </Card>
+
+      {can(user.roles, "user.manage") && <StudentLoginCard studentId={p.id} />}
 
       <nav aria-label={t("tabsLabel")} className="flex gap-1 overflow-x-auto border-b">
         {tabs.map((x) => (

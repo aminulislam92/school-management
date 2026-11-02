@@ -1023,7 +1023,8 @@
     },
     "excel": "Excel",
     "excelHint": "Download every student in this filter as an Excel file",
-    "idCards": "ID cards"
+    "idCards": "ID cards",
+    "logins": "Student logins"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1552,5 +1553,59 @@
     "name": "Name",
     "missed": "{n, number} school days this month without attendance:",
     "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day."
+  },
+  "studentLogin": {
+    "title": "Portal login",
+    "on": "On",
+    "off": "Off",
+    "loginWith": "Login ID",
+    "lastLogin": "last login {when}",
+    "neverLoggedIn": "never logged in",
+    "mustChange": "must change password at first login",
+    "noLoginYet": "No login yet. Creating one gives a Student ID login and a temporary password.",
+    "create": "Create login",
+    "making": "Creating…",
+    "why": {
+      "studentLoginOff": "Student login is switched off for this school.",
+      "belowClass": "Student login starts from {from}; this student is in a lower class.",
+      "notEnrolled": "Not enrolled in the current session, so no login can be made.",
+      "left": "The student has left (TC)."
+    },
+    "cantUseNow": {
+      "studentLoginOff": "Student login is off for the school now, so this login can’t be used.",
+      "belowClass": "Below the class limit in Settings, so they can’t log in now.",
+      "notEnrolled": "Not enrolled in the current session, so they can’t log in now."
+    },
+    "toSettings": "Settings",
+    "back": "Students",
+    "pageTitle": "Student logins",
+    "pageHint": "Students from {from} up can log in with their Student ID. Pick a section, create logins for everyone who has none, then print the slips.",
+    "pickSection": "Pick a section",
+    "noSections": "No active sections in the classes that may log in.",
+    "noStudents": "No students in this section in the current session.",
+    "createAll": "Create logins for {n, number} students without one",
+    "allHave": "Everyone in this section has a login.",
+    "rollCol": "Roll",
+    "name": "Name",
+    "studentId": "Student ID",
+    "status": "Login",
+    "none": "None",
+    "onceNote": "These {n, number} new passwords are shown only now. Print or note them before leaving; later they can only be reset.",
+    "print": "Print slips",
+    "someFailed": "{n, number} logins were not created (ID already in use). Refresh the page to check.",
+    "roll": "Roll {n, number}",
+    "website": "Website",
+    "password": "Password",
+    "changeAtFirst": "Choose your own new password at first login. Don’t show this slip to anyone.",
+    "errors": {
+      "notFound": "Student or section not found.",
+      "hasLogin": "This student already has a login.",
+      "studentLoginOff": "Student login is switched off for this school.",
+      "belowClass": "This class is below the limit in Settings.",
+      "notEnrolled": "Not enrolled in the current session.",
+      "left": "The student has left.",
+      "loginTaken": "A login with this Student ID already exists.",
+      "nobody": "Everyone already has a login."
+    }
   }
 }

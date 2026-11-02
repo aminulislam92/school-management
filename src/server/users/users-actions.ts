@@ -22,6 +22,7 @@ export async function setUserActiveAction(_prev: RowActionState, formData: FormD
   if (!r.ok) return { error: r.error, at: Date.now() };
   revalidatePath("/admin/users");
   revalidatePath("/admin/staff");
+  revalidatePath("/admin/students", "layout"); // student profile and the student logins page
   return { at: Date.now() };
 }
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, IdCard, UserPlus, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +47,12 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <div className="flex flex-wrap gap-2">
+        {can(user.roles, "user.manage") && (
+          <Link href="/admin/students/logins" className={buttonVariants({ variant: "outline" })}>
+            <KeyRound className="size-4" />
+            {t("logins")}
+          </Link>
+        )}
         {can(user.roles, "certificate.print") && (
           <Link href="/admin/students/id-cards" className={buttonVariants({ variant: "outline" })}>
             <IdCard className="size-4" />

@@ -148,8 +148,9 @@ Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSect
 | `/admin/students/id-cards` | A, O | একজন বা পুরো সেকশনের আইডি কার্ড | 3.5 |
 | `/admin/students/promotion` | A | session শেষে প্রমোশন উইজার্ড | 3.6 |
 | `/admin/guardians` | A, O | অভিভাবক তালিকা, ফোন দিয়ে খোঁজা, পোর্টাল লগইন চালু | 3.2 |
+| `/admin/students/logins` | A | সেকশন ধরে একসাথে শিক্ষার্থী লগইন তৈরি ও স্লিপ প্রিন্ট | 1.3 |
 
-Actions: `admitStudent`, `updateStudent`, `uploadStudentPhoto`, `findGuardianByPhone`, `linkGuardian`, `setPrimaryGuardian`, `issueTc`, `createStudentLogin`, `resetStudentPassword`, `previewPromotion`, `runPromotion`
+Actions: `admitStudent`, `updateStudent`, `uploadStudentPhoto`, `findGuardianByPhone`, `linkGuardian`, `setPrimaryGuardian`, `issueTc`, `createStudentLogin`, `createSectionLogins` (reset/on-off: `adminResetPassword`, `setUserActive`), `previewPromotion`, `runPromotion`
 
 ### 5.5 স্টাফ ও ইউজার — `server/actions/staff.ts`
 
