@@ -1640,6 +1640,27 @@
     "prevDay": "Previous day",
     "nextDay": "Next day",
     "today": "Today",
-    "pastNote": "You are looking at an earlier day. Changes here are written to the change log: who, when, and from what to what."
+    "pastNote": "You are looking at an earlier day. Changes here are written to the change log: who, when, and from what to what.",
+    "report": "Monthly report"
+  },
+  "attendanceReport": {
+    "back": "Attendance",
+    "title": "Monthly attendance report",
+    "pickSection": "Pick a section",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "print": "Print",
+    "noSections": "You may not see any section’s report. A class teacher sees only their own section.",
+    "notMine": "The section asked for is not in your list, so the first one is shown.",
+    "noStudents": "No students in this section in the current session.",
+    "printTitle": "Monthly attendance: {title}",
+    "summary": "Attendance taken on {days, number} days this month · {students, number} students",
+    "overall": "average {rate, number}% present",
+    "missed": "{n, number} school days without attendance for this section:",
+    "roll": "Roll",
+    "name": "Name",
+    "left": "left",
+    "presentPerDay": "Present per day",
+    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave not counted. Rates under 75% in red."
   }
 }

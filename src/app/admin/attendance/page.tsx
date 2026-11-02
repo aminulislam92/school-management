@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CalendarOff, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, History, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarOff, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, History, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { addDays, dateOnly, isYmd, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { saveAttendanceAction } from "@/server/attendance/attendance-actions";
 import { attendanceSheet, canEditPast, mayTake, mySections, type MySection } from "@/server/attendance/attendance";
 import { offDays, type OffDay } from "@/server/school/off-days";
@@ -48,7 +49,14 @@ async function Attendance({ searchParams }: { searchParams: SearchParams }) {
     const date = pastOk && asked <= today && asked >= section.session.startDate ? asked : today;
     return <Sheet section={section} date={date} today={today} canPickDate={pastOk} />;
   }
-  return <MySections sections={await mySections(sdb, user, today)} today={today} off={(await offDays(sdb, today, today)).get(today) ?? null} />;
+  return (
+    <MySections
+      sections={await mySections(sdb, user, today)}
+      today={today}
+      off={(await offDays(sdb, today, today)).get(today) ?? null}
+      canReport={can(user.roles, "attendance.report")}
+    />
+  );
 }
 
 const sectionName = (s: MySection, bn: boolean) => `${bn ? s.class.nameBn : s.class.nameEn} — ${s.name}`;
@@ -64,16 +72,24 @@ async function DayTitle({ today }: { today: string }) {
   return <p className="text-sm text-muted-foreground">{format.dateTime(dateOnly(today), { dateStyle: "full", timeZone: "UTC" })}</p>;
 }
 
-async function MySections({ sections, today, off }: { sections: MySection[]; today: string; off: OffDay | null }) {
+async function MySections({ sections, today, off, canReport }: { sections: MySection[]; today: string; off: OffDay | null; canReport: boolean }) {
   const t = await getTranslations("attendancePage");
   const ts = await getTranslations("sectionsPage");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   return (
     <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <DayTitle today={today} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <DayTitle today={today} />
+        </div>
+        {canReport && (
+          <Link href="/admin/attendance/report" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <CalendarDays className="size-4" />
+            {t("report")}
+          </Link>
+        )}
       </div>
       {off && (
         <p id="off-day" className="flex items-center gap-2 rounded-md border p-4 text-sm text-muted-foreground">
