@@ -642,6 +642,14 @@
       "staff": "The chosen teacher was not found or is inactive.",
       "class": "Class not found or switched off.",
       "nothingToCopy": "Nothing to copy: nobody in the earlier session, or every slot is already filled."
+    },
+    "fees": {
+      "notFound": "Fee type not found.",
+      "frequencyLocked": "This type is already in use, so “when it is charged” can’t change.",
+      "feeTypeUsed": "This type is already in use, so it can’t be deleted. Switch it off instead.",
+      "session": "That session is not valid.",
+      "nothingToCopy": "Nothing to copy: every box is already filled.",
+      "frequency": "Pick one."
     }
   },
   "sectionsPage": {
@@ -1679,5 +1687,67 @@
     "noAbsent": "No absences this session.",
     "more": "{n, number} more days",
     "notEnrolled": "Not enrolled in any session, so no attendance."
+  },
+  "feeSetupTabs": {
+    "label": "Fee setup",
+    "types": "Fee types",
+    "structures": "Fee amounts"
+  },
+  "feeTypes": {
+    "title": "Fee types",
+    "hint": "Which fees the school takes: admission, session, monthly tuition, exam fee… Amounts go on the “Fee amounts” tab.",
+    "name": "Name",
+    "frequency": "When it is charged",
+    "amounts": "Classes with an amount",
+    "frequencies": {
+      "ONE_TIME": "One-time",
+      "MONTHLY": "Monthly",
+      "EXAM": "Per exam"
+    },
+    "per": {
+      "ONE_TIME": "once",
+      "MONTHLY": "per month",
+      "EXAM": "per exam"
+    },
+    "frequencyHint": "One-time: admission or session fee. Monthly: tuition each month. Per exam: before each exam.",
+    "frequencyLocked": "This type is already in use, so this can’t change any more. You can still rename it.",
+    "nameBnHint": "যেমন: লাইব্রেরি ফি",
+    "nameEnHint": "e.g. Library Fee",
+    "off": "Off",
+    "edit": "Edit",
+    "activate": "Switch on",
+    "deactivate": "Switch off",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete",
+    "addTitle": "New fee type",
+    "addHint": "For example library, sports or development fee.",
+    "add": "Add",
+    "editTitle": "Edit fee type",
+    "save": "Save"
+  },
+  "feeStructures": {
+    "title": "Fee amounts",
+    "hint": "How much each class pays in each session. Empty box = no such fee for that class. Changes apply to invoices made from now on.",
+    "session": "Session",
+    "college": "college",
+    "current": "current",
+    "show": "Show",
+    "copy": "Copy from {from}",
+    "copyHint": "New session? If nothing changed:",
+    "class": "Class",
+    "allGroups": "all groups",
+    "gridHint": "Type amounts like 500. Leave a group box empty to use the “all groups” amount (shown faintly); type only where a group pays a different amount.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved ({n, number} boxes changed)",
+    "unchanged": "Nothing changed",
+    "noSessions": "No session yet. Add one under “Academic setup → Sessions” first.",
+    "noFeeTypes": "No active fee types. Add them on the “Fee types” tab first.",
+    "noClasses": "No active classes for this session.",
+    "errors": {
+      "amount": "{n, number} boxes have an invalid amount (in red). Numbers only, at most 2 decimals.",
+      "session": "Session not found.",
+      "cell": "The grid has changed. Refresh the page."
+    }
   }
 }
