@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "@/server/academic/class-actions";
@@ -8,6 +9,7 @@ import { FEE_TYPE_FIELDS, parseFeeTypeForm } from "./fee-type-schema";
 import { deleteFeeType, saveFeeType, setFeeTypeActive } from "./fee-types";
 import { DISCOUNT_FIELDS, parseDiscountForm } from "./discount-schema";
 import { addDiscount, setDiscountActive } from "./discounts";
+import { generateInvoices, type InvoiceRequest } from "./invoices";
 import { copyStructures, saveStructures } from "./structures";
 
 const TYPES = "/admin/fees/types";
@@ -98,4 +100,17 @@ export async function setDiscountActiveAction(_prev: RowActionState, formData: F
   if (!r.ok) return { error: `fees.${r.error}`, at: Date.now() };
   revalidatePath(DISCOUNTS);
   return { at: Date.now() };
+}
+
+// ── Invoices (US-6.4) ───────────────────────────────────────────────────
+
+export type GenerateState = { error?: string; made?: number; total?: string; already?: number; at?: number };
+
+/** Bound on the page with the request the admin previewed; everything is planned again here. */
+export async function generateInvoicesAction(req: InvoiceRequest): Promise<GenerateState> {
+  const { user, schoolId, sdb } = await context();
+  const r = await generateInvoices(sdb, schoolId, req, user.id, toDhakaYmd(new Date()));
+  if (!r.ok) return { error: r.error, at: Date.now() };
+  revalidatePath("/admin/fees/invoices/generate");
+  return { made: r.made, total: r.total, already: r.already, at: Date.now() };
 }

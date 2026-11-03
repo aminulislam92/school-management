@@ -1703,7 +1703,8 @@
     "label": "Fee setup",
     "types": "Fee types",
     "structures": "Fee amounts",
-    "discounts": "Discounts"
+    "discounts": "Discounts",
+    "generate": "Make invoices"
   },
   "feeTypes": {
     "title": "Fee types",
@@ -1797,5 +1798,49 @@
     "reasonHint": "e.g. sibling discount — elder sister in Class Nine",
     "add": "Give discount",
     "added": "Discount given."
+  },
+  "invoiceGenerate": {
+    "title": "Make invoices",
+    "hint": "Make admission or session fee invoices, or a month’s tuition, by hand. Monthly tuition is made by itself on the 1st of each month. Preview first, then confirm; the same invoice is never made twice.",
+    "step1": "1. What to make",
+    "session": "Session",
+    "college": "college",
+    "current": "current",
+    "feeType": "Fee",
+    "pickFee": "— pick a fee —",
+    "examLaterShort": "after exams are set up",
+    "classes": "Classes",
+    "forMonthly": "Monthly fee: from which month to which",
+    "from": "From",
+    "to": "To",
+    "forOneTime": "One-time fee",
+    "dueDate": "Due date",
+    "preview": "Preview",
+    "pickFirst": "Pick a fee and classes on the left, then press “Preview”.",
+    "noSessions": "No session yet.",
+    "step2": "2. {fee} — {session}",
+    "periodMonths": "Months: {from} to {to} (mid-year admissions from their admission month)",
+    "periodOnce": "Due date: {due}",
+    "class": "Class",
+    "students": "Students",
+    "invoices": "New invoices",
+    "total": "Total (after discounts)",
+    "allTotal": "All",
+    "noAmountShort": "{n, number} without an amount set",
+    "already": "{n, number} invoices were made before and won’t be made again.",
+    "noAmount": "{n, number} students are in classes without an amount for this fee (“Fee amounts” tab); they get no invoice.",
+    "discountNote": "Active discounts are taken off by themselves, as a separate line.",
+    "confirm": "Yes, make {n, number} invoices",
+    "making": "Making…",
+    "made": "{n, number} invoices made (৳{total} in all).",
+    "nothing": "Nothing new to make.",
+    "errors": {
+      "feeType": "Fee not found or switched off.",
+      "classes": "Pick at least one class (of this session).",
+      "examLater": "Exam fee invoices come after exams are set up (phase 4).",
+      "frequency": "Doesn’t match this fee’s kind.",
+      "range": "“From” can’t be after “To”.",
+      "future": "Invoices can’t be made for future months."
+    }
   }
 }
