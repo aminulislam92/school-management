@@ -75,7 +75,7 @@ export async function collectPayment(sdb: SchoolDb, schoolId: number, input: Col
           // A receipt keeps the moment it was taken; an earlier day entered late gets that day.
           paidAt: input.paidOn === today ? new Date() : dateOnly(input.paidOn),
           collectedById: actorId,
-          allocations: { create: plan.allocations.map((a) => ({ invoiceId: a.invoiceId, amount: new Prisma.Decimal(a.amount) })) },
+          allocations: { create: plan.allocations.map((a) => ({ invoiceId: a.invoiceId, amount: new Prisma.Decimal(a.amount), lateAmount: new Prisma.Decimal(a.late) })) },
         },
       });
       for (const a of plan.allocations) {

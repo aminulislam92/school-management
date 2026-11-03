@@ -26,7 +26,7 @@ export const NAV: NavGroup[] = [
     items: [
       { key: "exams", href: "/admin/exams", icon: "exams", permission: "exam.manage", ready: false },
       { key: "results", href: "/admin/results", icon: "results", permission: "result.review", ready: false },
-      { key: "financeReports", href: "/admin/fees/reports", icon: "reports", permission: "report.finance", ready: false },
+      { key: "financeReports", href: "/admin/fees/reports", icon: "reports", permission: "report.finance", ready: true },
       { key: "expenses", href: "/admin/expenses", icon: "expenses", permission: "expense.manage", ready: false },
     ],
   },

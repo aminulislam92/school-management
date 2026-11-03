@@ -108,7 +108,7 @@ export async function waiveLateFee(
         data: { totalAmount: new Prisma.Decimal(total), status: invoiceStatus(total, amountText(inv.paidAmount)) },
       });
       if (n.count !== 1) throw new Changed();
-      await tx.invoiceLine.create({ data: { invoiceId: inv.id, type: "LATE_FEE_WAIVER", description: reason, amount: new Prisma.Decimal(`-${amount}`) } });
+      await tx.invoiceLine.create({ data: { invoiceId: inv.id, type: "LATE_FEE_WAIVER", description: reason, reason, createdById: actorId, amount: new Prisma.Decimal(`-${amount}`) } });
       await audit(tx, {
         schoolId, userId: actorId, action: "WAIVE", entity: "Invoice", entityId: inv.id,
         before: { total: amountText(inv.totalAmount), waived: "0.00" },
