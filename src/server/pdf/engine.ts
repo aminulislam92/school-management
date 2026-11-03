@@ -83,10 +83,14 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-export type PdfOptions = { landscape?: boolean };
+/**
+ * `rollWidth`: a receipt-printer roll ("80mm"): one page exactly as long as the content,
+ * so the printer doesn't feed blank paper. Without it, the page size and margins come from
+ * the HTML's own @page rule.
+ */
+export type PdfOptions = { landscape?: boolean; rollWidth?: string };
 
-/** The page size and margins come from the HTML's own @page rule. */
-export function htmlToPdf(html: string, { landscape = false }: PdfOptions = {}): Promise<Buffer> {
+export function htmlToPdf(html: string, { landscape = false, rollWidth }: PdfOptions = {}): Promise<Buffer> {
   return slot(async () => {
     const page = await (await browser()).newPage();
     try {
@@ -95,6 +99,11 @@ export function htmlToPdf(html: string, { landscape = false }: PdfOptions = {}):
       page.on("request", (req) => (req.url().startsWith("data:") ? req.continue() : req.abort()));
       await page.setContent(html, { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready); // wait for the Bangla font before printing
+      if (rollWidth) {
+        // The HTML sets its body to the roll's width; cut the page right after the content.
+        const height = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));
+        return Buffer.from(await page.pdf({ printBackground: true, width: rollWidth, height: `${height + 4}px`, margin: { top: 0, right: 0, bottom: 0, left: 0 } }));
+      }
       const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true, landscape });
       return Buffer.from(pdf);
     } finally {

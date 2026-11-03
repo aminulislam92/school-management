@@ -1934,6 +1934,71 @@
       "paidOn": "The date isn't valid (it can't be in the future).",
       "student": "Student not found.",
       "changed": "What is owed changed meanwhile (maybe someone else took a payment). The new figures are shown — please check again."
-    }
+    },
+    "printA5": "Print (A5)",
+    "printThermal": "Thermal"
+  },
+  "feeDeskTabs": {
+    "label": "Fee desk",
+    "collect": "Collect",
+    "payments": "Receipts"
+  },
+  "receipt": {
+    "title": "Money Receipt",
+    "receiptNo": "Receipt no.",
+    "date": "Date",
+    "student": "Student",
+    "studentId": "Student ID",
+    "session": "Session",
+    "guardian": "Guardian",
+    "classLine": "{class} ({section}) · Roll {roll, number}",
+    "sl": "#",
+    "description": "Description",
+    "amount": "Amount",
+    "total": "Total",
+    "inWords": "In words",
+    "method": "Method",
+    "methods": {
+      "CASH": "Cash",
+      "BKASH": "bKash",
+      "NAGAD": "Nagad",
+      "ROCKET": "Rocket",
+      "BANK": "Bank",
+      "OTHER": "Other"
+    },
+    "trxId": "TrxID",
+    "collectedBy": "Received by",
+    "signature": "Receiver's signature",
+    "void": "VOID",
+    "voidReason": "Void reason",
+    "footer": "Computer-generated receipt. Please keep it safe.",
+    "phone": "Phone",
+    "notFound": "Receipt not found.",
+    "noEngine": "No Chrome/Edge/Chromium was found on the server to make PDFs.",
+    "backToList": "Receipts",
+    "pdfA5": "PDF (A5)",
+    "pdfThermal": "Thermal (80 mm)",
+    "collectMore": "Collect more"
+  },
+  "receiptList": {
+    "title": "Receipts",
+    "hint": "Today's receipts or another day's; search a receipt number or Student ID to find any day's.",
+    "day": "Day",
+    "search": "Search",
+    "searchHint": "Receipt number or Student ID",
+    "show": "Show",
+    "ofDay": "{day}:",
+    "found": "Search \"{q}\":",
+    "summary": "{n, number} receipt(s), total {total}",
+    "empty": "No receipts.",
+    "more": "There are more receipts — narrow the search.",
+    "receiptNo": "Receipt no.",
+    "time": "Time",
+    "student": "Student",
+    "method": "Method",
+    "collectedBy": "Received by",
+    "amount": "Amount",
+    "void": "VOID",
+    "roll": "Roll {roll, number}"
   }
 }

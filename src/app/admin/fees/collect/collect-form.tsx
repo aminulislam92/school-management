@@ -6,7 +6,8 @@
 // (src/server/services/payments.ts), so the screen and the receipt always agree.
 import { useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { CheckCircle2, HandCoins } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, HandCoins, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,9 +37,16 @@ export function CollectForm({ action, invoices, today }: { action: (prev: Collec
         <p role="status" id="collected" className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-600/30 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
           <CheckCircle2 className="size-4" />
           {t("collected", { amount: money(state.receipt.amount), months: state.receipt.months })}
-          <span className="font-mono font-semibold" id="receipt-no">
+          <Link href={`/admin/fees/payments/${state.receipt.paymentId}`} className="font-mono font-semibold underline" id="receipt-no">
             {state.receipt.receiptNo}
-          </span>
+          </Link>
+          <a href={`/api/pdf/receipt/${state.receipt.paymentId}`} target="_blank" rel="noopener" className="ml-auto inline-flex items-center gap-1 font-medium underline" id="receipt-pdf">
+            <Printer className="size-4" />
+            {t("printA5")}
+          </a>
+          <a href={`/api/pdf/receipt/${state.receipt.paymentId}?size=thermal`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-medium underline">
+            {t("printThermal")}
+          </a>
         </p>
       )}
       {invoices.length === 0 ? (

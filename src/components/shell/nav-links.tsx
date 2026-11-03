@@ -61,7 +61,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
 export type NavLinkGroup = {
   key: string;
   label: string;
-  items: { href: string; icon: NavIcon; label: string; ready: boolean }[];
+  items: { href: string; icon: NavIcon; label: string; ready: boolean; also?: string[] }[];
 };
 
 export function NavLinks({
@@ -76,7 +76,7 @@ export function NavLinks({
   const pathname = usePathname();
   const current = activeHref(
     pathname,
-    groups.flatMap((g) => g.items.filter((i) => i.ready).map((i) => i.href)),
+    groups.flatMap((g) => g.items.filter((i) => i.ready)),
   );
 
   return (

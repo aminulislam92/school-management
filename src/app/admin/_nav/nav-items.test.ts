@@ -59,4 +59,11 @@ describe("activeHref", () => {
   ])("%s → %s", (path, expected) => {
     expect(activeHref(path, hrefs)).toBe(expected);
   });
+
+  it("pages listed under an item's `also` light up that item", () => {
+    const items = [{ href: "/admin" }, { href: "/admin/fees/collect", also: ["/admin/fees/payments"] }, { href: "/admin/fees/types", also: ["/admin/fees/discounts"] }];
+    expect(activeHref("/admin/fees/payments/12", items)).toBe("/admin/fees/collect");
+    expect(activeHref("/admin/fees/discounts", items)).toBe("/admin/fees/types");
+    expect(activeHref("/admin/fees/paymentsx", items)).toBe("/admin");
+  });
 });

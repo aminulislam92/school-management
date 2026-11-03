@@ -1934,6 +1934,71 @@
       "paidOn": "তারিখ সঠিক নয় (ভবিষ্যতের তারিখ চলবে না)।",
       "student": "শিক্ষার্থী পাওয়া যায়নি।",
       "changed": "এর মধ্যে এই বকেয়া বদলে গেছে (হয়তো অন্য কেউ টাকা নিয়েছেন)। নতুন হিসাব দেখানো হচ্ছে — আবার দেখে নিন।"
-    }
+    },
+    "printA5": "প্রিন্ট (A5)",
+    "printThermal": "থার্মাল"
+  },
+  "feeDeskTabs": {
+    "label": "ফি আদায়",
+    "collect": "টাকা নিন",
+    "payments": "রিসিট"
+  },
+  "receipt": {
+    "title": "টাকা প্রাপ্তির রসিদ",
+    "receiptNo": "রসিদ নং",
+    "date": "তারিখ",
+    "student": "শিক্ষার্থী",
+    "studentId": "Student ID",
+    "session": "সেশন",
+    "guardian": "অভিভাবক",
+    "classLine": "{class} ({section}) · রোল {roll, number}",
+    "sl": "ক্রম",
+    "description": "বিবরণ",
+    "amount": "টাকা",
+    "total": "মোট",
+    "inWords": "কথায়",
+    "method": "পদ্ধতি",
+    "methods": {
+      "CASH": "ক্যাশ",
+      "BKASH": "বিকাশ",
+      "NAGAD": "নগদ",
+      "ROCKET": "রকেট",
+      "BANK": "ব্যাংক",
+      "OTHER": "অন্যান্য"
+    },
+    "trxId": "TrxID",
+    "collectedBy": "গ্রহণকারী",
+    "signature": "গ্রহণকারীর স্বাক্ষর",
+    "void": "বাতিল",
+    "voidReason": "বাতিলের কারণ",
+    "footer": "কম্পিউটারে তৈরি রসিদ। রসিদটি যত্ন করে রাখুন।",
+    "phone": "ফোন",
+    "notFound": "রসিদ পাওয়া যায়নি।",
+    "noEngine": "PDF তৈরির জন্য সার্ভারে Chrome/Edge/Chromium পাওয়া যায়নি।",
+    "backToList": "রিসিট তালিকা",
+    "pdfA5": "PDF (A5)",
+    "pdfThermal": "থার্মাল (৮০ মিমি)",
+    "collectMore": "আরও টাকা নিন"
+  },
+  "receiptList": {
+    "title": "রিসিট",
+    "hint": "আজকের বা অন্য কোনো দিনের রিসিট; রসিদ নম্বর বা Student ID দিয়ে যেকোনো দিনের রিসিট খুঁজুন।",
+    "day": "দিন",
+    "search": "খুঁজুন",
+    "searchHint": "রসিদ নম্বর বা Student ID",
+    "show": "দেখান",
+    "ofDay": "{day}:",
+    "found": "\"{q}\" খুঁজে:",
+    "summary": "{n, number}টা রিসিট, মোট {total}",
+    "empty": "কোনো রিসিট নেই।",
+    "more": "আরও রিসিট আছে — খোঁজ আরও নির্দিষ্ট করুন।",
+    "receiptNo": "রসিদ নং",
+    "time": "সময়",
+    "student": "শিক্ষার্থী",
+    "method": "পদ্ধতি",
+    "collectedBy": "গ্রহণকারী",
+    "amount": "টাকা",
+    "void": "বাতিল",
+    "roll": "রোল {roll, number}"
   }
 }

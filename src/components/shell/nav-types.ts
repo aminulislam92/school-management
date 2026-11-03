@@ -32,6 +32,7 @@ export type NavItem = {
   icon: NavIcon;
   permission: Permission | null; // null = everyone who can open this panel
   ready: boolean; // false = shown as "coming soon", not clickable
+  also?: string[]; // other pages under this item (Fee setup → /admin/fees/discounts ...)
 };
 
 export type NavGroup = { key: string; items: NavItem[] };
@@ -46,8 +47,9 @@ export function filterNav(nav: NavGroup[], roles: readonly Role[]): NavGroup[] {
     .filter((group) => group.items.length > 0);
 }
 
-/** Which item is "current" for a URL: the longest matching href wins. */
-export function activeHref(pathname: string, hrefs: string[]): string | null {
-  const matches = hrefs.filter((h) => pathname === h || pathname.startsWith(`${h}/`));
-  return matches.sort((a, b) => b.length - a.length)[0] ?? null;
+/** Which item is "current" for a URL: the longest matching href (or `also` path) wins. */
+export function activeHref(pathname: string, items: (string | { href: string; also?: string[] })[]): string | null {
+  const paths = items.flatMap((i) => (typeof i === "string" ? [[i, i]] : [i.href, ...(i.also ?? [])].map((p) => [p, i.href])));
+  const matches = paths.filter(([p]) => pathname === p || pathname.startsWith(`${p}/`));
+  return matches.sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? null;
 }

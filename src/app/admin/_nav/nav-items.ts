@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
       { key: "students", href: "/admin/students", icon: "students", permission: "student.read", ready: true },
       { key: "guardians", href: "/admin/guardians", icon: "guardians", permission: "student.write", ready: true },
       { key: "attendance", href: "/admin/attendance", icon: "attendance", permission: "attendance.take", ready: true },
-      { key: "collectFees", href: "/admin/fees/collect", icon: "fees", permission: "fee.collect", ready: true },
+      { key: "collectFees", href: "/admin/fees/collect", icon: "fees", permission: "fee.collect", ready: true, also: ["/admin/fees/payments"] },
       { key: "marks", href: "/admin/marks", icon: "marks", permission: "marks.enter", ready: false },
       { key: "notices", href: "/admin/notices", icon: "notices", permission: "notice.manage", ready: false },
       { key: "sms", href: "/admin/sms/send", icon: "sms", permission: "sms.send", ready: false },
@@ -34,7 +34,7 @@ export const NAV: NavGroup[] = [
     key: "setup",
     items: [
       { key: "academic", href: "/admin/academic", icon: "academic", permission: "academic.manage", ready: true },
-      { key: "feeSetup", href: "/admin/fees/types", icon: "feeSetup", permission: "fee.setup", ready: true },
+      { key: "feeSetup", href: "/admin/fees/types", icon: "feeSetup", permission: "fee.setup", ready: true, also: ["/admin/fees/structures", "/admin/fees/discounts", "/admin/fees/invoices"] },
       { key: "staff", href: "/admin/staff", icon: "staff", permission: "staff.manage", ready: true },
       { key: "users", href: "/admin/users", icon: "users", permission: "user.manage", ready: true },
       { key: "settings", href: "/admin/settings", icon: "settings", permission: "settings.manage", ready: true },

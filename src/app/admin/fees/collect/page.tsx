@@ -175,7 +175,9 @@ async function Panel({ panel, name, money, href }: { panel: CollectPanel; name: 
               {payments.map((p) => (
                 <li key={p.id} className={p.status === "VOID" ? "text-muted-foreground line-through" : undefined}>
                   <div className="flex justify-between gap-2">
-                    <span className="font-mono text-xs">{p.receiptNo}</span>
+                    <Link href={`/admin/fees/payments/${p.id}`} className="font-mono text-xs hover:underline">
+                      {p.receiptNo}
+                    </Link>
                     <span className="font-medium tabular-nums">{money(p.amount)}</span>
                   </div>
                   <div className="text-xs text-muted-foreground">

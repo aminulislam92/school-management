@@ -5,17 +5,11 @@ import "server-only";
 import QRCode from "qrcode";
 import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
-import { contentTypeFor, getFileStore } from "@/server/storage";
+import { fileDataUri as dataUri } from "@/server/storage/data-uri";
 import { listSessions } from "./list";
 
 /** One PDF holds at most this many cards (a big section is ~100). */
 export const ID_CARD_LIMIT = 300;
-
-async function dataUri(key: string | null | undefined): Promise<string | null> {
-  if (!key) return null;
-  const body = await getFileStore().get(key).catch(() => null);
-  return body ? `data:${contentTypeFor(key)};base64,${body.toString("base64")}` : null;
-}
 
 export type IdCardWhich = { studentId: number } | { sectionId: number };
 

@@ -74,6 +74,7 @@ async function menuGroups(nav: NavGroup[]): Promise<NavLinkGroup[] | null> {
       href: item.href,
       icon: item.icon,
       ready: item.ready,
+      also: item.also,
       label: t(`items.${item.key}`),
     })),
   }));
