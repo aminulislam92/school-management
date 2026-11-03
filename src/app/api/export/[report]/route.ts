@@ -6,6 +6,7 @@ import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
+import { expensesWorkbook } from "@/server/export/expenses";
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
 import { studentsWorkbook } from "@/server/export/students";
 import { attachmentHeader, XLSX_TYPE } from "@/server/export/xlsx";
@@ -16,6 +17,7 @@ const REPORTS = {
   "fee-collection": { permission: "report.finance", build: feeCollectionWorkbook },
   "fee-dues": { permission: "report.finance", build: feeDuesWorkbook },
   "fee-late": { permission: "report.finance", build: feeLateWorkbook },
+  expenses: { permission: "expense.manage", build: expensesWorkbook },
 } satisfies Record<string, { permission: Permission; build: typeof studentsWorkbook }>;
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });

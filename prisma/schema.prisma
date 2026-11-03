@@ -435,7 +435,8 @@ model User {
   paymentsVoided    Payment[]         @relation("PaymentVoidedBy")
   discountsApproved StudentDiscount[]
   marksEntered      Mark[]
-  expenses          Expense[]
+  expenses          Expense[]         @relation("ExpenseCreatedBy")
+  expensesVoided    Expense[]         @relation("ExpenseVoidedBy")
   notices           Notice[]
   resultsPublished  ResultBatch[]
   auditLogs         AuditLog[]
@@ -1011,8 +1012,8 @@ model Payment {
 
 // How a payment was split across invoices (late fee first, oldest first)
 model PaymentAllocation {
-  id        Int     @id @default(autoincrement())
-  paymentId Int
+  id         Int     @id @default(autoincrement())
+  paymentId  Int
   invoiceId  Int
   amount     Decimal @db.Decimal(10, 2)
   lateAmount Decimal @default(0) @db.Decimal(10, 2) // the part of `amount` that paid late fee (paid first)
@@ -1024,17 +1025,24 @@ model PaymentAllocation {
 }
 
 model Expense {
-  id          Int      @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   schoolId    Int
-  category    String
+  category    String // as typed: "বিদ্যুৎ বিল", "স্টেশনারি" ... (suggestions in the form)
   description String?
-  amount      Decimal  @db.Decimal(10, 2)
-  date        DateTime @db.Date
+  amount      Decimal       @db.Decimal(10, 2)
+  date        DateTime      @db.Date
+  method      PaymentMethod @default(CASH) // how the school paid it
+  voucherNo   String? // the shop's bill / voucher number
+  status      PaymentStatus @default(VALID) // a wrong entry is VOID with a reason, never deleted
+  voidReason  String?
+  voidedById  Int?
+  voidedAt    DateTime?
   createdById Int
-  createdAt   DateTime @default(now())
+  createdAt   DateTime      @default(now())
 
   school    School @relation(fields: [schoolId], references: [id])
-  createdBy User   @relation(fields: [createdById], references: [id])
+  createdBy User   @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+  voidedBy  User?  @relation("ExpenseVoidedBy", fields: [voidedById], references: [id])
 
   @@index([schoolId, date])
 }

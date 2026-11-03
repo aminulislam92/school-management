@@ -1,0 +1,86 @@
+"use client";
+
+// Adding an expense (US-6.9). After saving, the date and method stay for the next bill.
+import { useActionState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { CheckCircle2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { ExpenseFormState } from "@/server/expenses/expense-actions";
+import type { ExpenseValues } from "@/server/expenses/expense-schema";
+import { PAYMENT_METHODS } from "@/server/services/payments";
+
+const selectClass =
+  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+
+export function ExpenseForm({
+  action, initial, today, suggestions,
+}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; suggestions: string[] }) {
+  const t = useTranslations("expenses");
+  const tm = useTranslations("receipt.methods");
+  const format = useFormatter();
+  const [state, formAction, pending] = useActionState(action, {});
+  const v = state.values ?? initial;
+  const err = state.errors ?? {};
+  const msg = (f: string) => err[f] && <p className="text-xs text-destructive">{t(`errors.${err[f]}`)}</p>;
+
+  return (
+    <form action={formAction} className="space-y-3" id="expense-form" noValidate>
+      {state.saved && (
+        <p role="status" id="expense-saved" className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="size-4" />
+          {t("saved", { category: state.saved.category, amount: `৳${format.number(Number(state.saved.amount), { maximumFractionDigits: 2 })}` })}
+        </p>
+      )}
+      <div key={state.at ?? 0} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="e-date">{t("date")}</Label>
+            <Input id="e-date" type="date" name="date" defaultValue={v.date} max={today} aria-invalid={!!err.date} />
+            {msg("date")}
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="e-amount">{t("amount")}</Label>
+            <Input id="e-amount" name="amount" inputMode="decimal" autoComplete="off" defaultValue={v.amount} aria-invalid={!!err.amount} className="text-right" />
+            {msg("amount")}
+          </div>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="e-category">{t("category")}</Label>
+          <Input id="e-category" name="category" list="expense-categories" maxLength={60} autoComplete="off" defaultValue={v.category} placeholder={t("categoryHint")} aria-invalid={!!err.category} />
+          <datalist id="expense-categories">
+            {suggestions.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+          {msg("category")}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="e-description">{t("description")}</Label>
+          <Input id="e-description" name="description" maxLength={200} defaultValue={v.description} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="e-method">{t("method")}</Label>
+            <select id="e-method" name="method" defaultValue={v.method} aria-invalid={!!err.method} className={selectClass}>
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {tm(m)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="e-voucher">{t("voucherNo")}</Label>
+            <Input id="e-voucher" name="voucherNo" maxLength={40} defaultValue={v.voucherNo} className="font-mono" />
+          </div>
+        </div>
+      </div>
+      <Button type="submit" disabled={pending} id="expense-submit">
+        <Plus className="size-4" />
+        {pending ? t("saving") : t("add")}
+      </Button>
+    </form>
+  );
+}
