@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { SectionTabs } from "@/components/shell/section-tabs";
 
-// More tabs (SMS, grade scales, late fees) are added as their tasks are done.
+// More tabs (SMS, grade scales) are added as their tasks are done.
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("settingsTabs");
   return (
@@ -11,6 +11,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         tabs={[
           { href: "/admin/settings/school", label: t("school") },
           { href: "/admin/settings/general", label: t("general") },
+          { href: "/admin/settings/late-fees", label: t("lateFees") },
         ]}
       />
       {children}

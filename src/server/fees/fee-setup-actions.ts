@@ -10,6 +10,8 @@ import { deleteFeeType, saveFeeType, setFeeTypeActive } from "./fee-types";
 import { DISCOUNT_FIELDS, parseDiscountForm } from "./discount-schema";
 import { addDiscount, setDiscountActive } from "./discounts";
 import { generateInvoices, type InvoiceRequest } from "./invoices";
+import { LATE_FEE_FIELDS, parseLateFeeForm } from "./late-fee-schema";
+import { saveLateFeeRule } from "./late-fee-rules";
 import { copyStructures, saveStructures } from "./structures";
 
 const TYPES = "/admin/fees/types";
@@ -113,4 +115,20 @@ export async function generateInvoicesAction(req: InvoiceRequest): Promise<Gener
   if (!r.ok) return { error: r.error, at: Date.now() };
   revalidatePath("/admin/fees/invoices/generate");
   return { made: r.made, total: r.total, already: r.already, at: Date.now() };
+}
+
+// ── Late-fee rules (US-6.5) ─────────────────────────────────────────────
+
+export type LateFeeState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; at?: number };
+
+/** One fee type's rule (bound with the fee type id on the page). */
+export async function saveLateFeeRuleAction(feeTypeId: number, _prev: LateFeeState, formData: FormData): Promise<LateFeeState> {
+  const { user, schoolId, sdb } = await context();
+  const values = Object.fromEntries(LATE_FEE_FIELDS.map((k) => [k, String(formData.get(k) ?? "")]));
+  const parsed = parseLateFeeForm(formData);
+  if (!parsed.success) return { errors: parsed.errors, values, at: Date.now() };
+  const r = await saveLateFeeRule(sdb, schoolId, feeTypeId, parsed.data, user.id);
+  if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
+  revalidatePath("/admin/settings/late-fees");
+  return { saved: r.changed ? "saved" : "unchanged", at: Date.now() };
 }

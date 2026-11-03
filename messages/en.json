@@ -507,7 +507,8 @@
   "settingsTabs": {
     "label": "Settings",
     "school": "School profile",
-    "general": "General"
+    "general": "General",
+    "lateFees": "Late fees"
   },
   "sessions": {
     "title": "Academic sessions",
@@ -1841,6 +1842,35 @@
       "frequency": "Doesn’t match this fee’s kind.",
       "range": "“From” can’t be after “To”.",
       "future": "Invoices can’t be made for future months."
+    }
+  },
+  "lateFees": {
+    "title": "Late fees",
+    "hint": "How much late fee each fee carries. Every night it is added to overdue invoices by itself, as a separate line — never mixed into the fee.",
+    "on": "Late fee on for this fee",
+    "onBadge": "On",
+    "offBadge": "Off",
+    "type": "Rule",
+    "amount": "Amount",
+    "maxAmount": "Maximum",
+    "noMax": "no limit",
+    "dueDay": "Due by day of month",
+    "types": {
+      "FIXED_ONCE": "Fixed, once",
+      "PER_DAY": "Per day late",
+      "PER_MONTH": "Per month late"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "unchanged": "Nothing changed",
+    "notes": "“Due by day of month” sets the due date of monthly fee invoices (from new invoices on); a one-time fee’s due date is set when its invoices are made. Late fee stops growing once the fee is paid off or an admin waives it. “Maximum” applies to per-day / per-month rules only.",
+    "errors": {
+      "dueDay": "Give a day from 1 to 28.",
+      "type": "Pick a rule.",
+      "amount": "Give an amount above 0.",
+      "maxAmount": "The maximum must be above 0, or leave it empty.",
+      "maxBelowAmount": "The maximum can’t be below the per-day / per-month amount.",
+      "feeTypeId": "Fee type not found."
     }
   }
 }
