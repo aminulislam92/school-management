@@ -30,6 +30,22 @@ export function invoiceDue(lines: readonly LineLike[], paid: Money): { lateDue: 
   return { lateDue: fromPaisa(lateDue), feeDue: fromPaisa(feeDue), due: fromPaisa(lateDue + feeDue) };
 }
 
+/**
+ * How much late fee can still be waived: the late fee charged (less earlier waivers), but
+ * never more than what is still owed — money already taken is not given back. A late fee that
+ * came after a payment can still be waived, even though payments count against late fee first.
+ */
+export function waivableLateFee(lines: readonly LineLike[], paid: Money): Money {
+  let total = 0;
+  let late = 0;
+  for (const l of lines) {
+    const p = toPaisa(l.amount);
+    total += p;
+    if (l.type === "LATE_FEE" || l.type === "LATE_FEE_WAIVER") late += p;
+  }
+  return fromPaisa(Math.max(0, Math.min(late, total - toPaisa(paid))));
+}
+
 export function invoiceStatus(total: Money, paid: Money): InvoiceStatus {
   const t = toPaisa(total);
   const p = toPaisa(paid);

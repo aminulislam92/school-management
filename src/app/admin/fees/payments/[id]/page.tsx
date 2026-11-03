@@ -1,6 +1,6 @@
 // /admin/fees/payments/12 — one receipt (US-6.6): what was paid on which month, and the
 // PDF in two sizes (A5 for an ordinary printer, 80 mm for a receipt printer).
-// Making a receipt VOID comes in T3.14.
+// An admin can make a wrong receipt VOID here (US-6.7).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,8 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
+import { voidPaymentAction } from "@/server/fees/corrections-actions";
 import { receiptData } from "@/server/fees/receipts";
 import { amountInWords } from "@/server/services/amount-words";
+import { VoidForm } from "./void-form";
 
 type Params = Promise<{ id: string }>;
 
@@ -27,7 +30,7 @@ export default function ReceiptPage({ params }: { params: Params }) {
 }
 
 async function ReceiptView({ params }: { params: Params }) {
-  await requirePermission("fee.collect");
+  const user = await requirePermission("fee.collect");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const { sdb } = await getSchoolDb();
@@ -156,6 +159,7 @@ async function ReceiptView({ params }: { params: Params }) {
           </p>
         </CardContent>
       </Card>
+      {!isVoid && can(user.roles, "payment.void") && <VoidForm action={voidPaymentAction.bind(null, p.id)} />}
     </div>
   );
 }

@@ -15,9 +15,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { collectPaymentAction } from "@/server/fees/collect-actions";
+import { waiveLateFeeAction } from "@/server/fees/corrections-actions";
 import { collectPanel, searchToCollect, type CollectPanel } from "@/server/fees/collect";
+import { fromPaisa, toPaisa } from "@/server/services/fees";
+import { waivableLateFee } from "@/server/services/payments";
 import { CollectForm } from "./collect-form";
+import { WaiveForm } from "./waive-form";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -38,7 +43,7 @@ export default async function CollectPage({ searchParams }: { searchParams: Sear
 }
 
 async function Collect({ searchParams }: { searchParams: SearchParams }) {
-  await requirePermission("fee.collect");
+  const user = await requirePermission("fee.collect");
   await connection(); // "today" for the date box and the late marks
   const t = await getTranslations("feeCollect");
   const format = await getFormatter();
@@ -113,13 +118,15 @@ async function Collect({ searchParams }: { searchParams: SearchParams }) {
           {t("notFound")}
         </p>
       )}
-      {panel && <Panel panel={panel} name={name} money={money} href={href} />}
+      {panel && <Panel panel={panel} name={name} money={money} href={href} canWaive={can(user.roles, "lateFee.waive")} />}
       {!q && !panel && <p className="text-sm text-muted-foreground">{t("start")}</p>}
     </div>
   );
 }
 
-async function Panel({ panel, name, money, href }: { panel: CollectPanel; name: (x: { nameBn: string; nameEn: string }) => string; money: (m: string) => string; href: (e: number) => string }) {
+async function Panel({
+  panel, name, money, href, canWaive,
+}: { panel: CollectPanel; name: (x: { nameBn: string; nameEn: string }) => string; money: (m: string) => string; href: (e: number) => string; canWaive: boolean }) {
   const t = await getTranslations("feeCollect");
   const tm = await getTranslations("feeCollect.methods");
   const format = await getFormatter();
@@ -158,6 +165,16 @@ async function Panel({ panel, name, money, href }: { panel: CollectPanel; name: 
                 </li>
               ))}
             </ul>
+          )}
+          {canWaive && (
+            <WaiveForm
+              action={waiveLateFeeAction}
+              invoices={invoices.flatMap((i) => {
+                const max = waivableLateFee(i.lines, i.paidAmount);
+                const late = fromPaisa(i.lines.filter((l) => l.type === "LATE_FEE" || l.type === "LATE_FEE_WAIVER").reduce((s, l) => s + toPaisa(l.amount), 0));
+                return toPaisa(max) > 0 ? [{ id: i.id, title: i.title, late, max }] : [];
+              })}
+            />
           )}
           <CollectForm action={collectPaymentAction.bind(null, e.id)} invoices={invoices.map((i) => ({ id: i.id, title: i.title, dueDate: i.dueDate, lateDue: i.lateDue, feeDue: i.feeDue, due: i.due }))} today={today} />
         </CardContent>

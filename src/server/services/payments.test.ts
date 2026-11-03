@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey, type DueInvoice } from "./payments";
+import { allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey, waivableLateFee, type DueInvoice } from "./payments";
 
 const L = (type: string, amount: string) => ({ type, amount });
 
@@ -11,6 +11,15 @@ describe("what is owed on an invoice", () => {
     expect(invoiceDue(lines, "150.00")).toEqual({ lateDue: "0.00", feeDue: "300.00", due: "300.00" });
     expect(invoiceDue(lines, "450.00")).toEqual({ lateDue: "0.00", feeDue: "0.00", due: "0.00" });
     expect(invoiceDue([...lines, L("LATE_FEE_WAIVER", "-50.00")], "0.00")).toEqual({ lateDue: "0.00", feeDue: "400.00", due: "400.00" });
+  });
+
+  it("waivable late fee: what is charged less earlier waivers, never more than is still owed", () => {
+    const lines = [L("FEE", "500.00"), L("LATE_FEE", "50.00")];
+    expect(waivableLateFee(lines, "0.00")).toBe("50.00");
+    expect(waivableLateFee(lines, "520.00")).toBe("30.00"); // only 30 still owed
+    expect(waivableLateFee(lines, "550.00")).toBe("0.00"); // all paid: no refund
+    expect(waivableLateFee([...lines, L("LATE_FEE_WAIVER", "-20.00")], "0.00")).toBe("30.00");
+    expect(waivableLateFee([L("FEE", "500.00")], "0.00")).toBe("0.00");
   });
 
   it("status: unpaid, partial, paid; a ৳0 invoice (full free) is paid", () => {

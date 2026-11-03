@@ -2000,5 +2000,39 @@
     "amount": "Amount",
     "void": "VOID",
     "roll": "Roll {roll, number}"
+  },
+  "receiptVoid": {
+    "open": "Void this receipt…",
+    "hint": "A wrong receipt can't be deleted; it is marked VOID, and what it paid is taken off its invoices (they are due again). The receipt number is not used again.",
+    "reason": "Reason",
+    "confirm": "Yes, void it",
+    "voiding": "Voiding…",
+    "errors": {
+      "reason": "Write a reason (at least 3 letters).",
+      "alreadyVoid": "This receipt is already void.",
+      "notFound": "Receipt not found.",
+      "changed": "This receipt or its invoices changed meanwhile. Refresh the page and try again."
+    }
+  },
+  "lateFeeWaive": {
+    "open": "Waive late fee ({n, number})",
+    "hint": "Leave the amount empty to waive all of it. After a waiver this month's late fee stops growing. Money already taken is not given back.",
+    "nothing": "No late fee to waive.",
+    "invoice": "Month / invoice",
+    "option": "{title} — late fee {late}, up to {max}",
+    "amount": "Amount",
+    "all": "All ({max})",
+    "reason": "Reason",
+    "confirm": "Waive",
+    "waiving": "Waiving…",
+    "waived": "{title}: {amount} late fee waived.",
+    "errors": {
+      "reason": "Write a reason (at least 3 letters).",
+      "amount": "Enter a valid amount, or leave it empty for all of it.",
+      "tooMuch": "At most {max} can be waived.",
+      "nothingToWaive": "There is no late fee to waive on this invoice.",
+      "notFound": "Invoice not found.",
+      "changed": "The invoice changed meanwhile. The new figures are shown — please check again."
+    }
   }
 }

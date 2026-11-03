@@ -188,7 +188,7 @@ function Fields({ invoices, values, today, pending, error }: { invoices: Collect
           <Label htmlFor="c-trx">
             {t("trxId")} {method !== "CASH" && <span className="text-destructive">*</span>}
           </Label>
-          <Input id="c-trx" name="trxId" defaultValue={values?.trxId ?? ""} placeholder={method === "CASH" ? t("notForCash") : ""} maxLength={50} autoComplete="off" className="font-mono" aria-invalid={error === "trxId"} />
+          <Input id="c-trx" name="trxId" defaultValue={values?.trxId ?? ""} placeholder={method === "CASH" ? t("notForCash") : ""} maxLength={50} autoComplete="off" className="font-mono placeholder:font-sans" aria-invalid={error === "trxId"} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="c-date">{t("paidOn")}</Label>
