@@ -14,9 +14,9 @@ import { audit } from "@/server/audit";
 import { nextNumber } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
-import { allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey } from "@/server/services/payments";
+import { PAYMENT_METHODS, allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey } from "@/server/services/payments";
 
-export const PAYMENT_METHODS = ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "OTHER"] as const satisfies readonly PaymentMethod[];
+export { PAYMENT_METHODS };
 
 /** A student's open invoices (oldest first) with what is still owed on each. */
 export async function openInvoices(sdb: SchoolDb, enrollmentId: number) {

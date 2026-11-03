@@ -5,8 +5,11 @@
 //     then to the fees themselves, oldest month first
 //   - never more than what is due: an overpayment is refused, not kept as credit
 //   - an invoice is UNPAID (nothing paid), PARTIAL or PAID; a ৳0 invoice is PAID
-import type { InvoiceStatus } from "@prisma/client";
+import type { InvoiceStatus, PaymentMethod } from "@prisma/client";
 import { fromPaisa, toPaisa, type Money } from "./fees";
+
+/** Cash needs nothing more; every other method needs its transaction ID. */
+export const PAYMENT_METHODS = ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "OTHER"] as const satisfies readonly PaymentMethod[];
 
 type LineLike = { type: string; amount: Money };
 

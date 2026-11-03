@@ -1872,5 +1872,68 @@
       "maxBelowAmount": "The maximum can’t be below the per-day / per-month amount.",
       "feeTypeId": "Fee type not found."
     }
+  },
+  "feeCollect": {
+    "title": "Collect fees",
+    "hint": "Find the student and tick the months they are paying. Money goes to late fees first, then the oldest month; a smaller amount is a part payment.",
+    "search": "Search",
+    "searchHint": "Student ID, guardian mobile, roll or name",
+    "start": "Search for a student above to start.",
+    "noMatch": "No student matches this search.",
+    "more": "There are more students — narrow the search (for example the full Student ID).",
+    "notFound": "Student not found.",
+    "student": "Student",
+    "studentId": "Student ID",
+    "classSection": "Session / class",
+    "totalDue": "Total due",
+    "noDues": "Nothing due",
+    "classLine": "{session} · {class} ({section}) · Roll {roll, number}",
+    "studentStatus": {
+      "ACTIVE": "Active",
+      "LEFT": "Left (TC)",
+      "GRADUATED": "Graduated"
+    },
+    "owes": "Total due:",
+    "otherYear": "{due} is also due in session {session} ({class}) — it is taken on its own receipt.",
+    "openYear": "Open it",
+    "nothingDue": "Nothing is due in this session.",
+    "choose": "Choose",
+    "invoice": "Invoice",
+    "dueDate": "Due date",
+    "fee": "Fee",
+    "lateFee": "Late fee",
+    "due": "Due",
+    "goesNow": "Paid now",
+    "chosenTotal": "Total of the {n, number} chosen",
+    "amount": "Amount",
+    "partNote": "Part payment: {left} stays due.",
+    "method": "Method",
+    "methods": {
+      "CASH": "Cash",
+      "BKASH": "bKash",
+      "NAGAD": "Nagad",
+      "ROCKET": "Rocket",
+      "BANK": "Bank",
+      "OTHER": "Other"
+    },
+    "trxId": "Transaction ID",
+    "notForCash": "not needed for cash",
+    "paidOn": "Date",
+    "take": "Take {amount}",
+    "taking": "Taking…",
+    "collected": "{amount} taken (on {months, number} invoice(s)). Receipt number:",
+    "recent": "Recent receipts",
+    "noPayments": "No payments in this session yet.",
+    "errors": {
+      "amount": "Enter a valid amount (more than 0).",
+      "tooMuch": "The chosen invoices owe {due} in all; you can't take more.",
+      "nothingDue": "Nothing is due on the chosen invoices.",
+      "noInvoices": "Choose at least one month.",
+      "method": "Choose a payment method.",
+      "trxId": "Methods other than cash need the transaction ID.",
+      "paidOn": "The date isn't valid (it can't be in the future).",
+      "student": "Student not found.",
+      "changed": "What is owed changed meanwhile (maybe someone else took a payment). The new figures are shown — please check again."
+    }
   }
 }

@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
       { key: "students", href: "/admin/students", icon: "students", permission: "student.read", ready: true },
       { key: "guardians", href: "/admin/guardians", icon: "guardians", permission: "student.write", ready: true },
       { key: "attendance", href: "/admin/attendance", icon: "attendance", permission: "attendance.take", ready: true },
-      { key: "collectFees", href: "/admin/fees/collect", icon: "fees", permission: "fee.collect", ready: false },
+      { key: "collectFees", href: "/admin/fees/collect", icon: "fees", permission: "fee.collect", ready: true },
       { key: "marks", href: "/admin/marks", icon: "marks", permission: "marks.enter", ready: false },
       { key: "notices", href: "/admin/notices", icon: "notices", permission: "notice.manage", ready: false },
       { key: "sms", href: "/admin/sms/send", icon: "sms", permission: "sms.send", ready: false },
