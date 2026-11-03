@@ -17,7 +17,7 @@ export async function issueTcAction(studentId: number, _prev: TcFormState, formD
   const values = tcFormValues(formData);
   const parsed = TcInput.safeParse(values);
   if (!parsed.success) return { errors: tcErrors(parsed.error), values, at: Date.now() };
-  const r = await issueTc(sdb, school.id, studentId, parsed.data, user.id);
+  const r = await issueTc(sdb, school.id, studentId, { ...parsed.data, duesOk: formData.get("duesOk") === "1" }, user.id);
   if (!r.ok) return { errors: r.errors, values, at: Date.now() };
   revalidatePath("/admin/students");
   revalidatePath("/admin/guardians");

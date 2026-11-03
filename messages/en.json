@@ -1091,7 +1091,6 @@
       "history": "Change history"
     },
     "later": {
-      "fees": "Dues, receipts and payment history will show here once fees are set up.",
       "results": "Each exam's result will show here once exams and results are set up."
     },
     "age": "{n, number} years",
@@ -1247,6 +1246,13 @@
       "financial": "Financial reasons",
       "health": "Illness",
       "marriage": "Marriage"
+    },
+    "dues": {
+      "title": "Fees unpaid: {amount}",
+      "more": "{n, number} more month(s)",
+      "late": "Of this, late fee {amount}.",
+      "collect": "Take the payment first",
+      "ok": "I know this student owes {amount} and give the TC anyway. (The dues are written into the TC's log.)"
     }
   },
   "tcErrors": {
@@ -1258,7 +1264,8 @@
     "notLeft": "This student has no TC.",
     "notFound": "Student not found.",
     "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
-    "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade."
+    "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade.",
+    "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway."
   },
   "studentExport": {
     "sheet": "Students",
@@ -2183,6 +2190,30 @@
       "reason": "Write a reason (at least 3 letters).",
       "notFound": "Expense not found.",
       "alreadyVoid": "Already void."
+    }
+  },
+  "studentFees": {
+    "none": "No invoices or receipts for this student yet.",
+    "due": "Total due",
+    "paid": "Total paid",
+    "collect": "Take payment",
+    "roll": "Roll {roll, number}",
+    "invoice": "Invoice",
+    "dueDate": "Due date",
+    "fee": "Fee",
+    "discount": "Discount",
+    "late": "Late fee",
+    "paidCol": "Paid",
+    "dueCol": "Due",
+    "status": "Status",
+    "waived": "{amount} waived",
+    "receipts": "Receipts",
+    "void": "VOID",
+    "statuses": {
+      "UNPAID": "Unpaid",
+      "PARTIAL": "Part paid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
     }
   }
 }

@@ -6,11 +6,13 @@
 //   sessionVersion is bumped, so a phone that is still logged in is logged out at once.
 // A TC given by mistake can be undone the same day or later ("undo"), with the same
 // seat / plan-limit checks as an admission.
-// Unpaid fees will be warned about here once fees exist (T3.17).
+// Unpaid fees: a TC is refused ("dues") unless the admin ticked that they know about them
+// (`duesOk`); what was still owed is written into the TC's audit entry.
 import "server-only";
 import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import { studentDues } from "@/server/fees/student-fees";
 import { studentLimit } from "./admission";
 import type { TcInput } from "./leaving-schema";
 
@@ -25,12 +27,15 @@ const latestEnrollment = (sdb: SchoolDb, studentId: number) =>
     select: { id: true, status: true, sessionId: true, sectionId: true, section: { select: { name: true, capacity: true } }, class: { select: { nameEn: true } } },
   });
 
-export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number, input: TcInput, actorId: number, now = new Date()): Promise<LeavingResult> {
+export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number, input: TcInput & { duesOk?: boolean }, actorId: number, now = new Date()): Promise<LeavingResult> {
   const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, admissionDate: true, userId: true } });
   if (!s) return fail("form", "notFound");
   if (s.status !== "ACTIVE") return fail("form", "notActive");
   if (input.leftOn > toDhakaYmd(now)) return fail("leftOn", "future");
   if (input.leftOn < ymdOf(s.admissionDate)) return fail("leftOn", "beforeAdmission");
+  const dues = await studentDues(sdb, studentId);
+  const owes = dues.due !== "0.00";
+  if (owes && !input.duesOk) return fail("dues", "dues");
   const e = await latestEnrollment(sdb, studentId);
 
   await sdb.$transaction(async (tx) => {
@@ -41,7 +46,10 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
     await audit(tx, {
       schoolId, userId: actorId, action: "TC", entity: "Student", entityId: studentId,
       before: { status: "ACTIVE" },
-      after: { status: "LEFT", leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}) },
+      after: {
+        status: "LEFT", leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}),
+        ...(owes ? { duesAtTc: dues.due, duesMonths: dues.months.map((m) => m.title).join(", ") } : {}),
+      },
     });
   });
   return { ok: true };

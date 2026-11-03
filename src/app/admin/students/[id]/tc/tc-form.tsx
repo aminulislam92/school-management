@@ -13,9 +13,10 @@ type Props = {
   studentId: number;
   today: string;
   action: (prev: TcFormState, formData: FormData) => Promise<TcFormState>;
+  dues: string | null; // "৳১,৬৫০" when fees are unpaid: the TC then needs a tick
 };
 
-export function TcForm({ studentId, today, action }: Props) {
+export function TcForm({ studentId, today, action, dues }: Props) {
   const t = useTranslations("tcPage");
   const te = useTranslations("tcErrors");
   const [state, formAction, pending] = useActionState(action, {});
@@ -58,6 +59,13 @@ export function TcForm({ studentId, today, action }: Props) {
           {error("reason")}
         </div>
       </div>
+      {dues && (
+        <label className="flex items-start gap-2 rounded-md border border-destructive/40 p-3 text-sm" id="dues-ok">
+          <input type="checkbox" name="duesOk" value="1" className="mt-0.5 size-4 accent-destructive" aria-invalid={!!errors.dues} />
+          <span>{t("dues.ok", { amount: dues })}</span>
+        </label>
+      )}
+      {error("dues")}
       {error("form")}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="destructive" disabled={pending}>

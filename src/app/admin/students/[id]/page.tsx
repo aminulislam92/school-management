@@ -1,6 +1,7 @@
 // /admin/students/[id]?tab=guardians
 // One page, tabs in the address: each tab is a link, so a tab can be bookmarked and
-// "Back" works. Attendance, fees and results get filled in by their own phases.
+// "Back" works. Results get filled in by their own phase. The fees tab is for the people who
+// handle money (fee.collect).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ import { StudentPhoto } from "../_components/student-photo";
 import { StudentLoginCard } from "./student-login-card";
 import { StudentAttendanceView } from "@/components/attendance/student-attendance-view";
 import { studentAttendance } from "@/server/attendance/student";
+import { studentFees } from "@/server/fees/student-fees";
 
 const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -60,7 +62,8 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const canWrite = can(user.roles, "student.write");
   const canPrint = can(user.roles, "certificate.print");
   // The change history is for the people who make changes (admin, office).
-  const tabs = TABS.filter((x) => x !== "history" || canWrite);
+  const canFees = can(user.roles, "fee.collect");
+  const tabs = TABS.filter((x) => (x !== "history" || canWrite) && (x !== "fees" || canFees));
   const sp = await searchParams;
   const tab: Tab = tabs.includes(sp.tab as Tab) ? (sp.tab as Tab) : "info";
   const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : null;
@@ -189,9 +192,8 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
         {tab === "enrollments" && <EnrollmentsTab p={p} />}
         {tab === "history" && <HistoryTab studentId={p.id} />}
         {tab === "attendance" && <AttendanceTab studentId={p.id} month={typeof sp.month === "string" ? sp.month : undefined} />}
-        {(tab === "fees" || tab === "results") && (
-          <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t(`later.${tab}`)}</p>
-        )}
+        {tab === "fees" && <FeesTab studentId={p.id} />}
+        {tab === "results" && <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t("later.results")}</p>}
       </div>
     </div>
   );
@@ -431,6 +433,109 @@ async function HistoryTab({ studentId }: { studentId: number }) {
         );
       })}
     </ol>
+  );
+}
+
+const STATUS_STYLE: Record<string, string> = {
+  PAID: "text-emerald-700 dark:text-emerald-400",
+  PARTIAL: "text-amber-700 dark:text-amber-400",
+  UNPAID: "text-destructive",
+  CANCELLED: "text-muted-foreground line-through",
+};
+
+async function FeesTab({ studentId }: { studentId: number }) {
+  const t = await getTranslations("studentFees");
+  const tm = await getTranslations("receipt.methods");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const { sdb } = await getSchoolDb();
+  const f = await studentFees(sdb, studentId);
+  const money = (m: string) => `${Number(m) < 0 ? "−" : ""}৳${format.number(Math.abs(Number(m)), { maximumFractionDigits: 2 })}`;
+  const cell = (m: string) => (Number(m) === 0 ? "—" : money(m));
+  const day = (ymd: string) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  if (f.years.length === 0) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("none")}</p>;
+  const collectFor = f.years.find((y) => y.invoices.some((i) => Number(i.due) > 0))?.enrollmentId;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="rounded-lg border p-3" id="fees-due">
+          <p className="text-xs text-muted-foreground">{t("due")}</p>
+          <p className={cn("text-xl font-semibold tabular-nums", Number(f.due) > 0 && "text-destructive")}>{money(f.due)}</p>
+        </div>
+        <div className="rounded-lg border p-3" id="fees-paid">
+          <p className="text-xs text-muted-foreground">{t("paid")}</p>
+          <p className="text-xl font-semibold tabular-nums">{money(f.paid)}</p>
+        </div>
+        {collectFor && (
+          <Link href={`/admin/fees/collect?e=${collectFor}`} className={buttonVariants()} id="fees-collect">
+            {t("collect")}
+          </Link>
+        )}
+      </div>
+      {f.years.map((y) => (
+        <Card key={y.enrollmentId} data-enrollment={y.enrollmentId}>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {y.session} · {bn ? y.class.nameBn : y.class.nameEn} ({y.section}) · {t("roll", { roll: y.roll })}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {y.invoices.length > 0 && (
+              <div className="overflow-x-auto rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("invoice")}</TableHead>
+                      <TableHead>{t("dueDate")}</TableHead>
+                      <TableHead className="text-right">{t("fee")}</TableHead>
+                      <TableHead className="text-right">{t("discount")}</TableHead>
+                      <TableHead className="text-right">{t("late")}</TableHead>
+                      <TableHead className="text-right">{t("paidCol")}</TableHead>
+                      <TableHead className="text-right">{t("dueCol")}</TableHead>
+                      <TableHead>{t("status")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {y.invoices.map((i) => (
+                      <TableRow key={i.id} data-invoice={i.id}>
+                        <TableCell className="font-medium">{i.title}</TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">{day(i.dueDate)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{money(i.fee)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{cell(i.discount)}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {cell(i.late)}
+                          {Number(i.waived) < 0 && <div className="text-xs text-muted-foreground">{t("waived", { amount: money(String(-Number(i.waived))) })}</div>}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{cell(i.paid)}</TableCell>
+                        <TableCell className="text-right font-medium tabular-nums">{cell(i.due)}</TableCell>
+                        <TableCell className={cn("text-sm", STATUS_STYLE[i.status])}>{t(`statuses.${i.status}`)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+            {y.payments.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t("receipts")}</p>
+                <ul className="divide-y rounded-md border text-sm">
+                  {y.payments.map((pay) => (
+                    <li key={pay.id} className={cn("flex flex-wrap items-center gap-x-3 px-3 py-2", pay.status === "VOID" && "text-muted-foreground")}>
+                      <Link href={`/admin/fees/payments/${pay.id}`} className="font-mono text-xs font-medium hover:underline">{pay.receiptNo}</Link>
+                      <span>{format.dateTime(pay.paidAt, { dateStyle: "medium", timeZone: "Asia/Dhaka" })}</span>
+                      <span>{tm(pay.method)}</span>
+                      {pay.status === "VOID" && <Badge variant="destructive">{t("void")}</Badge>}
+                      <span className={cn("ml-auto tabular-nums", pay.status === "VOID" ? "line-through" : "font-medium")}>{money(pay.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }
 
