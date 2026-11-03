@@ -11,31 +11,21 @@ import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { lateFeeDecision, lateFeeLabel, type LateFeeRule } from "@/server/services/late-fee";
+import { invoiceDue } from "@/server/services/payments";
 
 /**
- * Split an invoice's lines into the fee part (FEE + DISCOUNT) and the late-fee part, and work
- * out what is still unpaid of the fee. Payments go to late fee first (US-6.6), so whatever
- * was paid beyond the late fee counts towards the fee.
+ * What the late-fee rule needs to know about an invoice: what is still unpaid of the fee
+ * (payments cover late fee first — the same rule as taking a payment, services/payments.ts),
+ * the current late-fee line, and whether late fee was ever waived on it.
  */
 export function invoiceParts(lines: { type: string; amount: { toFixed(n: number): string } }[], paid: string) {
-  let fee = 0;
-  let late = 0;
-  let lateLine = 0;
-  let waived = false;
-  for (const l of lines) {
-    const p = toPaisa(amountText(l.amount));
-    if (l.type === "FEE" || l.type === "DISCOUNT") {
-      fee += p;
-    } else if (l.type === "LATE_FEE") {
-      late += p;
-      lateLine += p;
-    } else if (l.type === "LATE_FEE_WAIVER") {
-      late += p; // negative
-      waived = true;
-    }
-  }
-  const paidToFee = Math.max(0, toPaisa(paid) - Math.max(0, late));
-  return { feeUnpaid: fromPaisa(Math.max(0, fee - paidToFee)), lateCharged: fromPaisa(lateLine), waived };
+  const plain = lines.map((l) => ({ type: l.type, amount: amountText(l.amount) }));
+  const lateLine = plain.filter((l) => l.type === "LATE_FEE").reduce((s, l) => s + toPaisa(l.amount), 0);
+  return {
+    feeUnpaid: invoiceDue(plain, paid).feeDue,
+    lateCharged: fromPaisa(lateLine),
+    waived: plain.some((l) => l.type === "LATE_FEE_WAIVER"),
+  };
 }
 
 /** One school. Returns how many invoices got a higher late fee, and by how much in all. */
