@@ -2300,7 +2300,8 @@
       "changed": "The exam changed meanwhile; refresh the page."
     },
     "toMarks": "Enter marks",
-    "resultConfig": "Result rules"
+    "resultConfig": "Result rules",
+    "resultProcess": "Process results"
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -2431,6 +2432,55 @@
       "examNotForClass": "A chosen exam isn't for this class.",
       "session": "Session not found.",
       "class": "Class not found."
+    }
+  },
+  "resultProcess": {
+    "title": "Process results",
+    "hint": "Pick the class and which result (the final one, or one exam's), see whose marks are missing, then process. A processed result is a snapshot: after changing marks, process again.",
+    "back": "Exams",
+    "noSessions": "Make a session first.",
+    "session": "Session",
+    "class": "Class",
+    "what": "Which result",
+    "final": "Final (year-end) result",
+    "examOnly": "Only {exam}",
+    "show": "Show",
+    "noExams": "No class has exams in this session.",
+    "methods": {
+      "EXAM": "From this exam's marks.",
+      "FINAL_ONLY": "Result rules: only {exams}.",
+      "WEIGHTED": "Result rules: weighted ({exams})."
+    },
+    "toConfig": "Set the result rules",
+    "students": "{n, number} student(s).",
+    "allEntered": "All marks are entered.",
+    "missingTitle": "Marks still missing:",
+    "missingCount": "{n, number} student(s)",
+    "anyway": "Process anyway with {n, number} mark(s) missing. (Those students get F in that subject for now; processing again after the marks are in fixes it.)",
+    "process": "Process results",
+    "processAgain": "Process again",
+    "processing": "Processing…",
+    "done": "Results made for {students, number} student(s), {passed, number} passed.",
+    "publishedNote": "This result is published, so it can't be processed again.",
+    "batches": "This class's results",
+    "noBatches": "No results processed yet.",
+    "result": "Result",
+    "passed": "Passed",
+    "passedOf": "{passed, number}/{n, number}",
+    "statuses": {
+      "DRAFT": "Draft",
+      "PROCESSED": "Processed",
+      "PUBLISHED": "Published"
+    },
+    "errors": {
+      "missing": "{n} mark(s) are still missing. Tick the box above to process anyway.",
+      "published": "The result is published; it can't be processed again.",
+      "noConfig": "This class's result rules aren't set.",
+      "weights": "The result rules' weights aren't valid.",
+      "exam": "That exam isn't for this class.",
+      "scale": "There is no grade scale.",
+      "class": "Class not found.",
+      "noStudents": "No students in this class."
     }
   }
 }

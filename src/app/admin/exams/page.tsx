@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Lock, Plus, Settings2 } from "lucide-react";
+import { Cog, Lock, Plus, Settings2 } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,6 +25,10 @@ export default async function ExamsPage({ searchParams }: { searchParams: Search
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/results/process" className={buttonVariants({ variant: "outline" })} id="to-result-process">
+            <Cog className="size-4" />
+            {t("resultProcess")}
+          </Link>
           <Link href="/admin/results/config" className={buttonVariants({ variant: "outline" })} id="to-result-config">
             <Settings2 className="size-4" />
             {t("resultConfig")}

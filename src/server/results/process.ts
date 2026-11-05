@@ -1,0 +1,222 @@
+// Processing results (ADMIN, US-7.5 / 7.6): turn the marks into a snapshot of results.
+//   kind EXAM   one exam's result (e.g. the half-yearly), on the class's grade scale
+//   kind FINAL  the year-end result by the class's result rules (one exam or weighted)
+// For every studying student of the class: the subjects they sit (group, religion, electives),
+// their 4th subject, the papers of two-paper subjects together → services/gpa.ts or
+// services/weighted-result.ts → GPA; then the merit list (services/merit.ts).
+// The results are a SNAPSHOT (ResultBatch + Result, with every subject in `details`): changing a
+// mark later doesn't change a result until it is processed again. A published batch can't be
+// processed again (unpublish first, T4.9). Marks still to be entered are listed first; the admin
+// can process anyway (those count as missing → F).
+import "server-only";
+import { Prisma, type Level } from "@prisma/client";
+import { audit } from "@/server/audit";
+import { sessionTypeOf } from "@/server/academic/teachers";
+import type { SchoolDb } from "@/server/db/school-db";
+import { gpaResult, type GpaResult, type GradeBand, type PaperInput, type SubjectInput } from "@/server/services/gpa";
+import { sitsSubject } from "@/server/services/marks";
+import { meritPlaces } from "@/server/services/merit";
+import { checkWeights, weightedGpa, type ExamWeight, type WeightedSubjectInput } from "@/server/services/weighted-result";
+
+export type ProcessTarget = { sessionId: number; classId: number; kind: "EXAM" | "FINAL"; examId?: number };
+const SPLIT = { writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true } as const;
+const num = (d: Prisma.Decimal | null) => (d === null ? null : d.toNumber());
+
+type Plan =
+  | { ok: true; method: "EXAM" | "FINAL_ONLY" | "WEIGHTED"; examIds: number[]; weights: ExamWeight[]; scale: GradeBand[]; scaleName: string; examNames: Record<number, string> }
+  | { ok: false; error: string };
+
+/** Which exams, weights and scale a target uses. */
+async function plan(sdb: SchoolDb, t: ProcessTarget): Promise<Plan> {
+  const [session, cls] = await Promise.all([
+    sdb.academicSession.findUnique({ where: { id: t.sessionId }, select: { type: true } }),
+    sdb.schoolClass.findUnique({ where: { id: t.classId }, select: { level: true } }),
+  ]);
+  if (!session || !cls || sessionTypeOf(cls.level as Level) !== session.type) return { ok: false, error: "class" };
+  const config = await sdb.resultConfig.findUnique({
+    where: { sessionId_classId: { sessionId: t.sessionId, classId: t.classId } },
+    select: { method: true, finalExamId: true, gradeScaleId: true, weights: { select: { examId: true, weightPercent: true } } },
+  });
+  const scaleRow = await sdb.gradeScale.findFirst({
+    where: config ? { id: config.gradeScaleId } : { OR: [{ level: cls.level as Level }, { level: null }] },
+    orderBy: [{ isDefault: "desc" }, { id: "asc" }],
+    select: { name: true, items: { select: { minPercent: true, maxPercent: true, letter: true, point: true, isFail: true } } },
+  });
+  if (!scaleRow) return { ok: false, error: "scale" };
+  const scale = scaleRow.items.map((i) => ({ minPercent: i.minPercent.toNumber(), maxPercent: i.maxPercent.toNumber(), letter: i.letter, point: i.point.toNumber(), isFail: i.isFail }));
+
+  let method: "EXAM" | "FINAL_ONLY" | "WEIGHTED";
+  let examIds: number[];
+  let weights: ExamWeight[] = [];
+  if (t.kind === "EXAM") {
+    if (!t.examId) return { ok: false, error: "exam" };
+    method = "EXAM";
+    examIds = [t.examId];
+  } else {
+    if (!config) return { ok: false, error: "noConfig" };
+    method = config.method;
+    if (config.method === "FINAL_ONLY") {
+      if (!config.finalExamId) return { ok: false, error: "noConfig" };
+      examIds = [config.finalExamId];
+    } else {
+      weights = config.weights.map((w) => ({ examId: w.examId, weight: w.weightPercent.toNumber() }));
+      if (!checkWeights(weights).ok) return { ok: false, error: "weights" };
+      examIds = weights.map((w) => w.examId);
+    }
+  }
+  const exams = await sdb.exam.findMany({ where: { id: { in: examIds }, sessionId: t.sessionId, classes: { some: { classId: t.classId } } }, select: { id: true, name: true } });
+  if (exams.length !== examIds.length) return { ok: false, error: "exam" };
+  return { ok: true, method, examIds, weights, scale, scaleName: scaleRow.name, examNames: Object.fromEntries(exams.map((e) => [e.id, e.name])) };
+}
+
+/** Everything needed: students, the exams' subjects, the marks, the class's subject setup. */
+async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
+  const [enrollments, examSubjects, setup] = await Promise.all([
+    sdb.enrollment.findMany({
+      where: { sessionId: t.sessionId, classId: t.classId, status: "ACTIVE", student: { status: "ACTIVE" } },
+      orderBy: [{ section: { name: "asc" } }, { roll: "asc" }],
+      select: {
+        id: true, roll: true, sectionId: true, groupId: true, optionalSubjectId: true,
+        section: { select: { name: true } },
+        electives: { select: { subjectId: true } },
+        student: { select: { studentCode: true, nameBn: true, nameEn: true, religion: true } },
+      },
+    }),
+    sdb.examSubject.findMany({
+      where: { examId: { in: examIds }, classId: t.classId },
+      select: { id: true, examId: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
+    }),
+    sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true } }),
+  ]);
+  const marks = await sdb.mark.findMany({
+    where: { examSubjectId: { in: examSubjects.map((s) => s.id) }, enrollmentId: { in: enrollments.map((e) => e.id) } },
+    select: { examSubjectId: true, enrollmentId: true, written: true, mcq: true, practical: true, isAbsent: true },
+  });
+  return { enrollments, examSubjects, setup, marks };
+}
+
+type Loaded = Awaited<ReturnType<typeof load>>;
+type Student = Loaded["enrollments"][number];
+type ExamSubject = Loaded["examSubjects"][number];
+
+/** The subjects one student sits, as papers grouped by subject (two-paper subjects under their parent). */
+function studentSubjects(s: Student, d: Loaded) {
+  const markOf = new Map(d.marks.filter((m) => m.enrollmentId === s.id).map((m) => [m.examSubjectId, m]));
+  const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId };
+  const sits = (es: ExamSubject) => sitsSubject(es.subject, d.setup.filter((r) => r.subjectId === es.subject.id), info);
+  const order = (subjectId: number) => Math.min(...d.setup.filter((r) => r.subjectId === subjectId).map((r) => r.sortOrder), 9999);
+  const groups = new Map<number, { key: number; code: string; nameBn: string; nameEn: string; fourth: boolean; order: number; papers: Map<number, Map<number, ExamSubject>> }>();
+  for (const es of d.examSubjects) {
+    if (!sits(es)) continue;
+    const key = es.subject.paperOfId ?? es.subject.id;
+    const head = es.subject.paperOf ?? es.subject;
+    const g = groups.get(key) ?? { key, code: head.code, nameBn: head.nameBn, nameEn: head.nameEn, fourth: s.optionalSubjectId === key || s.optionalSubjectId === es.subject.id, order: order(es.subject.id), papers: new Map() };
+    const byExam = g.papers.get(es.subject.id) ?? new Map<number, ExamSubject>();
+    byExam.set(es.examId, es);
+    g.papers.set(es.subject.id, byExam);
+    groups.set(key, g);
+  }
+  const paperInput = (es: ExamSubject): PaperInput => {
+    const m = markOf.get(es.id);
+    const { writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass } = es;
+    return {
+      split: { writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass },
+      marks: m ? { written: num(m.written), mcq: num(m.mcq), practical: num(m.practical), absent: m.isAbsent } : null,
+    };
+  };
+  return { groups: [...groups.values()].sort((a, b) => a.order - b.order || a.code.localeCompare(b.code)), paperInput };
+}
+
+export type Readiness = { students: number; missing: { examId: number; examSubjectId: number; subjectCode: string; subjectNameBn: string; subjectNameEn: string; count: number }[] };
+
+/** Before processing: who still has no marks, per exam subject. */
+export async function processReadiness(sdb: SchoolDb, t: ProcessTarget): Promise<({ ok: true } & Readiness & { method: string; examNames: Record<number, string> }) | { ok: false; error: string }> {
+  const p = await plan(sdb, t);
+  if (!p.ok) return p;
+  const d = await load(sdb, t, p.examIds);
+  const count = new Map<number, number>();
+  for (const s of d.enrollments) {
+    const { groups, paperInput } = studentSubjects(s, d);
+    for (const g of groups) for (const byExam of g.papers.values()) for (const es of byExam.values()) if (paperInput(es).marks === null) count.set(es.id, (count.get(es.id) ?? 0) + 1);
+  }
+  const missing = d.examSubjects
+    .filter((es) => count.has(es.id))
+    .map((es) => ({ examId: es.examId, examSubjectId: es.id, subjectCode: es.subject.code, subjectNameBn: es.subject.nameBn, subjectNameEn: es.subject.nameEn, count: count.get(es.id)! }))
+    .sort((a, b) => a.examId - b.examId || a.subjectCode.localeCompare(b.subjectCode));
+  return { ok: true, students: d.enrollments.length, missing, method: p.method, examNames: p.examNames };
+}
+
+export type ProcessResult = { ok: true; batchId: number; students: number; passed: number; missing: number } | { ok: false; error: string; missing?: number };
+
+export async function processResults(sdb: SchoolDb, schoolId: number, t: ProcessTarget, actorId: number, { allowMissing = false } = {}): Promise<ProcessResult> {
+  const p = await plan(sdb, t);
+  if (!p.ok) return p;
+  const ready = await processReadiness(sdb, t);
+  if (!ready.ok) return ready;
+  const missingCount = ready.missing.reduce((s, m) => s + m.count, 0);
+  if (missingCount > 0 && !allowMissing) return { ok: false, error: "missing", missing: missingCount };
+  const examId = t.kind === "EXAM" ? t.examId! : null;
+  const existing = await sdb.resultBatch.findFirst({ where: { sessionId: t.sessionId, classId: t.classId, kind: t.kind, examId }, select: { id: true, status: true } });
+  if (existing?.status === "PUBLISHED") return { ok: false, error: "published" };
+
+  const d = await load(sdb, t, p.examIds);
+  if (d.enrollments.length === 0) return { ok: false, error: "noStudents" };
+  const rows = d.enrollments.map((s) => {
+    const { groups, paperInput } = studentSubjects(s, d);
+    let r: GpaResult;
+    let perExam: Record<string, Record<number, { obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>> = {};
+    if (p.method === "WEIGHTED") {
+      const input: WeightedSubjectInput[] = groups.map((g) => ({
+        key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY",
+        papers: [...g.papers.values()].map((byExam) => ({ byExam: Object.fromEntries([...byExam].map(([eid, es]) => [eid, paperInput(es)])) })),
+      }));
+      const w = weightedGpa(input, p.weights, p.scale);
+      r = w;
+      perExam = Object.fromEntries(w.weighted.map((x) => [x.key, Object.fromEntries(p.weights.map((ew) => [ew.examId, x.papers.map((pp) => pp.perExam.find((e) => e.examId === ew.examId)!)]))]));
+    } else {
+      const input: SubjectInput[] = groups.map((g) => ({ key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY", papers: [...g.papers.values()].map((byExam) => paperInput(byExam.get(p.examIds[0])!)) }));
+      r = gpaResult(input, p.scale);
+    }
+    const names = new Map(groups.map((g) => [String(g.key), g]));
+    return { s, r, names, perExam };
+  });
+  const places = meritPlaces(rows.map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
+
+  const batchId = await sdb.$transaction(async (tx) => {
+    const batch = existing
+      ? await tx.resultBatch.update({ where: { id: existing.id }, data: { status: "PROCESSED", processedAt: new Date() }, select: { id: true } })
+      : await tx.resultBatch.create({ data: { schoolId, sessionId: t.sessionId, classId: t.classId, kind: t.kind, examId, status: "PROCESSED", processedAt: new Date() }, select: { id: true } });
+    await tx.result.deleteMany({ where: { batchId: batch.id } });
+    await tx.result.createMany({
+      data: rows.map(({ s, r, names, perExam }) => ({
+        schoolId, batchId: batch.id, enrollmentId: s.id,
+        totalMarks: new Prisma.Decimal(r.totalMarks), gpa: new Prisma.Decimal(r.gpa ?? 0), letterGrade: r.letter ?? "", isPassed: r.passed,
+        failedSubjects: r.failedCount, meritPosition: places.get(s.id)!.class,
+        details: {
+          graded: r.gpa !== null, uncapped: r.uncapped, fullMarks: r.fullMarks, sectionPosition: places.get(s.id)!.section,
+          subjects: r.subjects.map((x) => {
+            const g = names.get(x.key)!;
+            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}) };
+          }),
+        } as Prisma.InputJsonValue,
+      })),
+    });
+    await audit(tx, {
+      schoolId, userId: actorId, action: "PROCESS", entity: "ResultBatch", entityId: batch.id,
+      after: { kind: t.kind, method: p.method, exams: p.examIds.map((id) => p.examNames[id]).join(" + "), scale: p.scaleName, students: rows.length, passed: rows.filter((x) => x.r.passed).length, missingMarks: missingCount },
+    });
+    return batch.id;
+  });
+  return { ok: true, batchId, students: rows.length, passed: rows.filter((x) => x.r.passed).length, missing: missingCount };
+}
+
+/** The batches of a session + class, newest first, with how many passed. */
+export async function listBatches(sdb: SchoolDb, sessionId: number, classId: number) {
+  const batches = await sdb.resultBatch.findMany({
+    where: { sessionId, classId },
+    orderBy: [{ processedAt: "desc" }, { id: "desc" }],
+    select: { id: true, kind: true, examId: true, status: true, processedAt: true, publishedAt: true, exam: { select: { name: true } }, _count: { select: { results: true } } },
+  });
+  const passed = await sdb.result.groupBy({ by: ["batchId"], where: { batchId: { in: batches.map((b) => b.id) }, isPassed: true }, _count: { _all: true } });
+  return batches.map((b) => ({ ...b, students: b._count.results, passed: passed.find((p) => p.batchId === b.id)?._count._all ?? 0 }));
+}
