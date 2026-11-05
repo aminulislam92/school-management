@@ -13,8 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
-import { saveMarksAction, setMarksLockedAction } from "@/server/exams/marks-actions";
+import { previewMarksUploadAction, saveMarksAction, setMarksLockedAction } from "@/server/exams/marks-actions";
 import { markSheet, myMarkSheets } from "@/server/exams/marks";
+import { ExcelImport } from "./excel-import";
 import { LockButton } from "./lock-button";
 import { MarkSheetForm } from "./mark-sheet-form";
 
@@ -125,6 +126,15 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
                     />
                   )}
                   <p className="text-xs text-muted-foreground">{t("hint")}</p>
+                  {!sheet.exam.marksLocked && sheet.students.length > 0 && (
+                    <ExcelImport
+                      key={`x${sheet.section.id}:${sheet.examSubject.id}`}
+                      bn={bn}
+                      templateHref={`/api/templates/marks/${sheet.examSubject.id}?exam=${examId}&section=${sheet.section.id}`}
+                      previewAction={previewMarksUploadAction.bind(null, examId, sheet.section.id, sheet.examSubject.id)}
+                      saveAction={saveMarksAction.bind(null, examId, sheet.section.id, sheet.examSubject.id)}
+                    />
+                  )}
                 </CardContent>
               </>
             )}

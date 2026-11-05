@@ -11,6 +11,7 @@ import { Prisma, type Role } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { markLabel, markTotal, parseMarkRow, sitsSubject, type MarkEntry, type MarkPart, type RawMark } from "@/server/services/marks";
+import { partColumn, readMarksWorkbook } from "./marks-excel";
 
 export type MarksUser = { id: number; roles: readonly Role[] };
 const isAdmin = (u: MarksUser) => u.roles.includes("ADMIN");
@@ -185,3 +186,45 @@ export async function setMarksLocked(sdb: SchoolDb, schoolId: number, examId: nu
 }
 
 export { markTotal };
+
+export type UploadPreview =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      changes: { enrollmentId: number; roll: number; nameBn: string; nameEn: string; studentCode: string; before: string; after: string; raw: RawMark }[];
+      unchanged: number;
+      problems: { row: number; column?: string; error: string; part?: MarkPart; full?: number }[];
+    };
+
+/**
+ * An uploaded marks file, checked against the sheet but not saved: what would change, and every
+ * problem with its row (and column). Saving afterwards goes through saveMarks with the same rules.
+ */
+export async function previewMarksUpload(sdb: SchoolDb, user: MarksUser, input: { examId: number; sectionId: number; examSubjectId: number }, file: ArrayBuffer): Promise<UploadPreview> {
+  const sheet = await markSheet(sdb, user, input.examId, input.sectionId, input.examSubjectId);
+  if (!sheet) return { ok: false, error: "notAllowed" };
+  if (sheet.exam.marksLocked) return { ok: false, error: "locked" };
+  const split = sheet.examSubject.split;
+  const read = await readMarksWorkbook(file, { ...input, split }, sheet.students.map((s) => s.studentCode));
+  if (!read.ok) return read;
+  const byCode = new Map(sheet.students.map((s) => [s.studentCode, s]));
+  const problems: { row: number; column?: string; error: string; part?: MarkPart; full?: number }[] = [...read.problems];
+  const changes: Extract<UploadPreview, { ok: true }>["changes"] = [];
+  let unchanged = 0;
+  for (const [code, { raw, row }] of read.rows) {
+    const s = byCode.get(code)!;
+    const r = parseMarkRow(raw, split);
+    if (!r.ok) {
+      problems.push({ row, column: partColumn(split, r.part), error: r.error, part: r.part, full: split[`${r.part}Full`] });
+      continue;
+    }
+    if (JSON.stringify(r.mark) === JSON.stringify(s.mark)) {
+      unchanged++;
+      continue;
+    }
+    changes.push({ enrollmentId: s.enrollmentId, roll: s.roll, nameBn: s.nameBn, nameEn: s.nameEn, studentCode: s.studentCode, before: markLabel(s.mark), after: markLabel(r.mark), raw });
+  }
+  problems.sort((a, b) => a.row - b.row);
+  changes.sort((a, b) => a.roll - b.roll);
+  return { ok: true, changes, unchanged, problems };
+}

@@ -6,7 +6,9 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { parseExamForm } from "./exam-schema";
 import { createExam, getExam } from "./exams";
-import { markSheet, myMarkSheets, saveMarks, setMarksLocked, type MarksUser } from "./marks";
+import ExcelJS from "exceljs";
+import { marksTemplate } from "./marks-excel";
+import { markSheet, myMarkSheets, previewMarksUpload, saveMarks, setMarksLocked, type MarksUser } from "./marks";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -167,5 +169,49 @@ describe("marks entry", () => {
     expect(await saveMarks(sdb(), S, adminUser(), { examId: id.exam, sectionId: id.secA, examSubjectId: id.esBangla, rows: { [id.e1]: { written: "10" } } })).toEqual({ ok: false, error: "locked" });
     expect(await setMarksLocked(sdb(), S, id.exam, false, id.admin)).toEqual({ ok: true });
     expect((await db.auditLog.findMany({ where: { schoolId: S, entity: "Exam", action: { in: ["LOCK", "UNLOCK"] } } })).length).toBe(2);
+  });
+});
+
+describe("marks from Excel", () => {
+  const template = async () => {
+    const sheet = (await markSheet(sdb(), teacher(), id.exam, id.secA, id.esBangla))!;
+    const L = { studentId: "ID", roll: "R", name: "N", absent: "A", parts: { written: "W", mcq: "M", practical: "P" }, howTo: "", sheet: "S" };
+    return marksTemplate({ examId: id.exam, sectionId: id.secA, examSubjectId: id.esBangla, split: sheet.examSubject.split, title: "t", labels: L, students: sheet.students.map((s) => ({ ...s, name: s.nameEn })) });
+  };
+  const edited = async (change: (ws: ExcelJS.Worksheet) => void) => {
+    const wb = new ExcelJS.Workbook();
+    const b = await template();
+    await wb.xlsx.load(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+    change(wb.worksheets[0]);
+    return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+  };
+  const preview = (file: ArrayBuffer, user: MarksUser = teacher(), examSubjectId = id.esBangla) => previewMarksUpload(sdb(), user, { examId: id.exam, sectionId: id.secA, examSubjectId }, file);
+
+  it("shows what would change and every problem by row; nothing is saved yet", async () => {
+    // now: roll 1 = W 50.5 · M 25, roll 2 = none, roll 3 = none
+    const file = await edited((ws) => {
+      ws.getCell("D6").value = 40; // roll 2
+      ws.getCell("E6").value = 15;
+      ws.getCell("D7").value = 75; // roll 3: above 70
+    });
+    const p = await preview(file);
+    expect(p).toEqual({
+      ok: true,
+      unchanged: 1,
+      changes: [{ enrollmentId: id.e2, roll: 2, nameBn: "2026-0002", nameEn: "S2", studentCode: "2026-0002", before: "—", after: "W 40 · M 15", raw: { absent: false, written: "40", mcq: "15" } }],
+      problems: [{ row: 7, column: "D", error: "aboveFull", part: "written", full: 70 }],
+    });
+    expect((await markSheet(sdb(), teacher(), id.exam, id.secA, id.esBangla))!.students[1].mark).toBeNull();
+    // saving the previewed rows goes through the usual rules
+    expect(await saveMarks(sdb(), S, teacher(), { examId: id.exam, sectionId: id.secA, examSubjectId: id.esBangla, rows: { [id.e2]: { absent: false, written: "40", mcq: "15" } } })).toEqual({ ok: true, changed: 1 });
+  });
+
+  it("refuses another sheet's file, someone else's subject, and a locked exam", async () => {
+    const file = await edited(() => {});
+    expect(await preview(file, adminUser(), id.esMath)).toEqual({ ok: false, error: "wrongSheet" });
+    expect(await preview(file, teacher(), id.esMath)).toEqual({ ok: false, error: "notAllowed" });
+    await setMarksLocked(sdb(), S, id.exam, true, id.admin);
+    expect(await preview(file)).toEqual({ ok: false, error: "locked" });
+    await setMarksLocked(sdb(), S, id.exam, false, id.admin);
   });
 });

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { MarkPart, RawMark } from "@/server/services/marks";
-import { saveMarks, setMarksLocked } from "./marks";
+import { MAX_UPLOAD_BYTES } from "./marks-excel";
+import { previewMarksUpload, saveMarks, setMarksLocked, type UploadPreview } from "./marks";
 
 export type MarksFormState = {
   error?: string;
@@ -41,4 +42,17 @@ export async function setMarksLockedAction(examId: number, locked: boolean): Pro
   revalidatePath("/admin/exams");
   revalidatePath("/admin/marks");
   return { at: Date.now() };
+}
+
+export type UploadState = { preview?: UploadPreview; fileName?: string; at?: number };
+
+/** Step 1 of an Excel upload: read and check the file, show what would change. Nothing is saved. */
+export async function previewMarksUploadAction(examId: number, sectionId: number, examSubjectId: number, _prev: UploadState, formData: FormData): Promise<UploadState> {
+  const user = await assertPermission("marks.enter");
+  const { sdb } = await getSchoolDb();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { preview: { ok: false, error: "noFile" }, at: Date.now() };
+  if (file.size > MAX_UPLOAD_BYTES) return { preview: { ok: false, error: "tooBig" }, at: Date.now() };
+  const preview = await previewMarksUpload(sdb, user, { examId, sectionId, examSubjectId }, await file.arrayBuffer());
+  return { preview, fileName: file.name.slice(0, 80), at: Date.now() };
 }

@@ -2346,6 +2346,37 @@
       "aboveFull": "{part}: can't be above full marks ({full, number}).",
       "number": "{part}: numbers only (at most 2 decimals).",
       "noPart": "{part}: this subject has no such part."
+    },
+    "excel": {
+      "title": "Marks by Excel",
+      "download": "Download Excel template",
+      "downloadHint": "With this sheet's students and the marks entered so far.",
+      "file": "Excel file",
+      "check": "Check the file",
+      "reading": "Reading…",
+      "summary": "{changes, number} student(s) will change, {unchanged, number} unchanged, {problems, number} problem(s).",
+      "where": "Row {row, number}{column, select, none {} other {, column {column}}}:",
+      "fixFirst": "Fix these in the file and upload it again; nothing is saved until then.",
+      "save": "Save marks for {n, number} student(s)",
+      "nothingNew": "Nothing new in the file.",
+      "sheet": "Marks",
+      "absentCol": "Absent (A)",
+      "howTo": "Type the marks (decimals are fine); for an absent student type A in the last column. Don't change the Student ID, roll or the code above. A row left completely empty leaves that student's marks as they are.",
+      "problems": {
+        "unknownStudent": "This Student ID isn't on this sheet.",
+        "duplicate": "The same student appears twice.",
+        "absentWithMarks": "Marked absent but also has marks."
+      },
+      "errors": {
+        "noFile": "Choose an Excel file.",
+        "tooBig": "The file is too big (over 512 KB).",
+        "notExcel": "This doesn't look like an Excel (.xlsx) file.",
+        "wrongSheet": "This file is for another section or subject. Download this sheet's template and fill that in.",
+        "partsChanged": "The subject's marks split changed after this file was downloaded. Download a new template.",
+        "empty": "No marks were found in the file.",
+        "notAllowed": "You can't enter marks for this section and subject.",
+        "locked": "Marks are locked."
+      }
     }
   }
 }
