@@ -274,7 +274,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
 | `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | মেয়াদ সতর্কতা, GRACE, SUSPENDED |
-| `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | প্রোভাইডার API ড্রাইভারের কিউ চালানো ও রিট্রাই |
+| `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | **প্রতি মিনিটে**: কিউ রাউট (ফোনে / প্রোভাইডারে / সকাল ৯টার অপেক্ষা), প্রোভাইডারে পাঠানো, রিট্রাই (১, ৫, ১৫ মিনিট), শেষে ব্যর্থ হলে ক্রেডিট ফেরত |
 | `/api/cron/gateway-health` | POST | Scheduler | `CRON_SECRET` | অফলাইন ডিভাইসের সতর্কতা |
 
 ---
