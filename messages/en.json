@@ -91,7 +91,8 @@
       "schools": "Schools",
       "plans": "Plans",
       "subscriptions": "Subscriptions",
-      "guardians": "Guardians"
+      "guardians": "Guardians",
+      "superSms": "SMS"
     }
   },
   "dashboard": {
@@ -2852,5 +2853,62 @@
     "absent": "Absent",
     "missing": "Not entered",
     "total": "Total {total} / {full}"
+  },
+  "superSms": {
+    "title": "SMS",
+    "hint": "Every school's SMS goes out from here: through your bulk-SMS provider account or your gateway phones. Schools only buy and use credits (one per SMS part).",
+    "providerTitle": "Bulk-SMS provider account",
+    "providerNow": "Now: {provider} (saved {when}).",
+    "providerNone": "No provider set up yet: urgent SMS can't fall back to a provider.",
+    "provider": "Provider",
+    "providers": {
+      "generic-http": "Any company with a GET address (generic)",
+      "dev-log": "Development: print in the terminal (sends nothing)"
+    },
+    "cost": "Your cost per SMS part (৳)",
+    "costHint": "What the company charges you, for the profit report.",
+    "apiUrl": "Send address (from the company's documentation)",
+    "apiUrlHint": "Put '{api_key}', '{sender_id}', '{to}' (8801…) or '{to_local}' (01…) and '{message}' where the values go.",
+    "apiKey": "API key",
+    "apiKeyHint": "Stored encrypted.",
+    "apiKeyKeep": "Leave empty to keep the saved key.",
+    "senderId": "Sender ID",
+    "masking": "Masking (sender shown as a name)",
+    "successText": "Success text (optional)",
+    "successTextHint": "If set, the company's reply must contain this to count as sent, e.g. \"response_code\":202",
+    "devLogHint": "Nothing is sent and nothing is charged by a company: each SMS is printed in the npm run dev terminal as [DEV] SMS …. Not allowed in production.",
+    "save": "Save",
+    "saved": "Saved.",
+    "routingTitle": "Routing",
+    "routingHint": "Gateway phones: {devices, number} · SIMs: {sims, number} (phones and SIMs are added in the next step).",
+    "primary": "First way for ordinary SMS",
+    "otp": "First way for OTP",
+    "drivers": {
+      "MOBILE_GATEWAY": "Gateway phones (SIMs)",
+      "PROVIDER_API": "Provider API"
+    },
+    "fallback": "When no SIM can send (all at their daily limit, phones offline): urgent SMS (OTP, absence, receipt, result) go by the provider. Due reminders and bulk SMS wait for the next day either way.",
+    "testTitle": "Test SMS",
+    "testHint": "Sends one SMS now through the provider account (not the queue). No school's credits are used.",
+    "to": "Mobile number",
+    "body": "Text",
+    "testDefault": "Test SMS from the school system. পরীক্ষামূলক বার্তা।",
+    "partsLine": "{units, number} characters · {parts, number} {parts, plural, one {part} other {parts}} · {encoding} · {left, number} left in this part",
+    "unicode": "Unicode (Bangla)",
+    "send": "Send test SMS",
+    "sending": "Sending…",
+    "sent": "Sent ({parts, number} {parts, plural, one {part} other {parts}}).",
+    "errors": {
+      "provider": "Choose a provider.",
+      "cost": "Write the cost in taka, e.g. 0.25",
+      "long": "Too long.",
+      "required": "Needed.",
+      "url": "Not a web address (https://…).",
+      "placeholders": "The address needs '{to}' (or '{to_local}') and '{message}'.",
+      "routing": "Choose both ways.",
+      "phone": "Not a Bangladeshi mobile number.",
+      "body": "Write the text.",
+      "send": "The provider didn't send it:"
+    }
   }
 }

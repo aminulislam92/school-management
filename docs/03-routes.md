@@ -83,6 +83,9 @@ src/
 | `/super/schools/[id]` | স্কুলের তথ্য, সাবস্ক্রিপশন ইতিহাস, SMS ক্রেডিট, স্ট্যাটাস বদল | 0.3, 0.4 |
 | `/super/plans` | প্ল্যান তালিকা ও এডিট | 0.2 |
 | `/super/subscriptions` | মেয়াদ শেষের পথে ও GRACE অবস্থার স্কুল | 0.3 |
+| `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
+| `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
+| `/super/sms/report` | ক্রেডিটের দাম ও প্যাকেজ; স্কুলভিত্তিক মাসিক ব্যবহার, আয়, খরচ, লাভ | 0.4, 8.3 |
 
 **Actions — `server/actions/super.ts`**
 
@@ -93,6 +96,8 @@ src/
 | `createPlan` / `updatePlan` | প্ল্যান |
 | `createSubscription(schoolId, planId, dates)` / `recordSubscriptionPayment(...)` | সাবস্ক্রিপশন ও পেমেন্ট এন্ট্রি |
 | `addSmsCredits(schoolId, credits, amount)` | SMS ক্রেডিট যোগ |
+| `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
+| `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice` | `/super/sms/devices` |
 
 ---
 
@@ -113,12 +118,10 @@ src/
 | --- | --- | --- | --- |
 | `/admin/settings/school` | A | স্কুল প্রোফাইল, লোগো, স্বাক্ষর | 2.1 |
 | `/admin/settings/general` | A | ভাষা, সাপ্তাহিক ছুটি, শিক্ষার্থী লগইন কোন ক্লাস থেকে, শিক্ষার্থী ফি দেখবে কিনা, SMS চালু/বন্ধ | 1.3, 9.2 |
-| `/admin/settings/sms` | A | প্রোভাইডার বাছাই ও API তথ্য সেভ, প্রাথমিক ড্রাইভার, ফলব্যাক, OTP ড্রাইভার, টেস্ট SMS | 8.3 |
-| `/admin/settings/sms-devices` | A | Android গেটওয়ে ডিভাইস যোগ (টোকেন/QR), স্ট্যাটাস, রেট লিমিট | 8.3 |
 | `/admin/settings/grade-scales` | A | গ্রেড স্কেল তৈরি ও এডিট | 7.3 |
 | `/admin/settings/late-fees` | A | ফি-এর ধরন অনুযায়ী জরিমানার নিয়ম | 6.5 |
 
-Actions: `updateSchoolProfile`, `updateGeneralSettings`, `saveSmsProvider`, `setActiveSmsProvider`, `sendTestSms`, `registerGatewayDevice`, `revokeGatewayDevice`, `saveGradeScale`, `saveLateFeeRule`
+Actions: `updateSchoolProfile`, `updateGeneralSettings`, `saveGradeScale`, `saveLateFeeRule` (SMS প্রোভাইডার ও গেটওয়ে স্কুলের নয়: সুপার অ্যাডমিনের `/super/sms`)
 
 ### 5.3 একাডেমিক সেটআপ — `server/actions/academic.ts`
 

@@ -64,14 +64,18 @@ describe("templates", () => {
 });
 
 describe("drivers", () => {
-  const s = { primary: "PROVIDER_API" as const, fallback: true, otp: "MOBILE_GATEWAY" as const };
-  it("primary then the other one; OTP uses its own driver; no fallback when off", () => {
-    expect(driverOrder(s, "ABSENT")).toEqual(["PROVIDER_API", "MOBILE_GATEWAY"]);
-    expect(driverOrder(s, "OTP")).toEqual(["MOBILE_GATEWAY", "PROVIDER_API"]);
-    expect(driverOrder({ ...s, fallback: false }, "BULK")).toEqual(["PROVIDER_API"]);
+  const s = { primary: "MOBILE_GATEWAY" as const, fallback: true, otp: "PROVIDER_API" as const };
+  it("OTP by its own driver; urgent ones fall back to the provider; others wait for the phones", () => {
+    expect(driverOrder(s, "OTP")).toEqual(["PROVIDER_API", "MOBILE_GATEWAY"]);
+    expect(driverOrder(s, "ABSENT")).toEqual(["MOBILE_GATEWAY", "PROVIDER_API"]);
+    expect(driverOrder(s, "RECEIPT")).toEqual(["MOBILE_GATEWAY", "PROVIDER_API"]);
+    expect(driverOrder(s, "DUE_REMINDER")).toEqual(["MOBILE_GATEWAY"]);
+    expect(driverOrder(s, "BULK")).toEqual(["MOBILE_GATEWAY"]);
+    expect(driverOrder({ ...s, primary: "PROVIDER_API" }, "BULK")).toEqual(["PROVIDER_API", "MOBILE_GATEWAY"]);
+    expect(driverOrder({ ...s, fallback: false }, "ABSENT")).toEqual(["MOBILE_GATEWAY"]);
   });
-  it("credits: one per part through the API, none through the school's phone", () => {
-    expect([creditsFor(3, "PROVIDER_API"), creditsFor(3, "MOBILE_GATEWAY"), creditsFor(2, null)]).toEqual([3, 0, 2]);
+  it("credits: one per part, whichever way", () => {
+    expect([creditsFor(3), creditsFor(1)]).toEqual([3, 1]);
   });
   it("retry waits grow", () => {
     expect([1, 2, 3, 9].map(retryDelayMinutes)).toEqual([1, 5, 15, 15]);

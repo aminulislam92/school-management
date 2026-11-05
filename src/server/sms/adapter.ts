@@ -1,10 +1,12 @@
 // The SMS sending interface (US-8.3). Two kinds of driver sit behind it:
 //   PROVIDER_API    a Bangladeshi bulk-SMS company's HTTP API — the server PUSHES each message
 //                   (one ProviderAdapter per company knows its request and reply format, T5.3)
-//   MOBILE_GATEWAY  the school's Android phone — the phone PULLS queued messages and reports
-//                   back (T5.6), so "sending" here only hands the message to that phone
+//   MOBILE_GATEWAY  the platform's Android phones (dual SIM; a SIM that reached its daily limit
+//                   hands over to the next) — a phone PULLS queued messages and reports back
+//                   (T5.6), so "sending" here only hands the message to a phone
 // The queue runner (T5.4) picks the drivers in order (`driverOrder`) and treats them all the
-// same way. Pure here: no database, no network; the drivers that talk to the world come later.
+// same way. Both belong to the platform (the super admin), not to a school.
+// Pure here: no database, no network; the drivers that talk to the world are in providers/.
 import type { SmsDriver as SmsDriverKind, SmsPurpose } from "@prisma/client";
 
 export type { SmsDriverKind };
@@ -24,7 +26,7 @@ export interface SmsDriver {
 
 // ── One provider company's HTTP format (T5.3) ─────────────────────────────────
 
-export type ProviderConfig = { apiUrl: string | null; apiKey: string; senderId: string | null; isMasking: boolean };
+export type ProviderConfig = { apiUrl: string | null; apiKey: string; senderId: string | null; isMasking: boolean; successText: string | null };
 export type HttpRequest = { url: string; method: "GET" | "POST"; headers: Record<string, string>; body?: string };
 
 export interface ProviderAdapter {
@@ -34,28 +36,35 @@ export interface ProviderAdapter {
   /** The request that sends one message. Pure: easy to test without the network. */
   buildRequest(cfg: ProviderConfig, msg: OutgoingSms): HttpRequest;
   /** Read the company's reply. */
-  parseResponse(status: number, text: string): SendResult;
+  parseResponse(status: number, text: string, cfg: ProviderConfig): SendResult;
 }
 
 // ── Which driver, in which order ──────────────────────────────────────────────
+// Set once for the whole platform (PlatformSetting, on /super/sms). Every message costs the
+// school one credit per part, whichever way it goes: the platform's profit is the credit price
+// minus what sending really cost (provider price or SIM package), stored per message.
 
-export type DriverSettings = { primary: SmsDriverKind; fallback: boolean; otp: SmsDriverKind };
+export type RoutingSettings = { primary: SmsDriverKind; otp: SmsDriverKind; fallback: boolean };
 const OTHER: Record<SmsDriverKind, SmsDriverKind> = { PROVIDER_API: "MOBILE_GATEWAY", MOBILE_GATEWAY: "PROVIDER_API" };
 
-/**
- * The drivers to try for one message: OTPs use the OTP driver (the fastest, most reliable one,
- * set in settings), everything else the primary; then the other one if fallback is on.
- */
-export function driverOrder(s: DriverSettings, purpose: SmsPurpose): SmsDriverKind[] {
-  const first = purpose === "OTP" ? s.otp : s.primary;
-  return s.fallback ? [first, OTHER[first]] : [first];
-}
+/** These can't wait: when no SIM can send them now, they go by the provider (if fallback is on). */
+export const URGENT_PURPOSES: readonly SmsPurpose[] = ["OTP", "ABSENT", "RECEIPT", "RESULT", "SYSTEM"];
+export const isUrgent = (p: SmsPurpose) => URGENT_PURPOSES.includes(p);
 
 /**
- * Credits: a message through the provider API costs one credit per part; through the school's
- * own phone it costs none (US-8.2). Unknown yet (queued for either) → counted as the API.
+ * The drivers to try for one message: OTPs use the OTP driver, everything else the primary.
+ * Then the other driver, if fallback is on — except that non-urgent messages (due reminders,
+ * bulk, notices) never leave the phones for the paid provider: they wait for tomorrow's SIM limits.
  */
-export const creditsFor = (parts: number, driver: SmsDriverKind | null) => (driver === "MOBILE_GATEWAY" ? 0 : parts);
+export function driverOrder(s: RoutingSettings, purpose: SmsPurpose): SmsDriverKind[] {
+  const first = purpose === "OTP" ? s.otp : s.primary;
+  if (!s.fallback) return [first];
+  if (first === "MOBILE_GATEWAY" && !isUrgent(purpose)) return [first];
+  return [first, OTHER[first]];
+}
+
+/** Credits: one per SMS part, whichever way it goes. */
+export const creditsFor = (parts: number) => parts;
 
 /** After this many failed attempts a message is FAILED for good. */
 export const MAX_ATTEMPTS = 3;

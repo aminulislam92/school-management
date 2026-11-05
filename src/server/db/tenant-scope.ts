@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 export type ModelName = Prisma.ModelName;
 
 /** Tables that are not owned by any one school. */
-export const GLOBAL_MODELS = new Set<ModelName>(["Plan", "School"]);
+export const GLOBAL_MODELS = new Set<ModelName>(["Plan", "School", "PlatformSetting", "SmsProviderConfig", "SmsGatewayDevice", "SmsGatewaySim"]);
 
 /**
  * Tables without their own schoolId. They belong to a school through a parent

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `SmsMessage` ADD COLUMN `credits` INTEGER NOT NULL DEFAULT 0;

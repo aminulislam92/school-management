@@ -5,7 +5,7 @@ import { SUPER_NAV } from "./nav-items";
 describe("super admin menu", () => {
   it("the super admin sees every item", () => {
     const keys = filterNav(SUPER_NAV, ["SUPER_ADMIN"]).flatMap((g) => g.items.map((i) => i.key));
-    expect(keys).toEqual(["superDashboard", "schools", "plans", "subscriptions"]);
+    expect(keys).toEqual(["superDashboard", "schools", "plans", "subscriptions", "superSms"]);
   });
 
   it("school users see nothing", () => {

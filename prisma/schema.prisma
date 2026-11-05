@@ -283,8 +283,6 @@ model School {
   subscriptions        Subscription[]
   subscriptionPayments SubscriptionPayment[]
   smsCredits           SmsCreditTransaction[]
-  smsProviders         SmsProviderConfig[]
-  smsDevices           SmsGatewayDevice[]
   smsTemplates         SmsTemplate[]
   smsMessages          SmsMessage[]
   counters             SchoolCounter[]
@@ -323,21 +321,18 @@ model School {
 }
 
 model SchoolSetting {
-  id                    Int       @id @default(autoincrement())
-  schoolId              Int       @unique
-  defaultLocale         String    @default("bn")
+  id                    Int      @id @default(autoincrement())
+  schoolId              Int      @unique
+  defaultLocale         String   @default("bn")
   weeklyHolidays        Json // e.g. ["FRI"]
   studentLoginFromOrder Int? // students of classes with order >= this can log in; null = off
-  studentCanSeeFees     Boolean   @default(true)
-  lateFeeEnabled        Boolean   @default(false)
-  smsOnAbsent           Boolean   @default(true)
-  smsOnPayment          Boolean   @default(true)
-  smsOnResult           Boolean   @default(true)
-  primarySmsDriver      SmsDriver @default(PROVIDER_API)
-  smsFallbackEnabled    Boolean   @default(true)
-  otpSmsDriver          SmsDriver @default(PROVIDER_API)
-  smsCreditBalance      Int       @default(0) // cached sum of SmsCreditTransaction
-  updatedAt             DateTime  @updatedAt
+  studentCanSeeFees     Boolean  @default(true)
+  lateFeeEnabled        Boolean  @default(false)
+  smsOnAbsent           Boolean  @default(true)
+  smsOnPayment          Boolean  @default(true)
+  smsOnResult           Boolean  @default(true)
+  smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
+  updatedAt             DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
 }
@@ -1259,39 +1254,77 @@ model Notice {
 }
 
 // The SMS provider a school selected and saved; the active one is used
+// ── SMS sending is the PLATFORM's (the super admin's), not a school's ──────────────
+// Schools buy credits and use them; how a message goes out (the provider account, the
+// Android phones and their SIMs) is set once, on /super/sms, for every school.
+
+// The bulk-SMS company account(s). One active at a time.
 model SmsProviderConfig {
   id          Int      @id @default(autoincrement())
-  schoolId    Int
-  providerKey String // key of a supported provider adapter in code
-  apiUrl      String?
-  apiKeyEnc   String   @db.Text // encrypted, never stored in plain text
+  providerKey String // key of a provider adapter in code (src/server/sms/providers)
+  apiUrl      String?  @db.Text // for the generic adapter: a URL with {api_key} {sender_id} {to} {message}
+  apiKeyEnc   String   @db.Text // encrypted (src/server/crypto/secret-box.ts), never stored in plain text
+  apiKeyLast4 String?  @db.VarChar(4) // shown in settings as ••••1234
   senderId    String?
   isMasking   Boolean  @default(false)
-  isActive    Boolean  @default(true) // app keeps only one active per school
+  successText String? // generic adapter: the reply must contain this to count as sent
+  costPaisa   Int      @default(25) // what one SMS part costs the platform (for the profit report)
+  isActive    Boolean  @default(true) // the app keeps only one active
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  school   School       @relation(fields: [schoolId], references: [id])
   messages SmsMessage[]
-
-  @@index([schoolId, isActive])
 }
 
-// An Android phone running the gateway app for a school
+// An Android phone running the gateway app. It pulls queued messages with its token.
 model SmsGatewayDevice {
-  id            Int       @id @default(autoincrement())
-  schoolId      Int
-  name          String
-  tokenHash     String    @unique
-  ratePerMinute Int       @default(10)
-  lastSeenAt    DateTime?
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
+  id         Int       @id @default(autoincrement())
+  name       String
+  tokenHash  String    @unique
+  lastSeenAt DateTime?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
 
-  school   School       @relation(fields: [schoolId], references: [id])
+  sims     SmsGatewaySim[]
+  messages SmsMessage[]
+}
+
+// One SIM slot of a gateway phone. When a SIM has sent its daily limit (counted in SMS parts,
+// reset at midnight Bangladesh time) the next SIM takes over (T5.4).
+model SmsGatewaySim {
+  id          Int         @id @default(autoincrement())
+  deviceId    Int
+  slot        Int // 1 or 2
+  phone       String      @db.VarChar(20)
+  operator    SimOperator
+  dailyLimit  Int         @default(190)
+  perMinute   Int         @default(10)
+  costPaisa   Int         @default(10) // what one SMS part costs on this SIM's package
+  isActive    Boolean     @default(true)
+  failStreak  Int         @default(0) // failures in a row; too many → paused
+  pausedUntil DateTime?
+  createdAt   DateTime    @default(now())
+
+  device   SmsGatewayDevice @relation(fields: [deviceId], references: [id])
   messages SmsMessage[]
 
-  @@index([schoolId])
+  @@unique([deviceId, slot])
+}
+
+enum SimOperator {
+  GP // 017, 013
+  ROBI // 018, 016 (Airtel)
+  BANGLALINK // 019, 014
+  TELETALK // 015
+}
+
+// One row (id 1): how messages are routed, for every school.
+model PlatformSetting {
+  id               Int       @id @default(1)
+  primarySmsDriver SmsDriver @default(MOBILE_GATEWAY)
+  otpSmsDriver     SmsDriver @default(PROVIDER_API)
+  smsFallback      Boolean   @default(true) // urgent messages go by the provider when no SIM can send
+  updatedAt        DateTime  @updatedAt
 }
 
 model SmsTemplate {
@@ -1312,10 +1345,14 @@ model SmsMessage {
   to               String     @db.VarChar(20)
   body             String     @db.Text
   parts            Int        @default(1)
+  credits          Int        @default(0) // credits taken when queued; given back if it fails for good
   purpose          SmsPurpose
   driver           SmsDriver?
   providerConfigId Int?
   deviceId         Int?
+  simId            Int?
+  costPaisa        Int? // what sending it actually cost the platform
+  sendAfter        DateTime? // not before this (non-urgent messages wait for tomorrow's SIM limits)
   status           SmsStatus  @default(QUEUED)
   attempts         Int        @default(0)
   externalId       String?
@@ -1327,10 +1364,12 @@ model SmsMessage {
   school         School             @relation(fields: [schoolId], references: [id])
   providerConfig SmsProviderConfig? @relation(fields: [providerConfigId], references: [id])
   device         SmsGatewayDevice?  @relation(fields: [deviceId], references: [id])
+  sim            SmsGatewaySim?     @relation(fields: [simId], references: [id])
 
   @@index([status, createdAt])
   @@index([schoolId, createdAt])
   @@index([deviceId, status])
+  @@index([simId, sentAt]) // how much a SIM sent today
 }
 
 // ─────────────────────────────── Audit ───────────────────────────────
