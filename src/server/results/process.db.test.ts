@@ -11,6 +11,7 @@ import { saveResultConfig } from "./config";
 import { processReadiness, processResults } from "./process";
 import { marksheetData } from "./marksheet";
 import { sheetData } from "./sheets-data";
+import { admitCardData, seatPlanData } from "@/server/exams/admit-cards";
 import { publishState } from "./publish-time";
 import { addAdjustment, batchDetail, publishBatch, removeAdjustment, rescheduleBatch, reviewBatches, unpublishBatch } from "./review";
 
@@ -295,3 +296,28 @@ describe("reviewing and publishing (T4.9)", () => {
     expect(await sheetData(forSchool(other), admin(), finalBatch, undefined, now)).toBeNull();
   });
 });
+
+describe("admit cards and seat plan (T4.12)", () => {
+  it("each student's own subjects, by date; only the exam's classes; another school sees nothing", async () => {
+    await db.examSubject.update({ where: { id: await es(id.half, id.math) }, data: { examDate: new Date("2026-06-10") } });
+    await db.examSubject.update({ where: { id: await es(id.half, id.bangla) }, data: { examDate: new Date("2026-06-12") } });
+    const d = (await admitCardData(sdb(), id.half, { classId: id.six }))!;
+    expect(d.cards.map((c) => c.roll)).toEqual([1, 2, 3]);
+    // math first (earlier date), then bangla, then the religion subject without a date
+    expect(d.cards[0].routine.map((r) => [r.code, r.date])).toEqual([["X109", "2026-06-10"], ["X101", "2026-06-12"], ["X111", null]]);
+    expect(d.cards[2].routine.map((r) => r.code)).toEqual(["X109", "X101", "X112"]); // Hindu student: Hindu religion
+    expect(await admitCardData(sdb(), id.half, { classId: id.eight })).toBeNull(); // class not in this exam
+    const one = (await admitCardData(sdb(), id.half, { studentId: (await db.enrollment.findUniqueOrThrow({ where: { id: id.e2 } })).studentId }))!;
+    expect(one.cards.map((c) => c.roll)).toEqual([2]);
+    expect(await admitCardData(forSchool(other), id.half, { classId: id.six })).toBeNull();
+  });
+
+  it("seat plan for the chosen classes; rooms in order; short seats counted", async () => {
+    const p = (await seatPlanData(sdb(), id.half, [id.six], [{ name: "101", seats: 2 }, { name: "102", seats: 5 }], false))!;
+    expect(p.seats.map((x) => `${x.room}/${x.seat}:${x.student.roll}`)).toEqual(["101/1:1", "101/2:2", "102/1:3"]);
+    expect((await seatPlanData(sdb(), id.half, [id.six], [{ name: "101", seats: 1 }], false))!.short).toBe(2);
+    expect((await seatPlanData(sdb(), id.half, [id.eight], [{ name: "101", seats: 5 }], false))!.students).toBe(0);
+    expect(await seatPlanData(forSchool(other), id.half, [id.six], [{ name: "101", seats: 5 }], false)).toBeNull();
+  });
+});
+
