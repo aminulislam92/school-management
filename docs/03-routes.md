@@ -284,6 +284,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | academic.manage | ✔ | | | | | | |
 | student.read | ✔ | ✔ | ✔ | নিজের ক্লাস | নিজের সেকশন | নিজে | নিজের সন্তান |
 | student.write | ✔ | ✔ | | | | | |
+| student.promote | ✔ | | | | | | |
 | staff.manage | ✔ | | | | | | |
 | attendance.take | ✔ | | | অ্যাসাইন করা সেকশন | নিজের সেকশন | | |
 | attendance.editPast | ✔ | | | | | | |

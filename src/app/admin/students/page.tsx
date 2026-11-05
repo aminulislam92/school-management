@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +51,12 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
           <Link href="/admin/students/logins" className={buttonVariants({ variant: "outline" })}>
             <KeyRound className="size-4" />
             {t("logins")}
+          </Link>
+        )}
+        {can(user.roles, "student.promote") && (
+          <Link href="/admin/students/promotion" className={buttonVariants({ variant: "outline" })} id="to-promotion">
+            <GraduationCap className="size-4" />
+            {t("promotion")}
           </Link>
         )}
         {can(user.roles, "certificate.print") && (

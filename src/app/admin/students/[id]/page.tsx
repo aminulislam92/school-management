@@ -1,7 +1,7 @@
 // /admin/students/[id]?tab=guardians
 // One page, tabs in the address: each tab is a link, so a tab can be bookmarked and
-// "Back" works. Results get filled in by their own phase. The fees tab is for the people who
-// handle money (fee.collect).
+// "Back" works. The fees tab is for the people who handle money (fee.collect). The results tab
+// shows published results to everyone who may see the student; drafts only to reviewers.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,6 +31,7 @@ import { StudentLoginCard } from "./student-login-card";
 import { StudentAttendanceView } from "@/components/attendance/student-attendance-view";
 import { studentAttendance } from "@/server/attendance/student";
 import { studentFees } from "@/server/fees/student-fees";
+import { studentResults } from "@/server/results/student-results";
 
 const TABS = ["info", "guardians", "enrollments", "attendance", "fees", "results", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -193,7 +194,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
         {tab === "history" && <HistoryTab studentId={p.id} />}
         {tab === "attendance" && <AttendanceTab studentId={p.id} month={typeof sp.month === "string" ? sp.month : undefined} />}
         {tab === "fees" && <FeesTab studentId={p.id} />}
-        {tab === "results" && <p className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t("later.results")}</p>}
+        {tab === "results" && <ResultsTab studentId={p.id} staffView={can(user.roles, "result.review")} />}
       </div>
     </div>
   );
@@ -547,3 +548,73 @@ async function AttendanceTab({ studentId, month }: { studentId: number; month: s
   if (!data) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("notEnrolled")}</p>;
   return <StudentAttendanceView data={data} bn={bn} href={(m) => `/admin/students/${studentId}?tab=attendance&month=${m}`} />;
 }
+
+async function ResultsTab({ studentId, staffView }: { studentId: number; staffView: boolean }) {
+  const t = await getTranslations("studentResults");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const name = (x: { nameBn: string | null; nameEn: string }) => (bn && x.nameBn ? x.nameBn : x.nameEn);
+  const num = (n: number) => format.number(n, { maximumFractionDigits: 2 });
+  const { sdb } = await getSchoolDb();
+  const years = await studentResults(sdb, studentId, new Date(), { withDrafts: staffView });
+  if (years.length === 0) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground" id="results-none">{t("none")}</p>;
+
+  return (
+    <div className="space-y-4">
+      {years.map((y) => (
+        <Card key={y.id} data-session={y.name}>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {y.name} · {name(y.class)} ({y.section}) · {t("roll", { roll: y.roll })}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {y.results.map((r) => (
+              <details key={r.resultId} className="rounded-md border" data-result={r.resultId}>
+                <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm hover:bg-muted/50">
+                  <span className="min-w-36 font-medium">{r.kind === "FINAL" ? t("final") : r.exam}</span>
+                  <span className="tabular-nums">
+                    {t("gpa")} <b>{r.graded ? format.number(r.gpa, { minimumFractionDigits: 2 }) : "—"}</b> {r.letter}
+                  </span>
+                  <span className={r.passed ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}>{r.passed ? t("passed") : t("failedIn", { n: r.failedSubjects })}</span>
+                  {r.merit && <span className="text-muted-foreground">{t("merit", { class: r.merit, section: r.sectionMerit ?? 0 })}</span>}
+                  {r.state !== "PUBLISHED" && <Badge variant="outline">{t(`states.${r.state}`)}</Badge>}
+                  {staffView && (
+                    <a href={`/api/pdf/marksheet/${r.resultId}`} target="_blank" rel="noopener" className="ml-auto text-xs underline-offset-4 hover:underline" data-marksheet={r.resultId}>
+                      {t("marksheet")}
+                    </a>
+                  )}
+                </summary>
+                <div className="overflow-x-auto border-t px-3 py-2">
+                  <table className="w-full min-w-[28rem] text-sm">
+                    <thead className="text-xs text-muted-foreground">
+                      <tr className="text-left">
+                        <th className="py-1 font-medium">{t("subject")}</th>
+                        <th className="py-1 text-right font-medium">{t("marks")}</th>
+                        <th className="py-1 pl-3 font-medium">{t("grade")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.subjects.map((s) => (
+                        <tr key={s.key} className={cn("border-t", s.failed && "text-destructive")}>
+                          <td className="py-1">
+                            {name(s)} <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
+                            {s.fourth && <span className="ml-1 text-xs text-muted-foreground">({t("fourth")})</span>}
+                          </td>
+                          <td className="py-1 text-right tabular-nums">{s.absent ? t("absent") : s.missing ? t("missing") : `${num(s.obtained)} / ${num(s.full)}`}</td>
+                          <td className="py-1 pl-3">{s.letter}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-1 text-xs text-muted-foreground">{t("total", { total: num(r.total), full: num(r.fullMarks) })}</p>
+                </div>
+              </details>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+

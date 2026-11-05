@@ -1044,7 +1044,8 @@
     "excel": "Excel",
     "excelHint": "Download every student in this filter as an Excel file",
     "idCards": "ID cards",
-    "logins": "Student logins"
+    "logins": "Student logins",
+    "promotion": "Promotion"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1089,9 +1090,6 @@
       "fees": "Fees",
       "results": "Results",
       "history": "Change history"
-    },
-    "later": {
-      "results": "Each exam's result will show here once exams and results are set up."
     },
     "age": "{n, number} years",
     "notGiven": "Not given",
@@ -2761,5 +2759,98 @@
       "noClass": "Choose at least one class.",
       "incomplete": "Rooms and classes are needed."
     }
+  },
+  "promotion": {
+    "title": "Promotion",
+    "hint": "At the end of the year: move each class to the next class in the next session. Last year's enrollments, marks, results and invoices stay as they are.",
+    "fromSession": "From session",
+    "class": "Class",
+    "rolls": "New rolls",
+    "rollModes": {
+      "section": "By merit in each section",
+      "class": "By merit in the whole class"
+    },
+    "show": "Show",
+    "noSessions": "No sessions yet.",
+    "noClass": "Choose a class.",
+    "graduates": "Graduates (no next class)",
+    "noSession": "no session yet",
+    "stageEnd": "After this class students usually leave (graduate). Those who continue in {next} here can be set to \"Promote\".",
+    "detainIn": "Those who stay in the class: next session {session}.",
+    "resultState": {
+      "published": "Final result published: failed students stay in the class; rolls by merit.",
+      "unpublished": "The final result is processed but not published: everyone counts as passed. Publish it first to use it.",
+      "none": "No final result for this class: everyone counts as passed; rolls by the old section and roll."
+    },
+    "needSession": "Create the next session first (Academic setup → Sessions).",
+    "toSessions": "Sessions",
+    "noSections": "{class} has no sections yet: add them in academic setup first.",
+    "already": "{n, plural, one {# student is} other {# students are}} already moved (not shown).",
+    "allDone": "Everyone in this class has been moved.",
+    "noStudents": "No studying students in this class.",
+    "student": "Student",
+    "result": "Final result",
+    "what": "What happens",
+    "section": "Section",
+    "group": "Group",
+    "roll": "Roll",
+    "rollN": "roll {n, number}",
+    "meritN": "merit {n, number}",
+    "noResult": "no result",
+    "actions": {
+      "PROMOTE": "Promote",
+      "DETAIN": "Stay in this class",
+      "GRADUATE": "Graduate (leaves)"
+    },
+    "graduateNote": "Leaves the school as graduated; login closed.",
+    "bySection": "(by section)",
+    "typeRoll": "roll",
+    "counts": "Promote {promote, number} · stay {detain, number} · graduate {graduate, number}",
+    "sure": "I have checked the list. This makes new enrollments in the next session and can't be undone with one click.",
+    "run": "Run the promotion",
+    "running": "Working…",
+    "done": "Done: {promoted, number} promoted, {detained, number} stayed, {graduated, number} graduated.",
+    "rowErrors": {
+      "notPending": "Already moved or no longer studying.",
+      "action": "Not possible for this class.",
+      "noPromoteSession": "No next session for the next class.",
+      "noDetainSession": "No next session for this class.",
+      "section": "Choose a section.",
+      "roll": "Type a roll (1–9999).",
+      "rollTwice": "Same roll as another student in this section.",
+      "rollTaken": "This roll is already taken in that section.",
+      "groupRequired": "Choose a group.",
+      "groupNotSection": "This section is for another group.",
+      "group": "Group not found.",
+      "full": "Section full ({n, number} seats)."
+    },
+    "errors": {
+      "sure": "Tick the box first.",
+      "rows": "{n, plural, one {# row needs} other {# rows need}} a fix (marked in red).",
+      "nothing": "Nobody to move.",
+      "class": "Class or session not found."
+    }
+  },
+  "studentResults": {
+    "none": "No results yet.",
+    "roll": "roll {roll, number}",
+    "final": "Final result",
+    "gpa": "GPA",
+    "passed": "Passed",
+    "failedIn": "Failed in {n, plural, one {# subject} other {# subjects}}",
+    "merit": "Merit {class, number} (section {section, number})",
+    "states": {
+      "PROCESSED": "Draft — not published",
+      "SCHEDULED": "Scheduled",
+      "DRAFT": "Draft"
+    },
+    "marksheet": "Marksheet (PDF)",
+    "subject": "Subject",
+    "marks": "Marks",
+    "grade": "Grade",
+    "fourth": "4th",
+    "absent": "Absent",
+    "missing": "Not entered",
+    "total": "Total {total} / {full}"
   }
 }

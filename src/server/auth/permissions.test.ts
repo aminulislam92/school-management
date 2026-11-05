@@ -9,6 +9,7 @@ const EXPECTED: Record<string, Role[]> = {
   "academic.manage": ["ADMIN"],
   "student.read": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"],
   "student.write": ["ADMIN", "OFFICE_STAFF"],
+  "student.promote": ["ADMIN"],
   "staff.manage": ["ADMIN"],
   "attendance.take": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "attendance.editPast": ["ADMIN"],

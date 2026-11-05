@@ -28,6 +28,10 @@ export function invoiceParts(lines: { type: string; amount: { toFixed(n: number)
   };
 }
 
+// Late fees keep growing on a student who is still at the school — also on last year's invoices
+// after a promotion (that enrollment is PROMOTED / DETAINED now). Not after a TC or graduation.
+const STILL_HERE = { status: { in: ["ACTIVE", "PROMOTED", "DETAINED"] }, student: { status: "ACTIVE" } } satisfies Prisma.EnrollmentWhereInput;
+
 /** One school. Returns how many invoices got a higher late fee, and by how much in all. */
 export async function applyLateFees(sdb: SchoolDb, schoolId: number, today: string) {
   const rules = await sdb.lateFeeRule.findMany({ where: { isActive: true, feeType: { isActive: true } }, select: { feeTypeId: true, type: true, amount: true, maxAmount: true } });
@@ -36,7 +40,7 @@ export async function applyLateFees(sdb: SchoolDb, schoolId: number, today: stri
   for (const r of rules) {
     const rule: LateFeeRule = { type: r.type, amount: amountText(r.amount), maxAmount: r.maxAmount === null ? null : amountText(r.maxAmount) };
     const invoices = await sdb.invoice.findMany({
-      where: { feeTypeId: r.feeTypeId, status: { in: ["UNPAID", "PARTIAL"] }, dueDate: { lt: dateOnly(today) }, enrollment: { status: "ACTIVE" } },
+      where: { feeTypeId: r.feeTypeId, status: { in: ["UNPAID", "PARTIAL"] }, dueDate: { lt: dateOnly(today) }, enrollment: STILL_HERE },
       select: { id: true, dueDate: true, paidAmount: true, totalAmount: true, lines: { select: { id: true, type: true, amount: true } } },
     });
     for (const inv of invoices) {

@@ -31,6 +31,7 @@ export const PERMISSIONS = {
   "student.read": [...STAFF_ROLES], // teachers: only their classes (row check)
   "student.write": ["ADMIN", "OFFICE_STAFF"],
   "certificate.print": ["ADMIN", "OFFICE_STAFF"],
+  "student.promote": ["ADMIN"], // year-end promotion (US-3.6)
 
   // Attendance
   "attendance.take": ["ADMIN", ...TEACHERS], // teachers: only assigned sections (row check)

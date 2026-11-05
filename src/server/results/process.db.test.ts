@@ -11,6 +11,7 @@ import { saveResultConfig } from "./config";
 import { processReadiness, processResults } from "./process";
 import { marksheetData } from "./marksheet";
 import { sheetData } from "./sheets-data";
+import { studentResults } from "./student-results";
 import { admitCardData, seatPlanData } from "@/server/exams/admit-cards";
 import { publishState } from "./publish-time";
 import { addAdjustment, batchDetail, publishBatch, removeAdjustment, rescheduleBatch, reviewBatches, unpublishBatch } from "./review";
@@ -318,6 +319,22 @@ describe("admit cards and seat plan (T4.12)", () => {
     expect((await seatPlanData(sdb(), id.half, [id.six], [{ name: "101", seats: 1 }], false))!.short).toBe(2);
     expect((await seatPlanData(sdb(), id.half, [id.eight], [{ name: "101", seats: 5 }], false))!.students).toBe(0);
     expect(await seatPlanData(forSchool(other), id.half, [id.six], [{ name: "101", seats: 5 }], false)).toBeNull();
+  });
+});
+
+describe("a student's results on the profile (T4.14)", () => {
+  it("published ones for everyone, drafts only with withDrafts; final result last", async () => {
+    const studentId = (await db.enrollment.findUniqueOrThrow({ where: { id: id.e2 } })).studentId;
+    const now = new Date(Date.now() + 1000);
+    const all = await studentResults(sdb(), studentId, now, { withDrafts: true });
+    expect(all).toHaveLength(1);
+    expect(all[0].results.map((r) => [r.kind, r.state])).toEqual([["EXAM", "PUBLISHED"], ["FINAL", "PUBLISHED"]]);
+    const half = all[0].results[0];
+    // the half-yearly batch was marked PUBLISHED without a time in an earlier test: not visible
+    expect([half.visible, half.subjects.map((x) => x.code)]).toEqual([false, ["X101", "X109", "X111"]]);
+    const pub = await studentResults(sdb(), studentId, now);
+    expect(pub[0].results.map((r) => r.kind)).toEqual(["FINAL"]);
+    expect(await studentResults(forSchool(other), studentId, now, { withDrafts: true })).toEqual([]);
   });
 });
 
