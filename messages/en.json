@@ -2636,5 +2636,56 @@
     "phone": "Phone",
     "notFound": "Marksheet not found.",
     "noEngine": "PDFs can't be made on this server yet."
+  },
+  "resultSheets": {
+    "titles": {
+      "tabulation": "Tabulation sheet",
+      "merit": "Merit list",
+      "failed": "Failed students"
+    },
+    "tabs": {
+      "tabulation": "Tabulation",
+      "merit": "Merit list",
+      "failed": "Failed"
+    },
+    "back": "Review",
+    "finalResult": "Final result",
+    "session": "Session",
+    "section": "Section",
+    "allSections": "All sections",
+    "draft": "DRAFT (not published)",
+    "sl": "No.",
+    "roll": "Roll",
+    "student": "Student",
+    "studentId": "ID",
+    "total": "Total",
+    "gpa": "GPA",
+    "grade": "Grade",
+    "result": "Result",
+    "merit": "Merit",
+    "sectionMerit": "In section",
+    "passed": "Passed",
+    "failed": "Failed",
+    "failedIn": "Failed in",
+    "failedCount": "Subjects",
+    "absent": "Absent",
+    "missing": "Not entered",
+    "fourth": "4th",
+    "count": "{n, plural, one {# student} other {# students}}",
+    "classTeacher": "Class teacher",
+    "headTeacher": "Head teacher",
+    "printed": "Printed",
+    "made": "Made {when}",
+    "none": {
+      "tabulation": "No students in this result.",
+      "merit": "Nobody passed.",
+      "failed": "Nobody failed."
+    },
+    "pdf": "PDF",
+    "excel": "Excel",
+    "notFound": "Result not found.",
+    "noEngine": "PDFs can't be made on this server yet.",
+    "draftNote": "Not published yet: these lists are for the office only.",
+    "toSheets": "Tabulation and merit list"
   }
 }

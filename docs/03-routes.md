@@ -257,6 +257,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/receipt/[paymentId]` | GET | ব্রাউজার | লগইন + মালিকানা | রিসিট PDF |
 | `/api/pdf/marksheet/[resultId]` | GET | ব্রাউজার | লগইন + মালিকানা | মার্কশিট PDF |
 | `/api/pdf/marksheets/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | একটা রেজাল্ট ব্যাচের সবার মার্কশিট, `?section=` দিলে এক শাখা |
+| `/api/pdf/result-sheet/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | `?list=tabulation\|merit\|failed&section=`: ট্যাবুলেশন (A4 আড়াআড়ি), মেধাতালিকা, অকৃতকার্য তালিকা |
 | `/api/pdf/id-cards` | GET | ব্রাউজার | A, O | আইডি কার্ড PDF |
 | `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF |
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |

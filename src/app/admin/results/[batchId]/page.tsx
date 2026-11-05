@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { AlertTriangle, ArrowLeft, Cog, FileText } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Cog, FileText, Table2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,6 +44,7 @@ export default async function ResultReviewPage({ params, searchParams }: { param
 async function Review({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const user = await requirePermission("result.review");
   const t = await getTranslations("resultReview");
+  const ts = await getTranslations("resultSheets");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn && x.nameBn ? x.nameBn : x.nameEn);
@@ -139,10 +140,16 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
       )}
 
       {d.results.length > 0 && (
-        <a href={`/api/pdf/marksheets/${batch.id}${d.shownSection ? `?section=${d.shownSection}` : ""}`} target="_blank" rel="noopener" id="marksheets-pdf" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm hover:bg-muted">
-          <FileText className="size-4" />
-          {d.shownSection ? t("marksheetsSection", { section: d.sections.find((x) => x.id === d.shownSection)?.name ?? "" }) : t("marksheets")}
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href={`/api/pdf/marksheets/${batch.id}${d.shownSection ? `?section=${d.shownSection}` : ""}`} target="_blank" rel="noopener" id="marksheets-pdf" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm hover:bg-muted">
+            <FileText className="size-4" />
+            {d.shownSection ? t("marksheetsSection", { section: d.sections.find((x) => x.id === d.shownSection)?.name ?? "" }) : t("marksheets")}
+          </a>
+          <Link href={`/admin/results/${batch.id}/tabulation${d.shownSection ? `?section=${d.shownSection}` : ""}`} id="to-sheets" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm hover:bg-muted">
+            <Table2 className="size-4" />
+            {ts("toSheets")}
+          </Link>
+        </div>
       )}
 
       {d.sections.length > 1 && (

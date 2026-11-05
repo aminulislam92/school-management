@@ -10,6 +10,7 @@ import { parseConfigForm } from "./config-schema";
 import { saveResultConfig } from "./config";
 import { processReadiness, processResults } from "./process";
 import { marksheetData } from "./marksheet";
+import { sheetData } from "./sheets-data";
 import { publishState } from "./publish-time";
 import { addAdjustment, batchDetail, publishBatch, removeAdjustment, rescheduleBatch, reviewBatches, unpublishBatch } from "./review";
 
@@ -281,5 +282,16 @@ describe("reviewing and publishing (T4.9)", () => {
     expect(await marksheetData(forSchool(other), admin(), { resultId: r2.id }, now)).toBeNull();
     await publishBatch(sdb(), S, finalBatch, id.admin);
     expect((await marksheetData(sdb(), admin(), { resultId: r2.id }, new Date(Date.now() + 1000)))!.batch.draft).toBe(false);
+  });
+
+  it("result lists (T4.11): tabulation, merit, failed for the admin and the class teacher only", async () => {
+    const now = new Date();
+    const d = (await sheetData(sdb(), admin(), finalBatch, undefined, now))!;
+    expect(d.tabulation.subjects.map((s) => s.code)).toEqual(["X101", "X109", "X111", "X112"]);
+    expect(d.tabulation.rows.map((r) => [r.roll, r.cells.map((c) => c !== null)])).toEqual([[1, [true, true, true, false]], [2, [true, true, true, false]], [3, [true, true, false, true]]]);
+    expect([d.merit.map((r) => r.roll), d.failed.map((r) => r.roll)]).toEqual([[1], [2, 3]]);
+    expect((await sheetData(sdb(), { id: id.ct, roles: ["CLASS_TEACHER"] }, finalBatch, undefined, now))!.failed).toHaveLength(2);
+    expect(await sheetData(sdb(), { id: id.t, roles: ["TEACHER"] }, finalBatch, undefined, now)).toBeNull();
+    expect(await sheetData(forSchool(other), admin(), finalBatch, undefined, now)).toBeNull();
   });
 });

@@ -8,17 +8,21 @@ import { can, type Permission } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { expensesWorkbook } from "@/server/export/expenses";
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
+import { resultSheetWorkbook } from "@/server/export/results";
 import { studentsWorkbook } from "@/server/export/students";
 import { attachmentHeader, XLSX_TYPE } from "@/server/export/xlsx";
 
-// One line per report: the permission it needs and how it is built.
+// One line per report: the permission it needs and how it is built. A build returns null
+// when what was asked for isn't there (or isn't this user's to see) → 404.
+type Build = (...args: Parameters<typeof studentsWorkbook>) => Promise<{ buffer: Buffer; fileName: string } | null>;
 const REPORTS = {
   students: { permission: "student.read", build: studentsWorkbook },
   "fee-collection": { permission: "report.finance", build: feeCollectionWorkbook },
   "fee-dues": { permission: "report.finance", build: feeDuesWorkbook },
   "fee-late": { permission: "report.finance", build: feeLateWorkbook },
   expenses: { permission: "expense.manage", build: expensesWorkbook },
-} satisfies Record<string, { permission: Permission; build: typeof studentsWorkbook }>;
+  "result-sheet": { permission: "result.review", build: resultSheetWorkbook }, // ?batch=&list=&section= (row limits inside)
+} satisfies Record<string, { permission: Permission; build: Build }>;
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -35,7 +39,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ repo
 
   const search = new URL(request.url).searchParams;
   const query = Object.fromEntries([...new Set(search.keys())].map((k) => [k, search.get(k) ?? ""]));
-  const { buffer, fileName } = await build(forSchool(school.id), school, user, query);
+  const built = await build(forSchool(school.id), school, user, query);
+  if (!built) return plain("Not found", 404);
+  const { buffer, fileName } = built;
 
   return new Response(new Uint8Array(buffer), {
     headers: {
