@@ -1,0 +1,171 @@
+// npm run test:db
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { forSchool } from "@/server/db/school-db";
+import { NewSchoolInput } from "@/server/super/school-schema";
+import { createSchool } from "@/server/super/schools";
+import { parseExamForm } from "./exam-schema";
+import { createExam, getExam } from "./exams";
+import { markSheet, myMarkSheets, saveMarks, setMarksLocked, type MarksUser } from "./marks";
+
+const run = Date.now().toString(36);
+let S: number;
+let other: number;
+let actor: number;
+let planId: number;
+const id: Record<string, number> = {};
+const sdb = () => forSchool(S);
+
+
+beforeAll(async () => {
+  planId = (await db.plan.create({ data: { name: `MRK ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: [] } })).id;
+  actor = (await db.user.create({ data: { email: `mrk-${run}@x.test` } })).id;
+  const make = async (code: string) => {
+    const r = await createSchool(
+      NewSchoolInput.parse({
+        code, nameBn: "পরীক্ষা", nameEn: "Exam School", eiin: "", board: "", levels: ["SECONDARY"], phone: "", email: "", district: "", upazila: "",
+        planId: String(planId), trialDays: "30", adminNameEn: "Admin", adminNameBn: "", adminEmail: `${code}@x.test`, adminPhone: "",
+      }),
+      actor,
+    );
+    if (!r.ok) throw new Error("setup");
+    return r.schoolId;
+  };
+  S = await make(`mrk-${run}`);
+  other = await make(`mrk2-${run}`);
+  id.admin = (await db.user.findFirstOrThrow({ where: { schoolId: S, roles: { some: { role: "ADMIN" } } } })).id;
+  await db.academicSession.deleteMany({ where: { schoolId: S } });
+  id.session = (await db.academicSession.create({ data: { schoolId: S, name: "2026", type: "SCHOOL", isCurrent: true, startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } })).id;
+  id.college = (await db.academicSession.create({ data: { schoolId: S, name: "2026-27", type: "COLLEGE", isCurrent: true, startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30") } })).id;
+  id.six = (await db.schoolClass.findFirstOrThrow({ where: { schoolId: S, order: 9 } })).id;
+  id.seven = (await db.schoolClass.findFirstOrThrow({ where: { schoolId: S, order: 10 } })).id;
+  id.eight = (await db.schoolClass.findFirstOrThrow({ where: { schoolId: S, order: 11 } })).id;
+  const subject = async (code: string, nameEn: string) => (await db.subject.create({ data: { schoolId: S, code: `${code}`, nameBn: nameEn, nameEn } })).id;
+  id.bangla = await subject("X101", "Bangla");
+  id.math = await subject("X109", "Math");
+  id.science = await subject("X127", "Science");
+  await db.classSubject.createMany({ data: [
+    { classId: id.six, subjectId: id.bangla, writtenFull: 70, writtenPass: 23, mcqFull: 30, mcqPass: 10, sortOrder: 1 },
+    { classId: id.six, subjectId: id.math, writtenFull: 70, writtenPass: 23, mcqFull: 30, mcqPass: 10, sortOrder: 2 },
+    { classId: id.seven, subjectId: id.bangla, writtenFull: 100, writtenPass: 33, sortOrder: 1 },
+  ] });
+  const sec = (await db.section.create({ data: { schoolId: S, classId: id.six, name: "A" } })).id;
+  const st = await db.student.create({ data: { schoolId: S, studentCode: "2026-0001", nameBn: "ক", nameEn: "K", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2026-01-03") } });
+  id.e1 = (await db.enrollment.create({ data: { schoolId: S, studentId: st.id, sessionId: id.session, classId: id.six, sectionId: sec, roll: 1 } })).id;
+}, 60_000);
+
+
+afterAll(async () => {
+  for (const schoolId of [S, other]) {
+    const where = { schoolId };
+    await db.mark.deleteMany({ where });
+    await db.teacherSubjectAssignment.deleteMany({ where: { section: where } });
+    await db.enrollmentSubject.deleteMany({ where });
+    await db.examSubject.deleteMany({ where: { exam: where } });
+    await db.examClass.deleteMany({ where: { exam: where } });
+    await db.exam.deleteMany({ where });
+    await db.classSubject.deleteMany({ where: { class: where } });
+    await db.subject.deleteMany({ where });
+    await db.paymentAllocation.deleteMany({ where: { payment: where } });
+    await db.payment.deleteMany({ where });
+    await db.invoice.deleteMany({ where });
+    await db.schoolCounter.deleteMany({ where });
+    await db.enrollment.deleteMany({ where });
+    await db.student.deleteMany({ where });
+    await db.section.deleteMany({ where });
+    await db.auditLog.deleteMany({ where });
+    await db.subscription.deleteMany({ where });
+    await db.staff.deleteMany({ where });
+    await db.userRole.deleteMany({ where: { user: where } });
+    await db.user.deleteMany({ where });
+    await db.academicSession.deleteMany({ where });
+    await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
+    await db.gradeScale.deleteMany({ where });
+    await db.smsTemplate.deleteMany({ where });
+    await db.feeType.deleteMany({ where });
+    await db.group.deleteMany({ where });
+    await db.schoolClass.deleteMany({ where });
+    await db.schoolSetting.deleteMany({ where });
+    await db.school.delete({ where: { id: schoolId } });
+  }
+  await db.user.delete({ where: { id: actor } });
+  await db.plan.delete({ where: { id: planId } });
+  await db.$disconnect();
+});
+
+const student = async (code: string, roll: number, religion: "ISLAM" | "HINDU" = "ISLAM") => {
+  const st = await db.student.create({ data: { schoolId: S, studentCode: code, nameBn: code, nameEn: `S${roll}`, dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion, admissionDate: new Date("2026-01-03") } });
+  return (await db.enrollment.create({ data: { schoolId: S, studentId: st.id, sessionId: id.session, classId: id.six, sectionId: id.secA, roll } })).id;
+};
+const adminUser = (): MarksUser => ({ id: id.admin, roles: ["ADMIN"] });
+const teacher = (): MarksUser => ({ id: id.teacherUser, roles: ["TEACHER"] });
+
+describe("marks entry", () => {
+  beforeAll(async () => {
+    id.secA = (await db.section.findFirstOrThrow({ where: { schoolId: S, classId: id.six } })).id;
+    id.secB = (await db.section.create({ data: { schoolId: S, classId: id.six, name: "B" } })).id;
+    id.e2 = await student("2026-0002", 2);
+    id.e3 = await student("2026-0003", 3, "HINDU");
+    // a religion subject for Muslims only
+    id.islam = (await db.subject.create({ data: { schoolId: S, code: "X111", nameBn: "ইসলাম", nameEn: "Islam", religion: "ISLAM" } })).id;
+    await db.classSubject.create({ data: { classId: id.six, subjectId: id.islam, type: "RELIGION", writtenFull: 100, writtenPass: 33, sortOrder: 5 } });
+    const r = await createExam(sdb(), S, (() => { const p = parseExamForm({ name: "অর্ধবার্ষিক", type: "HALF_YEARLY", sessionId: String(id.session), startDate: "", endDate: "", classIds: [String(id.six)] }); if (!p.ok) throw new Error("form"); return p.data; })(), id.admin);
+    if (!r.ok) throw new Error("exam");
+    id.exam = r.id;
+    const e = (await getExam(sdb(), id.exam))!;
+    id.esBangla = e.subjects.find((s) => s.subject.id === id.bangla)!.id;
+    id.esMath = e.subjects.find((s) => s.subject.id === id.math)!.id;
+    id.esIslam = e.subjects.find((s) => s.subject.id === id.islam)!.id;
+    // a teacher who teaches Bangla in section A only
+    const u = await db.user.create({ data: { schoolId: S, email: `t-${run}@x.test`, roles: { create: { role: "TEACHER" } } } });
+    id.teacherUser = u.id;
+    const staff = await db.staff.create({ data: { schoolId: S, userId: u.id, nameEn: "Teacher", designation: "Assistant Teacher", phone: "01700000001" } });
+    await db.teacherSubjectAssignment.create({ data: { sessionId: id.session, sectionId: id.secA, subjectId: id.bangla, staffId: staff.id } });
+  });
+
+  it("a teacher sees only their section + subject; the admin sees all", async () => {
+    const mine = await myMarkSheets(sdb(), teacher(), id.exam);
+    expect(mine?.sheets.map((s) => [s.section, s.subject.nameEn])).toEqual([["A", "Bangla"]]);
+    const all = await myMarkSheets(sdb(), adminUser(), id.exam);
+    expect(all?.sheets.length).toBe(6); // 2 sections × Bangla, Math, Islam
+    expect(await markSheet(sdb(), teacher(), id.exam, id.secA, id.esMath)).toBeNull();
+    expect(await markSheet(sdb(), teacher(), id.exam, id.secB, id.esBangla)).toBeNull();
+    expect(await myMarkSheets(forSchool(other), adminUser(), id.exam)).toBeNull();
+  });
+
+  it("the sheet lists who sits the subject, roll order (religion: only Muslims for Islam)", async () => {
+    const bangla = await markSheet(sdb(), teacher(), id.exam, id.secA, id.esBangla);
+    expect(bangla?.students.map((s) => s.roll)).toEqual([1, 2, 3]);
+    expect(bangla?.examSubject.split).toEqual({ writtenFull: 70, writtenPass: 23, mcqFull: 30, mcqPass: 10, practicalFull: 0, practicalPass: 0 });
+    const islam = await markSheet(sdb(), adminUser(), id.exam, id.secA, id.esIslam);
+    expect(islam?.students.map((s) => s.roll)).toEqual([1, 2]);
+  });
+
+  it("saving: checks every row, absent, an emptied row goes; one audit entry with only the changes", async () => {
+    const save = (rows: Record<number, Record<string, unknown>>, user: MarksUser = teacher(), examSubjectId = id.esBangla) => saveMarks(sdb(), S, user, { examId: id.exam, sectionId: id.secA, examSubjectId, rows });
+    expect(await save({ [id.e1]: { written: "71" }, [id.e2]: { mcq: "x" } })).toEqual({ ok: false, error: "rows", rows: { [id.e1]: { error: "aboveFull", part: "written" }, [id.e2]: { error: "number", part: "mcq" } } });
+    expect(await save({ [id.e1]: { written: "৫০.৫", mcq: "25" }, [id.e2]: { absent: true }, [id.e3]: {} })).toEqual({ ok: true, changed: 2 });
+    let sheet = await markSheet(sdb(), teacher(), id.exam, id.secA, id.esBangla);
+    expect(sheet?.students.map((s) => s.mark)).toEqual([
+      { written: "50.50", mcq: "25.00", practical: null, isAbsent: false },
+      { written: null, mcq: null, practical: null, isAbsent: true },
+      null,
+    ]);
+    expect(await save({ [id.e1]: { written: "50.50", mcq: "25" }, [id.e2]: { written: "40" } })).toEqual({ ok: true, changed: 1 });
+    expect(await save({ [id.e2]: {} })).toEqual({ ok: true, changed: 1 }); // emptied → removed
+    sheet = await markSheet(sdb(), teacher(), id.exam, id.secA, id.esBangla);
+    expect(sheet?.students[1].mark).toBeNull();
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, action: "MARKS" }, orderBy: { id: "asc" } });
+    expect(logs.map((l) => l.after)).toEqual([{ "Roll 1 · K (2026-0001)": "W 50.5 · M 25", "Roll 2 · S2 (2026-0002)": "absent" }, { "Roll 2 · S2 (2026-0002)": "W 40" }, { "Roll 2 · S2 (2026-0002)": "—" }]);
+    // not on this teacher's list / not on the sheet
+    expect(await save({ [id.e1]: { written: "1" } }, teacher(), id.esMath)).toEqual({ ok: false, error: "notAllowed" });
+    expect(await save({ [id.e3]: { written: "1" } }, adminUser(), id.esIslam)).toEqual({ ok: false, error: "student" });
+  });
+
+  it("locked marks can't change, for anyone, until unlocked", async () => {
+    expect(await setMarksLocked(sdb(), S, id.exam, true, id.admin)).toEqual({ ok: true });
+    expect(await saveMarks(sdb(), S, adminUser(), { examId: id.exam, sectionId: id.secA, examSubjectId: id.esBangla, rows: { [id.e1]: { written: "10" } } })).toEqual({ ok: false, error: "locked" });
+    expect(await setMarksLocked(sdb(), S, id.exam, false, id.admin)).toEqual({ ok: true });
+    expect((await db.auditLog.findMany({ where: { schoolId: S, entity: "Exam", action: { in: ["LOCK", "UNLOCK"] } } })).length).toBe(2);
+  });
+});
