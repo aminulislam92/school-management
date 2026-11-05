@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Lock, Plus } from "lucide-react";
+import { Lock, Plus, Settings2 } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,10 +24,16 @@ export default async function ExamsPage({ searchParams }: { searchParams: Search
           <h1 className="text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
-        <Link href="/admin/exams/new" className={buttonVariants()} id="new-exam">
-          <Plus className="size-4" />
-          {t("new")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/results/config" className={buttonVariants({ variant: "outline" })} id="to-result-config">
+            <Settings2 className="size-4" />
+            {t("resultConfig")}
+          </Link>
+          <Link href="/admin/exams/new" className={buttonVariants()} id="new-exam">
+            <Plus className="size-4" />
+            {t("new")}
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<Skeleton className="h-64 w-full max-w-5xl" />}>
         <Exams searchParams={searchParams} />

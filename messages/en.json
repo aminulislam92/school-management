@@ -2299,7 +2299,8 @@
       "belowEntered": "Higher marks are already entered in this subject.",
       "changed": "The exam changed meanwhile; refresh the page."
     },
-    "toMarks": "Enter marks"
+    "toMarks": "Enter marks",
+    "resultConfig": "Result rules"
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -2377,6 +2378,59 @@
         "notAllowed": "You can't enter marks for this section and subject.",
         "locked": "Marks are locked."
       }
+    }
+  },
+  "resultConfig": {
+    "title": "Result rules",
+    "hint": "How each class's final result is worked out: from one exam's marks, or several exams combined by weight. Plus the grade scale.",
+    "back": "Exams",
+    "noSessions": "Make a session first.",
+    "session": "Session",
+    "class": "Class",
+    "method": "Method",
+    "methods": {
+      "FINAL_ONLY": "One exam only",
+      "WEIGHTED": "Weighted"
+    },
+    "methodHints": {
+      "FINAL_ONLY": "Usually the annual exam's marks alone.",
+      "WEIGHTED": "e.g. half-yearly 30% + annual 70%."
+    },
+    "exams": "Exams",
+    "scale": "Grade scale",
+    "notSet": "not set",
+    "noExams": "no exams for this class",
+    "summaryFinal": "{exam}",
+    "pick": "Pick a class from the list.",
+    "formTitle": "{class} · {session}",
+    "processedShort": "result processed",
+    "processedWarning": "This class's result was already processed. After changing the rules it has to be processed again.",
+    "noExamsForClass": "This class has no exams in this session.",
+    "makeExam": "Make an exam",
+    "finalExam": "Which exam",
+    "pickExam": "Pick an exam",
+    "weights": "Weights",
+    "total": "Total",
+    "weightsHint": "Leave an exam empty to leave it out. The total must be exactly 100%.",
+    "alsoFor": "Same rules for these classes too",
+    "alsoHint": "Not applied where the chosen exams don't cover the class.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved: {classes}",
+    "skipped": "Left out (those exams aren't there): {classes}",
+    "reprocess": "Process the result again for: {classes}",
+    "errors": {
+      "method": "Choose a method.",
+      "scale": "Choose a grade scale.",
+      "finalExam": "Choose an exam.",
+      "weightNumber": "Weights are numbers only.",
+      "tooFew": "Weighted needs at least two exams.",
+      "notPositive": "Weights must be above 0.",
+      "duplicate": "The same exam twice.",
+      "notHundred": "The total is {total}%; it must be exactly 100%.",
+      "examNotForClass": "A chosen exam isn't for this class.",
+      "session": "Session not found.",
+      "class": "Class not found."
     }
   }
 }
