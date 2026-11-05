@@ -9,6 +9,7 @@ import { createExam } from "@/server/exams/exams";
 import { parseConfigForm } from "./config-schema";
 import { saveResultConfig } from "./config";
 import { processReadiness, processResults } from "./process";
+import { marksheetData } from "./marksheet";
 import { publishState } from "./publish-time";
 import { addAdjustment, batchDetail, publishBatch, removeAdjustment, rescheduleBatch, reviewBatches, unpublishBatch } from "./review";
 
@@ -263,5 +264,22 @@ describe("reviewing and publishing (T4.9)", () => {
     expect((await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } })).publishedAt).toBeNull();
     const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: "ResultBatch", action: { in: ["SCHEDULE", "RESCHEDULE", "UNSCHEDULE"] } }, select: { action: true } });
     expect(logs.map((l) => l.action).sort()).toEqual(["RESCHEDULE", "SCHEDULE", "UNSCHEDULE"]);
+  });
+
+  it("marksheets (T4.10): who may print, draft until visible, each exam's marks for weighted", async () => {
+    const now = new Date();
+    const all = (await marksheetData(sdb(), admin(), { batchId: finalBatch }, now))!;
+    expect([all.students.map((x) => x.roll), all.batch.draft, all.weights?.length]).toEqual([[1, 2, 3], true, 2]);
+    const one = all.students[0];
+    const bangla = one.subjects.find((x) => x.code === "X101")!;
+    expect(bangla.perExam!.map((e) => [e.obtained, e.full])).toEqual([[85, 100], [93, 100]]);
+    expect(all.scale.length).toBeGreaterThan(0);
+    const r2 = await db.result.findFirstOrThrow({ where: { batchId: finalBatch, enrollmentId: id.e2 } });
+    const solo = (await marksheetData(sdb(), { id: id.ct, roles: ["CLASS_TEACHER"] }, { resultId: r2.id }, now))!;
+    expect([solo.students.length, solo.students[0].roll, solo.students[0].subjects.find((x) => x.code === "X101")!.perExam![1].leftOut]).toEqual([1, 2, true]); // still left out in this snapshot (not processed since the undo)
+    expect(await marksheetData(sdb(), { id: id.t, roles: ["TEACHER"] }, { resultId: r2.id }, now)).toBeNull();
+    expect(await marksheetData(forSchool(other), admin(), { resultId: r2.id }, now)).toBeNull();
+    await publishBatch(sdb(), S, finalBatch, id.admin);
+    expect((await marksheetData(sdb(), admin(), { resultId: r2.id }, new Date(Date.now() + 1000)))!.batch.draft).toBe(false);
   });
 });

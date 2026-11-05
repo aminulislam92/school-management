@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { AlertTriangle, ArrowLeft, Cog } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Cog, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -138,6 +138,13 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
         </p>
       )}
 
+      {d.results.length > 0 && (
+        <a href={`/api/pdf/marksheets/${batch.id}${d.shownSection ? `?section=${d.shownSection}` : ""}`} target="_blank" rel="noopener" id="marksheets-pdf" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm hover:bg-muted">
+          <FileText className="size-4" />
+          {d.shownSection ? t("marksheetsSection", { section: d.sections.find((x) => x.id === d.shownSection)?.name ?? "" }) : t("marksheets")}
+        </a>
+      )}
+
       {d.sections.length > 1 && (
         <nav className="flex flex-wrap gap-2 text-sm" aria-label={t("section")} id="section-filter">
           <Link href={sectionHref()} className={cn("rounded-md border px-2.5 py-1", !d.shownSection && "bg-muted font-medium")}>{t("allSections")}</Link>
@@ -198,6 +205,10 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
         </span>
       </summary>
       <div className="space-y-2 overflow-x-auto bg-muted/20 px-3 pb-3 pt-1">
+        <a href={`/api/pdf/marksheet/${r.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline" data-marksheet={r.id}>
+          <FileText className="size-3.5" />
+          {t("marksheet")}
+        </a>
         <table className="w-full min-w-[34rem] text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="text-left">
