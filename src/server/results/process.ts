@@ -161,6 +161,11 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
 
   const d = await load(sdb, t, p.examIds);
   if (d.enrollments.length === 0) return { ok: false, error: "noStudents" };
+  // The admin's "leave this exam out for this subject" (weighted results only).
+  const adjustments = p.method === "WEIGHTED"
+    ? await sdb.resultAdjustment.findMany({ where: { sessionId: t.sessionId, enrollmentId: { in: d.enrollments.map((e) => e.id) }, examId: { in: p.examIds } }, select: { enrollmentId: true, subjectId: true, examId: true } })
+    : [];
+  const leftOut = new Set(adjustments.map((a) => `${a.enrollmentId}:${a.subjectId}:${a.examId}`));
   const rows = d.enrollments.map((s) => {
     const { groups, paperInput } = studentSubjects(s, d);
     let r: GpaResult;
@@ -168,7 +173,7 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     if (p.method === "WEIGHTED") {
       const input: WeightedSubjectInput[] = groups.map((g) => ({
         key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY",
-        papers: [...g.papers.values()].map((byExam) => ({ byExam: Object.fromEntries([...byExam].map(([eid, es]) => [eid, paperInput(es)])) })),
+        papers: [...g.papers.values()].map((byExam) => ({ byExam: Object.fromEntries([...byExam].filter(([eid]) => !leftOut.has(`${s.id}:${g.key}:${eid}`)).map(([eid, es]) => [eid, paperInput(es)])) })),
       }));
       const w = weightedGpa(input, p.weights, p.scale);
       r = w;
@@ -196,7 +201,8 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
           graded: r.gpa !== null, uncapped: r.uncapped, fullMarks: r.fullMarks, sectionPosition: places.get(s.id)!.section,
           subjects: r.subjects.map((x) => {
             const g = names.get(x.key)!;
-            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}) };
+            const adjusted = p.examIds.filter((eid) => leftOut.has(`${s.id}:${g.key}:${eid}`));
+            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}), ...(adjusted.length ? { leftOut: adjusted } : {}) };
           }),
         } as Prisma.InputJsonValue,
       })),

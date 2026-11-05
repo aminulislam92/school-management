@@ -9,6 +9,8 @@ import { createExam } from "@/server/exams/exams";
 import { parseConfigForm } from "./config-schema";
 import { saveResultConfig } from "./config";
 import { processReadiness, processResults } from "./process";
+import { publishState } from "./publish-time";
+import { addAdjustment, batchDetail, publishBatch, removeAdjustment, rescheduleBatch, reviewBatches, unpublishBatch } from "./review";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -60,6 +62,8 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
+    await db.resultAdjustment.deleteMany({ where });
+    await db.classTeacherAssignment.deleteMany({ where: { section: where } });
     await db.mark.deleteMany({ where });
     await db.result.deleteMany({ where });
     await db.resultBatch.deleteMany({ where });
@@ -178,5 +182,86 @@ describe("processing results", () => {
     await db.resultBatch.update({ where: { id: id.halfBatch }, data: { status: "PUBLISHED" } });
     expect(await processResults(sdb(), S, target("EXAM", id.half), id.admin)).toEqual({ ok: false, error: "published" });
     expect(await processResults(forSchool(other), other, target("EXAM", id.half), id.admin)).toEqual({ ok: false, error: "class" });
+  });
+});
+
+describe("reviewing and publishing (T4.9)", () => {
+  const admin = () => ({ id: id.admin, roles: ["ADMIN" as const] });
+  let finalBatch: number;
+  beforeAll(async () => {
+    // roll 2 was absent in the annual Bangla exam (a mark row marked absent)
+    await db.mark.create({ data: { schoolId: S, examSubjectId: await es(id.annual, id.bangla), enrollmentId: id.e2, isAbsent: true, enteredById: id.admin } });
+    const r = await processResults(sdb(), S, target("FINAL"), id.admin, { allowMissing: true });
+    if (!r.ok) throw new Error(r.error);
+    finalBatch = r.batchId;
+    // a class teacher of section A, and a teacher with no class
+    const teacher = async (key: string, cls: boolean) => {
+      const u = await db.user.create({ data: { schoolId: S, email: `${key}-${run}@x.test`, roles: { create: [{ role: "TEACHER" }, ...(cls ? [{ role: "CLASS_TEACHER" as const }] : [])] } } });
+      const st = await db.staff.create({ data: { schoolId: S, userId: u.id, nameEn: key, designation: "Teacher", phone: cls ? "01700000001" : "01700000002" } });
+      if (cls) await db.classTeacherAssignment.create({ data: { sessionId: id.session, sectionId: (await db.section.findFirstOrThrow({ where: { schoolId: S, classId: id.six } })).id, staffId: st.id } });
+      return u.id;
+    };
+    id.ct = await teacher("ct", true);
+    id.t = await teacher("t", false);
+  });
+
+  it("who sees what: admin all, class teacher own class, other teachers nothing", async () => {
+    expect((await reviewBatches(sdb(), admin(), id.session)).map((b) => [b.kind, b.status])).toEqual([["FINAL", "PROCESSED"], ["EXAM", "PUBLISHED"]]);
+    expect(await reviewBatches(sdb(), { id: id.ct, roles: ["TEACHER", "CLASS_TEACHER"] }, id.session)).toHaveLength(2);
+    expect(await reviewBatches(sdb(), { id: id.t, roles: ["TEACHER"] }, id.session)).toEqual([]);
+    expect(await batchDetail(sdb(), { id: id.t, roles: ["TEACHER"] }, finalBatch)).toBeNull();
+    expect(await batchDetail(forSchool(other), admin(), finalBatch)).toBeNull();
+    const d = (await batchDetail(sdb(), { id: id.ct, roles: ["CLASS_TEACHER"] }, finalBatch))!;
+    expect([d.summary.students, d.summary.passed, d.canManage, d.weights?.map((w) => w.weight)]).toEqual([3, 1, false, [40, 60]]);
+  });
+
+  it("leaving an exam out for an absent student: rules, then counted after processing again", async () => {
+    const input = { batchId: finalBatch, enrollmentId: id.e2, subjectKey: id.bangla, examId: id.annual, reason: " " };
+    expect(await addAdjustment(sdb(), S, input, id.admin)).toEqual({ ok: false, error: "reason" });
+    expect(await addAdjustment(sdb(), S, { ...input, subjectKey: id.math, reason: "Medical" }, id.admin)).toEqual({ ok: false, error: "notAbsent" });
+    expect(await addAdjustment(sdb(), S, { ...input, reason: "Medical" }, id.admin)).toEqual({ ok: true });
+    expect(await addAdjustment(sdb(), S, { ...input, reason: "Medical" }, id.admin)).toEqual({ ok: false, error: "already" });
+    expect(await addAdjustment(forSchool(other), other, { ...input, reason: "Medical" }, id.admin)).toEqual({ ok: false, error: "notFound" });
+    await processResults(sdb(), S, target("FINAL"), id.admin, { allowMissing: true });
+    const d = (await batchDetail(sdb(), admin(), finalBatch))!;
+    const bangla = d.results.find((r) => r.enrollment.id === id.e2)!.details.subjects.find((s) => s.code === "X101")!;
+    // only the half-yearly counts now: 50 + 20 = 70 of 100, not absent any more
+    expect([bangla.obtained, bangla.absent, bangla.leftOut]).toEqual([70, false, [id.annual]]);
+    expect(d.adjustments).toHaveLength(1);
+    expect(await db.auditLog.count({ where: { schoolId: S, action: "ADJUST" } })).toBe(1);
+  });
+
+  it("publish, then refuse changes; take back needs a reason", async () => {
+    expect(await publishBatch(sdb(), S, finalBatch, id.admin)).toEqual({ ok: true });
+    expect(await publishBatch(sdb(), S, finalBatch, id.admin)).toEqual({ ok: false, error: "alreadyPublished" });
+    const b = await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } });
+    expect([b.status, b.publishedById, !!b.publishedAt]).toEqual(["PUBLISHED", id.admin, true]);
+    const adj = await db.resultAdjustment.findFirstOrThrow({ where: { schoolId: S } });
+    expect(await addAdjustment(sdb(), S, { batchId: finalBatch, enrollmentId: id.e2, subjectKey: id.bangla, examId: id.annual, reason: "Medical again" }, id.admin)).toEqual({ ok: false, error: "published" });
+    expect(await unpublishBatch(sdb(), S, finalBatch, "", id.admin)).toEqual({ ok: false, error: "reason" });
+    expect(await unpublishBatch(forSchool(other), other, finalBatch, "Wrong marks", id.admin)).toEqual({ ok: false, error: "notFound" });
+    expect(await unpublishBatch(sdb(), S, finalBatch, "Wrong marks", id.admin)).toEqual({ ok: true });
+    expect((await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } })).status).toBe("PROCESSED");
+    expect(await removeAdjustment(forSchool(other), other, adj.id, id.admin)).toEqual({ ok: false, error: "notFound" });
+    expect(await removeAdjustment(sdb(), S, adj.id, id.admin)).toEqual({ ok: true });
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: { in: ["ResultBatch", "Result"] }, action: { in: ["PUBLISH", "UNPUBLISH", "UNADJUST"] } }, select: { action: true } });
+    expect(logs.map((l) => l.action).sort()).toEqual(["PUBLISH", "UNADJUST", "UNPUBLISH"]);
+  });
+
+  it("scheduled publishing: hidden until the time, can't process; move the time or cancel (T4.9a)", async () => {
+    const at = new Date(Date.now() + 2 * 86_400_000);
+    expect(await rescheduleBatch(sdb(), S, finalBatch, at, id.admin)).toEqual({ ok: false, error: "notScheduled" });
+    expect(await publishBatch(sdb(), S, finalBatch, id.admin, at)).toEqual({ ok: true });
+    const b = await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } });
+    expect([b.status, b.publishedAt?.getTime(), publishState(b, new Date())]).toEqual(["PUBLISHED", at.getTime(), "SCHEDULED"]);
+    expect(await processResults(sdb(), S, target("FINAL"), id.admin, { allowMissing: true })).toEqual({ ok: false, error: "published" });
+    const later = new Date(at.getTime() + 3600_000);
+    expect(await rescheduleBatch(forSchool(other), other, finalBatch, later, id.admin)).toEqual({ ok: false, error: "notFound" });
+    expect(await rescheduleBatch(sdb(), S, finalBatch, later, id.admin)).toEqual({ ok: true });
+    expect((await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } })).publishedAt?.getTime()).toBe(later.getTime());
+    expect(await unpublishBatch(sdb(), S, finalBatch, "Date moved by the board", id.admin)).toEqual({ ok: true });
+    expect((await db.resultBatch.findUniqueOrThrow({ where: { id: finalBatch } })).publishedAt).toBeNull();
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: "ResultBatch", action: { in: ["SCHEDULE", "RESCHEDULE", "UNSCHEDULE"] } }, select: { action: true } });
+    expect(logs.map((l) => l.action).sort()).toEqual(["RESCHEDULE", "SCHEDULE", "UNSCHEDULE"]);
   });
 });

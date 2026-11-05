@@ -1,7 +1,8 @@
 // /admin/results/process?session=3&class=9&what=final|<examId> — process results (ADMIN, US-7.5):
 // pick the class and what (the final result, or one exam), see whose marks are still missing,
-// then process. Lists the class's result batches. Review and publishing come in T4.9.
+// then process. Lists the class's result batches, each linking to its review page (T4.9).
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, Filter } from "lucide-react";
@@ -13,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { configOverview } from "@/server/results/config";
+import { publishState } from "@/server/results/publish-time";
 import { listBatches, processReadiness, type ProcessTarget } from "@/server/results/process";
 import { processResultsAction } from "@/server/results/process-actions";
 import { ProcessButton } from "./process-button";
@@ -59,6 +61,8 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
   const target: ProcessTarget | null = cls ? { sessionId: session.id, classId: cls.id, kind: examId ? "EXAM" : "FINAL", examId } : null;
   const [ready, batches] = target ? await Promise.all([processReadiness(sdb, target), listBatches(sdb, session.id, cls!.id)]) : [null, []];
   const current = batches.find((b) => (examId ? b.kind === "EXAM" && b.examId === examId : b.kind === "FINAL"));
+  await connection();
+  const now = new Date();
   const when = (d: Date | null) => (d ? format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }) : "—");
 
   return (
@@ -133,7 +137,10 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
                     </div>
                   )}
                   {current?.status === "PUBLISHED" ? (
-                    <p className="text-sm text-muted-foreground" id="published-note">{t("publishedNote")}</p>
+                    <p className="text-sm text-muted-foreground" id="published-note">
+                      {t("publishedNote")}{" "}
+                      <Link href={`/admin/results/${current.id}`} className="underline">{t("toReview")}</Link>
+                    </p>
                   ) : (
                     <ProcessButton key={`${cls.id}:${what}`} action={processResultsAction.bind(null, target)} missing={ready.missing.reduce((s, m) => s + m.count, 0)} again={!!current} />
                   )}
@@ -161,8 +168,8 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
                     {batches.map((b) => (
                       <TableRow key={b.id} data-batch={b.id}>
                         <TableCell className="text-sm">
-                          <span className="font-medium">{b.kind === "FINAL" ? t("final") : b.exam?.name}</span>{" "}
-                          <Badge variant={b.status === "PUBLISHED" ? "default" : "secondary"}>{t(`statuses.${b.status}`)}</Badge>
+                          <Link href={`/admin/results/${b.id}`} className="font-medium underline-offset-4 hover:underline">{b.kind === "FINAL" ? t("final") : b.exam?.name}</Link>{" "}
+                          <Badge variant={b.status === "PUBLISHED" ? "default" : "secondary"}>{t(`statuses.${publishState(b, now)}`)}</Badge>
                           <div className="text-xs text-muted-foreground">{when(b.processedAt)}</div>
                         </TableCell>
                         <TableCell className="text-right text-sm tabular-nums">{t("passedOf", { passed: b.passed, n: b.students })}</TableCell>

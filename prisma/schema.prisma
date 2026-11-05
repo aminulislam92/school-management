@@ -319,6 +319,7 @@ model School {
   results              Result[]
   notices              Notice[]
   auditLogs            AuditLog[]
+  resultAdjustments    ResultAdjustment[]
 }
 
 model SchoolSetting {
@@ -430,16 +431,17 @@ model User {
   student        Student?
   guardian       Guardian?
 
-  attendancesTaken  Attendance[]      @relation("AttendanceTakenBy")
-  paymentsCollected Payment[]         @relation("PaymentCollectedBy")
-  paymentsVoided    Payment[]         @relation("PaymentVoidedBy")
+  attendancesTaken  Attendance[]       @relation("AttendanceTakenBy")
+  paymentsCollected Payment[]          @relation("PaymentCollectedBy")
+  paymentsVoided    Payment[]          @relation("PaymentVoidedBy")
   discountsApproved StudentDiscount[]
   marksEntered      Mark[]
-  expenses          Expense[]         @relation("ExpenseCreatedBy")
-  expensesVoided    Expense[]         @relation("ExpenseVoidedBy")
+  expenses          Expense[]          @relation("ExpenseCreatedBy")
+  expensesVoided    Expense[]          @relation("ExpenseVoidedBy")
   notices           Notice[]
   resultsPublished  ResultBatch[]
   auditLogs         AuditLog[]
+  resultAdjustments ResultAdjustment[] @relation("ResultAdjustedBy")
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -498,16 +500,17 @@ model AcademicSession {
   isCurrent Boolean     @default(false) // app ensures one current per (school, type)
   createdAt DateTime    @default(now())
 
-  school          School                     @relation(fields: [schoolId], references: [id])
-  enrollments     Enrollment[]
-  classTeachers   ClassTeacherAssignment[]
-  subjectTeachers TeacherSubjectAssignment[]
-  routinePeriods  RoutinePeriod[]
-  feeStructures   FeeStructure[]
-  invoices        Invoice[]
-  exams           Exam[]
-  resultConfigs   ResultConfig[]
-  resultBatches   ResultBatch[]
+  school            School                     @relation(fields: [schoolId], references: [id])
+  enrollments       Enrollment[]
+  classTeachers     ClassTeacherAssignment[]
+  subjectTeachers   TeacherSubjectAssignment[]
+  routinePeriods    RoutinePeriod[]
+  feeStructures     FeeStructure[]
+  invoices          Invoice[]
+  exams             Exam[]
+  resultConfigs     ResultConfig[]
+  resultBatches     ResultBatch[]
+  resultAdjustments ResultAdjustment[]
 
   @@unique([schoolId, type, name])
 }
@@ -587,15 +590,16 @@ model Subject {
   religion   Religion? // set for religion subjects
   isActive   Boolean   @default(true)
 
-  school          School                     @relation(fields: [schoolId], references: [id])
-  paperOf         Subject?                   @relation("SubjectPapers", fields: [paperOfId], references: [id])
-  papers          Subject[]                  @relation("SubjectPapers")
-  classSubjects   ClassSubject[]
-  optionalFor     Enrollment[]               @relation("OptionalSubject")
-  takenBy         EnrollmentSubject[]
-  subjectTeachers TeacherSubjectAssignment[]
-  routinePeriods  RoutinePeriod[]
-  examSubjects    ExamSubject[]
+  school            School                     @relation(fields: [schoolId], references: [id])
+  paperOf           Subject?                   @relation("SubjectPapers", fields: [paperOfId], references: [id])
+  papers            Subject[]                  @relation("SubjectPapers")
+  classSubjects     ClassSubject[]
+  optionalFor       Enrollment[]               @relation("OptionalSubject")
+  takenBy           EnrollmentSubject[]
+  subjectTeachers   TeacherSubjectAssignment[]
+  routinePeriods    RoutinePeriod[]
+  examSubjects      ExamSubject[]
+  resultAdjustments ResultAdjustment[]
 
   @@unique([schoolId, code])
 }
@@ -714,20 +718,21 @@ model Enrollment {
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
-  school          School              @relation(fields: [schoolId], references: [id])
-  student         Student             @relation(fields: [studentId], references: [id])
-  session         AcademicSession     @relation(fields: [sessionId], references: [id])
-  class           SchoolClass         @relation(fields: [classId], references: [id])
-  section         Section             @relation(fields: [sectionId], references: [id])
-  group           Group?              @relation(fields: [groupId], references: [id])
-  optionalSubject Subject?            @relation("OptionalSubject", fields: [optionalSubjectId], references: [id])
-  attendances     Attendance[]
-  discounts       StudentDiscount[]
-  invoices        Invoice[]
-  payments        Payment[]
-  marks           Mark[]
-  results         Result[]
-  electives       EnrollmentSubject[]
+  school            School              @relation(fields: [schoolId], references: [id])
+  student           Student             @relation(fields: [studentId], references: [id])
+  session           AcademicSession     @relation(fields: [sessionId], references: [id])
+  class             SchoolClass         @relation(fields: [classId], references: [id])
+  section           Section             @relation(fields: [sectionId], references: [id])
+  group             Group?              @relation(fields: [groupId], references: [id])
+  optionalSubject   Subject?            @relation("OptionalSubject", fields: [optionalSubjectId], references: [id])
+  attendances       Attendance[]
+  discounts         StudentDiscount[]
+  invoices          Invoice[]
+  payments          Payment[]
+  marks             Mark[]
+  results           Result[]
+  electives         EnrollmentSubject[]
+  resultAdjustments ResultAdjustment[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -1086,14 +1091,15 @@ model Exam {
   marksLocked Boolean   @default(false)
   createdAt   DateTime  @default(now())
 
-  school        School               @relation(fields: [schoolId], references: [id])
-  session       AcademicSession      @relation(fields: [sessionId], references: [id])
-  classes       ExamClass[]
-  subjects      ExamSubject[]
-  invoices      Invoice[]
-  weights       ResultConfigWeight[]
-  finalOf       ResultConfig[]       @relation("FinalExam")
-  resultBatches ResultBatch[]
+  school            School               @relation(fields: [schoolId], references: [id])
+  session           AcademicSession      @relation(fields: [sessionId], references: [id])
+  classes           ExamClass[]
+  subjects          ExamSubject[]
+  invoices          Invoice[]
+  weights           ResultConfigWeight[]
+  finalOf           ResultConfig[]       @relation("FinalExam")
+  resultBatches     ResultBatch[]
+  resultAdjustments ResultAdjustment[]
 
   @@index([schoolId, sessionId])
 }
@@ -1346,4 +1352,29 @@ model AuditLog {
 
   @@index([schoolId, entity, entityId])
   @@index([schoolId, createdAt])
+}
+
+// An admin's hand adjustment to a weighted final result (US-7.4): a student absent in one exam
+// of a weighted result has that exam left out for that subject (the other exams' weights are
+// scaled up to 100), instead of counting it as 0. Applied every time the result is processed.
+model ResultAdjustment {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int
+  sessionId    Int
+  enrollmentId Int
+  subjectId    Int // the subject (a two-paper subject: its parent)
+  examId       Int // the exam left out
+  reason       String
+  createdById  Int
+  createdAt    DateTime @default(now())
+
+  school     School          @relation(fields: [schoolId], references: [id])
+  session    AcademicSession @relation(fields: [sessionId], references: [id])
+  enrollment Enrollment      @relation(fields: [enrollmentId], references: [id])
+  subject    Subject         @relation(fields: [subjectId], references: [id])
+  exam       Exam            @relation(fields: [examId], references: [id])
+  createdBy  User            @relation("ResultAdjustedBy", fields: [createdById], references: [id])
+
+  @@unique([enrollmentId, subjectId, examId])
+  @@index([schoolId, sessionId])
 }
