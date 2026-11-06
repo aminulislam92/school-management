@@ -10,6 +10,7 @@ import { audit } from "@/server/audit";
 import { forSchool } from "@/server/db/school-db";
 import { moneyBySchool, totals } from "@/server/sms/profit";
 import { changeCredits } from "@/server/sms/queue";
+import { LOW_CREDITS } from "@/server/sms/usage";
 
 export const monthOf = (d: Date) => toDhakaYmd(d).slice(0, 7);
 export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
@@ -45,6 +46,33 @@ export async function smsMoneyReport(month: string) {
   };
 }
 export type SmsMoneyReport = Awaited<ReturnType<typeof smsMoneyReport>>;
+
+/**
+ * Open schools running low on SMS credits (fewer than LOW_CREDITS), fewest first, with their
+ * last purchase and how much they used in the last 30 days — whom to call and sell to.
+ */
+export async function lowCreditSchools(now = new Date()) {
+  const schools = await db.school.findMany({
+    where: { status: "ACTIVE", setting: { smsCreditBalance: { lt: LOW_CREDITS } } },
+    select: { id: true, code: true, nameBn: true, nameEn: true, phone: true, setting: { select: { smsCreditBalance: true } } },
+  });
+  const ids = schools.map((s) => s.id);
+  const since = new Date(now.getTime() - 30 * 86_400_000);
+  const [last, used] = ids.length
+    ? await Promise.all([
+        db.smsCreditTransaction.groupBy({ by: ["schoolId"], where: { schoolId: { in: ids }, type: "PURCHASE" }, _max: { createdAt: true } }),
+        db.smsCreditTransaction.groupBy({ by: ["schoolId"], where: { schoolId: { in: ids }, type: "USAGE", createdAt: { gte: since } }, _sum: { credits: true } }),
+      ])
+    : [[], []];
+  return schools
+    .map((s) => ({
+      ...s,
+      balance: s.setting?.smsCreditBalance ?? 0,
+      lastPurchase: last.find((l) => l.schoolId === s.id)?._max.createdAt ?? null,
+      used30: 0 - (used.find((u) => u.schoolId === s.id)?._sum.credits ?? 0),
+    }))
+    .sort((a, b) => a.balance - b.balance || b.used30 - a.used30);
+}
 
 export const listPackages = (onlyActive = false) =>
   db.smsCreditPackage.findMany({ where: onlyActive ? { isActive: true } : {}, orderBy: [{ isActive: "desc" }, { credits: "asc" }], select: { id: true, name: true, credits: true, pricePaisa: true, isActive: true } });

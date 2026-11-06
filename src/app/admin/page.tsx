@@ -13,6 +13,7 @@ import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
+import { LOW_CREDITS } from "@/server/sms/usage";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { can, STAFF_ROLES } from "@/server/auth/permissions";
 
@@ -207,7 +208,7 @@ async function Overview() {
         sub={a.off ? undefined : t("attendanceSub", { taken: a.sectionsTaken, sections: a.sections, absent: a.absent })}
         tone={!a.off && a.rate !== null && a.rate < 75 ? "bad" : undefined} href="/admin/attendance"
       />
-      <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < 50 ? "warn" : undefined} sub={o.smsCredits < 50 ? t("smsLow") : undefined} href="/admin/sms/logs" />
+      <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < LOW_CREDITS ? "warn" : undefined} sub={o.smsCredits < LOW_CREDITS ? t("smsLow") : undefined} href="/admin/sms/logs" />
       <Tile
         id="subscription" icon={<CreditCard className="size-3.5" />} label={t("subscription")}
         value={!sub ? "—" : sub.phase === "suspended" ? t("viewOnly") : sub.phase === "grace" ? t("graceLeft", { n: sub.graceDaysLeft ?? 0 }) : t("daysLeft", { n: sub.daysLeft ?? 0 })}

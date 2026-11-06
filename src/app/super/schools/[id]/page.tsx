@@ -2,14 +2,19 @@ import { Fragment, Suspense } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { CreditUsage } from "@/components/sms/credit-usage";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermission } from "@/server/auth/dal";
+import { forSchool } from "@/server/db/school-db";
+import { creditHistory } from "@/server/sms/school-sms";
+import { creditUsage, LOW_CREDITS } from "@/server/sms/usage";
 import { getSchoolDetail, listActivePlans } from "@/server/super/schools";
 import { nextSubscriptionDefaults } from "@/server/super/subscriptions";
 import { listPackages } from "@/server/super/sms-report";
@@ -36,14 +41,19 @@ async function SchoolDetail({ params }: { params: Params }) {
   const school = Number.isInteger(id) && id > 0 ? await getSchoolDetail(id) : null;
   if (!school) notFound();
 
-  const [t, ts, tp, tm, plans, next, packages] = await Promise.all([
+  await connection(); // this month's credit use depends on today
+  const sdb = forSchool(school.id);
+  const [t, ts, tp, tm, tu, plans, next, packages, usage, credits] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
     getTranslations("smsMoney"),
+    getTranslations("creditUsage"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
     listPackages(true),
+    creditUsage(sdb, new Date(), 6),
+    creditHistory(sdb, 10),
   ]);
   const format = await getFormatter();
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
@@ -223,6 +233,35 @@ async function SchoolDetail({ params }: { params: Params }) {
                     label: `${s.plan.name} · ${date(s.startsAt)} – ${date(s.endsAt)}`,
                   }))}
               />
+            </CardContent>
+          </Card>
+
+          <Card id="credit-card">
+            <CardHeader>
+              <CardTitle>{tu("title")}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {tu("balance", { n: credits.balance })}
+                {credits.balance < LOW_CREDITS && <Badge variant="destructive" className="ml-2">{tu("low")}</Badge>}
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <CreditUsage usage={usage} />
+              {credits.rows.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-sm font-medium">{tu("recent")}</h3>
+                  <ul className="divide-y text-sm" id="credit-recent">
+                    {credits.rows.map((r) => (
+                      <li key={r.id} className="flex justify-between gap-2 py-1" data-type={r.type}>
+                        <span>
+                          {tu(`types.${r.type}`)}
+                          <span className="text-muted-foreground"> · {date(r.createdAt)}{r.note ? ` · ${r.note}` : ""}</span>
+                        </span>
+                        <span className="tabular-nums">{r.credits > 0 ? "+" : ""}{format.number(r.credits)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

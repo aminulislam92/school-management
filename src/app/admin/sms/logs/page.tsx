@@ -2,10 +2,12 @@
 // happened (waiting, sent, delivered, failed, taken back), with the credit history beside it.
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { cn } from "cn";
 import { ExportLinks } from "@/components/export-links";
+import { CreditUsage } from "@/components/sms/credit-usage";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +18,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { LOG_PURPOSES, LOG_STATUSES, logHref, parseLogParams } from "@/server/sms/log-query";
 import { creditHistory, smsLog } from "@/server/sms/school-sms";
+import { creditUsage } from "@/server/sms/usage";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const selectClass = "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -48,7 +51,9 @@ async function Logs({ searchParams }: { searchParams: SearchParams }) {
   const tp = await getTranslations("smsPurpose");
   const format = await getFormatter();
   const q = parseLogParams(await searchParams);
-  const [log, credits] = await Promise.all([smsLog(sdb, q), creditHistory(sdb)]);
+  await connection(); // the monthly use depends on today
+  const tu = await getTranslations("creditUsage");
+  const [log, credits, usage] = await Promise.all([smsLog(sdb, q), creditHistory(sdb), creditUsage(sdb, new Date(), 6)]);
   // notes are written by the code ("ABSENT × 3", "refund: SMS #12 failed"); show them in words
   const noteText = (note: string | null) => {
     if (!note) return "";
@@ -145,6 +150,12 @@ async function Logs({ searchParams }: { searchParams: SearchParams }) {
             {q.page < log.pages && <Link href={logHref(q, { page: q.page + 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>{t("next")}<ChevronRight className="size-4" /></Link>}
           </div>
         )}
+
+        <section className="space-y-2" aria-labelledby="usage-title">
+          <h2 id="usage-title" className="text-base font-semibold">{tu("title")}</h2>
+          <p className="text-xs text-muted-foreground">{tu("hint")}</p>
+          <CreditUsage usage={usage} />
+        </section>
       </div>
 
       <Card className="h-fit" id="credit-history">

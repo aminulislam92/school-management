@@ -5,16 +5,17 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, Filter, Power } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, Filter, Power } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermission } from "@/server/auth/dal";
 import { margin } from "@/server/sms/profit";
-import { isMonth, lastMonths, listPackages, monthOf, smsMoneyReport } from "@/server/super/sms-report";
+import { LOW_CREDITS } from "@/server/sms/usage";
+import { isMonth, lastMonths, listPackages, lowCreditSchools, monthOf, smsMoneyReport } from "@/server/super/sms-report";
 import { saveCreditPriceAction, savePackageAction, setPackageActiveAction } from "@/server/super/sms-report-actions";
 import { PackageForm, PriceForm } from "./money-forms";
 
@@ -50,7 +51,7 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
   const now = new Date();
   const asked = one((await searchParams).month);
   const month = isMonth(asked) ? asked : monthOf(now);
-  const [r, packages] = await Promise.all([smsMoneyReport(month), listPackages()]);
+  const [r, packages, low] = await Promise.all([smsMoneyReport(month), listPackages(), lowCreditSchools(now)]);
   const taka = (p: number) => format.number(p / 100, { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const n = (x: number) => format.number(x);
   const monthName = (m: string) => format.dateTime(new Date(`${m}-15T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
@@ -71,6 +72,16 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
           <Filter className="size-4" />
           {t("show")}
         </Button>
+        <span className="ml-auto flex gap-2">
+          <a id="money-excel" href={`/api/super/export/sms-money?month=${month}`} className={buttonVariants({ variant: "outline", size: "sm" })} download>
+            <FileSpreadsheet className="size-4" />
+            Excel
+          </a>
+          <a id="money-pdf" href={`/api/super/export/sms-money?month=${month}&format=pdf`} className={buttonVariants({ variant: "outline", size: "sm" })} download>
+            <FileText className="size-4" />
+            PDF
+          </a>
+        </span>
       </form>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5" id="money-tiles">
@@ -139,6 +150,33 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
           </Table>
         </div>
       )}
+
+      <Card id="low-credits">
+        <CardHeader>
+          <CardTitle className="text-base">{t("lowTitle")}</CardTitle>
+          <p className="text-sm text-muted-foreground">{t("lowHint", { n: LOW_CREDITS })}</p>
+        </CardHeader>
+        <CardContent>
+          {low.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("lowNone")}</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {low.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-school={s.code}>
+                  <span className="min-w-0">
+                    <Link href={`/super/schools/${s.id}`} className="font-medium underline-offset-4 hover:underline">{bn ? s.nameBn : s.nameEn}</Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {t("lowLine", { balance: s.balance, used: s.used30 })} · {s.lastPurchase ? t("lastBought", { when: format.dateTime(s.lastPurchase, { dateStyle: "medium", timeZone: "Asia/Dhaka" }) }) : t("neverBought")}
+                      {s.phone ? ` · ${s.phone}` : ""}
+                    </span>
+                  </span>
+                  <Link href={`/super/schools/${s.id}#sell-card`} className={buttonVariants({ size: "sm", variant: "outline" })}>{t("sell")}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { NewSchoolInput } from "./school-schema";
 import { createSchool } from "./schools";
-import { daytime, runSubscriptionJob } from "./subscription-job";
+import { daytime } from "@/server/sms/admin-notice";
+import { runSubscriptionJob } from "./subscription-job";
 
 const run = Date.now().toString(36);
 let S: number;

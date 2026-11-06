@@ -3089,7 +3089,8 @@
       "cost": "Cost",
       "profit": "Profit",
       "cash": "Cash",
-      "balance": "Credits left"
+      "balance": "Credits left",
+      "code": "Code"
     },
     "priceTitle": "Credit price",
     "priceHint": "The report counts earnings at this price (1 credit = 1 SMS part). Package prices are set separately.",
@@ -3116,7 +3117,7 @@
     "negativeHint": "Negative to correct (e.g. -100)",
     "note": "Note",
     "notePlaceholder": "e.g. bKash TrxID",
-    "sell": "Add credits",
+    "sell": "Sell",
     "sold": "Done. Balance now {balance, number}.",
     "errors": {
       "price": "Enter a valid price",
@@ -3128,7 +3129,13 @@
       "below": "Not that many credits to take",
       "zero": "Can't be 0",
       "notFound": "School not found"
-    }
+    },
+    "lowTitle": "Schools low on credits",
+    "lowHint": "Fewer than {n, number} credits. Their admins get one free SMS each time they run low; a good moment to call and sell.",
+    "lowNone": "No school is low on credits.",
+    "lowLine": "{balance, number} left · {used, number} used in 30 days",
+    "lastBought": "Last bought {when}",
+    "neverBought": "Never bought"
   },
   "autoSms": {
     "queued": {
@@ -3877,5 +3884,29 @@
     "home": "Back to the dashboard",
     "offTitle": "Everything works",
     "offText": "The school's subscription is active and everything can be saved as before. Please try again."
+  },
+  "lowCreditSms": {
+    "low": "{school}: SMS credits are down to {n, number}. Buy credits to keep absence, receipt and result SMS going.",
+    "empty": "{school}: SMS credits are used up, so no SMS reach parents. Buy credits to keep them going.",
+    "contact": " Contact: {phone}"
+  },
+  "creditUsage": {
+    "title": "SMS credits: bought and used",
+    "balance": "{n, number} credits left now",
+    "low": "Low",
+    "month": "Month",
+    "bought": "Bought",
+    "used": "Used",
+    "forWhat": "For",
+    "refunded": "Refunded (failed)",
+    "adjusted": "Corrections",
+    "messages": "{n, number} SMS",
+    "recent": "Recent changes",
+    "types": {
+      "PURCHASE": "Bought",
+      "USAGE": "Used",
+      "ADJUSTMENT": "Correction / refund"
+    },
+    "hint": "The last 6 months. Used = credits taken minus refunds for failed SMS. The platform's own reminders (subscription, low credits) are free and not counted."
   }
 }

@@ -80,12 +80,12 @@ src/
 | `/super` | সব স্কুলের সারাংশ: সক্রিয় স্কুল, শিক্ষার্থী, মেয়াদোত্তীর্ণ, এই মাসের আয় | 0.5 |
 | `/super/schools` | স্কুল তালিকা, স্ট্যাটাস ফিল্টার | 0.1 |
 | `/super/schools/new` | নতুন স্কুল + প্রথম ADMIN | 0.1 |
-| `/super/schools/[id]` | স্কুলের তথ্য, সাবস্ক্রিপশন ইতিহাস, SMS ক্রেডিট বিক্রি (প্যাকেজ বা নিজে লিখে; কমাতে কারণ লাগে), স্ট্যাটাস বদল | 0.3, 0.4 |
+| `/super/schools/[id]` | স্কুলের তথ্য, সাবস্ক্রিপশন ইতিহাস, SMS ক্রেডিট বিক্রি (প্যাকেজ বা নিজে লিখে; কমাতে কারণ লাগে), গত ৬ মাসের ক্রেডিট কেনা ও ব্যবহার (কী কাজে কত, ফেরত, সংশোধন) ও সাম্প্রতিক লেনদেন, স্ট্যাটাস বদল | 0.3, 0.4 |
 | `/super/plans` | প্ল্যান তালিকা ও এডিট | 0.2 |
 | `/super/subscriptions` | মেয়াদ শেষের পথে ও GRACE অবস্থার স্কুল | 0.3 |
 | `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
-| `/super/sms/report` | ক্রেডিটের দাম ও প্যাকেজ; স্কুলভিত্তিক মাসিক ব্যবহার, আয়, খরচ, লাভ | 0.4, 8.3 |
+| `/super/sms/report` | ক্রেডিটের দাম ও প্যাকেজ; স্কুলভিত্তিক মাসিক ব্যবহার, আয়, খরচ, লাভ (Excel/PDF); ক্রেডিট কম এমন স্কুলের তালিকা (বিক্রির লিংক) | 0.4, 8.3 |
 
 **Actions — `server/actions/super.ts`**
 
@@ -269,12 +269,13 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/seat-plan/[examId]` | GET | ব্রাউজার | A, O | সিট প্ল্যান PDF (`?classes=&rooms=&mix=1`: সারাংশ + প্রতি রুমের দরজার তালিকা) |
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |
 | `/api/export/[report]` | GET | ব্রাউজার | রিপোর্ট অনুযায়ী পারমিশন + সারির সীমা | পেজের একই ফিল্টারে Excel; `&format=pdf` দিলে একই টেবিল PDF-এ (সর্বোচ্চ ৩,০০০ লাইন)। রিপোর্ট: `students`, `guardians`, `staff`, `attendance-month`, `staff-attendance`, `fee-collection`, `fee-dues`, `fee-late`, `expenses`, `result-sheet`, `sms-log`, `audit-log`। শিক্ষার্থী, অভিভাবক ও স্টাফের তালিকা নামালে অডিট লগে `EXPORT` |
+| `/api/super/export/[report]` | GET | ব্রাউজার | SUPER_ADMIN, শুধু মূল সাইটে | `sms-money?month=` (SMS আয়-লাভ, স্কুলভিত্তিক), Excel; `&format=pdf` দিলে PDF |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
-| `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | **প্রতিদিন** (যেমন রাত ১২:১৫): মেয়াদ শেষ → GRACE (৭ দিন) → SUSPENDED (শুধু দেখা), অডিট লগে "system"; অ্যাডমিনদের SMS সতর্কতা (৭ দিন বাকি / GRACE / SUSPENDED), প্রতিটি একবার, স্কুলের ক্রেডিট লাগে না, রাতে নয় (সকাল ৯টায়) |
+| `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | **প্রতিদিন** (যেমন রাত ১২:১৫): মেয়াদ শেষ → GRACE (৭ দিন) → SUSPENDED (শুধু দেখা), অডিট লগে "system"; অ্যাডমিনদের SMS সতর্কতা (৭ দিন বাকি / GRACE / SUSPENDED), প্রতিটি একবার, স্কুলের ক্রেডিট লাগে না, রাতে নয় (সকাল ৯টায়); SMS ক্রেডিট ৫০-এর কম হলে অ্যাডমিনদের একটি ফ্রি SMS, প্রতি কেনার পর একবার |
 | `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | **প্রতি মিনিটে**: কিউ রাউট (ফোনে / প্রোভাইডারে / সকাল ৯টার অপেক্ষা), প্রোভাইডারে পাঠানো, রিট্রাই (১, ৫, ১৫ মিনিট), শেষে ব্যর্থ হলে ক্রেডিট ফেরত |
 | `/api/cron/gateway-health` | POST | Scheduler | `CRON_SECRET` | **প্রতি ৫ মিনিটে**: ১০ মিনিট নীরব ফোন বা বিশ্রামে যাওয়া সিম → সুপার অ্যাডমিনের সতর্কতা নম্বরে একটি SMS (প্রোভাইডার দিয়ে), সমস্যা প্রতি একবার |
 

@@ -3,7 +3,6 @@
 // A route handler (not a page) because it returns a file. Every check a page would
 // do happens here too: this school's site, a logged-in user, the permission, and
 // the row limits (a teacher gets only their own classes) inside the export itself.
-import { getFormatter, getTranslations } from "next-intl/server";
 import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
@@ -13,9 +12,8 @@ import { attendanceMonthWorkbook, auditLogWorkbook, guardiansWorkbook, smsLogWor
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
 import { resultSheetWorkbook } from "@/server/export/results";
 import { studentsWorkbook } from "@/server/export/students";
-import { attachmentHeader, buildXlsx, XLSX_TYPE, type XlsxInput } from "@/server/export/xlsx";
-import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
-import { isWide, tableHtml } from "@/server/pdf/templates/table";
+import { plain, tableFile } from "@/server/export/respond";
+import type { XlsxInput } from "@/server/export/xlsx";
 
 // One line per report: the permission it needs and how it is built. A build returns the
 // table (title, lines, columns, rows) and a file name without extension, or null when what
@@ -36,8 +34,6 @@ const REPORTS = {
   "audit-log": { permission: "audit.read", build: auditLogWorkbook },
 } satisfies Record<string, { permission: Permission; build: Build }>;
 
-const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-
 export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {
   const { report } = await params;
   if (!Object.hasOwn(REPORTS, report)) return plain("Not found", 404);
@@ -55,40 +51,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ repo
   if (!built) return plain("Not found", 404);
   const { table, fileName } = built;
 
-  if (query.format === "pdf") {
-    // A PDF is drawn by a browser: a very long list would hold the PDF engine for minutes.
-    const t = await getTranslations("exportFiles");
-    if (table.rows.length > PDF_MAX_ROWS) return plain(t("tooManyForPdf", { n: table.rows.length, max: PDF_MAX_ROWS }), 413);
-    const format = await getFormatter();
-    try {
-      const pdf = await htmlToPdf(
-        tableHtml({
-          table, fontCss: await pdfFontCss(),
-          number: (n) => format.number(n, { maximumFractionDigits: 2 }),
-          date: (d) => format.dateTime(d, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }),
-        }),
-        { landscape: isWide(table) },
-      );
-      return file(pdf, "application/pdf", `${fileName}.pdf`);
-    } catch (e) {
-      if (e instanceof PdfEngineError) return plain(`${t("noEngine")}\n\n${e.message}`, 503);
-      throw e;
-    }
-  }
-  return file(await buildXlsx(table), XLSX_TYPE, `${fileName}.xlsx`);
-}
-
-/** Rows one PDF may hold (about 100 pages). */
-const PDF_MAX_ROWS = 3000;
-
-function file(buffer: Buffer, type: string, fileName: string) {
-  return new Response(new Uint8Array(buffer), {
-    headers: {
-      "Content-Type": type,
-      "Content-Disposition": attachmentHeader(fileName),
-      "Content-Length": String(buffer.length),
-      "Cache-Control": "private, no-store", // personal data: never keep a copy in a cache
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  return tableFile(table, fileName, query.format);
 }
