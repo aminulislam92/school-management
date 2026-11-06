@@ -50,3 +50,25 @@ export function parseRoutingForm(f: FormData): RoutingInput | null {
   if (!(DRIVERS as readonly string[]).includes(primary) || !(DRIVERS as readonly string[]).includes(otp)) return null;
   return { primary: primary as RoutingInput["primary"], otp: otp as RoutingInput["otp"], fallback: f.get("fallback") === "on" };
 }
+
+export type GatewayInput = { url: string; user: string | null; password: string | null; signingKey: string | null };
+
+/** The gateway service account. Empty password / signing key = keep the saved ones. */
+export function parseGatewayForm(f: FormData): { ok: true; data: GatewayInput } | { ok: false; errors: Record<string, string> } {
+  const url = text(f, "gatewayUrl").replace(/\/+$/, "") || "https://api.sms-gate.app";
+  const errors: Record<string, string> = {};
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname))) errors.gatewayUrl = "https";
+  } catch {
+    errors.gatewayUrl = "url";
+  }
+  const user = orNull(text(f, "gatewayUser"));
+  const password = orNull(text(f, "gatewayPassword"));
+  const signingKey = orNull(text(f, "signingKey"));
+  if (user && user.length > 100) errors.gatewayUser = "long";
+  if (password && password.length > 200) errors.gatewayPassword = "long";
+  if (signingKey && signingKey.length > 200) errors.signingKey = "long";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, data: { url, user, password, signingKey } };
+}

@@ -5,7 +5,7 @@
 // form after an action; on a failed save the submitted values come back as defaults.
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Save, Send } from "lucide-react";
+import { CheckCircle2, Copy, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -162,5 +162,64 @@ export function TestSmsForm({ action }: { action: Action }) {
         )}
       </div>
     </form>
+  );
+}
+
+export function GatewayForm({ action, saved, webhookUrl }: { action: Action; saved: { url: string; user: string | null; hasPassword: boolean; hasSigningKey: boolean }; webhookUrl: string | null }) {
+  const t = useTranslations("superSms");
+  const [state, formAction, pending] = useActionState(action, {});
+  const [copied, setCopied] = useState(false);
+  const v = state.values;
+  const err = (f: string) => state.errors?.[f] && <p className="text-xs text-destructive" role="alert">{t(`errors.${state.errors[f]}`)}</p>;
+  return (
+    <div className="space-y-4">
+      <form action={formAction} className="space-y-4" id="gateway-form">
+        <div key={state.at ?? 0} className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="gatewayUrl">{t("gatewayUrl")}</Label>
+            <Input id="gatewayUrl" name="gatewayUrl" defaultValue={v?.gatewayUrl ?? saved.url} className="font-mono text-xs" aria-invalid={!!state.errors?.gatewayUrl} />
+            <p className="text-xs text-muted-foreground">{t("gatewayUrlHint")}</p>
+            {err("gatewayUrl")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="gatewayUser">{t("gatewayUser")}</Label>
+            <Input id="gatewayUser" name="gatewayUser" autoComplete="off" defaultValue={v?.gatewayUser ?? saved.user ?? ""} aria-invalid={!!state.errors?.gatewayUser} />
+            {err("gatewayUser")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="gatewayPassword">{t("gatewayPassword")}</Label>
+            <Input id="gatewayPassword" name="gatewayPassword" type="password" autoComplete="new-password" placeholder={saved.hasPassword ? "••••••••" : ""} aria-invalid={!!state.errors?.gatewayPassword} />
+            <p className="text-xs text-muted-foreground">{saved.hasPassword ? t("keepSaved") : t("apiKeyHint")}</p>
+            {err("gatewayPassword")}
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="signingKey">{t("signingKey")}</Label>
+            <Input id="signingKey" name="signingKey" type="password" autoComplete="off" placeholder={saved.hasSigningKey ? "••••••••" : ""} aria-invalid={!!state.errors?.signingKey} />
+            <p className="text-xs text-muted-foreground">{saved.hasSigningKey ? t("keepSaved") : t("signingKeyHint")}</p>
+            {err("signingKey")}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={pending} id="gateway-save">
+            <Save className="size-4" />
+            {t("save")}
+          </Button>
+          <Done show={state.done} text={t("saved")} />
+        </div>
+      </form>
+      {webhookUrl && (
+        <div className="space-y-1.5 rounded-md border bg-muted/30 p-3" id="webhook-box">
+          <p className="text-sm font-medium">{t("webhookTitle")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="break-all rounded bg-background px-2 py-1 text-xs" id="webhook-url">{webhookUrl}</code>
+            <Button type="button" size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(webhookUrl).then(() => setCopied(true))}>
+              <Copy className="size-3.5" />
+              {copied ? t("copied") : t("copy")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("webhookHint")}</p>
+        </div>
+      )}
+    </div>
   );
 }

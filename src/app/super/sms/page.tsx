@@ -1,14 +1,16 @@
 // /super/sms — the platform's SMS (SUPER_ADMIN, US-8.3 as decided: all SMS go through the
 // platform; schools only buy and use credits). The provider account, routing, a test SMS.
-// Phones and SIMs come in T5.6–T5.7.
+// The gateway service account ("SMS Gateway for Android", T5.6) and the webhook address it
+// reports to. Phones and SIMs: /super/sms/devices (T5.7).
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/server/auth/dal";
-import { saveProviderAction, saveRoutingAction, sendTestSmsAction } from "@/server/super/sms-actions";
+import { saveGatewayAction, saveProviderAction, saveRoutingAction, sendTestSmsAction } from "@/server/super/sms-actions";
 import { smsSettings } from "@/server/super/sms-settings";
-import { ProviderForm, RoutingForm, TestSmsForm } from "./sms-forms";
+import { GatewayForm, ProviderForm, RoutingForm, TestSmsForm } from "./sms-forms";
 
 export default async function SuperSmsPage() {
   const t = await getTranslations("superSms");
@@ -31,6 +33,10 @@ async function Settings() {
   const format = await getFormatter();
   const s = await smsSettings();
   const p = s.provider;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const webhookUrl = s.gateway.webhookToken && host ? `${proto}://${host}/api/sms/gateway/${s.gateway.webhookToken}` : null;
   return (
     <div className="max-w-4xl space-y-6">
       <Card>
@@ -43,6 +49,16 @@ async function Settings() {
             action={saveProviderAction}
             saved={p && { providerKey: p.providerKey, apiUrl: p.apiUrl, keyLast4: p.apiKeyLast4, senderId: p.senderId, isMasking: p.isMasking, successText: p.successText, cost: (p.costPaisa / 100).toFixed(2) }}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("gatewayTitle")}</CardTitle>
+          <p className="text-sm text-muted-foreground">{t("gatewayHint")}</p>
+        </CardHeader>
+        <CardContent>
+          <GatewayForm action={saveGatewayAction} saved={{ url: s.gateway.url, user: s.gateway.user, hasPassword: s.gateway.hasPassword, hasSigningKey: s.gateway.hasSigningKey }} webhookUrl={webhookUrl} />
         </CardContent>
       </Card>
 

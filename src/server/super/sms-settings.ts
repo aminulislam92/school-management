@@ -3,6 +3,7 @@
 // fall back?), and a test SMS. Plain `db`: these rows belong to no school.
 // The API key is stored only encrypted (secret-box); the page shows its last four characters.
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { audit } from "@/server/audit";
@@ -11,16 +12,26 @@ import { sendViaProvider } from "@/server/sms/drivers/provider-api";
 import { smsParts } from "@/server/sms/parts";
 import { checkTemplate } from "@/server/sms/providers/generic-http";
 import { smsRouting } from "@/server/sms/routing";
-import type { ProviderInput, RoutingInput } from "./sms-schema";
+import type { GatewayInput, ProviderInput, RoutingInput } from "./sms-schema";
 
 export async function smsSettings() {
-  const [provider, routing, devices, sims] = await Promise.all([
+  const [provider, routing, devices, sims, gateway] = await Promise.all([
     db.smsProviderConfig.findFirst({ where: { isActive: true }, orderBy: { id: "desc" }, select: { id: true, providerKey: true, apiUrl: true, apiKeyLast4: true, senderId: true, isMasking: true, successText: true, costPaisa: true, updatedAt: true } }),
     smsRouting(),
     db.smsGatewayDevice.count({ where: { isActive: true } }),
     db.smsGatewaySim.count({ where: { isActive: true } }),
+    db.platformSetting.findUnique({ where: { id: 1 }, select: { gatewayUrl: true, gatewayUser: true, gatewayPassEnc: true, webhookKeyEnc: true, webhookToken: true } }),
   ]);
-  return { provider, routing, devices, sims };
+  return {
+    provider, routing, devices, sims,
+    gateway: {
+      url: gateway?.gatewayUrl ?? "https://api.sms-gate.app",
+      user: gateway?.gatewayUser ?? null,
+      hasPassword: !!gateway?.gatewayPassEnc,
+      hasSigningKey: !!gateway?.webhookKeyEnc,
+      webhookToken: gateway?.webhookToken ?? null,
+    },
+  };
 }
 
 const describe = (p: { providerKey: string; apiUrl: string | null; apiKeyLast4: string | null; senderId: string | null; isMasking: boolean; successText: string | null; costPaisa: number } | null) =>
@@ -74,4 +85,30 @@ export async function sendTestSms(rawTo: string, rawBody: string, actorId: numbe
   const r = await sendViaProvider({ id: 0, to, body, parts, purpose: "SYSTEM" });
   await audit(db, { schoolId: null, userId: actorId, action: "TEST_SMS", entity: "SmsProvider", entityId: r.providerConfigId ?? 0, after: { to, parts, ok: r.ok, error: r.ok ? null : r.error } });
   return r.ok ? { ok: true as const, parts } : { ok: false as const, error: "send", detail: r.error };
+}
+
+/** The gateway service account the phones are signed in to; makes the webhook address the first time. */
+export async function saveGateway(input: GatewayInput, actorId: number): Promise<{ ok: true } | { ok: false; errors: Record<string, string> }> {
+  const now = await db.platformSetting.findUnique({ where: { id: 1 }, select: { gatewayUrl: true, gatewayUser: true, gatewayPassEnc: true, webhookKeyEnc: true, webhookToken: true } });
+  const errors: Record<string, string> = {};
+  if (!input.user) errors.gatewayUser = "required";
+  if (!input.password && !now?.gatewayPassEnc) errors.gatewayPassword = "required";
+  if (!input.signingKey && !now?.webhookKeyEnc) errors.signingKey = "required";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const data = {
+    gatewayUrl: input.url,
+    gatewayUser: input.user,
+    ...(input.password ? { gatewayPassEnc: seal(input.password) } : {}),
+    ...(input.signingKey ? { webhookKeyEnc: seal(input.signingKey) } : {}),
+    ...(now?.webhookToken ? {} : { webhookToken: randomBytes(24).toString("base64url") }),
+  };
+  await db.$transaction(async (tx) => {
+    await tx.platformSetting.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
+    await audit(tx, {
+      schoolId: null, userId: actorId, action: "UPDATE", entity: "SmsGateway", entityId: 1,
+      before: { url: now?.gatewayUrl ?? null, user: now?.gatewayUser ?? null },
+      after: { url: input.url, user: input.user, password: input.password ? "changed" : "kept", signingKey: input.signingKey ? "changed" : "kept" },
+    });
+  });
+  return { ok: true };
 }

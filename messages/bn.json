@@ -2908,7 +2908,21 @@
       "routing": "দুটোই বেছে নিন।",
       "phone": "বাংলাদেশি মোবাইল নম্বর নয়।",
       "body": "লেখা দিন।",
-      "send": "প্রোভাইডার পাঠায়নি:"
-    }
+      "send": "প্রোভাইডার পাঠায়নি:",
+      "https": "https ঠিকানা দিন।"
+    },
+    "gatewayTitle": "গেটওয়ে ফোন: SMS Gateway for Android",
+    "gatewayHint": "প্রতিটি ফোনে \"SMS Gateway for Android\" (ওপেন সোর্স, sms-gate.app) ইনস্টল করে সব ফোন একটা অ্যাকাউন্টে লগইন করুন (তাদের ক্লাউড, অথবা আপনার নিজের সার্ভার)। ইউজারনেম ও পাসওয়ার্ড অ্যাপের Cloud/Private server পাতায় থাকে।",
+    "gatewayUrl": "সার্ভিসের ঠিকানা",
+    "gatewayUrlHint": "ক্লাউড: https://api.sms-gate.app · নিজের সার্ভার: তার https ঠিকানা।",
+    "gatewayUser": "ইউজারনেম",
+    "gatewayPassword": "পাসওয়ার্ড",
+    "keepSaved": "সেভ করাটা রাখতে খালি রাখুন।",
+    "signingKey": "ওয়েবহুক সাইনিং কী",
+    "signingKeyHint": "অ্যাপে: Settings → Webhooks → Signing key। এনক্রিপ্ট করে রাখা হয়।",
+    "webhookTitle": "ওয়েবহুক ঠিকানা (গেটওয়ে সার্ভিসকে দিন)",
+    "webhookHint": "sms:sent, sms:delivered, sms:failed ও system:ping — এই চারটি ইভেন্টের জন্য রেজিস্টার করুন। ঠিকানাটি ইন্টারনেট থেকে পৌঁছাতে হবে (localhost নয়)।",
+    "copy": "কপি",
+    "copied": "কপি হয়েছে"
   }
 }

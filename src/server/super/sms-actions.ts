@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { assertPermission } from "@/server/auth/dal";
-import { parseProviderForm, parseRoutingForm } from "./sms-schema";
-import { saveProvider, saveRouting, sendTestSms } from "./sms-settings";
+import { parseGatewayForm, parseProviderForm, parseRoutingForm } from "./sms-schema";
+import { saveGateway, saveProvider, saveRouting, sendTestSms } from "./sms-settings";
 
 export type SmsFormState = { errors?: Record<string, string>; done?: boolean; detail?: string; parts?: number; values?: Record<string, string>; at?: number };
 
@@ -36,4 +36,16 @@ export async function sendTestSmsAction(_prev: SmsFormState, formData: FormData)
   const r = await sendTestSms(v.to, v.body, user.id);
   if (!r.ok) return { errors: { form: r.error }, detail: "detail" in r ? r.detail : undefined, values: v, at: Date.now() };
   return { done: true, parts: r.parts, values: v, at: Date.now() };
+}
+
+export async function saveGatewayAction(_prev: SmsFormState, formData: FormData): Promise<SmsFormState> {
+  const user = await assertPermission("super.manage");
+  // Password and signing key are never sent back to the browser.
+  const v = values(formData, ["gatewayUrl", "gatewayUser"]);
+  const p = parseGatewayForm(formData);
+  if (!p.ok) return { errors: p.errors, values: v, at: Date.now() };
+  const r = await saveGateway(p.data, user.id);
+  if (!r.ok) return { errors: r.errors, values: v, at: Date.now() };
+  revalidatePath("/super/sms");
+  return { done: true, at: Date.now() };
 }

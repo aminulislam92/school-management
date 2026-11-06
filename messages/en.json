@@ -2908,7 +2908,21 @@
       "routing": "Choose both ways.",
       "phone": "Not a Bangladeshi mobile number.",
       "body": "Write the text.",
-      "send": "The provider didn't send it:"
-    }
+      "send": "The provider didn't send it:",
+      "https": "Use an https address."
+    },
+    "gatewayTitle": "Gateway phones: SMS Gateway for Android",
+    "gatewayHint": "Install \"SMS Gateway for Android\" (open source, sms-gate.app) on each phone and sign the phones in to one account (its cloud, or your own copy of its server). The username and password are on the app's Cloud/Private server screen.",
+    "gatewayUrl": "Service address",
+    "gatewayUrlHint": "Cloud: https://api.sms-gate.app · your own server: its https address.",
+    "gatewayUser": "Username",
+    "gatewayPassword": "Password",
+    "keepSaved": "Leave empty to keep the saved one.",
+    "signingKey": "Webhook signing key",
+    "signingKeyHint": "In the app: Settings → Webhooks → Signing key. Stored encrypted.",
+    "webhookTitle": "Webhook address (give this to the gateway service)",
+    "webhookHint": "Register it for sms:sent, sms:delivered, sms:failed and system:ping. It must be reachable from the internet (not localhost).",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }

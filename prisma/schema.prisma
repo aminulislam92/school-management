@@ -1276,11 +1276,13 @@ model SmsProviderConfig {
   messages SmsMessage[]
 }
 
-// An Android phone running the gateway app. It pulls queued messages with its token.
+// An Android phone running "SMS Gateway for Android" (open source, sms-gate.app). The server
+// sends each message to the gateway service with this phone's id and a SIM number; the phone
+// sends it and the service tells us what happened (webhook). `system:ping` keeps lastSeenAt.
 model SmsGatewayDevice {
   id         Int       @id @default(autoincrement())
   name       String
-  tokenHash  String    @unique
+  externalId String    @unique // the phone's deviceId in the gateway service
   lastSeenAt DateTime?
   isActive   Boolean   @default(true)
   createdAt  DateTime  @default(now())
@@ -1324,6 +1326,13 @@ model PlatformSetting {
   primarySmsDriver SmsDriver @default(MOBILE_GATEWAY)
   otpSmsDriver     SmsDriver @default(PROVIDER_API)
   smsFallback      Boolean   @default(true) // urgent messages go by the provider when no SIM can send
+  // The gateway service account the phones are signed in to (cloud: https://api.sms-gate.app,
+  // or our own server). Password and webhook signing key only encrypted (secret-box).
+  gatewayUrl       String    @default("https://api.sms-gate.app")
+  gatewayUser      String?
+  gatewayPassEnc   String?   @db.Text
+  webhookKeyEnc    String?   @db.Text
+  webhookToken     String?   @unique // the secret part of our webhook address
   updatedAt        DateTime  @updatedAt
 }
 

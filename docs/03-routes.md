@@ -268,9 +268,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/export/[report]` | GET | ব্রাউজার | রোল অনুযায়ী | Excel এক্সপোর্ট |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
 | `/api/sms/webhook/[providerKey]` | POST | SMS প্রোভাইডার | প্রোভাইডারের সিক্রেট/সিগনেচার | ডেলিভারি রিপোর্ট |
-| `/api/gateway/pull` | POST | Android গেটওয়ে | ডিভাইস টোকেন | পাঠানোর মতো SMS নেওয়া (রেট লিমিট মেনে) |
-| `/api/gateway/report` | POST | Android গেটওয়ে | ডিভাইস টোকেন | পাঠানো/ব্যর্থ স্ট্যাটাস |
-| `/api/gateway/heartbeat` | POST | Android গেটওয়ে | ডিভাইস টোকেন | `lastSeenAt` আপডেট |
+| `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
 | `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | মেয়াদ সতর্কতা, GRACE, SUSPENDED |

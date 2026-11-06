@@ -6,8 +6,9 @@ import { db } from "@/lib/db";
 import { open } from "@/server/crypto/secret-box";
 import { sendViaProvider } from "@/server/sms/drivers/provider-api";
 import { smsRouting } from "@/server/sms/routing";
-import { parseProviderForm } from "./sms-schema";
-import { saveProvider, saveRouting, sendTestSms, smsSettings } from "./sms-settings";
+import { parseGatewayForm, parseProviderForm } from "./sms-schema";
+import { saveGateway, saveProvider, saveRouting, sendTestSms, smsSettings } from "./sms-settings";
+import { gatewayAccount } from "@/server/sms/drivers/gateway";
 
 let actor: number;
 let keptProviders: { id: number; isActive: boolean }[] = [];
@@ -27,7 +28,7 @@ afterAll(async () => {
   await db.auditLog.deleteMany({ where: { userId: actor } });
   await db.smsProviderConfig.deleteMany({ where: { id: { in: [...created, ...mine.map((m) => m.id)] } } });
   for (const p of keptProviders) await db.smsProviderConfig.update({ where: { id: p.id }, data: { isActive: p.isActive } });
-  if (keptRouting) await db.platformSetting.update({ where: { id: 1 }, data: { primarySmsDriver: keptRouting.primarySmsDriver, otpSmsDriver: keptRouting.otpSmsDriver, smsFallback: keptRouting.smsFallback } });
+  if (keptRouting) await db.platformSetting.update({ where: { id: 1 }, data: { primarySmsDriver: keptRouting.primarySmsDriver, otpSmsDriver: keptRouting.otpSmsDriver, smsFallback: keptRouting.smsFallback, gatewayUrl: keptRouting.gatewayUrl, gatewayUser: keptRouting.gatewayUser, gatewayPassEnc: keptRouting.gatewayPassEnc, webhookKeyEnc: keptRouting.webhookKeyEnc, webhookToken: keptRouting.webhookToken } });
   else await db.platformSetting.deleteMany({ where: { id: 1 } });
   await db.user.delete({ where: { id: actor } });
   await db.$disconnect();
@@ -96,4 +97,27 @@ describe("platform SMS settings", () => {
     await saveRouting({ primary: "MOBILE_GATEWAY", otp: "PROVIDER_API", fallback: true }, actor);
     expect(await smsRouting()).toEqual({ primary: "MOBILE_GATEWAY", otp: "PROVIDER_API", fallback: true });
   });
+
+  it("gateway account: password and signing key only encrypted; a webhook address made once", async () => {
+    expect(parseGatewayForm(form({ gatewayUrl: "http://example.com" }))).toMatchObject({ ok: false, errors: { gatewayUrl: "https" } });
+    const empty = parseGatewayForm(form({ gatewayUrl: "" }));
+    if (!empty.ok) throw new Error("form");
+    expect(empty.data.url).toBe("https://api.sms-gate.app");
+    const kept = await db.platformSetting.findUnique({ where: { id: 1 } });
+    if (!kept?.gatewayPassEnc) expect(await saveGateway(empty.data, actor)).toMatchObject({ ok: false, errors: { gatewayUser: "required", gatewayPassword: "required" } });
+    const g = parseGatewayForm(form({ gatewayUrl: "https://api.sms-gate.app/", gatewayUser: "ABCD12", gatewayPassword: "pass-word-1", signingKey: "sign-key" }));
+    if (!g.ok) throw new Error("form");
+    expect(await saveGateway(g.data, actor)).toEqual({ ok: true });
+    const s1 = await db.platformSetting.findUniqueOrThrow({ where: { id: 1 } });
+    expect([s1.gatewayUrl, s1.gatewayPassEnc?.includes("pass-word"), (s1.webhookToken ?? "").length >= 32]).toEqual(["https://api.sms-gate.app", false, true]);
+    expect(await gatewayAccount()).toEqual({ url: "https://api.sms-gate.app", user: "ABCD12", pass: "pass-word-1" });
+    const g2 = parseGatewayForm(form({ gatewayUrl: "https://gw.example.com", gatewayUser: "ABCD12" }));
+    if (!g2.ok) throw new Error("form");
+    await saveGateway(g2.data, actor);
+    const s2 = await db.platformSetting.findUniqueOrThrow({ where: { id: 1 } });
+    expect([s2.webhookToken, (await gatewayAccount())?.pass]).toEqual([s1.webhookToken, "pass-word-1"]); // same address, password kept
+    const log = await db.auditLog.findMany({ where: { userId: actor, entity: "SmsGateway" } });
+    expect(JSON.stringify(log)).not.toContain("pass-word");
+  });
 });
+
