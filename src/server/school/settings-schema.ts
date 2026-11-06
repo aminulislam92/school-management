@@ -2,6 +2,8 @@
 // access, so the browser form can import the constants too.
 import { z } from "zod";
 import { locales } from "@/i18n/config";
+import { toEnglishDigits } from "@/lib/bangla";
+import { STREAK_MAX, STREAK_MIN } from "@/server/services/absence-streak";
 
 /** The Bangladeshi week starts on Saturday. */
 export const WEEK_DAYS = ["SAT", "SUN", "MON", "TUE", "WED", "THU", "FRI"] as const;
@@ -21,6 +23,11 @@ export const GeneralSettingsInput = z.object({
   smsOnAbsent: checkbox,
   smsOnPayment: checkbox,
   smsOnResult: checkbox,
+  // T5.8a: absent this many school days in a row → dashboard list, one notice SMS, daily SMS stop
+  absentStreakDays: z
+    .string()
+    .transform((v) => Number(toEnglishDigits(v.trim())))
+    .refine((n) => Number.isInteger(n) && n >= STREAK_MIN && n <= STREAK_MAX, { message: "streak" }),
 });
 export type GeneralSettingsInput = z.infer<typeof GeneralSettingsInput>;
 
@@ -35,6 +42,7 @@ export function parseGeneralSettingsForm(formData: FormData) {
     // No duplicates, in week order (Sat → Fri). Unknown values stay in, so zod rejects them.
     weeklyHolidays: [...new Set(days)].sort((a, b) => dayIndex(a) - dayIndex(b)),
     studentLoginFromOrder: String(formData.get("studentLoginFromOrder") ?? ""),
+    absentStreakDays: String(formData.get("absentStreakDays") ?? ""),
     ...Object.fromEntries(SETTING_TOGGLES.map((k) => [k, String(formData.get(k) ?? "")])),
   });
 }

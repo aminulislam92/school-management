@@ -97,7 +97,17 @@
   },
   "dashboard": {
     "comingTitle": "Dashboard in progress",
-    "comingText": "Today's attendance, fee collection and dues will appear here. Start from the menu on the left; items marked \"Soon\" arrive in the next steps."
+    "comingText": "Today's attendance, fee collection and dues will appear here. Start from the menu on the left; items marked \"Soon\" arrive in the next steps.",
+    "longAbsentTitle": "Absent {days, number} days or more in a row",
+    "longAbsentHint": "Counted in school days (holidays and days without attendance left out). The guardian got one SMS; call them. If the student stopped studying, record the leaving from the profile.",
+    "longAbsentNone": "Nobody.",
+    "classLine": "{cls}-{section} · Roll {roll, number}",
+    "daysSince": "{days, number} days (since {since})",
+    "noPhone": "no number",
+    "andMore": "{n, number} more",
+    "leftTitle": "Left this session",
+    "leftLine": "With a TC {tc, number} · Dropped out {dropout, number} · Other {other, number}.",
+    "leftList": "List"
   },
   "changePassword": {
     "title": "Change password",
@@ -507,8 +517,11 @@
     "errors": {
       "locale": "Pick a language.",
       "holidays": "No more than 3 days off a week.",
-      "studentLogin": "Pick a class from the list."
-    }
+      "studentLogin": "Pick a class from the list.",
+      "streak": "Enter a number from 3 to 30."
+    },
+    "absentStreakDays": "Absent this many school days in a row",
+    "absentStreakHint": "They appear on the dashboard list, the guardian gets one \"please contact us\" SMS, then the daily absence SMS stops (3 to 30)."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -1040,7 +1053,8 @@
         "ACTIVE": "Studying",
         "LEFT": "Left (TC)",
         "GRADUATED": "Graduated",
-        "ALL": "Everyone"
+        "ALL": "Everyone",
+        "DROPOUT": "Dropped out"
       },
       "search": "Search",
       "searchHint": "Name, Student ID, roll or guardian's phone",
@@ -1125,12 +1139,17 @@
     "removeGuardian": "Remove",
     "removeGuardianConfirm": "Yes, remove",
     "addGuardian": "Add a guardian",
-    "giveTc": "Give TC",
+    "giveTc": "TC / leaving",
     "tcDone": "TC given. The student is now in the “left” list.",
-    "leftNote": "Left on {date} · Reason: {reason}",
-    "undoTc": "Undo TC",
+    "leftNote": "Left ({kind}) on {date} · Reason: {reason}",
+    "undoTc": "Undo leaving",
     "undoTcConfirm": "Yes, studying again",
-    "idCard": "ID card"
+    "idCard": "ID card",
+    "leftKinds": {
+      "TC": "with a TC",
+      "DROPOUT": "dropout",
+      "OTHER": "other"
+    }
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1228,10 +1247,10 @@
   },
   "tcPage": {
     "back": "Back to profile",
-    "title": "{name}: TC (transfer certificate)",
+    "title": "{name}: leaving the school (TC / dropout)",
     "roll": "Roll",
-    "notActive": "This student isn't studying now, so a TC can't be given.",
-    "whatHappens": "Giving a TC will:",
+    "notActive": "This student is not studying here now.",
+    "whatHappens": "Saving this will:",
     "effects": {
       "status": "Set the student to “left”; they no longer show in the normal list (the status filter still finds them).",
       "seat": "Free their seat in the section; this year's roll number stays theirs.",
@@ -1241,7 +1260,7 @@
     "leftOn": "Date of leaving",
     "reason": "Reason",
     "reasonHint": "e.g. Admitted to another school",
-    "submit": "Give TC",
+    "submit": "Save leaving",
     "saving": "Saving...",
     "cancel": "Cancel",
     "reasons": {
@@ -1256,7 +1275,18 @@
       "more": "{n, number} more month(s)",
       "late": "Of this, late fee {amount}.",
       "collect": "Take the payment first",
-      "ok": "I know this student owes {amount} and give the TC anyway. (The dues are written into the TC's log.)"
+      "ok": "I know this student owes {amount} and save the leaving anyway. (The dues are written into the log.)"
+    },
+    "kind": "How they leave",
+    "kinds": {
+      "TC": "With a TC (to another school)",
+      "DROPOUT": "Stopped studying (dropout)",
+      "OTHER": "Other reason"
+    },
+    "kindHints": {
+      "TC": "Gets a TC (transfer certificate).",
+      "DROPOUT": "No TC; counted apart as a dropout in reports.",
+      "OTHER": "No TC."
     }
   },
   "tcErrors": {
@@ -1269,7 +1299,8 @@
     "notFound": "Student not found.",
     "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
     "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade.",
-    "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway."
+    "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway.",
+    "kind": "Choose how they leave."
   },
   "studentExport": {
     "sheet": "Students",
@@ -3093,6 +3124,7 @@
     "resend": "Send to the rest",
     "resendHint": "Only those who haven't had one yet (e.g. after buying credits). Nobody gets it twice.",
     "resending": "Sending…",
-    "resendNone": "Nobody new to send to: everyone has had it or has no number."
+    "resendNone": "Nobody new to send to: everyone has had it or has no number.",
+    "stopped": " {n, number} absent many days in a row: their guardians were told, the daily SMS no longer goes."
   }
 }

@@ -21,7 +21,7 @@ export type FilterOptions = {
 };
 export type FilterValues = { sessionId: string; classId: string; sectionId: string; status: string; q: string };
 
-const STATUSES = ["ACTIVE", "LEFT", "GRADUATED", "ALL"] as const;
+const STATUSES = ["ACTIVE", "LEFT", "DROPOUT", "GRADUATED", "ALL"] as const;
 
 export function StudentFilters({ options, values }: { options: FilterOptions; values: FilterValues }) {
   const t = useTranslations("studentsPage.filters");

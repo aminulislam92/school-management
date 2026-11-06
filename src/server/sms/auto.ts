@@ -10,7 +10,9 @@
 //   - credits as always (queue.ts): not enough → nothing is queued, the caller shows why
 //
 //   absence   only for today, only students who just became ABSENT; waits ABSENT_DELAY_MINUTES
-//             (a wrong mark corrected in time takes it back, credits returned)
+//             (a wrong mark corrected in time takes it back, credits returned). Absent the
+//             school's limit of days in a row (T5.8a): one "please contact us" notice that day,
+//             no daily SMS after it
 //   receipt   at once, with the amount and receipt number
 //   result    each student's GPA and merit position; a scheduled result's SMS waits for the
 //             publish time (moved with it, taken back if it is unpublished)
@@ -18,7 +20,9 @@ import "server-only";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
-import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
+import { absenceStreaks, streakLimit } from "@/server/attendance/streaks";
+import { streakSms } from "@/server/services/absence-streak";
 import { cancelSms, enqueueSms, type SmsItem } from "./queue";
 import { fillTemplate } from "./parts";
 
@@ -37,12 +41,17 @@ export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms>
 
 type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult";
 
-async function prepare(sdb: SchoolDb, toggle: Toggle, key: "ABSENT" | "RECEIPT" | "RESULT") {
+type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT";
+async function templateBody(sdb: SchoolDb, key: TemplateKey, locale: SmsLocale) {
+  const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
+  return locale === "bn" ? t.bodyBn : t.bodyEn;
+}
+
+async function prepare(sdb: SchoolDb, toggle: Toggle, key: TemplateKey) {
   const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true } });
   if (!setting?.[toggle]) return null;
   const locale = smsLocale(setting.defaultLocale);
-  const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
-  return { locale, body: locale === "bn" ? t.bodyBn : t.bodyEn };
+  return { locale, body: await templateBody(sdb, key, locale) };
 }
 
 const studentSelect = {
@@ -71,7 +80,10 @@ async function send(sdb: SchoolDb, schoolId: number, purpose: SmsPurpose, items:
  * those who are no longer absent get theirs taken back if it hasn't gone yet.
  */
 export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date: string; nowAbsent: number[]; noLongerAbsent: number[] }, now = new Date()): Promise<AutoSms> {
-  if (input.noLongerAbsent.length) await cancelSms(sdb, school.id, { refKeys: input.noLongerAbsent.map((id) => absentKey(id, input.date)) }, "marked present again");
+  if (input.noLongerAbsent.length) {
+    await cancelSms(sdb, school.id, { refKeys: input.noLongerAbsent.map((id) => absentKey(id, input.date)) }, "marked present again");
+    for (const id of input.noLongerAbsent) await cancelSms(sdb, school.id, { prefix: absentStreakPrefix(id) }, "marked present again");
+  }
   if (input.nowAbsent.length === 0) return { status: "nothing" };
   const p = await prepare(sdb, "smsOnAbsent", "ABSENT");
   if (!p) return { status: "off" };
@@ -79,7 +91,12 @@ export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date
     where: { id: { in: input.nowAbsent } },
     select: { id: true, class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } },
   });
+  // absent many days in a row (T5.8a): one notice on the day the limit is reached, then none
+  const limit = await streakLimit(sdb);
+  const streaks = await absenceStreaks(sdb, input.nowAbsent, input.date, limit);
+  let noticeBody: string | null = null;
   let noPhone = 0;
+  let stopped = 0;
   const items: SmsItem[] = [];
   for (const e of rows) {
     const to = guardianPhone(e.student);
@@ -87,10 +104,22 @@ export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date
       noPhone += to ? 0 : 1;
       continue;
     }
-    const vars = { date: smsDate(input.date, p.locale), student_name: nameIn(e.student, p.locale), class: smsClass(nameIn(e.class, p.locale), e.section.name), school_name: nameIn(school, p.locale) };
-    items.push({ to, body: fillTemplate(p.body, vars).text, refKey: absentKey(e.id, input.date) });
+    const streak = streaks.get(e.id) ?? { days: 1, since: input.date };
+    const kind = streakSms(streak.days, limit);
+    if (kind === "none") {
+      stopped++;
+      continue;
+    }
+    const vars = { date: smsDate(input.date, p.locale), student_name: nameIn(e.student, p.locale), class: smsClass(nameIn(e.class, p.locale), e.section.name), school_name: nameIn(school, p.locale), days: smsInt(streak.days, p.locale) };
+    if (kind === "notice") {
+      noticeBody ??= await templateBody(sdb, "ABSENT_STREAK", p.locale);
+      items.push({ to, body: fillTemplate(noticeBody, vars).text, refKey: absentStreakKey(e.id, streak.since) });
+    } else items.push({ to, body: fillTemplate(p.body, vars).text, refKey: absentKey(e.id, input.date) });
   }
-  return send(sdb, school.id, "ABSENT", items, noPhone, new Date(now.getTime() + ABSENT_DELAY_MINUTES * 60_000));
+  const r = await send(sdb, school.id, "ABSENT", items, noPhone, new Date(now.getTime() + ABSENT_DELAY_MINUTES * 60_000));
+  if (!stopped) return r;
+  if (r.status === "queued") return { ...r, stopped };
+  return r.status === "nothing" ? { status: "queued", queued: 0, noPhone, sendAfter: null, stopped } : r;
 }
 
 /** After a payment: the receipt by SMS. */

@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
+import { dateOnly } from "@/lib/dates";
+import { longAbsentees } from "@/server/attendance/streaks";
 import { absenceSms, cancelResultSms, moveResultSms, receiptSms, resultSms, resultSmsSummary, type SmsSchool } from "./auto";
 
 const run = Date.now().toString(36);
@@ -53,11 +55,13 @@ beforeAll(async () => {
   id.rahim = await student("রহিম", "01711000001");
   id.karim = await student("করিম", "01811000002", false); // only guardian, not marked primary
   id.nophone = await student("ফোনহীন", null);
+  id.long = await student("দীর্ঘ", "01911000003");
 }, 60_000);
 
 afterAll(async () => {
   const where = { schoolId: S };
   await db.smsMessage.deleteMany({ where });
+  await db.attendance.deleteMany({ where });
   await db.smsCreditTransaction.deleteMany({ where });
   await db.result.deleteMany({ where });
   await db.resultBatch.deleteMany({ where });
@@ -116,6 +120,42 @@ describe("absence SMS", () => {
     await setting({ smsOnAbsent: false });
     expect(await absenceSms(sdb(), school, { date: "2026-11-13", nowAbsent: [id.rahim], noLongerAbsent: [] }, NOW)).toEqual({ status: "off" });
     await setting({ smsOnAbsent: true });
+  });
+});
+
+describe("absent many days in a row (T5.8a)", () => {
+  // school days Mon–Thu, Sat, Sun; Friday 2026-11-20 is not there (a holiday: neither counts nor breaks)
+  const days = ["2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-21", "2026-11-22"];
+  const mark = (date: string, status: "ABSENT" | "PRESENT" = "ABSENT") =>
+    db.attendance.upsert({ where: { enrollmentId_date: { enrollmentId: id.long, date: dateOnly(date) } }, create: { schoolId: S, enrollmentId: id.long, date: dateOnly(date), status, takenById: actor }, update: { status } });
+  const day = (date: string) => absenceSms(sdb(), school, { date, nowAbsent: [id.long], noLongerAbsent: [] }, new Date(`${date}T04:00:00Z`));
+  const mine = () => db.smsMessage.findMany({ where: { schoolId: S, to: "01911000003", status: { not: "CANCELLED" } }, orderBy: { id: "asc" }, select: { body: true, refKey: true } });
+
+  it("daily SMS up to day 6, one notice on day 7, nothing after; the dashboard lists them", async () => {
+    await mark("2026-11-13", "PRESENT");
+    for (const d of days.slice(0, 6)) {
+      await mark(d);
+      expect(await day(d)).toMatchObject({ status: "queued", queued: 1 });
+    }
+    await mark(days[6]);
+    expect(await day(days[6])).toMatchObject({ status: "queued", queued: 1 });
+    const m = await mine();
+    expect(m).toHaveLength(7);
+    expect(m.at(-1)).toEqual({ refKey: `absent-streak:${id.long}:2026-11-14`, body: "প্রিয় অভিভাবক, দীর্ঘ (ষষ্ঠ শ্রেণি-ক) টানা ৭ দিন বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে দ্রুত বিদ্যালয়ে যোগাযোগ করুন। - ডেমো বিদ্যালয়" });
+    await mark(days[7]);
+    expect(await day(days[7])).toEqual({ status: "queued", queued: 0, noPhone: 0, sendAfter: null, stopped: 1 });
+    expect(await mine()).toHaveLength(7);
+    const list = await longAbsentees(sdb(), { id: actor, roles: ["ADMIN"] }, days[7]);
+    expect(list.limit).toBe(7);
+    expect(list.rows.map((r) => [r.id, r.days, r.since, r.phone])).toEqual([[id.long, 8, "2026-11-14", "01911000003"]]);
+  });
+
+  it("the limit comes from the settings; coming back ends the streak", async () => {
+    await setting({ absentStreakDays: 10 });
+    expect((await longAbsentees(sdb(), { id: actor, roles: ["ADMIN"] }, days[7])).rows).toEqual([]);
+    await setting({ absentStreakDays: 7 });
+    await mark("2026-11-23", "PRESENT");
+    expect((await longAbsentees(sdb(), { id: actor, roles: ["ADMIN"] }, "2026-11-23")).rows).toEqual([]);
   });
 });
 

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateGeneralSettingsAction, type SettingsFormState, type SettingsValues } from "@/server/school/settings-actions";
 import { WEEK_DAYS } from "@/server/school/settings-schema";
@@ -113,6 +114,12 @@ export function GeneralSettingsForm({ initial: saved, classes }: { initial: Init
             {toggle("smsOnAbsent", t("smsOnAbsent"))}
             {toggle("smsOnPayment", t("smsOnPayment"))}
             {toggle("smsOnResult", t("smsOnResult"))}
+            <div className="space-y-1.5 pt-2">
+              <Label htmlFor="absentStreakDays">{t("absentStreakDays")}</Label>
+              <Input id="absentStreakDays" name="absentStreakDays" inputMode="numeric" defaultValue={String(initial.absentStreakDays)} className="w-24" aria-invalid={!!err.absentStreakDays} aria-describedby="absentStreakDays-hint" />
+              <p id="absentStreakDays-hint" className="text-xs text-muted-foreground">{t("absentStreakHint")}</p>
+              {error("absentStreakDays")}
+            </div>
           </CardContent>
         </Card>
       </div>

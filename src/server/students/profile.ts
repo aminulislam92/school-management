@@ -75,6 +75,7 @@ export async function getStudentProfile(sdb: SchoolDb, id: number) {
     previousSchool: s.previousSchool,
     leftAt: s.leftAt,
     leftReason: s.leftReason,
+    leftKind: s.leftKind,
     guardians: s.guardians.map((g) => ({
       id: g.guardian.id,
       relation: g.relation,

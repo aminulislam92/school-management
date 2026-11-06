@@ -18,6 +18,7 @@ export async function getGeneralSettings(sdb: SchoolDb, schoolId: number) {
         smsOnAbsent: true,
         smsOnPayment: true,
         smsOnResult: true,
+        absentStreakDays: true,
       },
     }),
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { order: true, nameBn: true, nameEn: true } }),

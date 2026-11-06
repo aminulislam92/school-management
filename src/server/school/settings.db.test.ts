@@ -18,7 +18,7 @@ const form = (fields: Record<string, string | string[]>) => {
   for (const [k, v] of Object.entries(fields)) for (const one of [v].flat()) fd.append(k, one);
   return fd;
 };
-const base = { defaultLocale: "bn", weeklyHolidays: ["FRI"], studentLoginFromOrder: "9", studentCanSeeFees: "on", smsOnAbsent: "on", smsOnPayment: "on", smsOnResult: "on" };
+const base = { defaultLocale: "bn", weeklyHolidays: ["FRI"], studentLoginFromOrder: "9", studentCanSeeFees: "on", smsOnAbsent: "on", smsOnPayment: "on", smsOnResult: "on", absentStreakDays: "৭" };
 
 beforeAll(async () => {
   planId = (await db.plan.create({ data: { name: `S ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 10, features: [] } })).id;
@@ -70,12 +70,13 @@ describe("parseGeneralSettingsForm", () => {
       smsOnAbsent: true,
       smsOnPayment: true,
       smsOnResult: false,
+      absentStreakDays: 7, // Bangla digits are fine
     });
     expect(parseGeneralSettingsForm(form({ ...base, studentLoginFromOrder: "" })).data?.studentLoginFromOrder).toBeNull();
   });
 
   it("rejects bad values", () => {
-    for (const bad of [{ defaultLocale: "fr" }, { weeklyHolidays: ["SAT", "SUN", "MON", "TUE"] }, { weeklyHolidays: ["XYZ"] }, { studentLoginFromOrder: "abc" }]) {
+    for (const bad of [{ defaultLocale: "fr" }, { weeklyHolidays: ["SAT", "SUN", "MON", "TUE"] }, { weeklyHolidays: ["XYZ"] }, { studentLoginFromOrder: "abc" }, { absentStreakDays: "2" }, { absentStreakDays: "31" }, { absentStreakDays: "" }]) {
       expect(parseGeneralSettingsForm(form({ ...base, ...bad })).success).toBe(false);
     }
   });

@@ -60,6 +60,12 @@ export const DEFAULT_SMS_TEMPLATES = [
     bodyEn: "Dear guardian, {student_name} ({class}) is absent today, {date}. - {school_name}",
   },
   {
+    // T5.8a: once, on the day a student reaches the school's "absent in a row" limit (daily SMS stop then)
+    key: "ABSENT_STREAK",
+    bodyBn: "প্রিয় অভিভাবক, {student_name} ({class}) টানা {days} দিন বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে দ্রুত বিদ্যালয়ে যোগাযোগ করুন। - {school_name}",
+    bodyEn: "Dear guardian, {student_name} ({class}) has been absent {days} school days in a row. Please contact the school soon. - {school_name}",
+  },
+  {
     key: "RECEIPT",
     bodyBn: "{student_name}-এর {amount} টাকা গৃহীত হয়েছে। রসিদ নং {receipt_no}। - {school_name}",
     bodyEn: "Received Tk {amount} for {student_name}. Receipt {receipt_no}. - {school_name}",

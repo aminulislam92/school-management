@@ -161,7 +161,7 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
                         <div className="font-medium">
                           <Link href={`/admin/students/${s.id}`} className="hover:underline">{name}</Link>
                           {s.status !== "ACTIVE" && (
-                            <Badge variant="outline" className="ml-2">{t(`filters.statuses.${s.status}`)}</Badge>
+                            <Badge variant="outline" className="ml-2">{t(`filters.statuses.${s.status === "LEFT" && s.leftKind === "DROPOUT" ? "DROPOUT" : s.status}`)}</Badge>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground">{bn ? s.nameEn : s.nameBn}</div>

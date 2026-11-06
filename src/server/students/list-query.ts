@@ -6,7 +6,8 @@ import type { Prisma, Role } from "@prisma/client";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 
 export const PAGE_SIZE = 25;
-export const STATUS_FILTERS = ["ACTIVE", "LEFT", "GRADUATED", "ALL"] as const;
+/** DROPOUT = left without a TC because they stopped studying (T5.8a), a part of LEFT. */
+export const STATUS_FILTERS = ["ACTIVE", "LEFT", "DROPOUT", "GRADUATED", "ALL"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export type StudentListQuery = {

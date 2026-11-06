@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { TcFormState } from "@/server/students/leaving-actions";
-import { TC_REASONS } from "@/server/students/leaving-schema";
+import { LEAVE_KINDS, TC_REASONS } from "@/server/students/leaving-schema";
 
 type Props = {
   studentId: number;
@@ -20,7 +20,8 @@ export function TcForm({ studentId, today, action, dues }: Props) {
   const t = useTranslations("tcPage");
   const te = useTranslations("tcErrors");
   const [state, formAction, pending] = useActionState(action, {});
-  const values = state.values ?? { leftOn: today, reason: "" };
+  const values = state.values ?? { kind: "TC", leftOn: today, reason: "" };
+  const [kind, setKind] = useState(values.kind ?? "TC");
   const errors = state.errors ?? {};
   const reason = useRef<HTMLInputElement>(null);
   const error = (name: string) =>
@@ -32,6 +33,19 @@ export function TcForm({ studentId, today, action, dues }: Props) {
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
+      <fieldset key={`k${state.at ?? 0}`} className="space-y-2" id="leave-kind">
+        <legend className="text-sm font-medium">{t("kind")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {LEAVE_KINDS.map((k) => (
+            <label key={k} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5">
+              <input type="radio" name="kind" value={k} defaultChecked={(values.kind ?? "TC") === k} onChange={() => setKind(k)} className="size-4 accent-primary" />
+              {t(`kinds.${k}`)}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground" id="kind-hint">{t(`kindHints.${kind}`)}</p>
+        {error("kind")}
+      </fieldset>
       <div key={state.at ?? 0} className="grid gap-4 sm:grid-cols-[12rem_1fr]">
         <div className="space-y-2">
           <Label htmlFor="leftOn">{t("leftOn")}</Label>

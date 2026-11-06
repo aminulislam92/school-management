@@ -1,5 +1,6 @@
-// A student leaves the school with a TC (US-3.7). Nothing is deleted:
-// - Student.status → LEFT, with the day and the reason,
+// A student leaves the school (US-3.7). Nothing is deleted:
+// - Student.status → LEFT, with the day, the reason and how (T5.8a: TC to another school,
+//   DROPOUT = stopped studying — no TC certificate, counted apart — or OTHER),
 // - this year's enrollment → LEFT (the seat in the section is free again; the roll stays
 //   used, so nobody else gets "his" roll in the same year's registers),
 // - their login stops: the login check refuses a student who isn't ACTIVE, and their
@@ -39,7 +40,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
   const e = await latestEnrollment(sdb, studentId);
 
   await sdb.$transaction(async (tx) => {
-    await tx.student.update({ where: { id: studentId }, data: { status: "LEFT", leftAt: dateOnly(input.leftOn), leftReason: input.reason } });
+    await tx.student.update({ where: { id: studentId }, data: { status: "LEFT", leftAt: dateOnly(input.leftOn), leftReason: input.reason, leftKind: input.kind } });
     if (e?.status === "ACTIVE") await tx.enrollment.update({ where: { id: e.id }, data: { status: "LEFT" } });
     // Logs out every device the student is logged in on.
     if (s.userId) await tx.user.update({ where: { id: s.userId }, data: { sessionVersion: { increment: 1 } } });
@@ -47,7 +48,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
       schoolId, userId: actorId, action: "TC", entity: "Student", entityId: studentId,
       before: { status: "ACTIVE" },
       after: {
-        status: "LEFT", leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}),
+        status: "LEFT", kind: input.kind, leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}),
         ...(owes ? { duesAtTc: dues.due, duesMonths: dues.months.map((m) => m.title).join(", ") } : {}),
       },
     });
@@ -57,7 +58,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
 
 /** Takes back a TC given by mistake: the student studies again, in the same section and roll. */
 export async function undoTc(sdb: SchoolDb, schoolId: number, studentId: number, actorId: number, now = new Date()): Promise<LeavingResult> {
-  const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, leftAt: true, leftReason: true } });
+  const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, leftAt: true, leftReason: true, leftKind: true } });
   if (!s) return fail("form", "notFound");
   if (s.status !== "LEFT") return fail("form", "notLeft");
 
@@ -72,11 +73,11 @@ export async function undoTc(sdb: SchoolDb, schoolId: number, studentId: number,
   }
 
   await sdb.$transaction(async (tx) => {
-    await tx.student.update({ where: { id: studentId }, data: { status: "ACTIVE", leftAt: null, leftReason: null } });
+    await tx.student.update({ where: { id: studentId }, data: { status: "ACTIVE", leftAt: null, leftReason: null, leftKind: null } });
     if (reopen) await tx.enrollment.update({ where: { id: e.id }, data: { status: "ACTIVE" } });
     await audit(tx, {
       schoolId, userId: actorId, action: "TC_UNDO", entity: "Student", entityId: studentId,
-      before: { status: "LEFT", leftOn: s.leftAt ? ymdOf(s.leftAt) : null, reason: s.leftReason },
+      before: { status: "LEFT", kind: s.leftKind, leftOn: s.leftAt ? ymdOf(s.leftAt) : null, reason: s.leftReason },
       after: { status: "ACTIVE" },
     });
   });

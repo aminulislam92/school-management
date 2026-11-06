@@ -53,7 +53,8 @@ export function studentListWhere(query: StudentListQuery, scope: StudentScope, s
   if (limit) and.push(limit);
   if (query.classId) and.push({ classId: query.classId });
   if (query.sectionId) and.push({ sectionId: query.sectionId });
-  if (query.status !== "ALL") and.push({ student: { status: query.status } });
+  if (query.status === "DROPOUT") and.push({ student: { status: "LEFT", leftKind: "DROPOUT" } });
+  else if (query.status !== "ALL") and.push({ student: { status: query.status } });
   const search = searchWhere(interpretSearch(query.q));
   if (search) and.push(search);
   return { AND: and };
@@ -80,7 +81,7 @@ export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope
       session: { select: { name: true } },
       student: {
         select: {
-          id: true, studentCode: true, nameBn: true, nameEn: true, photoUrl: true, status: true,
+          id: true, studentCode: true, nameBn: true, nameEn: true, photoUrl: true, status: true, leftKind: true,
           guardians: { where: { isPrimary: true }, take: 1, select: { relation: true, guardian: { select: { name: true, phone: true } } } },
         },
       },

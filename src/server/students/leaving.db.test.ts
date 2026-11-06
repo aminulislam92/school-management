@@ -9,6 +9,7 @@ import { createSchool } from "@/server/super/schools";
 import { AdmissionInput, admitStudent } from "./admission";
 import { checkEnrollment } from "./enrollment-check";
 import { issueTc, undoTc } from "./leaving";
+import { leftThisSession } from "@/server/attendance/streaks";
 import { TcInput } from "./leaving-schema";
 
 const run = Date.now().toString(36);
@@ -119,7 +120,7 @@ describe("TC", () => {
     expect((await db.user.findUniqueOrThrow({ where: { id: id.rahimUser } })).sessionVersion).toBe(ver + 1); // phones logged out
     expect(await login()).toEqual({ ok: false, reason: "studentLoginOff" });
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC", entityId: String(id.rahim) } });
-    expect(log.after).toEqual({ status: "LEFT", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি", class: "Class Six", section: "A" });
+    expect(log.after).toEqual({ status: "LEFT", kind: "TC", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি", class: "Class Six", section: "A" });
     expect(await tc(id.rahim, `${year}-06-10`)).toEqual({ ok: false, errors: { form: "notActive" } }); // not twice
   });
 
@@ -146,7 +147,19 @@ describe("TC", () => {
     expect(await state(id.rahim)).toEqual(["ACTIVE", null, null, ["ACTIVE"]]);
     expect(await login()).toMatchObject({ ok: true });
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC_UNDO", entityId: String(id.rahim) } });
-    expect(log.before).toEqual({ status: "LEFT", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি" });
+    expect(log.before).toEqual({ status: "LEFT", kind: "TC", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি" });
+    expect((await db.student.findUniqueOrThrow({ where: { id: id.rahim } })).leftKind).toBeNull();
     expect(await undoTc(sdb(), S, id.rahim, actor, NOW)).toEqual({ ok: false, errors: { form: "notLeft" } });
+  });
+
+  it("how they left (T5.8a): a dropout is kept apart; TC when not said", async () => {
+    expect(TcInput.safeParse({ kind: "EXPELLED", leftOn: `${year}-06-01`, reason: "কারণ" }).success).toBe(false);
+    const before = await leftThisSession(sdb());
+    const r = await issueTc(sdb(), S, id.jamal, TcInput.parse({ kind: "DROPOUT", leftOn: `${year}-06-12`, reason: "পড়া ছেড়ে কাজে" }), actor, NOW);
+    expect(r).toEqual({ ok: true });
+    expect((await db.student.findUniqueOrThrow({ where: { id: id.jamal } })).leftKind).toBe("DROPOUT");
+    const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC", entityId: String(id.jamal) } });
+    expect(log.after).toMatchObject({ kind: "DROPOUT" });
+    expect(await leftThisSession(sdb())).toEqual({ ...before, DROPOUT: before.DROPOUT + 1 });
   });
 });

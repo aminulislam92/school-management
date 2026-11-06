@@ -5,7 +5,7 @@ export type SmsLocale = "bn" | "en";
 
 /** What happened to an automatic SMS, for the page that caused it (no database types: client components show it). */
 export type AutoSms =
-  | { status: "queued"; queued: number; noPhone: number; sendAfter: Date | null }
+  | { status: "queued"; queued: number; noPhone: number; sendAfter: Date | null; stopped?: number } // stopped: absent too long, the daily SMS no longer goes (T5.8a)
   | { status: "credits"; needed: number; balance: number }
   | { status: "off" | "nothing" | "error" };
 export const smsLocale = (l: string | null | undefined): SmsLocale => (l === "en" ? "en" : "bn");
@@ -44,6 +44,9 @@ export const finalResultName = (l: SmsLocale) => (l === "bn" ? "বার্ষ�
 
 // ── refKey: what one SMS is about ────────────────────────────────────────────
 export const absentKey = (enrollmentId: number, ymd: string) => `absent:${enrollmentId}:${ymd}`;
+/** Once per streak: the day it began is in the key. */
+export const absentStreakKey = (enrollmentId: number, since: string) => `absent-streak:${enrollmentId}:${since}`;
+export const absentStreakPrefix = (enrollmentId: number) => `absent-streak:${enrollmentId}:`;
 export const receiptKey = (paymentId: number) => `receipt:${paymentId}`;
 /** GPA and position are in it: a result corrected and published again sends one new SMS; the same result never twice. */
 export const resultKey = (batchId: number, enrollmentId: number, gpa: string, position: number | null) => `result:${batchId}:${enrollmentId}:${Number(gpa).toFixed(2)}:${position ?? "-"}`;

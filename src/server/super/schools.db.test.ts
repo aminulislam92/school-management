@@ -101,7 +101,7 @@ describe("createSchool", () => {
     ]);
     expect(await db.group.count({ where: { schoolId } })).toBe(3);
     expect(await db.feeType.count({ where: { schoolId } })).toBe(4);
-    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(5);
+    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(6); // incl. ABSENT_STREAK (T5.8a)
     expect(await db.gradeScaleItem.count({ where: { gradeScale: { schoolId } } })).toBe(7);
     expect(await db.academicSession.count({ where: { schoolId, isCurrent: true } })).toBe(1);
 

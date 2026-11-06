@@ -5,13 +5,18 @@ import { isYmd } from "@/lib/dates";
 /** Common reasons, offered as one-click choices; any text is fine. */
 export const TC_REASONS = ["transfer", "moved", "financial", "health", "marriage"] as const;
 
+/** How the student left (T5.8a): a TC to another school, stopped studying (dropout: no TC certificate), or something else. */
+export const LEAVE_KINDS = ["TC", "DROPOUT", "OTHER"] as const;
+export type LeaveKindValue = (typeof LEAVE_KINDS)[number];
+
 export const TcInput = z.object({
+  kind: z.enum(LEAVE_KINDS, { message: "kind" }).default("TC"),
   leftOn: z.string().trim().refine(isYmd, { message: "leftOn" }),
   reason: z.string().trim().min(2, { message: "reason" }).max(200, { message: "reason" }),
 });
 export type TcInput = z.infer<typeof TcInput>;
 
-export const tcFormValues = (f: FormData) => ({ leftOn: String(f.get("leftOn") ?? ""), reason: String(f.get("reason") ?? "") });
+export const tcFormValues = (f: FormData) => ({ kind: String(f.get("kind") ?? "TC"), leftOn: String(f.get("leftOn") ?? ""), reason: String(f.get("reason") ?? "") });
 
 /** zod issues → { leftOn: "leftOn" } */
 export function tcErrors(error: z.ZodError): Record<string, string> {

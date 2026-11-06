@@ -136,6 +136,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                   {t("leftNote", {
                     date: p.leftAt ? format.dateTime(p.leftAt, { dateStyle: "medium", timeZone: "UTC" }) : "—",
                     reason: p.leftReason ?? "—",
+                    kind: t(`leftKinds.${p.leftKind ?? "TC"}`),
                   })}
                 </span>
                 {canWrite && (

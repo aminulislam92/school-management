@@ -13,6 +13,7 @@ export type SettingsValues = {
   smsOnAbsent: boolean;
   smsOnPayment: boolean;
   smsOnResult: boolean;
+  absentStreakDays: number | string; // as typed, after an error
 };
 export type SettingsFormState = { errors?: Record<string, string>; values?: SettingsValues; saved?: boolean; at?: number };
 
@@ -27,6 +28,7 @@ function submitted(formData: FormData): SettingsValues {
     smsOnAbsent: formData.get("smsOnAbsent") === "on",
     smsOnPayment: formData.get("smsOnPayment") === "on",
     smsOnResult: formData.get("smsOnResult") === "on",
+    absentStreakDays: String(formData.get("absentStreakDays") ?? ""),
   };
 }
 

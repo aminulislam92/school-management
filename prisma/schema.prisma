@@ -98,6 +98,13 @@ enum StudentStatus {
   GRADUATED
 }
 
+// How a student left (T5.8a). A dropout gets no TC certificate and is counted apart.
+enum LeaveKind {
+  TC // transfer certificate: goes to another school
+  DROPOUT // stopped studying
+  OTHER
+}
+
 enum EnrollmentStatus {
   ACTIVE
   PROMOTED
@@ -332,6 +339,7 @@ model SchoolSetting {
   smsOnAbsent           Boolean  @default(true)
   smsOnPayment          Boolean  @default(true)
   smsOnResult           Boolean  @default(true)
+  absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt
 
@@ -655,6 +663,7 @@ model Student {
   status           StudentStatus @default(ACTIVE)
   leftAt           DateTime?
   leftReason       String?
+  leftKind         LeaveKind? // set with status LEFT
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
