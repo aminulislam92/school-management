@@ -151,6 +151,11 @@
       "subscriptionsNote": "Trial, active and grace period",
       "students": "Students",
       "studentsNote": "Active students in all schools"
+    },
+    "sms": {
+      "title": "SMS gateway phones",
+      "line": "{phones, number} phones · sent today {sent, number} parts · room left {room, number}",
+      "problems": "Offline phones: {offline, number} · resting SIMs: {resting, number}"
     }
   },
   "plans": {
@@ -2880,7 +2885,7 @@
     "save": "Save",
     "saved": "Saved.",
     "routingTitle": "Routing",
-    "routingHint": "Gateway phones: {devices, number} · SIMs: {sims, number} (phones and SIMs are added in the next step).",
+    "routingHint": "Gateway phones: {devices, number} · SIMs: {sims, number}.",
     "primary": "First way for ordinary SMS",
     "otp": "First way for OTP",
     "drivers": {
@@ -2923,6 +2928,79 @@
     "webhookTitle": "Webhook address (give this to the gateway service)",
     "webhookHint": "Register it for sms:sent, sms:delivered, sms:failed and system:ping. It must be reachable from the internet (not localhost).",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "toDevices": "Phones and SIMs"
+  },
+  "gatewayAlerts": {
+    "title": "SMS gateway alert:",
+    "offline": "Phones offline: {phones}.",
+    "resting": "SIMs resting (failed in a row, maybe blocked): {sims}."
+  },
+  "smsDevices": {
+    "back": "SMS",
+    "title": "Gateway phones and SIMs",
+    "hint": "Each phone runs \"SMS Gateway for Android\". A SIM sends up to its daily limit (counted in SMS parts, restarting at midnight Bangladesh time), then the next SIM takes over.",
+    "tiles": {
+      "room": "Room left today (parts)",
+      "sent": "Sent today (parts)",
+      "offline": "Phones offline",
+      "resting": "SIMs resting"
+    },
+    "alertsTitle": "Alert number",
+    "alertsHint": "Your mobile: an SMS (by the provider) when a phone is offline for 10 minutes or a SIM starts resting after failures.",
+    "alertPhone": "Mobile number",
+    "online": "Online",
+    "offline": "Offline",
+    "off": "Switched off",
+    "turnOff": "Switch off",
+    "turnOn": "Switch on",
+    "lastSeen": "last heard {when}",
+    "never": "never",
+    "slot": "SIM {slot, number}",
+    "usage": "{used, number} / {limit, number} today",
+    "held": "on the phone",
+    "failedToday": "{n, number} failed today",
+    "restingUntil": "Resting until {time}",
+    "resume": "Back to work",
+    "editSim": "Change this SIM",
+    "addSim": "Add the SIM in slot {slot, number}",
+    "noSims": "No SIMs yet: this phone sends nothing.",
+    "editPhone": "Change name or deviceId",
+    "addPhoneTitle": "Add a phone",
+    "addPhoneHint": "Install \"SMS Gateway for Android\", sign in to the gateway account (same as on the SMS page), and copy the Device ID it shows.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Phone 1 (office)",
+    "externalId": "Device ID",
+    "externalIdHint": "As the gateway app shows it.",
+    "addPhone": "Add phone",
+    "simPhone": "SIM number",
+    "operator": "Operator",
+    "fromNumber": "From the number",
+    "operators": {
+      "GP": "Grameenphone",
+      "ROBI": "Robi / Airtel",
+      "BANGLALINK": "Banglalink",
+      "TELETALK": "Teletalk"
+    },
+    "dailyLimit": "Daily limit (parts)",
+    "perMinute": "Per minute",
+    "cost": "Cost per part (৳)",
+    "save": "Save",
+    "saved": "Saved.",
+    "errors": {
+      "required": "Needed.",
+      "long": "Too long.",
+      "deviceId": "Letters, digits, - or _ (4–64).",
+      "taken": "This Device ID is already added.",
+      "slot": "Slot 1 or 2.",
+      "phone": "Not a Bangladeshi mobile number.",
+      "simTaken": "This number is already on another slot.",
+      "operator": "Choose the operator.",
+      "dailyLimit": "1 to 2000.",
+      "perMinute": "1 to 60.",
+      "cost": "Write it in taka, e.g. 0.10",
+      "notFound": "Not found."
+    },
+    "notYet": "Not connected yet"
   }
 }

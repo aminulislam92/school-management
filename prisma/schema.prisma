@@ -1284,6 +1284,7 @@ model SmsGatewayDevice {
   name       String
   externalId String    @unique // the phone's deviceId in the gateway service
   lastSeenAt DateTime?
+  alertedAt  DateTime? // when the "phone offline" alert went out (cleared when it is back)
   isActive   Boolean   @default(true)
   createdAt  DateTime  @default(now())
 
@@ -1305,6 +1306,7 @@ model SmsGatewaySim {
   isActive    Boolean     @default(true)
   failStreak  Int         @default(0) // failures in a row; too many → paused
   pausedUntil DateTime?
+  alertedAt   DateTime? // when the "SIM resting" alert went out
   createdAt   DateTime    @default(now())
 
   device   SmsGatewayDevice @relation(fields: [deviceId], references: [id])
@@ -1333,6 +1335,7 @@ model PlatformSetting {
   gatewayPassEnc   String?   @db.Text
   webhookKeyEnc    String?   @db.Text
   webhookToken     String?   @unique // the secret part of our webhook address
+  alertPhone       String?   @db.VarChar(20) // the super admin\'s mobile: offline phones, resting SIMs
   updatedAt        DateTime  @updatedAt
 }
 

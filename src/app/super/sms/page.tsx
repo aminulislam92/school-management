@@ -3,6 +3,7 @@
 // The gateway service account ("SMS Gateway for Android", T5.6) and the webhook address it
 // reports to. Phones and SIMs: /super/sms/devices (T5.7).
 import { Suspense } from "react";
+import Link from "next/link";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,7 +66,10 @@ async function Settings() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("routingTitle")}</CardTitle>
-          <p className="text-sm text-muted-foreground">{t("routingHint", { devices: s.devices, sims: s.sims })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("routingHint", { devices: s.devices, sims: s.sims })}{" "}
+            <Link href="/super/sms/devices" className="underline" id="to-devices">{t("toDevices")}</Link>
+          </p>
         </CardHeader>
         <CardContent>
           <RoutingForm action={saveRoutingAction} routing={s.routing} />

@@ -151,6 +151,11 @@
       "subscriptionsNote": "ট্রায়াল, সক্রিয় ও গ্রেস পিরিয়ড",
       "students": "মোট শিক্ষার্থী",
       "studentsNote": "সব স্কুলের সক্রিয় শিক্ষার্থী"
+    },
+    "sms": {
+      "title": "SMS গেটওয়ে ফোন",
+      "line": "{phones, number}টি ফোন · আজ পাঠানো {sent, number} অংশ · আর যাবে {room, number}",
+      "problems": "অফলাইন ফোন: {offline, number} · বিশ্রামে সিম: {resting, number}"
     }
   },
   "plans": {
@@ -2880,7 +2885,7 @@
     "save": "সেভ করুন",
     "saved": "সেভ হয়েছে।",
     "routingTitle": "রাউটিং",
-    "routingHint": "গেটওয়ে ফোন: {devices, number}টি · সিম: {sims, number}টি (ফোন ও সিম যোগ করা পরের ধাপে)।",
+    "routingHint": "গেটওয়ে ফোন: {devices, number}টি · সিম: {sims, number}টি।",
     "primary": "সাধারণ SMS প্রথমে কোন পথে",
     "otp": "OTP প্রথমে কোন পথে",
     "drivers": {
@@ -2923,6 +2928,79 @@
     "webhookTitle": "ওয়েবহুক ঠিকানা (গেটওয়ে সার্ভিসকে দিন)",
     "webhookHint": "sms:sent, sms:delivered, sms:failed ও system:ping — এই চারটি ইভেন্টের জন্য রেজিস্টার করুন। ঠিকানাটি ইন্টারনেট থেকে পৌঁছাতে হবে (localhost নয়)।",
     "copy": "কপি",
-    "copied": "কপি হয়েছে"
+    "copied": "কপি হয়েছে",
+    "toDevices": "ফোন ও সিম"
+  },
+  "gatewayAlerts": {
+    "title": "SMS গেটওয়ে সতর্কতা:",
+    "offline": "অফলাইন ফোন: {phones}।",
+    "resting": "বিশ্রামে সিম (পরপর ব্যর্থ, হয়তো ব্লক): {sims}।"
+  },
+  "smsDevices": {
+    "back": "SMS",
+    "title": "গেটওয়ে ফোন ও সিম",
+    "hint": "প্রতিটি ফোনে \"SMS Gateway for Android\" চলে। একটি সিম দৈনিক সীমা পর্যন্ত পাঠায় (SMS অংশ ধরে, বাংলাদেশ সময় রাত ১২টায় আবার শুরু), তারপর পরের সিম।",
+    "tiles": {
+      "room": "আজ আর পাঠানো যাবে (অংশ)",
+      "sent": "আজ পাঠানো (অংশ)",
+      "offline": "অফলাইন ফোন",
+      "resting": "বিশ্রামে সিম"
+    },
+    "alertsTitle": "সতর্কতার নম্বর",
+    "alertsHint": "আপনার মোবাইল: কোনো ফোন ১০ মিনিট অফলাইন থাকলে বা কোনো সিম পরপর ব্যর্থ হয়ে বিশ্রামে গেলে SMS আসবে (প্রোভাইডার দিয়ে)।",
+    "alertPhone": "মোবাইল নম্বর",
+    "online": "অনলাইন",
+    "offline": "অফলাইন",
+    "off": "বন্ধ",
+    "turnOff": "বন্ধ করুন",
+    "turnOn": "চালু করুন",
+    "lastSeen": "শেষ সাড়া {when}",
+    "never": "কখনো না",
+    "slot": "সিম {slot, number}",
+    "usage": "আজ {used, number} / {limit, number}",
+    "held": "ফোনে আছে",
+    "failedToday": "আজ {n, number}টি ব্যর্থ",
+    "restingUntil": "{time} পর্যন্ত বিশ্রামে",
+    "resume": "আবার চালু",
+    "editSim": "এই সিম বদলান",
+    "addSim": "স্লট {slot, number}-এর সিম যোগ করুন",
+    "noSims": "এখনো কোনো সিম নেই: এই ফোন কিছু পাঠাবে না।",
+    "editPhone": "নাম বা Device ID বদলান",
+    "addPhoneTitle": "ফোন যোগ করুন",
+    "addPhoneHint": "\"SMS Gateway for Android\" ইনস্টল করে গেটওয়ে অ্যাকাউন্টে লগইন করুন (SMS পেজে যেটা দিয়েছেন), তারপর অ্যাপে দেখানো Device ID কপি করে এখানে দিন।",
+    "name": "নাম",
+    "namePlaceholder": "যেমন: ফোন ১ (অফিস)",
+    "externalId": "Device ID",
+    "externalIdHint": "গেটওয়ে অ্যাপে যেমন দেখায়।",
+    "addPhone": "ফোন যোগ করুন",
+    "simPhone": "সিম নম্বর",
+    "operator": "অপারেটর",
+    "fromNumber": "নম্বর দেখে",
+    "operators": {
+      "GP": "গ্রামীণফোন",
+      "ROBI": "রবি / এয়ারটেল",
+      "BANGLALINK": "বাংলালিংক",
+      "TELETALK": "টেলিটক"
+    },
+    "dailyLimit": "দৈনিক সীমা (অংশ)",
+    "perMinute": "প্রতি মিনিটে",
+    "cost": "প্রতি অংশে খরচ (৳)",
+    "save": "সেভ করুন",
+    "saved": "সেভ হয়েছে।",
+    "errors": {
+      "required": "লাগবে।",
+      "long": "বেশি লম্বা।",
+      "deviceId": "অক্ষর, সংখ্যা, - বা _ (৪–৬৪টি)।",
+      "taken": "এই Device ID আগেই যোগ করা আছে।",
+      "slot": "স্লট ১ বা ২।",
+      "phone": "বাংলাদেশি মোবাইল নম্বর নয়।",
+      "simTaken": "এই নম্বর আরেকটি স্লটে আছে।",
+      "operator": "অপারেটর বেছে নিন।",
+      "dailyLimit": "১ থেকে ২০০০।",
+      "perMinute": "১ থেকে ৬০।",
+      "cost": "টাকায় লিখুন, যেমন ০.১০",
+      "notFound": "পাওয়া যায়নি।"
+    },
+    "notYet": "এখনো সংযুক্ত হয়নি"
   }
 }
