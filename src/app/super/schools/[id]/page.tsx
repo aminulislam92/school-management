@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermission } from "@/server/auth/dal";
 import { forSchool } from "@/server/db/school-db";
+import { domainTarget } from "@/server/super/custom-domain";
 import { creditHistory } from "@/server/sms/school-sms";
 import { creditUsage, LOW_CREDITS } from "@/server/sms/usage";
 import { getSchoolDetail, listActivePlans } from "@/server/super/schools";
@@ -20,6 +21,7 @@ import { nextSubscriptionDefaults } from "@/server/super/subscriptions";
 import { listPackages } from "@/server/super/sms-report";
 import { sellCreditsAction } from "@/server/super/sms-report-actions";
 import { SellCreditsForm } from "../../sms/report/money-forms";
+import { DomainForm } from "./domain-form";
 import { PaymentForm } from "./payment-form";
 import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
@@ -43,12 +45,13 @@ async function SchoolDetail({ params }: { params: Params }) {
 
   await connection(); // this month's credit use depends on today
   const sdb = forSchool(school.id);
-  const [t, ts, tp, tm, tu, plans, next, packages, usage, credits] = await Promise.all([
+  const [t, ts, tp, tm, tu, td, plans, next, packages, usage, credits] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
     getTranslations("smsMoney"),
     getTranslations("creditUsage"),
+    getTranslations("customDomain"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
     listPackages(true),
@@ -274,6 +277,16 @@ async function SchoolDetail({ params }: { params: Params }) {
             </CardHeader>
             <CardContent>
               <SellCreditsForm action={sellCreditsAction.bind(null, school.id)} packages={packages.map((p) => ({ id: p.id, name: p.name, credits: p.credits, pricePaisa: p.pricePaisa }))} />
+            </CardContent>
+          </Card>
+
+          <Card id="domain-card">
+            <CardHeader>
+              <CardTitle>{td("title")}</CardTitle>
+              <p className="text-sm text-muted-foreground">{td("intro", { sub: `${school.code}.${host}` })}</p>
+            </CardHeader>
+            <CardContent>
+              <DomainForm schoolId={school.id} current={school.customDomain} target={domainTarget()} />
             </CardContent>
           </Card>
 

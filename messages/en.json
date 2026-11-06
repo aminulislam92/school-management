@@ -3937,5 +3937,41 @@
     "phonesTitle": "SMS gateway phones",
     "phonesLine": "{phones, number} phones · {sent, number} parts sent today · {room, number} more possible",
     "phonesProblems": "Offline phones: {offline, number} · Resting SIMs: {resting, number}"
+  },
+  "customDomain": {
+    "title": "Own domain",
+    "intro": "The school can open on its own domain, such as abcschool.edu.bd. {sub} keeps working too.",
+    "label": "Domain",
+    "save": "Save",
+    "hint": "Type it without www; www works too. Save it empty to remove it.",
+    "errors": {
+      "format": "That isn't a valid domain. For example: abcschool.edu.bd",
+      "ours": "That is our own domain; give the school's own one.",
+      "taken": "This domain belongs to another school.",
+      "notFound": "School not found.",
+      "nothing": "Save a domain first."
+    },
+    "saved": {
+      "saved": "Saved. Now follow the steps below.",
+      "removed": "Domain removed.",
+      "unchanged": "Nothing changed."
+    },
+    "stepsTitle": "Steps to switch it on",
+    "step1": "The school (or whoever sold the domain) adds these DNS records:",
+    "type": "Type",
+    "name": "Name",
+    "value": "Value",
+    "apexNote": "Many providers don't allow a CNAME on the bare domain (@): then add only www, or use the provider's CNAME flattening / ALIAS.",
+    "step2": "In your Cloudflare (SSL for SaaS → Custom Hostnames) add {domain} and www.{domain}. Cloudflare issues the SSL certificate itself.",
+    "step3": "Press \"Check DNS\" below. When both are green the school opens on the domain. DNS can take minutes to hours to spread.",
+    "check": "Check DNS",
+    "remove": "Remove domain",
+    "dns": {
+      "ok": "Fine, points to us",
+      "wrong": "Points somewhere else",
+      "missing": "No record yet",
+      "error": "Couldn't check now, try again later"
+    },
+    "found": "Now points to: {what}"
   }
 }
