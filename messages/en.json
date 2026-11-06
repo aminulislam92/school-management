@@ -499,7 +499,8 @@
         "forbidden": "You don't have permission for this.",
         "badRequest": "The request is not valid.",
         "notFound": "School not found.",
-        "failed": "Upload failed. Check the internet and try again."
+        "failed": "Upload failed. Check the internet and try again.",
+        "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
       }
     }
   },
@@ -1106,7 +1107,8 @@
       "forbidden": "You don't have permission for this.",
       "badRequest": "The request is not valid.",
       "notFound": "Student not found.",
-      "failed": "That didn't work. Check the internet and try again."
+      "failed": "That didn't work. Check the internet and try again.",
+      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
     }
   },
   "studentProfile": {
@@ -3421,7 +3423,8 @@
       "forbidden": "Not allowed.",
       "login": "Please log in again.",
       "badRequest": "Upload failed, try again.",
-      "noFile": "Choose a file."
+      "noFile": "Choose a file.",
+      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
     },
     "deleteOpen": "Delete this draft",
     "deleteHint": "The draft and its PDF are removed for good.",
@@ -3848,5 +3851,31 @@
     "call": "To renew, call {phone}.",
     "callUs": "To renew, contact your software provider.",
     "tellAdmin": "Please tell the school's admin."
+  },
+  "viewOnly": {
+    "title": "View-only mode: nothing was saved",
+    "notSaved": "The school's subscription and its grace period are over, so nothing new can be saved or changed right now. What you tried to save was not saved.",
+    "when": "Ended: {end} · Grace ended: {grace}",
+    "worksTitle": "Still works",
+    "works": {
+      "see": "Viewing and searching everything",
+      "print": "Printing and PDFs (receipts, marksheets, reports)",
+      "export": "Excel and PDF downloads",
+      "login": "Logging in and changing your own password"
+    },
+    "stoppedTitle": "Stopped",
+    "stopped": {
+      "entry": "Admissions, attendance, marks, notices",
+      "fees": "Fee collection, expenses, invoices",
+      "sms": "Sending SMS",
+      "settings": "Changing settings and records"
+    },
+    "callAdmin": "To renew, call {phone}. Everything opens again as soon as it is renewed.",
+    "callUs": "To renew, contact your software provider. Everything opens again as soon as it is renewed.",
+    "tellAdmin": "Please tell the school's admin. Everything opens again as soon as it is renewed.",
+    "safe": "No data was deleted; everything is safe.",
+    "home": "Back to the dashboard",
+    "offTitle": "Everything works",
+    "offText": "The school's subscription is active and everything can be saved as before. Please try again."
   }
 }

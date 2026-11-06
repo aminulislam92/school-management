@@ -2,7 +2,7 @@
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
-import { getCurrentUser } from "@/server/auth/dal";
+import { getCurrentUser, isReadOnly } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
@@ -30,6 +30,8 @@ export async function POST(request: Request) {
   if (!school) return fail("notFound", 404);
   const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
   if (!user || user.mustChangePassword) return fail("login", 401);
+  // View-only school (subscription SUSPENDED): nothing new is saved (T6.2). 423 Locked.
+  if (await isReadOnly(user)) return fail("readOnly", 423);
 
   // Refuse big bodies before reading them into memory.
   if (Number(request.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 64 * 1024) return fail("tooBig", 413);

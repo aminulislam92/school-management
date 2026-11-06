@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
+import { schoolSubscription } from "@/server/school/subscription-access";
 import {
   SESSION_COOKIE,
   SESSION_DAYS,
@@ -125,15 +126,32 @@ export async function requirePermission(permission: Permission): Promise<Current
   return user;
 }
 
+/** The page a refused save lands on (it explains view-only mode). */
+export const VIEW_ONLY_PATH = "/admin/view-only";
+
+/**
+ * True when this user's school is in view-only mode (subscription SUSPENDED, T6.2):
+ * nothing new may be saved. The super admin (no school) is never blocked.
+ */
+export async function isReadOnly(user: Pick<CurrentUser, "schoolId">): Promise<boolean> {
+  if (user.schoolId === null) return false;
+  return (await schoolSubscription(user.schoolId)).readOnly;
+}
+
 /**
  * For SERVER ACTIONS: same check, but throws instead of redirecting, so a
  * forged form post can never run the action.
  *   const user = await assertPermission("payment.void");
+ * Every school action that changes something goes through here, so this is also the
+ * view-only guard (T6.2): in a school whose subscription is SUSPENDED it saves nothing and
+ * sends the user to /admin/view-only, which says why. Logging in, changing one's password
+ * and the language don't use it, so they keep working.
  */
 export async function assertPermission(permission: Permission): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user || user.mustChangePassword || !can(user.roles, permission)) {
     throw new ForbiddenError(permission);
   }
+  if (await isReadOnly(user)) redirect(VIEW_ONLY_PATH);
   return user;
 }
