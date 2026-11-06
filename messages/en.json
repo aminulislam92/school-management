@@ -3126,5 +3126,73 @@
     "resending": "Sending…",
     "resendNone": "Nobody new to send to: everyone has had it or has no number.",
     "stopped": " {n, number} absent many days in a row: their guardians were told, the daily SMS no longer goes."
+  },
+  "bulkSms": {
+    "title": "Send SMS",
+    "hint": "One message to the whole school, a class or section, those who owe fees, or the staff. Each person's name, roll and amount are filled in.",
+    "balance": "SMS credits: {n, number}",
+    "to": "To",
+    "groups": {
+      "ALL": "Whole school",
+      "CLASS": "A class",
+      "SECTION": "A section",
+      "DUES": "Who owe fees",
+      "STAFF": "Teachers & staff"
+    },
+    "groupHints": {
+      "ALL": "The primary guardian of every student studying now.",
+      "CLASS": "The primary guardians of the class.",
+      "SECTION": "The primary guardians of the section.",
+      "DUES": "Guardians of students who owe fees, with the amount. One reminder per student per day.",
+      "STAFF": "All active teachers and staff, on their own numbers."
+    },
+    "class": "Class",
+    "section": "Section",
+    "pick": "Choose",
+    "allClasses": "All classes",
+    "withLeft": "Also students who left owing fees",
+    "message": "Message",
+    "useDueTemplate": "Use the due reminder template",
+    "vars": {
+      "student_name": "Student's name",
+      "class": "Class-section",
+      "roll": "Roll",
+      "school_name": "School name",
+      "date": "Today's date",
+      "amount": "Amount due",
+      "months": "Months due",
+      "name": "Staff name"
+    },
+    "partsLive": "{chars, number} characters · {parts, number} parts{unicode, select, yes { (Bangla: 70/67 per part)} other {}}. Variables can change it; the preview has the real count.",
+    "preview": "Preview",
+    "working": "Counting…",
+    "previewLine": "{messages, number} SMS · {parts, number} parts · {credits, number} credits",
+    "people": "{n, number} recipients",
+    "noPhone": "{n, number} have no mobile number and get nothing.",
+    "badPhone": "{n, number} numbers are not Bangladeshi mobiles and get nothing.",
+    "duplicates": "The same text to the same number {n, number} times: sent once.",
+    "already": "{n, number} already had it (today's reminder) and won't get it again.",
+    "balanceAfter": "Credits now {balance}, after sending {after, number}.",
+    "route": "Sent by the phones' SIMs; when today's SIM limits run out, the rest go tomorrow at 9 AM.",
+    "samples": "They will read:",
+    "short": "Not enough credits: needed {needed, number}, have {balance, number}. Ask the platform admin for credits.",
+    "send": "Send {n, number} SMS",
+    "none": "Nobody to send to.",
+    "changed": "Something changed after the preview; check the new numbers. Nothing was sent.",
+    "sent": "{n, number} SMS queued, {credits, number} credits used. Credits left {balance, number}.",
+    "sendErrors": {
+      "credits": "Not enough credits: needed {needed, number}, have {balance, number}.",
+      "nothing": "Nothing new to send (already sent).",
+      "tooMany": "At most 5000 SMS at a time. Send class by class."
+    },
+    "errors": {
+      "group": "Choose who gets it.",
+      "classId": "Choose a class.",
+      "sectionId": "Choose a section.",
+      "required": "Write the message.",
+      "long": "The message is too long (600 characters at most).",
+      "vars": "These variables aren't available for these recipients: {vars}",
+      "previewFirst": "Preview it first."
+    }
   }
 }
