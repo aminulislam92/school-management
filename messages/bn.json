@@ -3463,5 +3463,27 @@
     "guardiansTitle": "অভিভাবক",
     "primary": "প্রধান (SMS যায়)",
     "changeHint": "কোনো তথ্য ভুল থাকলে স্কুল অফিসে জানান।"
+  },
+  "portalResults": {
+    "title": "রেজাল্ট",
+    "none": "এখনো কোনো রেজাল্ট প্রকাশ হয়নি।",
+    "year": "{session} · {cls}-{section} · রোল {roll, number}",
+    "final": "বার্ষিক ফলাফল",
+    "passed": "পাস",
+    "failed": "ফেল",
+    "failedIn": "{n, number} বিষয়ে ফেল",
+    "merit": "মেধাক্রম {n, number}",
+    "gpa": "GPA",
+    "back": "সব রেজাল্ট",
+    "result": "ফলাফল",
+    "meritTitle": "মেধাক্রম",
+    "inSection": "সেকশনে {n, number}",
+    "subject": "বিষয়",
+    "marks": "নম্বর",
+    "grade": "গ্রেড",
+    "fourth": "৪র্থ",
+    "absent": "অনুপস্থিত",
+    "total": "মোট {total} / {full}",
+    "pdf": "মার্কশিট PDF ডাউনলোড"
   }
 }

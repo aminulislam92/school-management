@@ -244,7 +244,7 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/portal/attendance` | উভয় | মাসিক হাজিরা ক্যালেন্ডার | 9.1, 9.2 |
 | `/portal/routine` | উভয় | ক্লাস রুটিন | 9.2 |
 | `/portal/results` | উভয় | প্রকাশিত রেজাল্ট তালিকা | 9.1, 9.2 |
-| `/portal/results/[id]` | উভয় | মার্কশিট ও PDF ডাউনলোড | 9.1, 9.2 |
+| `/portal/results/[id]` | উভয় | মার্কশিট ও PDF ডাউনলোড (`/portal/results/[id]/pdf`); নিজের সন্তানের নয় বা সময় না হলে 404 | 9.1, 9.2 |
 | `/portal/fees` | অভিভাবক (শিক্ষার্থী সেটিংস অনুযায়ী) | ইনভয়েস, বকেয়া, জরিমানা | 9.1 |
 | `/portal/payments/[id]` | অভিভাবক | রিসিট ও PDF | 9.1 |
 | `/portal/notices` | উভয় | নোটিশ | 9.1, 9.2 |

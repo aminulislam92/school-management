@@ -3463,5 +3463,27 @@
     "guardiansTitle": "Guardians",
     "primary": "Primary (gets SMS)",
     "changeHint": "If anything is wrong, tell the school office."
+  },
+  "portalResults": {
+    "title": "Results",
+    "none": "No result published yet.",
+    "year": "{session} · {cls}-{section} · Roll {roll, number}",
+    "final": "Annual result",
+    "passed": "Passed",
+    "failed": "Failed",
+    "failedIn": "Failed in {n, number} subjects",
+    "merit": "Merit {n, number}",
+    "gpa": "GPA",
+    "back": "All results",
+    "result": "Result",
+    "meritTitle": "Merit position",
+    "inSection": "{n, number} in section",
+    "subject": "Subject",
+    "marks": "Marks",
+    "grade": "Grade",
+    "fourth": "4th",
+    "absent": "Absent",
+    "total": "Total {total} / {full}",
+    "pdf": "Download the marksheet PDF"
   }
 }

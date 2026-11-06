@@ -7,6 +7,7 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { myChildren, type Portal } from "./children";
+import { visibleResultOwner } from "./results";
 import { portalSummary } from "./summary";
 
 const run = Date.now().toString(36);
@@ -53,6 +54,10 @@ beforeAll(async () => {
     db.resultBatch.create({ data: { schoolId: S, sessionId: id.session, classId: six, kind: "FINAL", status: "PUBLISHED", publishedAt, results: { create: [{ schoolId: S, enrollmentId: id.e, totalMarks: "500", gpa, letterGrade: "A", isPassed: true, meritPosition: 3, details: { graded: true, uncapped: null, fullMarks: 600, sectionPosition: 1, subjects: [] } }] } } });
   await batch(new Date("2026-11-01T04:00:00Z"), "4.25"); // out
   await batch(new Date("2026-11-20T04:00:00Z"), "5.00"); // scheduled: not yet
+  const res = await db.result.findMany({ where: { schoolId: S }, orderBy: { id: "asc" }, select: { id: true } });
+  id.out = res[0].id;
+  id.later = res[1].id;
+  id.student = s.id;
 }, 60_000);
 
 afterAll(async () => {
@@ -105,5 +110,15 @@ describe("portal home", () => {
     expect((await portalSummary(await portal(id.sUser, "STUDENT"), TODAY, NOW)).dues).toMatchObject({ due: "800.00" });
     const fri = await portalSummary(await portal(id.sUser, "STUDENT"), "2026-11-13", NOW);
     expect([fri.today, fri.todayOff]).toEqual([null, { kind: "weekly", day: "FRI" }]);
+  });
+});
+
+describe("a result in the portal", () => {
+  it("only one's own child's, only once its time has come", async () => {
+    expect(await visibleResultOwner(sdb(), [id.student], id.out, NOW)).toBe(id.student);
+    expect(await visibleResultOwner(sdb(), [id.student], id.later, NOW)).toBeNull(); // scheduled
+    expect(await visibleResultOwner(sdb(), [id.student], id.later, new Date("2026-11-20T05:00:00Z"))).toBe(id.student);
+    expect(await visibleResultOwner(sdb(), [id.student + 1], id.out, NOW)).toBeNull(); // someone else's child
+    expect(await visibleResultOwner(sdb(), [id.student], -1, NOW)).toBeNull();
   });
 });

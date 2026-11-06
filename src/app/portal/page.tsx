@@ -76,7 +76,7 @@ async function Home() {
             {sum.dues.months > 0 && <div className="text-xs text-muted-foreground">{t("duesMonths", { n: sum.dues.months })}</div>}
           </div>
         )}
-        <div className="rounded-lg border p-3" data-tile="result">
+        <Link href={sum.latest ? `/portal/results/${sum.latest.resultId}` : "/portal/results"} className="rounded-lg border p-3 hover:bg-muted/50" data-tile="result">
           <div className="flex items-center gap-1 text-xs text-muted-foreground"><Trophy className="size-3.5" />{t("latestResult")}</div>
           {sum.latest ? (
             <>
@@ -86,7 +86,7 @@ async function Home() {
           ) : (
             <div className="text-sm text-muted-foreground">{t("noResult")}</div>
           )}
-        </div>
+        </Link>
       </div>
       <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
         {t("profileLink")}<ChevronRight className="size-4" />

@@ -1,12 +1,15 @@
-// Shared by the two marksheet PDF routes: one student (/api/pdf/marksheet/[resultId]) and a
-// whole result batch (/api/pdf/marksheets/[batchId]?section=12).
+// Shared by the marksheet PDF routes: one student (/api/pdf/marksheet/[resultId]), a whole
+// result batch (/api/pdf/marksheets/[batchId]?section=12), and the portal's own one
+// (/portal/results/[id]/pdf: a guardian's or student's own child, only once visible).
 import "server-only";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getCurrentSchool } from "@/lib/tenant";
 import { audit } from "@/server/audit";
 import { getCurrentUser } from "@/server/auth/dal";
-import { can } from "@/server/auth/permissions";
+import { can, PORTAL_ROLES } from "@/server/auth/permissions";
+import { myChildren } from "@/server/portal/children";
+import { visibleResultOwner } from "@/server/portal/results";
 import { forSchool } from "@/server/db/school-db";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { marksheetHtml, type MarksheetLabels } from "@/server/pdf/templates/marksheet";
@@ -21,18 +24,25 @@ const LABELS = [
   "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "phone",
 ] as const satisfies readonly (keyof MarksheetLabels)[];
 
-export async function marksheetPdf(which: MarksheetWhich | null): Promise<Response> {
+export async function marksheetPdf(which: MarksheetWhich | null, mode: "staff" | "portal" = "staff"): Promise<Response> {
   const school = await getCurrentSchool();
   if (!school) return plain("Not found", 404);
   const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
   if (!user || user.mustChangePassword) return plain("Please log in", 401);
-  if (!can(user.roles, "result.review")) return plain("Forbidden", 403);
+  const portal = mode === "portal";
+  if (portal ? !user.roles.some((r) => (PORTAL_ROLES as readonly string[]).includes(r)) : !can(user.roles, "result.review")) return plain("Forbidden", 403);
   const t = await getTranslations("marksheet");
   if (!which) return plain(t("notFound"), 404);
 
   await connection();
+  const now = new Date();
   const sdb = forSchool(school.id); // another school's result simply isn't found
-  const data = await marksheetData(sdb, user, which, new Date());
+  if (portal) {
+    // one result, of one of the user's own children, visible now — or "not found"
+    const kids = (await myChildren(sdb, user)).map((c) => c.studentId);
+    if (!("resultId" in which) || !(await visibleResultOwner(sdb, kids, which.resultId, now))) return plain(t("notFound"), 404);
+  }
+  const data = await marksheetData(sdb, user, which, now, { checked: portal });
   if (!data) return plain(t("notFound"), 404); // or not this class teacher's section
 
   const format = await getFormatter();

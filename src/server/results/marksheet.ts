@@ -2,7 +2,7 @@
 // batch (optionally one section), from the processed SNAPSHOT (Result.details) — so a printed
 // marksheet always matches what was processed, even if marks change later.
 // Who: the same people as the review page (batchDetail): the admin, a class teacher for their
-// own section. (The portal, T6, will give students and guardians their own published ones.)
+// own section. Students and guardians: their own child's, once visible (portal, T5.15).
 // Not visible yet (not published, or its time hasn't come) → marked "draft".
 import "server-only";
 import type { Level } from "@prisma/client";
@@ -16,7 +16,11 @@ export const MARKSHEET_LIMIT = 300;
 
 export type MarksheetWhich = { resultId: number } | { batchId: number; sectionId?: number };
 
-export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: MarksheetWhich, now: Date) {
+/**
+ * `checked`: the caller already decided this viewer may see this one result (the portal:
+ * their own child's, visible — portal/results.ts), so the staff section check is skipped.
+ */
+export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: MarksheetWhich, now: Date, { checked = false } = {}) {
   let batchId: number;
   let sectionId: number | undefined;
   let resultId: number | undefined;
@@ -29,7 +33,7 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
   } else {
     ({ batchId, sectionId } = which);
   }
-  const d = await batchDetail(sdb, user, batchId, sectionId);
+  const d = await batchDetail(sdb, checked ? { id: user.id, roles: ["ADMIN"] } : user, batchId, sectionId);
   if (!d) return null;
   const results = (resultId ? d.results.filter((r) => r.id === resultId) : d.results)
     .slice()
