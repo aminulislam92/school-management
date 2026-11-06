@@ -8,6 +8,7 @@ import { useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { CheckCircle2, HandCoins, Printer } from "lucide-react";
+import { AutoSmsNote } from "@/components/auto-sms-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,6 +50,7 @@ export function CollectForm({ action, invoices, today }: { action: (prev: Collec
           </a>
         </p>
       )}
+      {state.receipt && <AutoSmsNote sms={state.sms} kind="receipt" />}
       {invoices.length === 0 ? (
         <p id="nothing-due" className="rounded-md border p-6 text-center text-sm text-muted-foreground">
           {t("nothingDue")}

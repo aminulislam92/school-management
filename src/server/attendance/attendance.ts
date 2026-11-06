@@ -93,7 +93,8 @@ export async function attendanceSheet(sdb: SchoolDb, section: { id: number; sess
 /** May this user open (and save) an earlier day? */
 export const canEditPast = (user: Taker) => can(user.roles, "attendance.editPast");
 
-export type SaveResult = { ok: true; changed: number; absent: number } | { ok: false; error: string };
+/** `nowAbsent` / `noLongerAbsent`: enrollments whose mark just changed to / away from ABSENT (for the SMS, T5.8). */
+export type SaveResult = { ok: true; changed: number; absent: number; nowAbsent: number[]; noLongerAbsent: number[] } | { ok: false; error: string };
 
 /**
  * Save a section's day. `marks` is enrollmentId → status for everyone on the sheet.
@@ -123,7 +124,7 @@ export async function saveAttendance(
   if (entries.some((e) => !isAttendanceStatus(e.status))) return { ok: false, error: "status" };
   const changes = entries.filter((e) => onSheet.get(e.enrollmentId)!.status !== e.status) as { enrollmentId: number; status: AttendanceStatus }[];
   const absent = entries.filter((e) => e.status === "ABSENT").length;
-  if (changes.length === 0) return { ok: true, changed: 0, absent };
+  if (changes.length === 0) return { ok: true, changed: 0, absent, nowAbsent: [], noLongerAbsent: [] };
 
   const date = dateOnly(input.date);
   await sdb.$transaction(async (tx) => {
@@ -148,5 +149,9 @@ export async function saveAttendance(
       });
     }
   });
-  return { ok: true, changed: changes.length, absent };
+  return {
+    ok: true, changed: changes.length, absent,
+    nowAbsent: changes.filter((c) => c.status === "ABSENT").map((c) => c.enrollmentId),
+    noLongerAbsent: changes.filter((c) => c.status !== "ABSENT" && onSheet.get(c.enrollmentId)!.status === "ABSENT").map((c) => c.enrollmentId),
+  };
 }

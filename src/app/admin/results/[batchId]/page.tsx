@@ -17,10 +17,12 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { personName } from "@/server/fees/reports";
 import { defaultPublishTime, publishState, toDhakaInput } from "@/server/results/publish-time";
-import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, unpublishBatchAction } from "@/server/results/review-actions";
+import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, sendResultSmsAction, unpublishBatchAction } from "@/server/results/review-actions";
+import type { SchoolDb } from "@/server/db/school-db";
+import { resultSmsSummary } from "@/server/sms/auto";
 import { batchDetail, type BatchDetail } from "@/server/results/review";
 import { AdjustForm, RemoveAdjustment } from "./adjust-form";
-import { PublishForm, RescheduleForm, UnpublishForm } from "./publish-controls";
+import { PublishForm, RescheduleForm, ResultSmsForm, UnpublishForm } from "./publish-controls";
 
 type Params = Promise<{ batchId: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -112,11 +114,13 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
               <>
                 <p className="text-sm" id="scheduled-info">{t("scheduledInfo", { when: when(batch.publishedAt), by: publisher ? name(publisher) : "—" })}</p>
                 <RescheduleForm action={rescheduleBatchAction.bind(null, batch.id)} current={toDhakaInput(batch.publishedAt!)} />
+                <ResultSmsBox sdb={sdb} batchId={batch.id} scheduled />
                 <UnpublishForm key="scheduled" action={unpublishBatchAction.bind(null, batch.id)} scheduled />
               </>
             ) : state === "PUBLISHED" ? (
               <>
                 <p className="text-sm" id="published-info">{t("publishedInfo", { when: when(batch.publishedAt), by: publisher ? name(publisher) : "—" })}</p>
+                <ResultSmsBox sdb={sdb} batchId={batch.id} scheduled={false} />
                 <UnpublishForm key="published" action={unpublishBatchAction.bind(null, batch.id)} scheduled={false} />
               </>
             ) : stale ? (
@@ -277,6 +281,26 @@ function Absences({ r, d, t, examName, mayAdjust }: { r: Row; d: BatchDetail; t:
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** The guardians' result SMS so far (T5.8), and "send to the rest". */
+async function ResultSmsBox({ sdb, batchId, scheduled }: { sdb: SchoolDb; batchId: number; scheduled: boolean }) {
+  const t = await getTranslations("autoSms");
+  const s = await resultSmsSummary(sdb, batchId);
+  return (
+    <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm" id="result-sms">
+      <p className="font-medium">{t("resultTitle")}</p>
+      {!s.on ? (
+        <p className="text-muted-foreground">{t("resultOff")}</p>
+      ) : (
+        <>
+          <p className="tabular-nums" id="result-sms-counts">{s.total ? t("resultCounts", { queued: s.queued, sent: s.sent, delivered: s.delivered, failed: s.failed }) : t("resultNone")}</p>
+          {scheduled && s.queued > 0 && <p className="text-xs text-muted-foreground">{t("resultWaits")}</p>}
+          <ResultSmsForm action={sendResultSmsAction.bind(null, batchId)} />
+        </>
+      )}
     </div>
   );
 }

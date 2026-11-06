@@ -1,0 +1,50 @@
+// The pieces of the automatic SMS (T5.8): how dates, money, GPA and class look inside an SMS,
+// and the `refKey` that says what a message is about. Pure: no database, so it has tests.
+// The language is the school's default language; Bangla gets Bangla digits.
+export type SmsLocale = "bn" | "en";
+
+/** What happened to an automatic SMS, for the page that caused it (no database types: client components show it). */
+export type AutoSms =
+  | { status: "queued"; queued: number; noPhone: number; sendAfter: Date | null }
+  | { status: "credits"; needed: number; balance: number }
+  | { status: "off" | "nothing" | "error" };
+export const smsLocale = (l: string | null | undefined): SmsLocale => (l === "en" ? "en" : "bn");
+const tag = (l: SmsLocale) => (l === "bn" ? "bn-BD" : "en-GB");
+
+/** An absence SMS waits this long, so a teacher who fixes a wrong mark doesn't send it. */
+export const ABSENT_DELAY_MINUTES = 10;
+
+/** "2026-11-06" → "৬ নভেম্বর" / "6 November". */
+export function smsDate(ymd: string, l: SmsLocale): string {
+  return new Intl.DateTimeFormat(tag(l), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
+}
+
+/** "1500.00" → "১,৫০০"; "1500.50" → "১,৫০০.৫০". Money comes as a string (Decimal), never a float. */
+export function smsAmount(amount: string, l: SmsLocale): string {
+  const [whole, frac = ""] = amount.split(".");
+  const cents = frac.padEnd(2, "0").slice(0, 2);
+  const w = new Intl.NumberFormat(tag(l), { useGrouping: true }).format(BigInt(whole.replace(/^-/, "") || "0"));
+  const digits = (s: string) => (l === "bn" ? s.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : s);
+  return (amount.startsWith("-") ? "-" : "") + w + (cents !== "00" ? "." + digits(cents) : "");
+}
+
+/** GPA with its letter: "৪.৫০ (A)"; a plain number in the other cases. */
+export function smsGpa(gpa: string, letter: string, l: SmsLocale): string {
+  const g = Number(gpa).toFixed(2);
+  return `${l === "bn" ? g.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : g} (${letter})`;
+}
+
+export const smsInt = (n: number | null, l: SmsLocale) => (n === null ? "—" : new Intl.NumberFormat(tag(l)).format(n));
+
+/** "ষষ্ঠ শ্রেণি-ক" / "Class Six-A" (templates already put {class} in brackets). */
+export const smsClass = (className: string, section: string | null) => (section ? `${className}-${section}` : className);
+
+/** A final result has no exam name. */
+export const finalResultName = (l: SmsLocale) => (l === "bn" ? "বার্ষিক ফলাফল" : "Annual result");
+
+// ── refKey: what one SMS is about ────────────────────────────────────────────
+export const absentKey = (enrollmentId: number, ymd: string) => `absent:${enrollmentId}:${ymd}`;
+export const receiptKey = (paymentId: number) => `receipt:${paymentId}`;
+/** GPA and position are in it: a result corrected and published again sends one new SMS; the same result never twice. */
+export const resultKey = (batchId: number, enrollmentId: number, gpa: string, position: number | null) => `result:${batchId}:${enrollmentId}:${Number(gpa).toFixed(2)}:${position ?? "-"}`;
+export const resultPrefix = (batchId: number) => `result:${batchId}:`;

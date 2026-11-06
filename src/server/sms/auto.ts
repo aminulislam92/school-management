@@ -1,0 +1,162 @@
+// Automatic SMS to guardians (T5.8, US-5.2 / 6.6 / 7.5). Called by the actions right after
+// the change was saved — a problem here never undoes the change itself (the caller catches).
+// Always with `sdb`. Each one:
+//   - only when the school switched it on (SchoolSetting.smsOnAbsent / smsOnPayment / smsOnResult)
+//   - the school's own template (SmsTemplate, /admin/sms/templates later) in its default
+//     language; the built-in default when the school has none
+//   - to the student's primary guardian (the first guardian when none is marked primary)
+//   - a `refKey` says what it is about: the same thing never goes twice, and it can be taken
+//     back while still in the queue
+//   - credits as always (queue.ts): not enough → nothing is queued, the caller shows why
+//
+//   absence   only for today, only students who just became ABSENT; waits ABSENT_DELAY_MINUTES
+//             (a wrong mark corrected in time takes it back, credits returned)
+//   receipt   at once, with the amount and receipt number
+//   result    each student's GPA and merit position; a scheduled result's SMS waits for the
+//             publish time (moved with it, taken back if it is unpublished)
+import "server-only";
+import type { Prisma, SmsPurpose } from "@prisma/client";
+import type { SchoolDb } from "@/server/db/school-db";
+import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
+import { cancelSms, enqueueSms, type SmsItem } from "./queue";
+import { fillTemplate } from "./parts";
+
+export type SmsSchool = { id: number; nameBn: string; nameEn: string };
+export type { AutoSms };
+
+/** An SMS problem must never undo or hide the saved change: log it, tell the page "error". */
+export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms> {
+  try {
+    return await work();
+  } catch (e) {
+    console.error("[sms] automatic SMS failed", e);
+    return { status: "error" };
+  }
+}
+
+type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult";
+
+async function prepare(sdb: SchoolDb, toggle: Toggle, key: "ABSENT" | "RECEIPT" | "RESULT") {
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true } });
+  if (!setting?.[toggle]) return null;
+  const locale = smsLocale(setting.defaultLocale);
+  const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
+  return { locale, body: locale === "bn" ? t.bodyBn : t.bodyEn };
+}
+
+const studentSelect = {
+  nameBn: true, nameEn: true, status: true,
+  guardians: { select: { isPrimary: true, guardian: { select: { phone: true } } }, orderBy: [{ isPrimary: "desc" }, { id: "asc" }] },
+} satisfies Prisma.StudentSelect;
+type StudentForSms = { nameBn: string; nameEn: string; status: string; guardians: { isPrimary: boolean; guardian: { phone: string } }[] };
+const guardianPhone = (s: StudentForSms) => s.guardians[0]?.guardian.phone ?? null;
+const nameIn = (x: { nameBn: string; nameEn: string }, l: SmsLocale) => (l === "bn" ? x.nameBn : x.nameEn);
+
+async function send(sdb: SchoolDb, schoolId: number, purpose: SmsPurpose, items: SmsItem[], noPhone: number, sendAfter: Date | null): Promise<AutoSms> {
+  if (items.length === 0) return { status: "nothing" };
+  // the same thing already queued or sent (a second save, a second click) → not again
+  const had = await sdb.smsMessage.findMany({ where: { refKey: { in: items.map((i) => i.refKey!) }, status: { not: "CANCELLED" } }, select: { refKey: true } });
+  const seen = new Set(had.map((h) => h.refKey));
+  const fresh = items.filter((i) => !seen.has(i.refKey!));
+  if (fresh.length === 0) return { status: "nothing" };
+  const r = await enqueueSms(sdb, schoolId, fresh, purpose, { sendAfter: sendAfter ?? undefined });
+  if (r.ok) return { status: "queued", queued: r.queued, noPhone: noPhone + r.skipped.filter((s) => s.reason === "phone").length, sendAfter };
+  if (r.error === "credits") return { status: "credits", needed: r.needed, balance: r.balance };
+  return { status: "nothing" };
+}
+
+/**
+ * After attendance was saved for `date` (= today): SMS for those who just became absent;
+ * those who are no longer absent get theirs taken back if it hasn't gone yet.
+ */
+export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date: string; nowAbsent: number[]; noLongerAbsent: number[] }, now = new Date()): Promise<AutoSms> {
+  if (input.noLongerAbsent.length) await cancelSms(sdb, school.id, { refKeys: input.noLongerAbsent.map((id) => absentKey(id, input.date)) }, "marked present again");
+  if (input.nowAbsent.length === 0) return { status: "nothing" };
+  const p = await prepare(sdb, "smsOnAbsent", "ABSENT");
+  if (!p) return { status: "off" };
+  const rows = await sdb.enrollment.findMany({
+    where: { id: { in: input.nowAbsent } },
+    select: { id: true, class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } },
+  });
+  let noPhone = 0;
+  const items: SmsItem[] = [];
+  for (const e of rows) {
+    const to = guardianPhone(e.student);
+    if (!to || e.student.status !== "ACTIVE") {
+      noPhone += to ? 0 : 1;
+      continue;
+    }
+    const vars = { date: smsDate(input.date, p.locale), student_name: nameIn(e.student, p.locale), class: smsClass(nameIn(e.class, p.locale), e.section.name), school_name: nameIn(school, p.locale) };
+    items.push({ to, body: fillTemplate(p.body, vars).text, refKey: absentKey(e.id, input.date) });
+  }
+  return send(sdb, school.id, "ABSENT", items, noPhone, new Date(now.getTime() + ABSENT_DELAY_MINUTES * 60_000));
+}
+
+/** After a payment: the receipt by SMS. */
+export async function receiptSms(sdb: SchoolDb, school: SmsSchool, paymentId: number): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnPayment", "RECEIPT");
+  if (!p) return { status: "off" };
+  const pay = await sdb.payment.findUnique({
+    where: { id: paymentId },
+    select: { id: true, receiptNo: true, amount: true, status: true, paidAt: true, enrollment: { select: { class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } } } },
+  });
+  if (!pay || pay.status !== "VALID") return { status: "nothing" };
+  const to = guardianPhone(pay.enrollment.student);
+  if (!to) return { status: "queued", queued: 0, noPhone: 1, sendAfter: null };
+  const e = pay.enrollment;
+  const vars = {
+    student_name: nameIn(e.student, p.locale), class: smsClass(nameIn(e.class, p.locale), e.section.name), amount: smsAmount(pay.amount.toString(), p.locale),
+    receipt_no: pay.receiptNo, date: smsDate(pay.paidAt.toISOString().slice(0, 10), p.locale), school_name: nameIn(school, p.locale),
+  };
+  return send(sdb, school.id, "RECEIPT", [{ to, body: fillTemplate(p.body, vars).text, refKey: receiptKey(pay.id) }], 0, null);
+}
+
+/** After a result was published (now or at a set time): each student's GPA and position. */
+export async function resultSms(sdb: SchoolDb, school: SmsSchool, batchId: number, now = new Date()): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnResult", "RESULT");
+  if (!p) return { status: "off" };
+  const b = await sdb.resultBatch.findUnique({ where: { id: batchId }, select: { id: true, status: true, kind: true, publishedAt: true, exam: { select: { name: true } }, class: { select: { nameBn: true, nameEn: true } } } });
+  if (!b || b.status !== "PUBLISHED" || !b.publishedAt) return { status: "nothing" };
+  const results = await sdb.result.findMany({
+    where: { batchId },
+    select: { gpa: true, letterGrade: true, meritPosition: true, enrollmentId: true, enrollment: { select: { section: { select: { name: true } }, student: { select: studentSelect } } } },
+  });
+  const examName = b.kind === "FINAL" || !b.exam ? finalResultName(p.locale) : b.exam.name;
+  let noPhone = 0;
+  const items: SmsItem[] = [];
+  for (const r of results) {
+    const s = r.enrollment.student;
+    if (s.status !== "ACTIVE") continue; // left the school since
+    const to = guardianPhone(s);
+    if (!to) {
+      noPhone++;
+      continue;
+    }
+    const gpa = r.gpa.toString();
+    const vars = {
+      exam_name: examName, student_name: nameIn(s, p.locale), class: smsClass(nameIn(b.class, p.locale), r.enrollment.section.name),
+      gpa: smsGpa(gpa, r.letterGrade, p.locale), position: smsInt(r.meritPosition, p.locale), school_name: nameIn(school, p.locale),
+    };
+    items.push({ to, body: fillTemplate(p.body, vars).text, refKey: resultKey(batchId, r.enrollmentId, gpa, r.meritPosition) });
+  }
+  return send(sdb, school.id, "RESULT", items, noPhone, b.publishedAt > now ? b.publishedAt : null);
+}
+
+/** A scheduled result moved to another time: its waiting SMS move with it. */
+export async function moveResultSms(sdb: SchoolDb, batchId: number, at: Date): Promise<number> {
+  return (await sdb.smsMessage.updateMany({ where: { refKey: { startsWith: resultPrefix(batchId) }, status: "QUEUED" }, data: { sendAfter: at } })).count;
+}
+
+/** A result unpublished: SMS not gone yet are taken back (credits returned). */
+export const cancelResultSms = (sdb: SchoolDb, schoolId: number, batchId: number) => cancelSms(sdb, schoolId, { prefix: resultPrefix(batchId) }, "result unpublished");
+
+/** For the result page: what happened to this result's SMS so far. */
+export async function resultSmsSummary(sdb: SchoolDb, batchId: number) {
+  const [rows, setting] = await Promise.all([
+    sdb.smsMessage.groupBy({ by: ["status"], where: { refKey: { startsWith: resultPrefix(batchId) }, status: { not: "CANCELLED" } }, _count: { _all: true } }),
+    sdb.schoolSetting.findFirst({ select: { smsOnResult: true } }),
+  ]);
+  const n = (...st: string[]) => rows.filter((r) => st.includes(r.status)).reduce((t, r) => t + r._count._all, 0);
+  return { on: !!setting?.smsOnResult, queued: n("QUEUED", "SENDING"), sent: n("SENT"), delivered: n("DELIVERED"), failed: n("FAILED"), total: n("QUEUED", "SENDING", "SENT", "DELIVERED", "FAILED") };
+}

@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
+import { cancelResultSms, moveResultSms, resultSms, tryAutoSms, type AutoSms } from "@/server/sms/auto";
 import { checkPublishTime } from "./publish-time";
 import { addAdjustment, publishBatch, removeAdjustment, rescheduleBatch, unpublishBatch } from "./review";
 
-export type ReviewState = { error?: string; done?: boolean; values?: Record<string, string>; at?: number };
+export type ReviewState = { error?: string; done?: boolean; sms?: AutoSms; values?: Record<string, string>; at?: number };
 
 const refresh = (batchId: number) => {
   revalidatePath(`/admin/results/${batchId}`);
@@ -27,8 +28,10 @@ export async function publishBatchAction(batchId: number, _prev: ReviewState, fo
   }
   const r = await publishBatch(sdb, school.id, batchId, user.id, at);
   if (!r.ok) return { error: r.error, values, at: Date.now() };
+  // scheduled: the SMS wait in the queue for the publish time
+  const sms = await tryAutoSms(() => resultSms(sdb, school, batchId));
   refresh(batchId);
-  return { done: true, at: Date.now() };
+  return { done: true, sms, at: Date.now() };
 }
 
 /** Move a scheduled publishing time. Field: at (Dhaka time). */
@@ -40,6 +43,7 @@ export async function rescheduleBatchAction(batchId: number, _prev: ReviewState,
   if (!c.ok) return { error: c.error, values, at: Date.now() };
   const r = await rescheduleBatch(sdb, school.id, batchId, c.at, user.id);
   if (!r.ok) return { error: r.error, values, at: Date.now() };
+  await tryAutoSms(async () => (await moveResultSms(sdb, batchId, c.at), { status: "nothing" }));
   refresh(batchId);
   return { done: true, at: Date.now() };
 }
@@ -51,6 +55,7 @@ export async function unpublishBatchAction(batchId: number, _prev: ReviewState, 
   const values = { reason: String(formData.get("reason") ?? "") };
   const r = await unpublishBatch(sdb, school.id, batchId, values.reason, user.id);
   if (!r.ok) return { error: r.error, values, at: Date.now() };
+  await tryAutoSms(async () => (await cancelResultSms(sdb, school.id, batchId), { status: "nothing" }));
   refresh(batchId);
   return { done: true, at: Date.now() };
 }
@@ -76,4 +81,13 @@ export async function removeAdjustmentAction(batchId: number, adjustmentId: numb
   if (!r.ok) return { error: r.error, at: Date.now() };
   refresh(batchId);
   return { done: true, at: Date.now() };
+}
+
+/** Send the result SMS to those who haven't had it (after buying credits, or a guardian's number added). */
+export async function sendResultSmsAction(batchId: number): Promise<ReviewState> {
+  await assertPermission("result.publish");
+  const { school, sdb } = await getSchoolDb();
+  const sms = await tryAutoSms(() => resultSms(sdb, school, batchId));
+  refresh(batchId);
+  return { done: true, sms, at: Date.now() };
 }

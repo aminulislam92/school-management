@@ -224,6 +224,7 @@ enum SmsStatus {
   SENT
   DELIVERED
   FAILED
+  CANCELLED // taken back before it went out (absence corrected, result unpublished); credits given back
 }
 
 enum SmsPurpose {
@@ -1380,6 +1381,7 @@ model SmsMessage {
   status           SmsStatus  @default(QUEUED)
   attempts         Int        @default(0)
   externalId       String?
+  refKey           String?    @db.VarChar(100) // what it is about, e.g. "absent:<enrollmentId>:<date>" (T5.8): never twice, can be taken back
   error            String?    @db.Text
   createdAt        DateTime   @default(now())
   sentAt           DateTime?
@@ -1395,6 +1397,7 @@ model SmsMessage {
   @@index([deviceId, status])
   @@index([simId, sentAt]) // how much a SIM sent today
   @@index([providerConfigId, externalId]) // delivery reports find their message (T5.5)
+  @@index([schoolId, refKey])
 }
 
 // ─────────────────────────────── Audit ───────────────────────────────

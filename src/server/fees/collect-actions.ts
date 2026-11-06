@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
+import { receiptSms, tryAutoSms, type AutoSms } from "@/server/sms/auto";
 import { collectPayment } from "./payments";
 
 export type CollectFormValues = { invoiceIds: number[]; amount: string; method: string; trxId: string; paidOn: string };
@@ -12,6 +13,8 @@ export type CollectState = {
   due?: string;
   values?: CollectFormValues;
   receipt?: { paymentId: number; receiptNo: string; amount: string; months: number };
+  /** The receipt SMS to the guardian. */
+  sms?: AutoSms;
   at?: number;
 };
 
@@ -31,6 +34,7 @@ export async function collectPaymentAction(enrollmentId: number, _prev: CollectS
     if (r.error === "changed") revalidatePath("/admin/fees/collect"); // show what is owed now
     return { error: r.error, due: r.due, values, at: Date.now() };
   }
+  const sms = await tryAutoSms(() => receiptSms(sdb, school, r.paymentId));
   revalidatePath("/admin/fees/collect");
-  return { receipt: { paymentId: r.paymentId, receiptNo: r.receiptNo, amount: r.amount, months: r.allocations.length }, at: Date.now() };
+  return { receipt: { paymentId: r.paymentId, receiptNo: r.receiptNo, amount: r.amount, months: r.allocations.length }, sms, at: Date.now() };
 }

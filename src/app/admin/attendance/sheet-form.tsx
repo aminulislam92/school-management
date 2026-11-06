@@ -7,6 +7,7 @@ import { useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckCheck, CheckCircle2 } from "lucide-react";
 import { cn } from "cn";
+import { AutoSmsNote } from "@/components/auto-sms-note";
 import { Button } from "@/components/ui/button";
 import type { AttendanceState } from "@/server/attendance/attendance-actions";
 import { ATTENDANCE_STATUSES } from "@/server/services/attendance";
@@ -113,6 +114,7 @@ export function AttendanceSheetForm({
               {state.changed ? t("saved", { n: state.changed }) : ts("unchanged")}
             </span>
           )}
+          {!state.error && !pending && <AutoSmsNote sms={state.sms} kind="absent" className="basis-full" />}
           {state.error && (
             <span role="alert" className="text-sm text-destructive">
               {t(`errors.${state.error}`)}

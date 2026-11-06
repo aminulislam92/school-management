@@ -21,7 +21,8 @@ import { MAX_PARTS, smsParts } from "./parts";
 /** One call queues at most this many messages (a whole school's guardians fit). */
 export const MAX_BATCH = 5000;
 
-export type SmsItem = { to: string; body: string };
+/** `refKey`: what the message is about ("absent:12:2026-11-06"), so it can be found and taken back. */
+export type SmsItem = { to: string; body: string; refKey?: string };
 export type Skipped = { to: string; reason: "phone" | "empty" | "tooLong" | "duplicate" };
 export type EnqueueResult =
   | { ok: true; queued: number; credits: number; parts: number; skipped: Skipped[] }
@@ -34,7 +35,7 @@ export async function planSms(sdb: SchoolDb, items: readonly SmsItem[], purpose:
   const first = driverOrder(routing, purpose)[0];
   const seen = new Set<string>();
   const skipped: Skipped[] = [];
-  const ok: { to: string; body: string; parts: number; credits: number }[] = [];
+  const ok: { to: string; body: string; parts: number; credits: number; refKey: string | null }[] = [];
   for (const it of items) {
     const to = normalizeBdPhone(it.to);
     const body = it.body.trim();
@@ -48,7 +49,7 @@ export async function planSms(sdb: SchoolDb, items: readonly SmsItem[], purpose:
       else if (seen.has(key)) skipped.push({ to, reason: "duplicate" });
       else {
         seen.add(key);
-        ok.push({ to, body, parts, credits: creditsFor(parts) });
+        ok.push({ to, body, parts, credits: creditsFor(parts), refKey: it.refKey ?? null });
       }
     }
   }
@@ -62,7 +63,8 @@ export async function planSms(sdb: SchoolDb, items: readonly SmsItem[], purpose:
   };
 }
 
-export async function enqueueSms(sdb: SchoolDb, schoolId: number, items: readonly SmsItem[], purpose: SmsPurpose): Promise<EnqueueResult> {
+/** `sendAfter`: not before then (an absence SMS waits a few minutes for corrections; a scheduled result waits for its time). */
+export async function enqueueSms(sdb: SchoolDb, schoolId: number, items: readonly SmsItem[], purpose: SmsPurpose, opts: { sendAfter?: Date } = {}): Promise<EnqueueResult> {
   if (items.length > MAX_BATCH) return { ok: false, error: "tooMany", skipped: [] };
   const plan = await planSms(sdb, items, purpose);
   if (plan.messages.length === 0) return { ok: false, error: "nothing", skipped: plan.skipped };
@@ -78,7 +80,7 @@ export async function enqueueSms(sdb: SchoolDb, schoolId: number, items: readonl
       let queued = 0;
       for (let i = 0; i < plan.messages.length; i += 500) {
         const chunk = plan.messages.slice(i, i + 500);
-        queued += (await tx.smsMessage.createMany({ data: chunk.map((m) => ({ schoolId, to: m.to, body: m.body, parts: m.parts, credits: m.credits, purpose })) })).count;
+        queued += (await tx.smsMessage.createMany({ data: chunk.map((m) => ({ schoolId, to: m.to, body: m.body, parts: m.parts, credits: m.credits, purpose, refKey: m.refKey, sendAfter: opts.sendAfter ?? null })) })).count;
       }
       return queued;
     });
@@ -110,14 +112,33 @@ export async function changeCredits(sdb: SchoolDb, schoolId: number, credits: nu
 }
 
 /** Give back what a message was charged (it failed for good). Once only: the message's credits go to 0. */
-export async function refundSms(sdb: SchoolDb, schoolId: number, messageId: number): Promise<number> {
+export async function refundSms(sdb: SchoolDb, schoolId: number, messageId: number, why = "failed"): Promise<number> {
   return sdb.$transaction(async (tx) => {
     const m = await tx.smsMessage.findFirst({ where: { id: messageId, schoolId, credits: { gt: 0 } }, select: { credits: true } });
     if (!m) return 0;
     const n = await tx.smsMessage.updateMany({ where: { id: messageId, credits: m.credits }, data: { credits: 0 } });
     if (n.count !== 1) return 0;
     await tx.schoolSetting.updateMany({ where: { schoolId }, data: { smsCreditBalance: { increment: m.credits } } });
-    await tx.smsCreditTransaction.create({ data: { schoolId, type: "ADJUSTMENT", credits: m.credits, note: `refund: SMS #${messageId} failed` } });
+    await tx.smsCreditTransaction.create({ data: { schoolId, type: "ADJUSTMENT", credits: m.credits, note: `refund: SMS #${messageId} ${why}` } });
     return m.credits;
   });
+}
+
+/**
+ * Take back messages that haven't gone out yet (still QUEUED): CANCELLED, credits given back.
+ * `refKeys` exact, or every key starting with `prefix` ("result:12:"). Returns how many.
+ */
+export async function cancelSms(sdb: SchoolDb, schoolId: number, by: { refKeys: readonly string[] } | { prefix: string }, why: string): Promise<number> {
+  const refKey = "prefix" in by ? { startsWith: by.prefix } : { in: [...by.refKeys] };
+  if ("refKeys" in by && by.refKeys.length === 0) return 0;
+  const rows = await sdb.smsMessage.findMany({ where: { refKey, status: "QUEUED" }, select: { id: true } });
+  let n = 0;
+  for (const r of rows) {
+    // guarded: the runner may be taking it this very moment
+    const c = await sdb.smsMessage.updateMany({ where: { id: r.id, status: "QUEUED" }, data: { status: "CANCELLED", error: why.slice(0, 200) } });
+    if (c.count !== 1) continue;
+    await refundSms(sdb, schoolId, r.id, "cancelled");
+    n++;
+  }
+  return n;
 }

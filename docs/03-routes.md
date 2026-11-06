@@ -173,7 +173,7 @@ Actions: `saveStaff`, `createStaffLogin`, `setUserRoles`, `setUserActive`, `admi
 | `/admin/attendance` | T, CT, A | সেকশন ও তারিখ বেছে মোবাইল-বান্ধব হাজিরা (ডিফল্ট উপস্থিত) | 5.1 |
 | `/admin/attendance/report` | CT, A | মাসিক গ্রিড ও শতকরা হার, প্রিন্ট | 5.3 |
 
-Actions: `saveAttendance(sectionId, date, entries)` → সেভের পর অনুপস্থিতদের SMS কিউতে (5.2)
+Actions: `saveAttendance(sectionId, date, entries)` → সেভের পর আজকের নতুন অনুপস্থিতদের SMS কিউতে (১০ মিনিট পর যায়; এর মধ্যে উপস্থিত করলে বাতিল, ক্রেডিট ফেরত) (5.2)
 
 ### 5.7 ফি ও হিসাব — `server/actions/fees.ts`
 
@@ -190,7 +190,7 @@ Actions: `saveAttendance(sectionId, date, entries)` → সেভের পর �
 | `/admin/fees/reports` | A, C | দৈনিক, তারিখ পরিসর, বকেয়া, কালেক্টর, জরিমানা রিপোর্ট | 6.8 |
 | `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয় | 6.9 |
 
-Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `generateInvoices(classIds, feeTypeId, period)`, `collectPayment(enrollmentId, amount, method, trxId)`, `voidPayment(id, reason)`, `waiveLateFee(invoiceId, amount, reason)`, `sendDueReminders(filter)`, `saveExpense`
+Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `generateInvoices(classIds, feeTypeId, period)`, `collectPayment(enrollmentId, amount, method, trxId)` → অভিভাবককে SMS রিসিট (6.6), `voidPayment(id, reason)`, `waiveLateFee(invoiceId, amount, reason)`, `sendDueReminders(filter)`, `saveExpense`
 
 ### 5.8 পরীক্ষা ও রেজাল্ট — `server/actions/exams.ts`, `server/actions/results.ts`
 
@@ -206,7 +206,7 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | `/admin/results/[batchId]/tabulation` | A, CT | ট্যাবুলেশন শিট | 7.6 |
 | `/admin/results/[batchId]/merit` | A, CT | মেধাতালিকা ও অকৃতকার্য তালিকা | 7.6 |
 
-Actions: `saveExam`, `saveExamSubjects`, `saveMarks(examSubjectId, sectionId, rows)`, `importMarksFromExcel(file)`, `setMarksLocked(examId, locked)`, `saveResultConfig`, `processResults(sessionId, classId, kind, examId?)`, `publishResults(batchId)` → SMS কিউতে
+Actions: `saveExam`, `saveExamSubjects`, `saveMarks(examSubjectId, sectionId, rows)`, `importMarksFromExcel(file)`, `setMarksLocked(examId, locked)`, `saveResultConfig`, `processResults(sessionId, classId, kind, examId?)`, `publishResults(batchId)` → SMS কিউতে (নির্ধারিত সময় হলে সেই সময়ে; `rescheduleBatch` সময় সরায়, `unpublishBatch` বাতিল করে), `sendResultSms(batchId)` → যারা পায়নি শুধু তাদের
 
 GPA হিসাব থাকবে `server/services/gpa.ts`-এ, শুদ্ধ (pure) ফাংশন হিসেবে, যাতে ইউনিট টেস্ট সহজ হয়।
 

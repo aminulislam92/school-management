@@ -5,7 +5,8 @@
 // then (Bangladesh time). Taking it back, or cancelling a schedule, needs a reason (AuditLog).
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarClock, Megaphone, Undo2 } from "lucide-react";
+import { CalendarClock, Megaphone, MessageSquare, Undo2 } from "lucide-react";
+import { AutoSmsNote } from "@/components/auto-sms-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -104,5 +105,21 @@ export function UnpublishForm({ action, scheduled }: { action: Action; scheduled
         </Button>
       </form>
     </details>
+  );
+}
+
+/** "Send to the rest": the result SMS for whoever hasn't had one yet (never twice). */
+export function ResultSmsForm({ action }: { action: (prev: ReviewState) => Promise<ReviewState> }) {
+  const t = useTranslations("autoSms");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-3" id="result-sms-form">
+      <Button type="submit" size="sm" variant="outline" disabled={pending} id="result-sms-send">
+        <MessageSquare className="size-3.5" />
+        {pending ? t("resending") : t("resend")}
+      </Button>
+      {state.done && (state.sms?.status === "nothing" ? <span role="status" className="text-sm text-muted-foreground">{t("resendNone")}</span> : <AutoSmsNote sms={state.sms} kind="result" />)}
+      <p className="basis-full text-xs text-muted-foreground">{t("resendHint")}</p>
+    </form>
   );
 }

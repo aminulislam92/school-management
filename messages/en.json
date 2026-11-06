@@ -3075,5 +3075,24 @@
       "zero": "Can't be 0",
       "notFound": "School not found"
     }
+  },
+  "autoSms": {
+    "queued": {
+      "absent": "SMS to {n, number} guardians in 10 minutes (fix a mark before then and it won't go).",
+      "receipt": "Sending the receipt to the guardian by SMS.",
+      "result": "Result SMS to {n, number} guardians."
+    },
+    "noPhone": " {n, number} guardians have no mobile number.",
+    "credits": "SMS not sent: not enough credits (needed {needed, number}, have {balance, number}). Ask the platform admin for credits.",
+    "error": "Could not send the SMS, try again later.",
+    "resultTitle": "SMS to guardians",
+    "resultCounts": "Waiting {queued, number} · Sent {sent, number} · Delivered {delivered, number} · Failed {failed, number}",
+    "resultNone": "No SMS went out for this result.",
+    "resultOff": "Result SMS is off in settings.",
+    "resultWaits": "The SMS wait for the publish time.",
+    "resend": "Send to the rest",
+    "resendHint": "Only those who haven't had one yet (e.g. after buying credits). Nobody gets it twice.",
+    "resending": "Sending…",
+    "resendNone": "Nobody new to send to: everyone has had it or has no number."
   }
 }
