@@ -67,22 +67,25 @@ export async function phoneSims(now: Date): Promise<PhoneSim[]> {
 
 const roomOf = (sims: readonly PhoneSim[]) => sims.reduce((t, s) => t + Math.max(0, s.dailyLimit - s.sentToday), 0);
 
+/** `only`: just these messages, right now (a login code can't wait for the next minute's run); no tidying. */
 export async function runSmsQueue(
   now = new Date(),
-  { send = ((m) => sendViaProvider(m)) as ProviderSendFn, sendToPhone = ((m, p) => sendViaGateway(m, p)) as GatewaySendFn } = {},
+  { send = ((m) => sendViaProvider(m)) as ProviderSendFn, sendToPhone = ((m, p) => sendViaGateway(m, p)) as GatewaySendFn, only }: { send?: ProviderSendFn; sendToPhone?: GatewaySendFn; only?: number[] } = {},
 ): Promise<RunReport> {
   const report: RunReport = { sent: 0, toPhones: 0, waiting: 0, retry: 0, failed: 0, tidied: 0 };
   const back = { status: "QUEUED" as const, driver: null, simId: null, deviceId: null, externalId: null };
 
   // 1. tidy up (`sendAfter` holds the moment a message was taken / handed to a phone)
-  report.tidied += (await db.smsMessage.updateMany({ where: { status: "SENDING", driver: "PROVIDER_API", sendAfter: { lt: new Date(now.getTime() - STUCK_SENDING_MS) } }, data: back })).count;
-  report.tidied += (await db.smsMessage.updateMany({ where: { status: "SENDING", driver: "MOBILE_GATEWAY", sentAt: null, sendAfter: { lt: new Date(now.getTime() - PHONE_GAVE_UP_MS) } }, data: { ...back, sendAfter: null } })).count;
+  if (!only) {
+    report.tidied += (await db.smsMessage.updateMany({ where: { status: "SENDING", driver: "PROVIDER_API", sendAfter: { lt: new Date(now.getTime() - STUCK_SENDING_MS) } }, data: back })).count;
+    report.tidied += (await db.smsMessage.updateMany({ where: { status: "SENDING", driver: "MOBILE_GATEWAY", sentAt: null, sendAfter: { lt: new Date(now.getTime() - PHONE_GAVE_UP_MS) } }, data: { ...back, sendAfter: null } })).count;
+  }
 
   // 2. route
   const [routing, due] = await Promise.all([
     smsRouting(),
     db.smsMessage.findMany({
-      where: { status: "QUEUED", OR: [{ sendAfter: null }, { sendAfter: { lte: now } }] },
+      where: { status: "QUEUED", OR: [{ sendAfter: null }, { sendAfter: { lte: now } }], ...(only ? { id: { in: only } } : {}) },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: RUN_LIMIT,
       select: { id: true, schoolId: true, to: true, body: true, parts: true, purpose: true, attempts: true },

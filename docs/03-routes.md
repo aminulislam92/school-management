@@ -64,7 +64,7 @@ src/
 
 | Action | কাজ |
 | --- | --- |
-| `requestOtp(phone)` | অভিভাবক আছে কিনা দেখে OTP তৈরি ও SMS কিউতে; ১ ঘণ্টায় ৫টার বেশি নয় |
+| `requestOtp(phone)` | `/login/otp`: যেকোনো নম্বরে একই উত্তর; সন্তান পড়ছে এমন অভিভাবক হলে কোড SMS-এ (সাথে সাথে পাঠানো); মিনিটে ১টা, ঘণ্টায় ৫টার বেশি নয় |
 | `verifyOtp(phone, code)` | OTP যাচাই, লগইন সেশন |
 | `changePassword(old, new)` | পাসওয়ার্ড বদল, `mustChangePassword = false` |
 | `requestPasswordReset(identifier)` / `resetPassword(token, new)` | পাসওয়ার্ড রিসেট |

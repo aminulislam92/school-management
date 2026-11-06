@@ -3303,5 +3303,35 @@
       "vars": "These don't fit this SMS: {vars}",
       "key": "Unknown template."
     }
+  },
+  "otpLogin": {
+    "link": "Guardian? Log in with a code by SMS",
+    "title": "Guardian login",
+    "description": "A code goes to the mobile number you gave {school}.",
+    "phone": "Mobile number",
+    "phoneHint": "The number you gave the school at admission.",
+    "send": "Send code",
+    "sending": "Sending…",
+    "sent": "If this number belongs to a guardian here, a 6-digit code was sent to {phone}. Valid for 5 minutes.",
+    "resent": "A new code was sent to {phone}. The old one no longer works.",
+    "code": "Code",
+    "signIn": "Log in",
+    "checking": "Checking…",
+    "resend": "Send the code again",
+    "otherNumber": "Another number",
+    "withPassword": "Log in with a password",
+    "notComing": "No code after 2–3 minutes? Ask the school whether they have the right number.",
+    "errors": {
+      "required": "Enter your mobile number.",
+      "phone": "Enter a valid Bangladeshi mobile number (01XXXXXXXXX).",
+      "wait": "Please wait {seconds, number} seconds before asking again.",
+      "tooMany": "Too many codes asked for in an hour. Try later.",
+      "credits": "The school has no SMS credits left, so no code could be sent. Contact the school.",
+      "invalid": "The code is wrong or expired. Ask for a new one.",
+      "inactive": "Your login is switched off. Contact the school.",
+      "usePassword": "This number belongs to a staff member. Log in with the password.",
+      "noSchool": "Log in from your school's address.",
+      "schoolClosed": "This school's service is closed now."
+    }
   }
 }

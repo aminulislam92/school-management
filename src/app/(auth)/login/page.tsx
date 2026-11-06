@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
 import { getCurrentUser, homePathFor } from "@/server/auth/dal";
 import { fileUrl } from "@/server/storage";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
@@ -17,6 +19,9 @@ export default function LoginPage() {
         </Suspense>
         <CardContent className="space-y-4">
           <LoginForm />
+          <Suspense fallback={null}>
+            <GuardianLink />
+          </Suspense>
           <div className="flex justify-center">
             <LocaleSwitcher />
           </div>
@@ -62,5 +67,16 @@ async function LoginHeader() {
         </p>
       )}
     </CardHeader>
+  );
+}
+
+/** School sites only: guardians log in with a code by SMS (T5.11). */
+async function GuardianLink() {
+  if ((await getTenantHost()).kind === "root") return null;
+  const t = await getTranslations("otpLogin");
+  return (
+    <Link href="/login/otp" className={buttonVariants({ variant: "outline", className: "w-full" })} id="to-otp">
+      {t("link")}
+    </Link>
   );
 }
