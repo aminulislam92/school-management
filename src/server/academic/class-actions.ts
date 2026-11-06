@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { Level } from "@prisma/client";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { LEVEL_ORDER, parseClassForm, parseGroupForm } from "./class-schema";
-import { addLevel, saveGroup, setClassActive, setGroupActive, updateClass } from "./classes";
+import { parseClassForm, parseGroupForm } from "./class-schema";
+import { saveGroup, setClassActive, setGroupActive, updateClass } from "./classes";
 
 export type NamedFormState = {
   errors?: Record<string, string>;
@@ -49,16 +48,6 @@ export async function setClassActiveAction(_prev: RowActionState, formData: Form
   const result = await setClassActive(sdb, schoolId, Number(formData.get("id")), formData.get("active") === "1", user.id);
   if (!result.ok) return { error: result.error, at: Date.now() };
   revalidatePath(CLASSES);
-  return { at: Date.now() };
-}
-
-export async function addLevelAction(_prev: RowActionState, formData: FormData): Promise<RowActionState> {
-  const { user, schoolId, sdb } = await context();
-  const level = String(formData.get("level")) as Level;
-  if (!LEVEL_ORDER.includes(level)) return { error: "levelExists", at: Date.now() };
-  const result = await addLevel(sdb, schoolId, level, user.id);
-  if (!result.ok) return { error: result.error, at: Date.now() };
-  revalidatePath("/admin/academic", "layout"); // classes, groups and sessions (college) all change
   return { at: Date.now() };
 }
 

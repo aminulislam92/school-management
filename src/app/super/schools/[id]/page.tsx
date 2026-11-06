@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requirePermission } from "@/server/auth/dal";
 import { forSchool } from "@/server/db/school-db";
 import { domainTarget } from "@/server/super/custom-domain";
+import { schoolLevels } from "@/server/super/school-levels";
 import { creditHistory } from "@/server/sms/school-sms";
 import { creditUsage, LOW_CREDITS } from "@/server/sms/usage";
 import { getSchoolDetail, listActivePlans } from "@/server/super/schools";
@@ -22,6 +23,7 @@ import { listPackages } from "@/server/super/sms-report";
 import { sellCreditsAction } from "@/server/super/sms-report-actions";
 import { SellCreditsForm } from "../../sms/report/money-forms";
 import { DomainForm } from "./domain-form";
+import { LevelsForm } from "./levels-form";
 import { PaymentForm } from "./payment-form";
 import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
@@ -45,18 +47,20 @@ async function SchoolDetail({ params }: { params: Params }) {
 
   await connection(); // this month's credit use depends on today
   const sdb = forSchool(school.id);
-  const [t, ts, tp, tm, tu, td, plans, next, packages, usage, credits] = await Promise.all([
+  const [t, ts, tp, tm, tu, td, tlv, plans, next, packages, usage, credits, levelRows] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
     getTranslations("smsMoney"),
     getTranslations("creditUsage"),
     getTranslations("customDomain"),
+    getTranslations("schoolLevels"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
     listPackages(true),
     creditUsage(sdb, new Date(), 6),
     creditHistory(sdb, 10),
+    schoolLevels(school.id),
   ]);
   const format = await getFormatter();
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
@@ -277,6 +281,16 @@ async function SchoolDetail({ params }: { params: Params }) {
             </CardHeader>
             <CardContent>
               <SellCreditsForm action={sellCreditsAction.bind(null, school.id)} packages={packages.map((p) => ({ id: p.id, name: p.name, credits: p.credits, pricePaisa: p.pricePaisa }))} />
+            </CardContent>
+          </Card>
+
+          <Card id="levels-card">
+            <CardHeader>
+              <CardTitle>{tlv("title")}</CardTitle>
+              <p className="text-sm text-muted-foreground">{tlv("intro")}</p>
+            </CardHeader>
+            <CardContent>
+              <LevelsForm schoolId={school.id} rows={levelRows} />
             </CardContent>
           </Card>
 

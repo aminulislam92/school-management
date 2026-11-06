@@ -3,13 +3,15 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { db } from "@/lib/db";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { addLevelAction, setClassActiveAction } from "@/server/academic/class-actions";
-import { canHaveGroups, listClasses, missingLevels } from "@/server/academic/classes";
+import { setClassActiveAction } from "@/server/academic/class-actions";
+import { LEVEL_ORDER } from "@/server/academic/class-schema";
+import { canHaveGroups, listClasses } from "@/server/academic/classes";
 import { RowActionButton } from "../_components/row-action-button";
 
 export default async function ClassesPage() {
@@ -29,12 +31,13 @@ export default async function ClassesPage() {
 
 async function Classes() {
   await requirePermission("academic.manage");
-  const { sdb } = await getSchoolDb();
+  const { school: me, sdb } = await getSchoolDb();
   const t = await getTranslations("classes");
   const tl = await getTranslations("schools.levels");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const [classes, missing] = await Promise.all([listClasses(sdb), missingLevels(sdb)]);
+  const [classes, school] = await Promise.all([listClasses(sdb), db.school.findUniqueOrThrow({ where: { id: me.id }, select: { levels: true } }) /* School is a global table: plain db, id from the domain */]);
+  const missing = LEVEL_ORDER.filter((l) => !(school.levels as string[]).includes(l)); // the levels the school doesn't have
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -87,17 +90,13 @@ async function Classes() {
       </div>
       <p className="text-xs text-muted-foreground">{t("orderNote")}</p>
 
+      {/* Levels are the super admin's to switch on (T6.7): here only who to ask. */}
       {missing.length > 0 && (
-        <Card className="max-w-2xl">
+        <Card className="max-w-2xl" id="levels-note">
           <CardHeader>
             <CardTitle>{t("addLevelTitle")}</CardTitle>
-            <CardDescription>{t("addLevelHint")}</CardDescription>
+            <CardDescription>{t("levelsBySuper", { levels: missing.map((l) => tl(l)).join(", ") })}</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            {missing.map((level) => (
-              <RowActionButton key={level} action={addLevelAction} fields={{ level }} label={t("addLevel", { level: tl(level) })} variant="outline" />
-            ))}
-          </CardContent>
         </Card>
       )}
     </div>

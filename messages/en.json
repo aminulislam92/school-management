@@ -618,9 +618,8 @@
     "editTitle": "Edit class",
     "editHint": "{level}, order {order, number}. The order can't change: promotion moves students to the next one.",
     "orderNote": "Promotion uses the order to find the next class, so it can't change. Switch off classes the school doesn't teach; a class with students this session can't be switched off.",
-    "addLevelTitle": "Add a level",
-    "addLevelHint": "When the school starts a new level (e.g. a college section), all its classes are added at once.",
-    "addLevel": "Add {level}"
+    "addLevelTitle": "Other levels",
+    "levelsBySuper": "Not in this school: {levels}. To add a level, contact the software provider (super admin)."
   },
   "groups": {
     "title": "Groups",
@@ -692,7 +691,8 @@
       "reason": "Write a reason (at least 3 letters).",
       "type": "Pick a kind.",
       "oldSession": "An earlier session’s discount can’t be changed."
-    }
+    },
+    "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on."
   },
   "sectionsPage": {
     "title": "Sections",
@@ -4012,5 +4012,19 @@
     "portalOffTitle": "The portal isn't on",
     "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
     "signOut": "Sign out"
+  },
+  "schoolLevels": {
+    "title": "Levels",
+    "intro": "You decide which levels the school teaches. The school's admin can't add a level.",
+    "line": "{classes, number} classes · {students, number} students this session",
+    "noClasses": "No classes yet; switching it on makes them",
+    "hint": "Switching off hides that level's classes and deletes nothing; switching on again brings the same classes back. A level with students can't be switched off.",
+    "save": "Save",
+    "saved": "Saved.",
+    "errors": {
+      "none": "Keep at least one level.",
+      "notFound": "School not found.",
+      "hasStudents": "{level} has {n, number} students this session, so it can't be switched off. Promote or TC them first."
+    }
   }
 }

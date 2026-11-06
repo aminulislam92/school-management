@@ -67,6 +67,11 @@ export async function setClassActive(sdb: SchoolDb, schoolId: number, id: number
   if (!row) return { ok: false, error: "notFound" };
   if (row.isActive === active) return { ok: true };
   if (!active && row.students > 0) return { ok: false, error: "classHasStudents" };
+  // A level the super admin turned off stays off (T6.7): its classes can't be opened here.
+  if (active) {
+    const school = await db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { levels: true } });
+    if (!(school.levels as string[]).includes(row.level)) return { ok: false, error: "levelOff" };
+  }
 
   await sdb.$transaction([
     sdb.schoolClass.update({ where: { id }, data: { isActive: active } }),
@@ -87,6 +92,8 @@ export async function missingLevels(sdb: SchoolDb): Promise<Level[]> {
  * The school starts teaching a new level (e.g. opens a college section):
  * adds that level's default classes, the default groups if needed, and the
  * level on the school (which allows college sessions).
+ * Only the super admin decides a school's levels (T6.7): called from
+ * src/server/super/school-levels.ts, never from the school panel.
  */
 export async function addLevel(sdb: SchoolDb, schoolId: number, level: Level, actorId: number): Promise<Result> {
   if (!(await missingLevels(sdb)).includes(level)) return { ok: false, error: "levelExists" };
