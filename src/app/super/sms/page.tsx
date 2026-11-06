@@ -1,7 +1,7 @@
 // /super/sms — the platform's SMS (SUPER_ADMIN, US-8.3 as decided: all SMS go through the
 // platform; schools only buy and use credits). The provider account, routing, a test SMS.
 // The gateway service account ("SMS Gateway for Android", T5.6) and the webhook address it
-// reports to. Phones and SIMs: /super/sms/devices (T5.7).
+// reports to. Phones and SIMs: /super/sms/devices (T5.7). Money: /super/sms/report (T5.7a).
 import { Suspense } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -68,7 +68,8 @@ async function Settings() {
           <CardTitle className="text-base">{t("routingTitle")}</CardTitle>
           <p className="text-sm text-muted-foreground">
             {t("routingHint", { devices: s.devices, sims: s.sims })}{" "}
-            <Link href="/super/sms/devices" className="underline" id="to-devices">{t("toDevices")}</Link>
+            <Link href="/super/sms/devices" className="underline" id="to-devices">{t("toDevices")}</Link>{" · "}
+            <Link href="/super/sms/report" className="underline" id="to-report">{t("toReport")}</Link>
           </p>
         </CardHeader>
         <CardContent>

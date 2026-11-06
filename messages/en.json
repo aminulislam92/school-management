@@ -2929,7 +2929,8 @@
     "webhookHint": "Register it for sms:sent, sms:delivered, sms:failed and system:ping. It must be reachable from the internet (not localhost).",
     "copy": "Copy",
     "copied": "Copied",
-    "toDevices": "Phones and SIMs"
+    "toDevices": "Phones and SIMs",
+    "toReport": "Revenue and profit"
   },
   "gatewayAlerts": {
     "title": "SMS gateway alert:",
@@ -3002,5 +3003,74 @@
       "notFound": "Not found."
     },
     "notYet": "Not connected yet"
+  },
+  "smsMoney": {
+    "back": "SMS settings",
+    "title": "SMS revenue and profit",
+    "hint": "Per school and month: SMS sent, what it earned, what sending really cost, and the profit.",
+    "month": "Month",
+    "show": "Show",
+    "tiles": {
+      "parts": "SMS parts",
+      "earned": "Earned (credits)",
+      "cost": "Real cost",
+      "profit": "Profit",
+      "cash": "Cash received"
+    },
+    "costSplit": "Phones {phones} · Provider {provider}",
+    "marginLine": "{pct} of earnings",
+    "boughtLine": "{credits, number} credits sold",
+    "phoneShare": "{phone, number} parts went by phone, {provider, number} by the provider. 1 credit = {price}.",
+    "none": "No SMS were sent in {month}.",
+    "school": "School",
+    "total": "Total",
+    "failedN": "{n, number} failed",
+    "cols": {
+      "parts": "Parts",
+      "phones": "By phone",
+      "earned": "Earned",
+      "cost": "Cost",
+      "profit": "Profit",
+      "cash": "Cash",
+      "balance": "Credits left"
+    },
+    "priceTitle": "Credit price",
+    "priceHint": "The report counts earnings at this price (1 credit = 1 SMS part). Package prices are set separately.",
+    "creditPrice": "1 credit (৳)",
+    "save": "Save",
+    "saved": "Saved",
+    "packagesTitle": "Credit packages",
+    "packagesHint": "Pick one of these when selling credits to a school.",
+    "packageName": "Name",
+    "packagePlaceholder": "e.g. 1000 SMS",
+    "credits": "Credits",
+    "packagePrice": "Price (৳)",
+    "addPackage": "Add package",
+    "packageLine": "{credits, number} credits for {price} ({each} each)",
+    "off": "Off",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "sellTitle": "Sell SMS credits",
+    "sellHint": "Balance now: {balance, number} credits. Add them here once paid.",
+    "package": "Package",
+    "packageOption": "{name} — {credits, number} credits, {price}",
+    "custom": "Custom",
+    "paid": "Paid (৳)",
+    "negativeHint": "Negative to correct (e.g. -100)",
+    "note": "Note",
+    "notePlaceholder": "e.g. bKash TrxID",
+    "sell": "Add credits",
+    "sold": "Done. Balance now {balance, number}.",
+    "errors": {
+      "price": "Enter a valid price",
+      "required": "Enter a name",
+      "long": "Name is too long",
+      "credits": "Enter a valid number of credits",
+      "package": "Pick a package",
+      "reason": "Write why credits are taken",
+      "below": "Not that many credits to take",
+      "zero": "Can't be 0",
+      "notFound": "School not found"
+    }
   }
 }

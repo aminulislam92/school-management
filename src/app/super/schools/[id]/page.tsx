@@ -12,6 +12,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requirePermission } from "@/server/auth/dal";
 import { getSchoolDetail, listActivePlans } from "@/server/super/schools";
 import { nextSubscriptionDefaults } from "@/server/super/subscriptions";
+import { listPackages } from "@/server/super/sms-report";
+import { sellCreditsAction } from "@/server/super/sms-report-actions";
+import { SellCreditsForm } from "../../sms/report/money-forms";
 import { PaymentForm } from "./payment-form";
 import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
@@ -33,12 +36,14 @@ async function SchoolDetail({ params }: { params: Params }) {
   const school = Number.isInteger(id) && id > 0 ? await getSchoolDetail(id) : null;
   if (!school) notFound();
 
-  const [t, ts, tp, plans, next] = await Promise.all([
+  const [t, ts, tp, tm, plans, next, packages] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
+    getTranslations("smsMoney"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
+    listPackages(true),
   ]);
   const format = await getFormatter();
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
@@ -223,6 +228,16 @@ async function SchoolDetail({ params }: { params: Params }) {
         </div>
 
         <div className="space-y-6">
+          <Card id="sell-card">
+            <CardHeader>
+              <CardTitle>{tm("sellTitle")}</CardTitle>
+              <p className="text-sm text-muted-foreground">{tm("sellHint", { balance: school.setting?.smsCreditBalance ?? 0 })}</p>
+            </CardHeader>
+            <CardContent>
+              <SellCreditsForm action={sellCreditsAction.bind(null, school.id)} packages={packages.map((p) => ({ id: p.id, name: p.name, credits: p.credits, pricePaisa: p.pricePaisa }))} />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>{t("changeStatus")}</CardTitle>

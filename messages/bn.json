@@ -2929,7 +2929,8 @@
     "webhookHint": "sms:sent, sms:delivered, sms:failed ও system:ping — এই চারটি ইভেন্টের জন্য রেজিস্টার করুন। ঠিকানাটি ইন্টারনেট থেকে পৌঁছাতে হবে (localhost নয়)।",
     "copy": "কপি",
     "copied": "কপি হয়েছে",
-    "toDevices": "ফোন ও সিম"
+    "toDevices": "ফোন ও সিম",
+    "toReport": "আয় ও লাভ"
   },
   "gatewayAlerts": {
     "title": "SMS গেটওয়ে সতর্কতা:",
@@ -3002,5 +3003,74 @@
       "notFound": "পাওয়া যায়নি।"
     },
     "notYet": "এখনো সংযুক্ত হয়নি"
+  },
+  "smsMoney": {
+    "back": "SMS সেটিংস",
+    "title": "SMS আয় ও লাভ",
+    "hint": "প্রতি স্কুল কত SMS পাঠাল, তাতে কত আয়, পাঠাতে আসল খরচ কত, আর কত লাভ — মাস ধরে।",
+    "month": "মাস",
+    "show": "দেখাও",
+    "tiles": {
+      "parts": "SMS অংশ",
+      "earned": "আয় (ক্রেডিট)",
+      "cost": "আসল খরচ",
+      "profit": "লাভ",
+      "cash": "নগদ পেয়েছেন"
+    },
+    "costSplit": "ফোন {phones} · প্রোভাইডার {provider}",
+    "marginLine": "আয়ের {pct}",
+    "boughtLine": "{credits, number} ক্রেডিট বিক্রি",
+    "phoneShare": "ফোনে গেছে {phone, number} অংশ, প্রোভাইডারে {provider, number} অংশ। ১ ক্রেডিট = {price}।",
+    "none": "{month}-এ কোনো SMS যায়নি।",
+    "school": "স্কুল",
+    "total": "মোট",
+    "failedN": "{n, number}টি ব্যর্থ",
+    "cols": {
+      "parts": "অংশ",
+      "phones": "ফোনে",
+      "earned": "আয়",
+      "cost": "খরচ",
+      "profit": "লাভ",
+      "cash": "নগদ",
+      "balance": "ক্রেডিট বাকি"
+    },
+    "priceTitle": "ক্রেডিটের দাম",
+    "priceHint": "রিপোর্টে আয় হিসাব হয় এই দামে (১ ক্রেডিট = ১ SMS অংশ)। প্যাকেজের দাম আলাদা ঠিক করুন।",
+    "creditPrice": "১ ক্রেডিট (৳)",
+    "save": "সংরক্ষণ",
+    "saved": "সংরক্ষিত",
+    "packagesTitle": "ক্রেডিট প্যাকেজ",
+    "packagesHint": "স্কুলকে ক্রেডিট বিক্রির সময় এগুলো থেকে বেছে নেবেন।",
+    "packageName": "নাম",
+    "packagePlaceholder": "যেমন: ১০০০ SMS",
+    "credits": "ক্রেডিট",
+    "packagePrice": "দাম (৳)",
+    "addPackage": "প্যাকেজ যোগ",
+    "packageLine": "{credits, number} ক্রেডিট {price} (প্রতিটি {each})",
+    "off": "বন্ধ",
+    "turnOff": "বন্ধ করুন",
+    "turnOn": "চালু করুন",
+    "sellTitle": "SMS ক্রেডিট বিক্রি",
+    "sellHint": "এখন আছে {balance, number} ক্রেডিট। টাকা পেয়ে এখানে যোগ করুন।",
+    "package": "প্যাকেজ",
+    "packageOption": "{name} — {credits, number} ক্রেডিট, {price}",
+    "custom": "নিজে লিখব",
+    "paid": "পেয়েছেন (৳)",
+    "negativeHint": "ভুল শুধরাতে ঋণাত্মক দিন (যেমন -১০০)",
+    "note": "নোট",
+    "notePlaceholder": "যেমন: বিকাশ TrxID",
+    "sell": "ক্রেডিট যোগ",
+    "sold": "হয়ে গেছে। এখন {balance, number} ক্রেডিট।",
+    "errors": {
+      "price": "সঠিক দাম দিন",
+      "required": "নাম দিন",
+      "long": "নাম বেশি লম্বা",
+      "credits": "সঠিক ক্রেডিট সংখ্যা দিন",
+      "package": "প্যাকেজ বাছুন",
+      "reason": "ক্রেডিট কমাতে কারণ লিখুন",
+      "below": "এত ক্রেডিট নেই, কমানো যাবে না",
+      "zero": "০ দেওয়া যাবে না",
+      "notFound": "স্কুল পাওয়া যায়নি"
+    }
   }
 }
