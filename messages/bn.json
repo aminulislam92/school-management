@@ -96,8 +96,6 @@
     }
   },
   "dashboard": {
-    "comingTitle": "ড্যাশবোর্ড তৈরি হচ্ছে",
-    "comingText": "আজকের হাজিরা, ফি আদায় ও বকেয়ার হিসাব এখানে দেখা যাবে। বাঁ পাশের মেনু থেকে কাজ শুরু করুন; \"শীঘ্রই\" লেখা অংশগুলো পরের ধাপে আসছে।",
     "longAbsentTitle": "টানা {days, number} দিন বা বেশি অনুপস্থিত",
     "longAbsentHint": "স্কুল-দিন ধরে গোনা (ছুটি আর হাজিরা না নেওয়া দিন বাদ)। অভিভাবককে একবার SMS গেছে; ফোন করে খোঁজ নিন, পড়া ছেড়ে দিলে প্রোফাইল থেকে \"চলে যাওয়া\" দিন।",
     "longAbsentNone": "কেউ নেই।",
@@ -109,7 +107,25 @@
     "leftLine": "TC নিয়ে {tc, number} · পড়া ছেড়ে দিয়েছে {dropout, number} · অন্য কারণে {other, number}।",
     "leftList": "তালিকা",
     "noticesTitle": "সর্বশেষ নোটিশ",
-    "noticePdf": "PDF দেখুন"
+    "noticePdf": "PDF দেখুন",
+    "students": "শিক্ষার্থী",
+    "staffCount": "শিক্ষক ও স্টাফ {n, number} জন",
+    "todayAttendance": "আজকের হাজিরা",
+    "dayOff": "আজ বন্ধ",
+    "attendanceSub": "{taken, number}/{sections, number} সেকশন নেওয়া · অনুপস্থিত {absent, number}",
+    "smsCredits": "SMS ক্রেডিট",
+    "smsLow": "কমে আসছে, কিনে রাখুন",
+    "subscription": "সাবস্ক্রিপশন",
+    "daysLeft": "আর {n, number} দিন",
+    "expired": "মেয়াদ শেষ",
+    "subscriptionSub": "{plan} · {until} পর্যন্ত",
+    "collectedToday": "আজ আদায়",
+    "receipts": "{n, number}টি রিসিট · গতকাল {yesterday}",
+    "collectedMonth": "এই মাসে আদায়",
+    "receiptsMonth": "{n, number}টি রিসিট",
+    "duesTotal": "মোট বকেয়া",
+    "duesStudents": "{n, number} জন শিক্ষার্থী",
+    "pendingTitle": "আজকের হাজিরা বাকি: {n, number}টি সেকশন"
   },
   "changePassword": {
     "title": "পাসওয়ার্ড বদলান",

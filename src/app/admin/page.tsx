@@ -2,21 +2,24 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { FileText, Megaphone, UserX } from "lucide-react";
+import { CalendarCheck, CreditCard, FileText, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
+import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
+import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { can, STAFF_ROLES } from "@/server/auth/permissions";
 
-// School panel home. Real numbers (attendance, collection, dues) come in T5.18; for now:
-// the latest notices for staff (T5.12), students absent many days in a row and who left this
-// session (T5.8a).
+// School panel home (US-10.1), cards by what the user may see: the school's numbers and the
+// subscription (admin, T5.18), money (report.finance), today's attendance still to take
+// (attendance.take), the latest notices (T5.12), students absent many days in a row and who
+// left this session (T5.8a).
 export default function AdminHomePage() {
   return (
     <Suspense fallback={<Skeleton className="h-24 w-full max-w-2xl" />}>
@@ -43,6 +46,21 @@ async function Welcome() {
           ))}
         </div>
       </div>
+      {user.roles.includes("ADMIN") && (
+        <Suspense fallback={<Skeleton className="h-28 w-full" />}>
+          <Overview />
+        </Suspense>
+      )}
+      {can(user.roles, "report.finance") && (
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Money />
+        </Suspense>
+      )}
+      {can(user.roles, "attendance.take") && (
+        <Suspense fallback={<Skeleton className="h-20 w-full" />}>
+          <Pending user={{ id: user.id, roles: user.roles }} />
+        </Suspense>
+      )}
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <LatestNotices />
       </Suspense>
@@ -56,12 +74,6 @@ async function Welcome() {
           <LeftCount />
         </Suspense>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("dashboard.comingTitle")}</CardTitle>
-          <CardDescription>{t("dashboard.comingText")}</CardDescription>
-        </CardHeader>
-      </Card>
     </div>
   );
 }
@@ -159,6 +171,90 @@ async function LatestNotices() {
             </li>
           ))}
         </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Tile({ icon, label, value, sub, href, tone, id }: { icon: React.ReactNode; label: string; value: string; sub?: string; href?: string; tone?: "bad" | "good" | "warn"; id: string }) {
+  const body = (
+    <>
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">{icon}{label}</div>
+      <div className={cn("text-xl font-semibold tabular-nums", tone === "bad" && "text-destructive", tone === "good" && "text-emerald-700 dark:text-emerald-400", tone === "warn" && "text-amber-700 dark:text-amber-400")}>{value}</div>
+      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
+    </>
+  );
+  return href ? <Link href={href} className="rounded-lg border p-3 hover:bg-muted/50" data-tile={id}>{body}</Link> : <div className="rounded-lg border p-3" data-tile={id}>{body}</div>;
+}
+
+/** The school's numbers (admin). */
+async function Overview() {
+  const t = await getTranslations("dashboard");
+  const format = await getFormatter();
+  const { sdb } = await getSchoolDb();
+  await connection();
+  const now = new Date();
+  const o = await schoolOverview(sdb, toDhakaYmd(now), now);
+  const n = (x: number) => format.number(x);
+  const a = o.attendance;
+  const sub = o.subscription;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" id="overview">
+      <Tile id="students" icon={<Users className="size-3.5" />} label={t("students")} value={n(o.students)} sub={t("staffCount", { n: o.staff })} href="/admin/students" />
+      <Tile
+        id="attendance" icon={<CalendarCheck className="size-3.5" />} label={t("todayAttendance")}
+        value={a.off ? t("dayOff") : a.rate === null ? "—" : `${n(a.rate)}%`}
+        sub={a.off ? undefined : t("attendanceSub", { taken: a.sectionsTaken, sections: a.sections, absent: a.absent })}
+        tone={!a.off && a.rate !== null && a.rate < 75 ? "bad" : undefined} href="/admin/attendance"
+      />
+      <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < 50 ? "warn" : undefined} sub={o.smsCredits < 50 ? t("smsLow") : undefined} href="/admin/sms/logs" />
+      <Tile
+        id="subscription" icon={<CreditCard className="size-3.5" />} label={t("subscription")}
+        value={sub ? (sub.daysLeft !== null && sub.daysLeft < 0 ? t("expired") : t("daysLeft", { n: sub.daysLeft ?? 0 })) : "—"}
+        sub={sub ? t("subscriptionSub", { plan: sub.plan, until: format.dateTime(sub.endsAt, { dateStyle: "medium", timeZone: "Asia/Dhaka" }) }) : undefined}
+        tone={sub && sub.daysLeft !== null ? (sub.daysLeft < 0 ? "bad" : sub.daysLeft <= 15 ? "warn" : undefined) : undefined}
+      />
+    </div>
+  );
+}
+
+/** Money (admin, accountant). */
+async function Money() {
+  const t = await getTranslations("dashboard");
+  const format = await getFormatter();
+  const { sdb } = await getSchoolDb();
+  await connection();
+  const m = await moneyOverview(sdb, toDhakaYmd(new Date()));
+  const taka = (x: string) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 0 });
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" id="money">
+      <Tile id="today" icon={<Wallet className="size-3.5" />} label={t("collectedToday")} value={taka(m.today.total)} sub={t("receipts", { n: m.today.count, yesterday: taka(m.yesterday) })} href="/admin/fees/payments" />
+      <Tile id="month" icon={<Wallet className="size-3.5" />} label={t("collectedMonth")} value={taka(m.month.total)} sub={t("receiptsMonth", { n: m.month.count })} href={`/admin/fees/reports?view=collection&from=${toDhakaYmd(new Date()).slice(0, 7)}-01`} />
+      <Tile id="dues" icon={<Wallet className="size-3.5" />} label={t("duesTotal")} value={taka(m.dues.total)} sub={t("duesStudents", { n: m.dues.students })} tone={Number(m.dues.total) > 0 ? "bad" : "good"} href="/admin/fees/reports?view=dues" />
+    </div>
+  );
+}
+
+/** Today's attendance still to take in the user's sections. */
+async function Pending({ user }: { user: { id: number; roles: Parameters<typeof pendingAttendance>[1]["roles"] } }) {
+  const t = await getTranslations("dashboard");
+  const bn = (await getLocale()) === "bn";
+  const { sdb } = await getSchoolDb();
+  await connection();
+  const p = await pendingAttendance(sdb, user, toDhakaYmd(new Date()));
+  if (p.off || p.sections.length === 0) return null;
+  return (
+    <Card id="pending-attendance">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base"><CalendarCheck className="size-4" />{t("pendingTitle", { n: p.sections.length })}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        {p.sections.slice(0, 12).map((s) => (
+          <Link key={s.id} href={`/admin/attendance?section=${s.id}`} className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted" data-section={s.id}>
+            {bn ? s.class.nameBn : s.class.nameEn} — {s.name}
+          </Link>
+        ))}
+        {p.sections.length > 12 && <span className="px-2 py-1.5 text-sm text-muted-foreground">{t("andMore", { n: p.sections.length - 12 })}</span>}
       </CardContent>
     </Card>
   );

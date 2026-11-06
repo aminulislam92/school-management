@@ -96,8 +96,6 @@
     }
   },
   "dashboard": {
-    "comingTitle": "Dashboard in progress",
-    "comingText": "Today's attendance, fee collection and dues will appear here. Start from the menu on the left; items marked \"Soon\" arrive in the next steps.",
     "longAbsentTitle": "Absent {days, number} days or more in a row",
     "longAbsentHint": "Counted in school days (holidays and days without attendance left out). The guardian got one SMS; call them. If the student stopped studying, record the leaving from the profile.",
     "longAbsentNone": "Nobody.",
@@ -109,7 +107,25 @@
     "leftLine": "With a TC {tc, number} · Dropped out {dropout, number} · Other {other, number}.",
     "leftList": "List",
     "noticesTitle": "Latest notices",
-    "noticePdf": "View the PDF"
+    "noticePdf": "View the PDF",
+    "students": "Students",
+    "staffCount": "{n, number} teachers & staff",
+    "todayAttendance": "Today's attendance",
+    "dayOff": "No school today",
+    "attendanceSub": "{taken, number}/{sections, number} sections taken · {absent, number} absent",
+    "smsCredits": "SMS credits",
+    "smsLow": "Running low, buy more",
+    "subscription": "Subscription",
+    "daysLeft": "{n, number} days left",
+    "expired": "Expired",
+    "subscriptionSub": "{plan} · until {until}",
+    "collectedToday": "Collected today",
+    "receipts": "{n, number} receipts · yesterday {yesterday}",
+    "collectedMonth": "Collected this month",
+    "receiptsMonth": "{n, number} receipts",
+    "duesTotal": "Total dues",
+    "duesStudents": "{n, number} students",
+    "pendingTitle": "Attendance still to take today: {n, number} sections"
   },
   "changePassword": {
     "title": "Change password",
