@@ -1,13 +1,17 @@
-// /portal — the portal's home (T5.13; the full summary — today's attendance, dues, latest
-// result — comes in T5.14): who is shown, and the notices meant for them.
+// /portal — the portal's home (T5.13, T5.14): who is shown, today's attendance, this month's
+// and this year's rate, what is owed, the newest result, and the notices meant for them.
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { FileText, Megaphone } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, ChevronRight, FileText, Megaphone, Trophy, Wallet } from "lucide-react";
+import { cn } from "cn";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { noticesFor } from "@/server/notices/notices";
+import { toDhakaYmd } from "@/lib/dates";
 import { requirePortal } from "@/server/portal/children";
+import { portalSummary } from "@/server/portal/summary";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { NoChild } from "./_components/no-child";
 
@@ -27,6 +31,10 @@ async function Home() {
   const bn = (await getLocale()) === "bn";
   await connection(); // signed links use the current time
   const c = p.child;
+  const now = new Date();
+  const sum = await portalSummary(p, toDhakaYmd(now), now);
+  const rate = (r: number | null | undefined) => (r === null || r === undefined ? "—" : `${format.number(r)}%`);
+  const taka = (x: string) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const notices = await noticesFor(p.sdb, { kind: "family", classIds: c.classId ? [c.classId] : [], sectionIds: c.sectionId ? [c.sectionId] : [] }, 5);
   return (
     <div className="space-y-4">
@@ -48,6 +56,41 @@ async function Home() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="grid grid-cols-2 gap-3" id="summary">
+        <Link href="/portal/attendance" className="rounded-lg border p-3 hover:bg-muted/50" data-tile="today">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarCheck className="size-3.5" />{t("today")}</div>
+          <div className={cn("text-lg font-semibold", sum.today === "ABSENT" && "text-destructive", (sum.today === "PRESENT" || sum.today === "LATE") && "text-emerald-700 dark:text-emerald-400")}>
+            {sum.today ? t(`marks.${sum.today}`) : sum.todayOff ? t("dayOff") : t("notTaken")}
+          </div>
+        </Link>
+        <Link href="/portal/attendance" className="rounded-lg border p-3 hover:bg-muted/50" data-tile="rate">
+          <div className="text-xs text-muted-foreground">{t("thisMonth")}</div>
+          <div className={cn("text-lg font-semibold tabular-nums", sum.month?.rate != null && sum.month.rate < 75 && "text-destructive")}>{rate(sum.month?.rate)}</div>
+          <div className="text-xs text-muted-foreground">{t("thisYear", { rate: rate(sum.session?.rate) })}</div>
+        </Link>
+        {sum.dues && (
+          <div className="rounded-lg border p-3" data-tile="dues">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground"><Wallet className="size-3.5" />{t("dues")}</div>
+            <div className={cn("text-lg font-semibold tabular-nums", Number(sum.dues.due) > 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400")}>{Number(sum.dues.due) > 0 ? taka(sum.dues.due) : t("noDues")}</div>
+            {sum.dues.months > 0 && <div className="text-xs text-muted-foreground">{t("duesMonths", { n: sum.dues.months })}</div>}
+          </div>
+        )}
+        <div className="rounded-lg border p-3" data-tile="result">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><Trophy className="size-3.5" />{t("latestResult")}</div>
+          {sum.latest ? (
+            <>
+              <div className="text-lg font-semibold tabular-nums">{sum.latest.graded ? `GPA ${format.number(sum.latest.gpa, { minimumFractionDigits: 2 })}` : "—"} <span className="text-sm">{sum.latest.letter}</span></div>
+              <div className="truncate text-xs text-muted-foreground">{sum.latest.kind === "FINAL" ? t("final") : sum.latest.exam}{sum.latest.merit ? ` · ${t("merit", { n: sum.latest.merit })}` : ""}</div>
+            </>
+          ) : (
+            <div className="text-sm text-muted-foreground">{t("noResult")}</div>
+          )}
+        </div>
+      </div>
+      <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
+        {t("profileLink")}<ChevronRight className="size-4" />
+      </Link>
 
       <Card id="portal-notices">
         <CardHeader>
@@ -78,7 +121,6 @@ async function Home() {
           )}
         </CardContent>
       </Card>
-      <p className="text-center text-xs text-muted-foreground">{t("more")}</p>
     </div>
   );
 }

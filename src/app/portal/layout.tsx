@@ -10,6 +10,7 @@ import { UserMenu } from "@/components/shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentSchool } from "@/lib/tenant";
 import { requirePortal } from "@/server/portal/children";
+import { feesAllowed } from "@/server/portal/summary";
 import { PortalNav } from "./_components/portal-nav";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -89,11 +90,10 @@ async function ChildBar() {
 async function Tabs() {
   const p = await requirePortal();
   const t = await getTranslations("portal");
-  const setting = await p.sdb.schoolSetting.findFirst({ select: { studentCanSeeFees: true } });
-  const fees = p.user.roles.includes("GUARDIAN") || !!setting?.studentCanSeeFees;
+  const fees = await feesAllowed(p);
   const tabs = [
     { key: "home", href: "/portal", ready: true },
-    { key: "attendance", href: "/portal/attendance", ready: false },
+    { key: "attendance", href: "/portal/attendance", ready: true },
     { key: "results", href: "/portal/results", ready: false },
     ...(fees ? [{ key: "fees", href: "/portal/fees", ready: false }] : []),
     { key: "notices", href: "/portal/notices", ready: false },
