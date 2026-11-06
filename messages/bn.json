@@ -3194,5 +3194,114 @@
       "vars": "এই প্রাপকদের জন্য এই ভেরিয়েবল নেই: {vars}",
       "previewFirst": "আগে প্রিভিউ দেখুন।"
     }
+  },
+  "smsTabs": {
+    "label": "SMS",
+    "send": "পাঠান",
+    "logs": "লগ",
+    "templates": "টেমপ্লেট"
+  },
+  "smsStatus": {
+    "QUEUED": "অপেক্ষায়",
+    "SENDING": "যাচ্ছে",
+    "SENT": "গেছে",
+    "DELIVERED": "পৌঁছেছে",
+    "FAILED": "ব্যর্থ",
+    "CANCELLED": "বাতিল"
+  },
+  "smsPurpose": {
+    "OTP": "লগইন কোড",
+    "ABSENT": "অনুপস্থিতি",
+    "RECEIPT": "রিসিট",
+    "DUE_REMINDER": "বকেয়া রিমাইন্ডার",
+    "RESULT": "রেজাল্ট",
+    "NOTICE": "নোটিশ",
+    "BULK": "বাল্ক",
+    "SYSTEM": "সিস্টেম"
+  },
+  "smsLogs": {
+    "title": "SMS লগ",
+    "hint": "স্কুলের প্রতিটি SMS: কাকে, কী, কখন, আর কী হলো। নতুনগুলো উপরে।",
+    "purpose": "ধরন",
+    "status": "অবস্থা",
+    "month": "মাস",
+    "phone": "নম্বর",
+    "all": "সব",
+    "show": "দেখাও",
+    "clear": "ফিল্টার মুছুন",
+    "counts": "মোট {total, number}টি · অপেক্ষায় {waiting, number} · গেছে {sent, number} · পৌঁছেছে {delivered, number} · ব্যর্থ {failed, number} · বাতিল {cancelled, number} · {credits, number} ক্রেডিট",
+    "none": "কোনো SMS নেই।",
+    "when": "কখন",
+    "to": "কাকে",
+    "text": "লেখা",
+    "parts": "অংশ",
+    "after": "{when}-এর পরে",
+    "prev": "আগের",
+    "next": "পরের",
+    "page": "পাতা {page, number} / {pages, number}",
+    "creditsTitle": "ক্রেডিটের হিসাব",
+    "balance": "এখন আছে {n, number} ক্রেডিট",
+    "noCredits": "এখনো কিছু নেই।",
+    "types": {
+      "PURCHASE": "কেনা",
+      "USAGE": "খরচ",
+      "ADJUSTMENT": "ফেরত / সংশোধন"
+    },
+    "usageNote": "{what} × {n, number}",
+    "refund": {
+      "failed": "SMS যায়নি, ফেরত",
+      "cancelled": "বাতিল, ফেরত"
+    }
+  },
+  "smsTemplates": {
+    "title": "SMS টেমপ্লেট",
+    "hint": "নিজে থেকে যাওয়া SMS-এর লেখা আপনার স্কুলের মতো করে লিখুন। '{…}' অংশগুলো প্রত্যেকের জন্য নিজে থেকে বসে।",
+    "bn": "বাংলা",
+    "en": "English",
+    "goesOut": "এটাই যায় (স্কুলের ভাষা)",
+    "builtIn": "আগে থেকে দেওয়া",
+    "parts": "{chars, number} অক্ষর · {parts, number} অংশ (নাম বসলে বাড়তে পারে)",
+    "save": "সংরক্ষণ",
+    "reset": "আগের লেখায় ফিরুন",
+    "done": {
+      "saved": "সংরক্ষিত",
+      "reset": "আগের লেখায় ফেরানো হয়েছে",
+      "unchanged": "কিছু বদলায়নি"
+    },
+    "keys": {
+      "ABSENT": "অনুপস্থিতি",
+      "ABSENT_STREAK": "টানা অনুপস্থিতি",
+      "RECEIPT": "টাকার রিসিট",
+      "RESULT": "রেজাল্ট",
+      "DUE_REMINDER": "বকেয়া রিমাইন্ডার"
+    },
+    "hints": {
+      "ABSENT": "আজকের হাজিরায় অনুপস্থিত হলে, ১০ মিনিট পরে।",
+      "ABSENT_STREAK": "টানা নির্দিষ্ট দিন অনুপস্থিত হলে একবার (সেটিংসে দিন সংখ্যা)।",
+      "RECEIPT": "টাকা জমা নিলে সাথে সাথে।",
+      "RESULT": "রেজাল্ট প্রকাশ হলে (নির্ধারিত সময়ে হলে সেই সময়ে)।",
+      "DUE_REMINDER": "\"SMS পাঠান\" পেজে বকেয়াদারদের জন্য বসানো যায়।"
+    },
+    "vars": {
+      "student_name": "শিক্ষার্থীর নাম",
+      "class": "ক্লাস-সেকশন",
+      "date": "তারিখ",
+      "school_name": "স্কুলের নাম",
+      "days": "টানা কত দিন",
+      "amount": "টাকা",
+      "receipt_no": "রসিদ নম্বর",
+      "exam_name": "পরীক্ষার নাম",
+      "gpa": "GPA (গ্রেডসহ)",
+      "position": "মেধাক্রম",
+      "roll": "রোল",
+      "months": "কত মাস"
+    },
+    "errors": {
+      "required": "লেখা দিন।",
+      "long": "বেশি লম্বা (সর্বোচ্চ ৪০০ অক্ষর)।",
+      "braces": "'{ }' ঠিকমতো বন্ধ হয়নি।",
+      "vars": "এই SMS-এ এগুলো বসে না: {vars}",
+      "key": "ভুল টেমপ্লেট।"
+    }
   }
 }

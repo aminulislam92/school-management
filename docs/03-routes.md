@@ -216,8 +216,8 @@ GPA হিসাব থাকবে `server/services/gpa.ts`-এ, শুদ্�
 | --- | --- | --- | --- |
 | `/admin/notices` | A | নোটিশ তৈরি, প্রকাশ, লক্ষ্য দর্শক | 8.1 |
 | `/admin/sms/send` | A | গ্রুপ (পুরো স্কুল / ক্লাস / সেকশন / বকেয়াদার / স্টাফ), ভেরিয়েবল, বকেয়া রিমাইন্ডার টেমপ্লেট, প্রিভিউ (প্রাপক, অংশ, ক্রেডিট, নমুনা), তারপর পাঠানো (`bulkSmsAction`) | 8.2, 6.8 |
-| `/admin/sms/logs` | A | SMS লগ ও স্ট্যাটাস | 8.2 |
-| `/admin/sms/templates` | A | টেমপ্লেট এডিট | 8.2 |
+| `/admin/sms/logs` | A | SMS লগ ও স্ট্যাটাস (ধরন, অবস্থা, মাস, নম্বর দিয়ে ফিল্টার), ক্রেডিটের হিসাব | 8.2 |
+| `/admin/sms/templates` | A | টেমপ্লেট এডিট (অনুপস্থিতি, টানা অনুপস্থিতি, রিসিট, রেজাল্ট, বকেয়া; বাংলা ও ইংরেজি; `saveTemplateAction`, আগের লেখায় ফেরা) | 8.2 |
 
 Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `sendBulkSms(filter, body)`, `saveSmsTemplate`, `retrySms(id)`
 

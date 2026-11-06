@@ -3194,5 +3194,114 @@
       "vars": "These variables aren't available for these recipients: {vars}",
       "previewFirst": "Preview it first."
     }
+  },
+  "smsTabs": {
+    "label": "SMS",
+    "send": "Send",
+    "logs": "Log",
+    "templates": "Templates"
+  },
+  "smsStatus": {
+    "QUEUED": "Waiting",
+    "SENDING": "Sending",
+    "SENT": "Sent",
+    "DELIVERED": "Delivered",
+    "FAILED": "Failed",
+    "CANCELLED": "Cancelled"
+  },
+  "smsPurpose": {
+    "OTP": "Login code",
+    "ABSENT": "Absence",
+    "RECEIPT": "Receipt",
+    "DUE_REMINDER": "Due reminder",
+    "RESULT": "Result",
+    "NOTICE": "Notice",
+    "BULK": "Bulk",
+    "SYSTEM": "System"
+  },
+  "smsLogs": {
+    "title": "SMS log",
+    "hint": "Every SMS of the school: to whom, what, when, and what happened. Newest first.",
+    "purpose": "Kind",
+    "status": "Status",
+    "month": "Month",
+    "phone": "Number",
+    "all": "All",
+    "show": "Show",
+    "clear": "Clear filters",
+    "counts": "{total, number} in all · waiting {waiting, number} · sent {sent, number} · delivered {delivered, number} · failed {failed, number} · cancelled {cancelled, number} · {credits, number} credits",
+    "none": "No SMS.",
+    "when": "When",
+    "to": "To",
+    "text": "Text",
+    "parts": "Parts",
+    "after": "after {when}",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "creditsTitle": "Credits",
+    "balance": "Balance: {n, number} credits",
+    "noCredits": "Nothing yet.",
+    "types": {
+      "PURCHASE": "Bought",
+      "USAGE": "Used",
+      "ADJUSTMENT": "Refund / correction"
+    },
+    "usageNote": "{what} × {n, number}",
+    "refund": {
+      "failed": "SMS failed, refunded",
+      "cancelled": "Cancelled, refunded"
+    }
+  },
+  "smsTemplates": {
+    "title": "SMS templates",
+    "hint": "Write the automatic SMS your school's way. The '{…}' parts are filled in for each person.",
+    "bn": "Bangla",
+    "en": "English",
+    "goesOut": "This one goes out (school language)",
+    "builtIn": "Built-in",
+    "parts": "{chars, number} characters · {parts, number} parts (names can add more)",
+    "save": "Save",
+    "reset": "Back to the built-in text",
+    "done": {
+      "saved": "Saved",
+      "reset": "Back to the built-in text",
+      "unchanged": "Nothing changed"
+    },
+    "keys": {
+      "ABSENT": "Absence",
+      "ABSENT_STREAK": "Absent many days",
+      "RECEIPT": "Payment receipt",
+      "RESULT": "Result",
+      "DUE_REMINDER": "Due reminder"
+    },
+    "hints": {
+      "ABSENT": "When marked absent today, 10 minutes later.",
+      "ABSENT_STREAK": "Once, when absent the set number of days in a row (settings).",
+      "RECEIPT": "Right after a payment.",
+      "RESULT": "When a result is published (at its set time if scheduled).",
+      "DUE_REMINDER": "Can be used on the Send SMS page for those who owe fees."
+    },
+    "vars": {
+      "student_name": "Student's name",
+      "class": "Class-section",
+      "date": "Date",
+      "school_name": "School name",
+      "days": "Days in a row",
+      "amount": "Amount",
+      "receipt_no": "Receipt no.",
+      "exam_name": "Exam name",
+      "gpa": "GPA (with grade)",
+      "position": "Merit position",
+      "roll": "Roll",
+      "months": "Months"
+    },
+    "errors": {
+      "required": "Write the text.",
+      "long": "Too long (400 characters at most).",
+      "braces": "A '{ }' is not closed properly.",
+      "vars": "These don't fit this SMS: {vars}",
+      "key": "Unknown template."
+    }
   }
 }
