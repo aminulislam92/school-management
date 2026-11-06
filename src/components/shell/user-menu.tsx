@@ -23,7 +23,8 @@ export function UserMenu({
   name: string;
   roleLabels: string[];
   signOutLabel: string;
-  changePasswordLabel: string;
+  /** Leave out for users without a password (guardians log in with an SMS code). */
+  changePasswordLabel?: string;
 }) {
   return (
     <DropdownMenu>
@@ -39,10 +40,12 @@ export function UserMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/change-password" />}>
-          <KeyRound className="size-4" />
-          {changePasswordLabel}
-        </DropdownMenuItem>
+        {changePasswordLabel && (
+          <DropdownMenuItem render={<Link href="/change-password" />}>
+            <KeyRound className="size-4" />
+            {changePasswordLabel}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => logoutAction()}>
           <LogOut className="size-4" />
           {signOutLabel}

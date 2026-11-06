@@ -3415,5 +3415,26 @@
       "sectionId": "Choose a section.",
       "notFound": "Notice not found."
     }
+  },
+  "portal": {
+    "classLine": "{cls} · {section} · Roll {roll, number}",
+    "noClass": "No class this year yet",
+    "switch": "Switch ({n, number})",
+    "soon": "Coming soon",
+    "tabs": {
+      "home": "Home",
+      "attendance": "Attendance",
+      "results": "Results",
+      "fees": "Fees",
+      "notices": "Notices"
+    },
+    "noticesTitle": "Notices",
+    "noNotices": "No notices right now.",
+    "pdf": "View the PDF",
+    "more": "Attendance, results and fees will be here soon.",
+    "noChildTitle": "Nobody to show",
+    "noChildText": "None of the students linked to you studies at this school now. If that seems wrong, contact the school.",
+    "switchTitle": "Whose page to see",
+    "shown": "Shown now"
   }
 }

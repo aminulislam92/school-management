@@ -234,6 +234,7 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 ## 6. পোর্টাল — `/portal` (STUDENT, GUARDIAN; মোবাইল-ফার্স্ট)
 
 অভিভাবকের একাধিক সন্তান থাকলে "সক্রিয় সন্তান" কুকিতে থাকবে; প্রতিটি কোয়েরিতে যাচাই হবে যে সেই শিক্ষার্থী সত্যিই এই অভিভাবকের।
+প্রতিটি পোর্টাল পেজ ও অ্যাকশন শুরু হয় `const p = await requirePortal()` দিয়ে (`src/server/portal/children.ts`), ডেটা পড়ে শুধু `p.child` থেকে; URL-এ id এলে (রেজাল্ট, পেমেন্ট) `ownsEnrollment(p, id)` না হলে 404।
 
 | পেজ | কে | কাজ | US |
 | --- | --- | --- | --- |
