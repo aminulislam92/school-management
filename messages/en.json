@@ -3485,5 +3485,30 @@
     "absent": "Absent",
     "total": "Total {total} / {full}",
     "pdf": "Download the marksheet PDF"
+  },
+  "portalFees": {
+    "title": "Fees",
+    "due": "Total due",
+    "noDue": "Nothing due",
+    "paid": "Paid in all",
+    "payAtSchool": "Pay at the school office; the receipt comes by SMS.",
+    "none": "No fees or payments yet.",
+    "year": "{session} · {cls}-{section}",
+    "statuses": {
+      "PAID": "Paid",
+      "PARTIAL": "Part paid",
+      "UNPAID": "Due",
+      "CANCELLED": "Cancelled"
+    },
+    "dueDate": "Due by {date}",
+    "feeLine": "Fee {fee} · paid {paid}",
+    "discount": "discount {amount}",
+    "late": "late fee {amount}",
+    "left": "Left {amount}",
+    "receipts": "Receipts",
+    "void": "Void",
+    "back": "Fees",
+    "voidNote": "This receipt was cancelled. Reason: {reason}",
+    "pdf": "Download the receipt PDF"
   }
 }

@@ -70,11 +70,11 @@ async function Home() {
           <div className="text-xs text-muted-foreground">{t("thisYear", { rate: rate(sum.session?.rate) })}</div>
         </Link>
         {sum.dues && (
-          <div className="rounded-lg border p-3" data-tile="dues">
+          <Link href="/portal/fees" className="rounded-lg border p-3 hover:bg-muted/50" data-tile="dues">
             <div className="flex items-center gap-1 text-xs text-muted-foreground"><Wallet className="size-3.5" />{t("dues")}</div>
             <div className={cn("text-lg font-semibold tabular-nums", Number(sum.dues.due) > 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400")}>{Number(sum.dues.due) > 0 ? taka(sum.dues.due) : t("noDues")}</div>
             {sum.dues.months > 0 && <div className="text-xs text-muted-foreground">{t("duesMonths", { n: sum.dues.months })}</div>}
-          </div>
+          </Link>
         )}
         <Link href={sum.latest ? `/portal/results/${sum.latest.resultId}` : "/portal/results"} className="rounded-lg border p-3 hover:bg-muted/50" data-tile="result">
           <div className="flex items-center gap-1 text-xs text-muted-foreground"><Trophy className="size-3.5" />{t("latestResult")}</div>

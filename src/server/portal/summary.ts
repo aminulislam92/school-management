@@ -8,11 +8,9 @@ import { studentDues } from "@/server/fees/student-fees";
 import { studentResults } from "@/server/results/student-results";
 import { offDays } from "@/server/school/off-days";
 import type { Portal } from "./children";
+import { portalFeesAllowed } from "./fees";
 
-export async function feesAllowed(p: Portal) {
-  if (p.user.roles.includes("GUARDIAN")) return true;
-  return !!(await p.sdb.schoolSetting.findFirst({ select: { studentCanSeeFees: true } }))?.studentCanSeeFees;
-}
+export const feesAllowed = (p: Portal) => portalFeesAllowed(p.sdb, p.user.roles);
 
 export async function portalSummary(p: Portal, today: string, now: Date) {
   const c = p.child!;

@@ -95,7 +95,7 @@ async function Tabs() {
     { key: "home", href: "/portal", ready: true },
     { key: "attendance", href: "/portal/attendance", ready: true },
     { key: "results", href: "/portal/results", ready: true },
-    ...(fees ? [{ key: "fees", href: "/portal/fees", ready: false }] : []),
+    ...(fees ? [{ key: "fees", href: "/portal/fees", ready: true }] : []),
     { key: "notices", href: "/portal/notices", ready: false },
   ].map((x) => ({ ...x, label: t(`tabs.${x.key}`) }));
   return <PortalNav tabs={tabs} soon={t("soon")} />;

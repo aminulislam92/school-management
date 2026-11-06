@@ -7,6 +7,7 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { myChildren, type Portal } from "./children";
+import { portalFeesAllowed, portalOwnsPayment } from "./fees";
 import { visibleResultOwner } from "./results";
 import { portalSummary } from "./summary";
 
@@ -58,11 +59,16 @@ beforeAll(async () => {
   id.out = res[0].id;
   id.later = res[1].id;
   id.student = s.id;
+  id.pay = (await db.payment.create({ data: { schoolId: S, receiptNo: "R-1", enrollmentId: id.e, amount: "300", method: "CASH", paidAt: NOW, collectedById: actor } })).id;
+  id.otherStudent = (await db.student.create({ data: { schoolId: S, studentCode: `ps-${run}-x`, nameBn: "অন্য", nameEn: "Other", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2026-01-05") } })).id;
+  const oe = (await db.enrollment.create({ data: { schoolId: S, studentId: id.otherStudent, sessionId: id.session, classId: six, sectionId: sec, roll: 2 } })).id;
+  id.otherPay = (await db.payment.create({ data: { schoolId: S, receiptNo: "R-2", enrollmentId: oe, amount: "300", method: "CASH", paidAt: NOW, collectedById: actor } })).id;
 }, 60_000);
 
 afterAll(async () => {
   const where = { schoolId: S };
   await db.result.deleteMany({ where });
+  await db.payment.deleteMany({ where });
   await db.resultBatch.deleteMany({ where });
   await db.invoice.deleteMany({ where });
   await db.attendance.deleteMany({ where });
@@ -120,5 +126,21 @@ describe("a result in the portal", () => {
     expect(await visibleResultOwner(sdb(), [id.student], id.later, new Date("2026-11-20T05:00:00Z"))).toBe(id.student);
     expect(await visibleResultOwner(sdb(), [id.student + 1], id.out, NOW)).toBeNull(); // someone else's child
     expect(await visibleResultOwner(sdb(), [id.student], -1, NOW)).toBeNull();
+  });
+});
+
+describe("fees in the portal", () => {
+  it("guardians always; students only when the school allows; only one's own child's receipts", async () => {
+    const g = { id: id.gUser, roles: ["GUARDIAN" as const] };
+    const st = { id: id.sUser, roles: ["STUDENT" as const] };
+    expect(await portalFeesAllowed(sdb(), g.roles)).toBe(true);
+    expect(await portalOwnsPayment(sdb(), g, id.pay)).toBe(true);
+    expect(await portalOwnsPayment(sdb(), g, id.otherPay)).toBe(false);
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { studentCanSeeFees: false } });
+    expect(await portalFeesAllowed(sdb(), st.roles)).toBe(false);
+    expect(await portalOwnsPayment(sdb(), st, id.pay)).toBe(false);
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { studentCanSeeFees: true } });
+    expect(await portalOwnsPayment(sdb(), st, id.pay)).toBe(true);
+    expect(await portalFeesAllowed(sdb(), ["TEACHER"])).toBe(false);
   });
 });

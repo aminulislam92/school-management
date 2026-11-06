@@ -3485,5 +3485,30 @@
     "absent": "অনুপস্থিত",
     "total": "মোট {total} / {full}",
     "pdf": "মার্কশিট PDF ডাউনলোড"
+  },
+  "portalFees": {
+    "title": "ফি",
+    "due": "মোট বকেয়া",
+    "noDue": "বকেয়া নেই",
+    "paid": "মোট দেওয়া হয়েছে",
+    "payAtSchool": "টাকা স্কুলের অফিসে জমা দিন; জমা হলে SMS-এ রিসিট যাবে।",
+    "none": "এখনো কোনো ফি বা পেমেন্ট নেই।",
+    "year": "{session} · {cls}-{section}",
+    "statuses": {
+      "PAID": "পরিশোধিত",
+      "PARTIAL": "আংশিক",
+      "UNPAID": "বাকি",
+      "CANCELLED": "বাতিল"
+    },
+    "dueDate": "শেষ তারিখ {date}",
+    "feeLine": "ফি {fee} · দেওয়া {paid}",
+    "discount": "ছাড় {amount}",
+    "late": "জরিমানা {amount}",
+    "left": "বাকি {amount}",
+    "receipts": "রিসিট",
+    "void": "বাতিল",
+    "back": "ফি",
+    "voidNote": "এই রিসিট বাতিল করা হয়েছে। কারণ: {reason}",
+    "pdf": "রিসিট PDF ডাউনলোড"
   }
 }
