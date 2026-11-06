@@ -15,6 +15,7 @@ export default async function AcademicLayout({ children }: { children: React.Rea
           { href: "/admin/academic/subjects", label: t("subjects") },
           { href: "/admin/academic/class-subjects", label: t("classSubjects") },
           { href: "/admin/academic/teachers", label: t("teachers") },
+          { href: "/admin/academic/routine", label: t("routine") },
           { href: "/admin/academic/holidays", label: t("holidays") },
         ]}
       />

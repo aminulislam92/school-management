@@ -588,7 +588,8 @@
     "subjects": "Subjects",
     "classSubjects": "Class subjects",
     "holidays": "Holidays",
-    "teachers": "Teachers"
+    "teachers": "Teachers",
+    "routine": "Routine"
   },
   "classes": {
     "title": "Classes",
@@ -3454,7 +3455,7 @@
     "final": "Annual result",
     "merit": "Merit {n, number}",
     "noResult": "No result published yet",
-    "profileLink": "See the full profile",
+    "profileLink": "Profile",
     "attendanceTitle": "Attendance",
     "subjectsTitle": "Subjects",
     "group": "Group",
@@ -3462,7 +3463,14 @@
     "fourth": "4th subject",
     "guardiansTitle": "Guardians",
     "primary": "Primary (gets SMS)",
-    "changeHint": "If anything is wrong, tell the school office."
+    "changeHint": "If anything is wrong, tell the school office.",
+    "routineLink": "Class routine",
+    "routineTitle": "Class routine",
+    "noRoutine": "The school hasn't set this section's routine yet.",
+    "todayMark": "Today",
+    "noClasses": "No classes this day.",
+    "free": "Free period",
+    "roomLine": "Room {room}"
   },
   "portalResults": {
     "title": "Results",
@@ -3510,5 +3518,43 @@
     "back": "Fees",
     "voidNote": "This receipt was cancelled. Reason: {reason}",
     "pdf": "Download the receipt PDF"
+  },
+  "routinePage": {
+    "title": "Class routine",
+    "hint": "The weekly routine, section by section. A teacher put in two sections at the same time is refused.",
+    "noSections": "No sections in the current session.",
+    "periodsSet": "{n, number} classes",
+    "notSet": "No routine",
+    "allSections": "All sections",
+    "of": "{cls} — {section} · {session}",
+    "period": "Period",
+    "periodNo": "Period {n, number}",
+    "start": "Start",
+    "end": "End",
+    "subject": "Subject",
+    "teacher": "Teacher",
+    "noTeacher": "Teacher —",
+    "room": "Room",
+    "clash": "{teacher} is in {where} then",
+    "clashes": "In {n, number} cells the teacher is in another section at that time. Nothing was saved.",
+    "addPeriod": "Add a period",
+    "removePeriod": "Remove the last period",
+    "save": "Save the routine",
+    "saving": "Saving…",
+    "timeErrors": {
+      "time": "Enter the time",
+      "order": "Must end after it starts",
+      "overlap": "Overlaps the period before"
+    },
+    "errors": {
+      "subject": "This class doesn't have that subject.",
+      "staff": "Teacher not found.",
+      "notFound": "Section not found."
+    },
+    "done": {
+      "saved": "The routine was saved.",
+      "unchanged": "Nothing changed."
+    },
+    "gridHint": "Choosing a subject fills in the section's subject teacher (when set on the Teachers page). Empty periods need no time. Weekly days off are not shown."
   }
 }

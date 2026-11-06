@@ -88,9 +88,14 @@ async function Home() {
           )}
         </Link>
       </div>
-      <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
-        {t("profileLink")}<ChevronRight className="size-4" />
-      </Link>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/portal/routine" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-routine">
+          {t("routineLink")}<ChevronRight className="size-4" />
+        </Link>
+        <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
+          {t("profileLink")}<ChevronRight className="size-4" />
+        </Link>
+      </div>
 
       <Card id="portal-notices">
         <CardHeader>
