@@ -223,3 +223,26 @@ export function GatewayForm({ action, saved, webhookUrl }: { action: Action; sav
     </div>
   );
 }
+
+/** The provider's delivery-report address (T5.5), to paste in its panel as the DLR callback URL. */
+export function DeliveryUrlBox({ url }: { url: string | null }) {
+  const t = useTranslations("superSms");
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-4 space-y-1.5 rounded-md border bg-muted/30 p-3" id="dlr-box">
+      <p className="text-sm font-medium">{t("dlrTitle")}</p>
+      {url ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="break-all rounded bg-background px-2 py-1 text-xs" id="dlr-url">{url}</code>
+          <Button type="button" size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true))}>
+            <Copy className="size-3.5" />
+            {copied ? t("copied") : t("copy")}
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("dlrSaveFirst")}</p>
+      )}
+      <p className="text-xs text-muted-foreground">{t("dlrHint")}</p>
+    </div>
+  );
+}

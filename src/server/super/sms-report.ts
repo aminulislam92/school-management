@@ -23,7 +23,8 @@ export async function smsMoneyReport(month: string) {
     db.platformSetting.findUnique({ where: { id: 1 }, select: { creditPricePaisa: true } }),
     db.smsMessage.groupBy({
       by: ["schoolId", "driver"],
-      where: { status: { in: ["SENT", "DELIVERED"] }, sentAt: { gte: from, lt: to } },
+      // FAILED with a sentAt = went out but never arrived (delivery report): charged and paid for
+      where: { status: { in: ["SENT", "DELIVERED", "FAILED"] }, sentAt: { gte: from, lt: to } },
       _sum: { parts: true, credits: true, costPaisa: true },
       _count: { _all: true },
     }),

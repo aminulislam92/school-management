@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/server/auth/dal";
 import { saveGatewayAction, saveProviderAction, saveRoutingAction, sendTestSmsAction } from "@/server/super/sms-actions";
 import { smsSettings } from "@/server/super/sms-settings";
-import { GatewayForm, ProviderForm, RoutingForm, TestSmsForm } from "./sms-forms";
+import { DeliveryUrlBox, GatewayForm, ProviderForm, RoutingForm, TestSmsForm } from "./sms-forms";
 
 export default async function SuperSmsPage() {
   const t = await getTranslations("superSms");
@@ -38,6 +38,7 @@ async function Settings() {
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
   const webhookUrl = s.gateway.webhookToken && host ? `${proto}://${host}/api/sms/gateway/${s.gateway.webhookToken}` : null;
+  const dlrUrl = p?.dlrToken && host ? `${proto}://${host}/api/sms/webhook/${p.providerKey}?token=${p.dlrToken}` : null;
   return (
     <div className="max-w-4xl space-y-6">
       <Card>
@@ -50,6 +51,7 @@ async function Settings() {
             action={saveProviderAction}
             saved={p && { providerKey: p.providerKey, apiUrl: p.apiUrl, keyLast4: p.apiKeyLast4, senderId: p.senderId, isMasking: p.isMasking, successText: p.successText, cost: (p.costPaisa / 100).toFixed(2) }}
           />
+          {p && p.providerKey !== "dev-log" && <DeliveryUrlBox url={dlrUrl} />}
         </CardContent>
       </Card>
 

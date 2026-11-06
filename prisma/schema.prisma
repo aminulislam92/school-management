@@ -1270,6 +1270,7 @@ model SmsProviderConfig {
   successText String? // generic adapter: the reply must contain this to count as sent
   costPaisa   Int      @default(25) // what one SMS part costs the platform (for the profit report)
   isActive    Boolean  @default(true) // the app keeps only one active
+  dlrToken    String?  @unique @db.VarChar(64) // the secret in our delivery-report address (T5.5)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1393,6 +1394,7 @@ model SmsMessage {
   @@index([schoolId, createdAt])
   @@index([deviceId, status])
   @@index([simId, sentAt]) // how much a SIM sent today
+  @@index([providerConfigId, externalId]) // delivery reports find their message (T5.5)
 }
 
 // ─────────────────────────────── Audit ───────────────────────────────

@@ -4,7 +4,9 @@
 //   profit    earned − cost
 //   cash      what schools actually paid this month for credit packages (can be more or less
 //             than `earned`: credits are bought ahead and used later)
-// Only SMS that went out (SENT / DELIVERED) count; a FAILED one gave its credits back.
+// Only SMS that went out count (sentAt set): SENT, DELIVERED, and those the operator later
+// reported as not delivered (T5.5) — they kept their credits and cost money. One that never
+// went out (FAILED without sentAt) gave its credits back.
 export type UsageRow = { schoolId: number; driver: "PROVIDER_API" | "MOBILE_GATEWAY" | null; parts: number; credits: number; costPaisa: number; messages: number };
 export type PurchaseRow = { schoolId: number; credits: number; amountPaisa: number };
 

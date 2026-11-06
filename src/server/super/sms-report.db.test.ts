@@ -30,6 +30,7 @@ beforeAll(async () => {
       msg({ parts: 1, credits: 1, status: "DELIVERED", driver: "MOBILE_GATEWAY", costPaisa: 10, sentAt: at }),
       msg({ parts: 3, credits: 3, status: "SENT", driver: "PROVIDER_API", costPaisa: 75, sentAt: at }),
       msg({ parts: 5, credits: 0, status: "FAILED", driver: "PROVIDER_API", createdAt: at }), // refunded: not earned
+      msg({ parts: 1, credits: 1, status: "FAILED", driver: "PROVIDER_API", costPaisa: 25, sentAt: at, createdAt: at }), // went out, never arrived (T5.5): earned and cost
       msg({ parts: 4, credits: 4, status: "SENT", driver: "PROVIDER_API", costPaisa: 100, sentAt: new Date("2031-04-01T00:30:00Z") }), // 1 April in Dhaka
     ],
   });
@@ -52,7 +53,7 @@ describe("SMS money", () => {
     await saveCreditPrice(50, actor);
     const r = await smsMoneyReport(month);
     const row = r.rows.find((x) => x.schoolId === school)!;
-    expect(row).toMatchObject({ parts: 6, phoneParts: 3, providerParts: 3, earned: 300, phoneCost: 30, providerCost: 75, cost: 105, profit: 195, failed: 1 });
+    expect(row).toMatchObject({ parts: 7, phoneParts: 3, providerParts: 4, earned: 350, phoneCost: 30, providerCost: 100, cost: 130, profit: 220, failed: 2 });
     expect(r.price).toBe(50);
     expect((await smsMoneyReport("2031-04")).rows.find((x) => x.schoolId === school)).toMatchObject({ parts: 4, earned: 200 });
     expect(monthOf(at)).toBe(month);

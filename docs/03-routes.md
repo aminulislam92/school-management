@@ -267,7 +267,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |
 | `/api/export/[report]` | GET | ব্রাউজার | রোল অনুযায়ী | Excel এক্সপোর্ট |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
-| `/api/sms/webhook/[providerKey]` | POST | SMS প্রোভাইডার | প্রোভাইডারের সিক্রেট/সিগনেচার | ডেলিভারি রিপোর্ট |
+| `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |

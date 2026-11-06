@@ -16,7 +16,7 @@ import type { GatewayInput, ProviderInput, RoutingInput } from "./sms-schema";
 
 export async function smsSettings() {
   const [provider, routing, devices, sims, gateway] = await Promise.all([
-    db.smsProviderConfig.findFirst({ where: { isActive: true }, orderBy: { id: "desc" }, select: { id: true, providerKey: true, apiUrl: true, apiKeyLast4: true, senderId: true, isMasking: true, successText: true, costPaisa: true, updatedAt: true } }),
+    db.smsProviderConfig.findFirst({ where: { isActive: true }, orderBy: { id: "desc" }, select: { id: true, providerKey: true, apiUrl: true, apiKeyLast4: true, senderId: true, isMasking: true, successText: true, costPaisa: true, dlrToken: true, updatedAt: true } }),
     smsRouting(),
     db.smsGatewayDevice.count({ where: { isActive: true } }),
     db.smsGatewaySim.count({ where: { isActive: true } }),
@@ -51,7 +51,8 @@ export async function saveProvider(input: ProviderInput, actorId: number): Promi
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const keyData = input.apiKey ? { apiKeyEnc: seal(input.apiKey), apiKeyLast4: lastFour(input.apiKey) } : input.providerKey === "dev-log" && !current ? { apiKeyEnc: "", apiKeyLast4: null } : {};
-  const data = { providerKey: input.providerKey, apiUrl: input.apiUrl, senderId: input.senderId, isMasking: input.isMasking, successText: input.successText, costPaisa: input.costPaisa, ...keyData };
+  const data = { providerKey: input.providerKey, apiUrl: input.apiUrl, senderId: input.senderId, isMasking: input.isMasking, successText: input.successText, costPaisa: input.costPaisa, ...keyData, ...(current?.dlrToken ? {} : { dlrToken: randomBytes(24).toString("base64url") }) };
+  // dlrToken: the secret in the delivery-report address (T5.5), made once and kept
   await db.$transaction(async (tx) => {
     const saved = current
       ? await tx.smsProviderConfig.update({ where: { id: current.id }, data })

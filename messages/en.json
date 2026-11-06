@@ -2930,7 +2930,10 @@
     "copy": "Copy",
     "copied": "Copied",
     "toDevices": "Phones and SIMs",
-    "toReport": "Revenue and profit"
+    "toReport": "Revenue and profit",
+    "dlrTitle": "Delivery report address",
+    "dlrHint": "Paste this in the provider's panel as the \"DLR / delivery report callback URL\". Then you'll see whether each SMS really arrived. Keep it secret.",
+    "dlrSaveFirst": "Save the provider settings above once to get the address."
   },
   "gatewayAlerts": {
     "title": "SMS gateway alert:",
