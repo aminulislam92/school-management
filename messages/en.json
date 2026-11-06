@@ -117,8 +117,9 @@
     "smsCredits": "SMS credits",
     "smsLow": "Running low, buy more",
     "subscription": "Subscription",
-    "daysLeft": "{n, number} days left",
-    "expired": "Expired",
+    "daysLeft": "{n, plural, =0 {Ends today} one {# day left} other {# days left}}",
+    "viewOnly": "View-only",
+    "graceLeft": "Grace: {n, plural, =0 {ends today} one {# day left} other {# days left}}",
     "subscriptionSub": "{plan} · until {until}",
     "collectedToday": "Collected today",
     "receipts": "{n, number} receipts · yesterday {yesterday}",
@@ -3833,5 +3834,19 @@
         "text": "Who changed what, when — before and after."
       }
     }
+  },
+  "subscriptionSms": {
+    "ending": "{school}: your {trial, select, yes {trial} other {subscription}} ends on {end}. Please renew in time to keep it running.",
+    "grace": "{school}: your subscription ended on {end}. Everything works until {grace}; without renewal it then becomes view-only.",
+    "suspended": "{school}: not renewed, so the software is view-only now. All data is safe; renewing opens everything again.",
+    "contact": " Contact: {phone}"
+  },
+  "subscriptionBanner": {
+    "ending": "The subscription ends {n, plural, =0 {today} one {in # day} other {in # days}} ({end}).",
+    "grace": "The subscription ended on {end}. Grace period: everything works {n, plural, =0 {only today} one {for # more day} other {for # more days}} (until {until}), then view-only — nothing new can be saved.",
+    "suspended": "View-only: the subscription and its grace period are over. Everything can be viewed, printed and downloaded, but nothing new is saved. No data was deleted.",
+    "call": "To renew, call {phone}.",
+    "callUs": "To renew, contact your software provider.",
+    "tellAdmin": "Please tell the school's admin."
   }
 }

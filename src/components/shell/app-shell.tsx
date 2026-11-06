@@ -17,12 +17,15 @@ export function AppShell({
   nav,
   icon,
   Brand,
+  banner,
   children,
 }: {
   nav: NavGroup[];
   icon: React.ReactNode;
   /** Name shown at the top of the sidebar and in the phone header (may be async). */
   Brand: (props: BrandProps) => React.ReactNode | Promise<React.ReactNode>;
+  /** A notice above every page of the panel (the school's subscription state). Put it in its own Suspense. */
+  banner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -56,6 +59,7 @@ export function AppShell({
             </Suspense>
           </div>
         </header>
+        {banner}
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

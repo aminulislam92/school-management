@@ -11,27 +11,30 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { collectionReport, duesReport } from "@/server/fees/reports";
 import { offDays } from "@/server/school/off-days";
 import { tally } from "@/server/services/attendance";
+import { currentSubscription, subscriptionAccess } from "@/server/services/subscription-state";
 
 const studying = { status: "ACTIVE" as const, session: { isCurrent: true }, student: { status: "ACTIVE" as const } };
 
 export async function schoolOverview(sdb: SchoolDb, today: string, now: Date) {
-  const [students, staff, marks, sectionsWithStudents, off, setting, sub] = await Promise.all([
+  const [students, staff, marks, sectionsWithStudents, off, setting, subs] = await Promise.all([
     sdb.enrollment.count({ where: studying }),
     sdb.staff.count({ where: { isActive: true } }),
     sdb.attendance.findMany({ where: { date: dateOnly(today), enrollment: studying }, select: { status: true, enrollment: { select: { sectionId: true } } } }),
     sdb.enrollment.groupBy({ by: ["sectionId"], where: studying }),
     offDays(sdb, today, today),
     sdb.schoolSetting.findFirst({ select: { smsCreditBalance: true } }),
-    sdb.subscription.findFirst({ where: { status: { not: "CANCELLED" } }, orderBy: [{ endsAt: "desc" }], select: { status: true, endsAt: true, graceEndsAt: true, plan: { select: { name: true } } } }),
+    sdb.subscription.findMany({ where: { status: { not: "CANCELLED" } }, select: { id: true, status: true, startsAt: true, endsAt: true, graceEndsAt: true, plan: { select: { name: true } } } }),
   ]);
+  const access = subscriptionAccess(subs, now);
+  const sub = currentSubscription(subs, now).current;
   const t = tally(marks.map((m) => m.status));
   const taken = new Set(marks.map((m) => m.enrollment.sectionId));
-  const daysLeft = sub ? Math.ceil((sub.endsAt.getTime() - now.getTime()) / 86_400_000) : null;
   return {
     students, staff,
     attendance: { ...t, sections: sectionsWithStudents.length, sectionsTaken: taken.size, off: off.get(today) ?? null },
     smsCredits: setting?.smsCreditBalance ?? 0,
-    subscription: sub && { plan: sub.plan.name, status: sub.status, endsAt: sub.endsAt, daysLeft },
+    // status and phase as of now (also before tonight's job has moved it on)
+    subscription: sub && { plan: sub.plan.name, status: access.status ?? sub.status, phase: access.phase, endsAt: sub.endsAt, graceEndsAt: access.graceEndsAt, daysLeft: access.phase === "grace" || access.phase === "suspended" ? null : access.daysLeft, graceDaysLeft: access.phase === "grace" ? access.daysLeft : null },
   };
 }
 

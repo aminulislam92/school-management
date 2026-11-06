@@ -273,7 +273,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
-| `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | মেয়াদ সতর্কতা, GRACE, SUSPENDED |
+| `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | **প্রতিদিন** (যেমন রাত ১২:১৫): মেয়াদ শেষ → GRACE (৭ দিন) → SUSPENDED (শুধু দেখা), অডিট লগে "system"; অ্যাডমিনদের SMS সতর্কতা (৭ দিন বাকি / GRACE / SUSPENDED), প্রতিটি একবার, স্কুলের ক্রেডিট লাগে না, রাতে নয় (সকাল ৯টায়) |
 | `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | **প্রতি মিনিটে**: কিউ রাউট (ফোনে / প্রোভাইডারে / সকাল ৯টার অপেক্ষা), প্রোভাইডারে পাঠানো, রিট্রাই (১, ৫, ১৫ মিনিট), শেষে ব্যর্থ হলে ক্রেডিট ফেরত |
 | `/api/cron/gateway-health` | POST | Scheduler | `CRON_SECRET` | **প্রতি ৫ মিনিটে**: ১০ মিনিট নীরব ফোন বা বিশ্রামে যাওয়া সিম → সুপার অ্যাডমিনের সতর্কতা নম্বরে একটি SMS (প্রোভাইডার দিয়ে), সমস্যা প্রতি একবার |
 

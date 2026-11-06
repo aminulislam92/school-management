@@ -210,9 +210,9 @@ async function Overview() {
       <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < 50 ? "warn" : undefined} sub={o.smsCredits < 50 ? t("smsLow") : undefined} href="/admin/sms/logs" />
       <Tile
         id="subscription" icon={<CreditCard className="size-3.5" />} label={t("subscription")}
-        value={sub ? (sub.daysLeft !== null && sub.daysLeft < 0 ? t("expired") : t("daysLeft", { n: sub.daysLeft ?? 0 })) : "—"}
-        sub={sub ? t("subscriptionSub", { plan: sub.plan, until: format.dateTime(sub.endsAt, { dateStyle: "medium", timeZone: "Asia/Dhaka" }) }) : undefined}
-        tone={sub && sub.daysLeft !== null ? (sub.daysLeft < 0 ? "bad" : sub.daysLeft <= 15 ? "warn" : undefined) : undefined}
+        value={!sub ? "—" : sub.phase === "suspended" ? t("viewOnly") : sub.phase === "grace" ? t("graceLeft", { n: sub.graceDaysLeft ?? 0 }) : t("daysLeft", { n: sub.daysLeft ?? 0 })}
+        sub={sub ? t("subscriptionSub", { plan: sub.plan, until: format.dateTime(sub.phase === "grace" && sub.graceEndsAt ? sub.graceEndsAt : sub.endsAt, { dateStyle: "medium", timeZone: "Asia/Dhaka" }) }) : undefined}
+        tone={!sub ? undefined : sub.phase === "suspended" || sub.phase === "grace" ? "bad" : sub.daysLeft !== null && sub.daysLeft <= 15 ? "warn" : undefined}
       />
     </div>
   );
