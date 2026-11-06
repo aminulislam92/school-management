@@ -1,0 +1,270 @@
+// More lists as Excel / PDF (US-10.2, T5.19), each from the same address and the same query
+// as its page, so the file matches the screen:
+//   audit-log        /admin/audit-logs?entity=&action=&user=&from=&to=&q=
+//   sms-log          /admin/sms/logs?purpose=&status=&q=&month=
+//   guardians        /admin/guardians?q=
+//   staff            /admin/staff?show=&q=
+//   attendance-month /admin/attendance/report?section=&month=  (only sections this user may see)
+//   staff-attendance /admin/staff/attendance?view=month&month=
+// Lists of people note in the audit log that personal data left the system, like students.
+import "server-only";
+import type { Role } from "@prisma/client";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { dateOnly, toDhakaYmd } from "@/lib/dates";
+import { audit } from "@/server/audit";
+import { auditLogAll } from "@/server/audit-log/audit-log";
+import { changeText, parseAuditParams } from "@/server/audit-log/audit-query";
+import { monthReport, reportSections } from "@/server/attendance/report";
+import type { SchoolDb } from "@/server/db/school-db";
+import { allGuardians } from "@/server/guardians/guardians";
+import { parseGuardianListParams } from "@/server/guardians/guardian-schema";
+import { isYm } from "@/server/services/attendance";
+import { parseLogParams } from "@/server/sms/log-query";
+import { smsLogAll } from "@/server/sms/school-sms";
+import { staffAttendanceMonth } from "@/server/staff/attendance";
+import { listStaff, type StaffListFilter } from "@/server/staff/staff";
+import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
+
+type Params = Record<string, string | string[] | undefined>;
+type School = { id: number; code: string; nameBn: string; nameEn: string };
+type User = { id: number; roles: readonly Role[] };
+type Built = { table: XlsxInput; fileName: string } | null;
+
+/** Most rows a list file holds (the audit log has its own limit). */
+export const LIST_EXPORT_MAX = 5000;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+async function common(now: Date) {
+  const t = await getTranslations("exportFiles");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const month = (ym: string) => format.dateTime(dateOnly(`${ym}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const made = t("made", { when: when(now) });
+  return { t, bn, name, when, month, made };
+}
+/** "2026-11-06 14:05" (Dhaka) — sorts right in Excel, the same in both languages. */
+const stamp = (d: Date) => `${toDhakaYmd(d)} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}`;
+
+// ── Audit log ──────────────────────────────────────────────────────────
+
+export async function auditLogWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const ta = await getTranslations("auditLog");
+  const q = parseAuditParams(params);
+  const { rows, more } = await auditLogAll(sdb, school.id, q);
+  const label = (group: "entities" | "actions", key: string) => (ta.has(`${group}.${key}`) ? ta(`${group}.${key}`) : key);
+  const filters = [
+    q.entity && `${ta("entity")}: ${label("entities", q.entity)}`,
+    q.action && `${ta("action")}: ${label("actions", q.action)}`,
+    q.from && `${ta("from")}: ${q.from}`,
+    q.to && `${ta("to")}: ${q.to}`,
+    q.q && `${ta("entityId")}: ${q.q}`,
+  ].filter(Boolean);
+  const who = (r: (typeof rows)[number]) => (!r.by ? ta("system") : r.by.platform ? ta("platform") : name(r.by));
+  return {
+    table: {
+      sheetName: ta("title"),
+      title: `${name(school)} — ${ta("title")}`,
+      subtitle: [
+        ...(filters.length ? [filters.join(" · ")] : []),
+        t("count", { n: rows.length }),
+        ...(more ? [t("more", { n: rows.length })] : []),
+        made,
+      ],
+      columns: [
+        { header: ta("when"), width: 16, kind: "text" },
+        { header: ta("who"), width: 20 },
+        { header: ta("action"), width: 16 },
+        { header: ta("entity"), width: 16 },
+        { header: ta("entityId"), width: 10, kind: "text" },
+        { header: ta("changes"), width: 70 },
+      ],
+      rows: rows.map((r) => [stamp(r.createdAt), who(r), label("actions", r.action), label("entities", r.entity), r.entityId, changeText(r.before, r.after)]),
+    },
+    fileName: `${school.code}-audit-log-${toDhakaYmd(now)}`,
+  };
+}
+
+// ── SMS log ────────────────────────────────────────────────────────────
+
+export async function smsLogWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, month, made } = await common(now);
+  const tl = await getTranslations("smsLogs");
+  const ts = await getTranslations("smsStatus");
+  const tp = await getTranslations("smsPurpose");
+  const q = parseLogParams(params);
+  const { rows, more } = await smsLogAll(sdb, q, LIST_EXPORT_MAX);
+  const filters = [q.purpose && tp(q.purpose), q.status && ts(q.status), q.phone, q.month && month(q.month)].filter(Boolean);
+  return {
+    table: {
+      sheetName: t("sms.title"),
+      title: `${name(school)} — ${t("sms.title")}`,
+      subtitle: [
+        ...(filters.length ? [filters.join(" · ")] : []),
+        t("sms.line", { n: rows.length, credits: rows.reduce((s, r) => s + r.credits, 0) }),
+        ...(more ? [t("more", { n: rows.length })] : []),
+        made,
+      ],
+      columns: [
+        { header: t("sms.when"), width: 16, kind: "text" },
+        { header: t("sms.to"), width: 13, kind: "text" },
+        { header: tl("purpose"), width: 13 },
+        { header: tl("status"), width: 10 },
+        { header: t("sms.credits"), width: 7, kind: "number" },
+        { header: t("sms.text"), width: 60 },
+        { header: t("sms.sentAt"), width: 16, kind: "text" },
+        { header: t("sms.problem"), width: 24 },
+      ],
+      rows: rows.map((r) => [stamp(r.createdAt), r.to, tp(r.purpose), ts(r.status), r.credits, r.body, r.deliveredAt ? stamp(r.deliveredAt) : r.sentAt ? stamp(r.sentAt) : null, r.error]),
+    },
+    fileName: `${school.code}-sms-log${q.month ? `-${q.month}` : ""}-${toDhakaYmd(now)}`,
+  };
+}
+
+// ── Guardians ──────────────────────────────────────────────────────────
+
+export async function guardiansWorkbook(sdb: SchoolDb, school: School, user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const ta = await getTranslations("admissionForm");
+  const query = parseGuardianListParams(params);
+  const { rows, more } = await allGuardians(sdb, query, LIST_EXPORT_MAX);
+  const table: XlsxInput = {
+    sheetName: t("guardians.title"),
+    title: `${name(school)} — ${t("guardians.title")}`,
+    subtitle: [...(query.q ? [`${t("search")}: ${query.q}`] : []), t("count", { n: rows.length }), ...(more ? [t("more", { n: rows.length })] : []), made],
+    columns: [
+      { header: t("guardians.name"), width: 22 },
+      { header: t("guardians.phone"), width: 13, kind: "text" },
+      { header: t("guardians.occupation"), width: 16 },
+      { header: t("guardians.children"), width: 60 },
+      { header: t("guardians.login"), width: 10 },
+    ],
+    rows: rows.map((g) => [
+      g.name, g.phone, g.occupation,
+      g.students.map((s) => `${name(s.student)} (${s.student.studentCode}, ${ta(`relations.${s.relation}`)}${s.isPrimary ? `, ${t("guardians.primary")}` : ""})`).join("; "),
+      g.userId ? t("yes") : t("no"),
+    ]),
+  };
+  await audit(sdb, { schoolId: school.id, userId: user.id, action: "EXPORT", entity: "Guardian", entityId: "list", after: { rows: rows.length, search: query.q || null, format: params.format === "pdf" ? "PDF" : "Excel" } });
+  return { table, fileName: `${school.code}-guardians-${toDhakaYmd(now)}` };
+}
+
+// ── Staff ──────────────────────────────────────────────────────────────
+
+const SHOWS = ["active", "inactive", "all"] as const;
+
+export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const tr = await getTranslations("roles");
+  const tp = await getTranslations("staffPage");
+  const show = (SHOWS as readonly string[]).includes(one(params.show)) ? (one(params.show) as StaffListFilter["show"]) : "active";
+  const q = one(params.q).trim().slice(0, 60);
+  const [list, extra] = await Promise.all([
+    listStaff(sdb, { q, show }),
+    sdb.staff.findMany({ where: show === "all" ? {} : { isActive: show === "active" }, select: { id: true, email: true, joiningDate: true, qualification: true, indexNo: true } }),
+  ]);
+  const more = new Map(extra.map((x) => [x.id, x]));
+  const table: XlsxInput = {
+    sheetName: t("staff.title"),
+    title: `${name(school)} — ${t("staff.title")}`,
+    subtitle: [[tp(`shows.${show}`), q].filter(Boolean).join(" · "), t("count", { n: list.length }), made],
+    columns: [
+      { header: t("staff.name"), width: 24 },
+      { header: t("staff.designation"), width: 18 },
+      { header: t("staff.phone"), width: 13, kind: "text" },
+      { header: t("staff.email"), width: 22 },
+      { header: t("staff.joining"), width: 12, kind: "date" },
+      { header: t("staff.qualification"), width: 18 },
+      { header: t("staff.indexNo"), width: 11, kind: "text" },
+      { header: t("staff.roles"), width: 24 },
+      { header: t("staff.status"), width: 10 },
+    ],
+    rows: list.map((s): XlsxCell[] => {
+      const x = more.get(s.id);
+      return [
+        name(s), s.designation, s.phone, x?.email ?? null, x?.joiningDate ?? null, x?.qualification ?? null, x?.indexNo ?? null,
+        s.user ? s.user.roles.map((r) => tr(r.role)).join(", ") || t("yes") : t("staff.noLogin"),
+        s.isActive ? t("staff.active") : t("staff.inactive"),
+      ];
+    }),
+  };
+  await audit(sdb, { schoolId: school.id, userId: user.id, action: "EXPORT", entity: "Staff", entityId: "list", after: { rows: list.length, show, search: q || null, format: params.format === "pdf" ? "PDF" : "Excel" } });
+  return { table, fileName: `${school.code}-staff-${toDhakaYmd(now)}` };
+}
+
+// ── Monthly attendance ─────────────────────────────────────────────────
+
+/** Day columns: 1 … 31, then the totals. Off days show "·", days not taken stay empty. */
+function monthColumns(days: { date: string }[], t: Awaited<ReturnType<typeof getTranslations<"exportFiles">>>, number: (n: number) => string): XlsxColumn[] {
+  return [
+    ...days.map((d) => ({ header: number(Number(d.date.slice(8))), width: 3.2 })),
+    { header: t("attendance.present"), width: 6, kind: "number" as const },
+    { header: t("attendance.late"), width: 6, kind: "number" as const },
+    { header: t("attendance.absent"), width: 6, kind: "number" as const },
+    { header: t("attendance.leave"), width: 6, kind: "number" as const },
+    { header: t("attendance.rate"), width: 6, kind: "number" as const },
+  ];
+}
+
+export async function attendanceMonthWorkbook(sdb: SchoolDb, school: School, user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, bn, name, month, made } = await common(now);
+  const tsh = await getTranslations("staffAttendance.short");
+  const format = await getFormatter();
+  const today = toDhakaYmd(now);
+  const sections = await reportSections(sdb, user); // a class teacher: only their own sections
+  const section = sections.find((s) => s.id === Number(one(params.section)));
+  if (!section) return null;
+  const raw = one(params.month);
+  const ym = isYm(raw) && raw <= today.slice(0, 7) ? raw : today.slice(0, 7);
+  const r = await monthReport(sdb, section, ym, today);
+  const label = `${bn ? section.class.nameBn : section.class.nameEn} (${section.name})`;
+  return {
+    table: {
+      sheetName: `${section.class.nameEn} ${section.name} ${ym}`,
+      title: `${name(school)} — ${t("attendance.title", { section: label, month: month(ym) })}`,
+      subtitle: [t("attendance.line", { days: r.taughtDays, n: r.rows.length, rate: r.overall.rate ?? 0 }), t("attendance.legend"), made],
+      columns: [
+        { header: t("attendance.roll"), width: 5, kind: "number" },
+        { header: t("attendance.name"), width: 20 },
+        ...monthColumns(r.days, t, (n) => format.number(n)),
+      ],
+      rows: r.rows.map((row) => [
+        row.roll,
+        name(row) + (row.left ? ` (${t("attendance.left")})` : ""),
+        ...row.statuses.map((s, i) => (s ? tsh(s) : r.days[i].off || r.days[i].outside ? "·" : null)),
+        row.tally.present, row.tally.late, row.tally.absent, row.tally.leave, row.tally.rate,
+      ]),
+    },
+    fileName: `${school.code}-attendance-${section.class.nameEn}-${section.name}-${ym}`.replace(/[^\w.-]+/g, "-"),
+  };
+}
+
+export async function staffAttendanceWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, month, made } = await common(now);
+  const tsh = await getTranslations("staffAttendance.short");
+  const format = await getFormatter();
+  const today = toDhakaYmd(now);
+  const raw = one(params.month);
+  const ym = isYm(raw) && raw <= today.slice(0, 7) ? raw : today.slice(0, 7);
+  const r = await staffAttendanceMonth(sdb, ym, today);
+  return {
+    table: {
+      sheetName: ym,
+      title: `${name(school)} — ${t("staffAttendance.title", { month: month(ym) })}`,
+      subtitle: [t("count", { n: r.staff.length }), t("attendance.legend"), made],
+      columns: [
+        { header: t("attendance.name"), width: 20 },
+        { header: t("staff.designation"), width: 12 },
+        ...monthColumns(r.days, t, (n) => format.number(n)),
+      ],
+      rows: r.staff.map((s) => [
+        name(s), s.designation,
+        ...s.statuses.map((st, i) => (st ? tsh(st) : r.days[i].off ? "·" : null)),
+        s.tally.present, s.tally.late, s.tally.absent, s.tally.leave, s.tally.rate,
+      ]),
+    },
+    fileName: `${school.code}-staff-attendance-${ym}`,
+  };
+}

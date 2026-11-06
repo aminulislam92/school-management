@@ -15,13 +15,14 @@ describe("navFor", () => {
       "dashboard",
       "students",
       "collectFees",
+      "reports",
       "financeReports",
       "expenses",
     ]);
   });
 
-  it("teacher sees students, attendance and marks only", () => {
-    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "marks"]);
+  it("teacher sees students, attendance, marks and the reports page only", () => {
+    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "marks", "reports"]);
   });
 
   it("class teacher also sees results", () => {
@@ -36,7 +37,8 @@ describe("navFor", () => {
   });
 
   it("drops groups that end up empty", () => {
-    expect(navFor(["TEACHER"]).map((g) => g.key)).toEqual(["main", "daily"]);
+    expect(navFor(["TEACHER"]).map((g) => g.key)).toEqual(["main", "daily", "records"]);
+    expect(navFor(["GUARDIAN"]).map((g) => g.key)).toEqual(["main"]);
   });
 
   it("hrefs are unique and all start with /admin", () => {

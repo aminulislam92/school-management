@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,9 +46,12 @@ async function Guardians({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("hint")}</p>
+        </div>
+        <ExportLinks report="guardians" query={query.q ? new URLSearchParams({ q: query.q }).toString() : ""} idPrefix="guardians" />
       </div>
       <form role="search" action="/admin/guardians" className="flex max-w-xl gap-2">
         <Input key={query.q} id="g-q" name="q" type="search" defaultValue={query.q} placeholder={t("searchHint")} maxLength={60} aria-label={t("search")} />

@@ -9,7 +9,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { EXPORT_LIMIT, exportStudents, listFilterOptions, listSessions, studentScope } from "@/server/students/list";
 import { parseStudentListParams } from "@/server/students/list-query";
-import { buildXlsx, type XlsxColumn } from "./xlsx";
+import type { XlsxColumn, XlsxInput } from "./xlsx";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -93,19 +93,19 @@ export async function studentsWorkbook(
     ];
   });
 
-  const buffer = await buildXlsx({
+  const table: XlsxInput = {
     sheetName: t("sheet"),
     title: t("title", { school: name(school) }),
     subtitle,
     columns,
     rows: data,
-  });
+  };
 
   // Personal data left the system: note who took it and what.
   await audit(sdb, {
     schoolId: school.id, userId: user.id, action: "EXPORT", entity: "Student", entityId: "list",
-    after: { rows: rows.length, filters: filters.join(" · ") },
+    after: { rows: rows.length, filters: filters.join(" · "), format: params.format === "pdf" ? "PDF" : "Excel" },
   });
 
-  return { buffer, fileName: `students-${school.code}-${toDhakaYmd(now)}.xlsx` };
+  return { table, fileName: `students-${school.code}-${toDhakaYmd(now)}` };
 }

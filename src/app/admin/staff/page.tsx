@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CalendarCheck, Search, UserPlus, UserRound } from "lucide-react";
 import { cn } from "cn";
+import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,7 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
             {t("search")}
           </Button>
         </form>
+        <ExportLinks report="staff" query={href(show).split("?")[1] ?? ""} idPrefix="staff" />
       </div>
 
       {rows.length === 0 ? (

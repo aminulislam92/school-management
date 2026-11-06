@@ -21,7 +21,7 @@ const childSelect = {
 
 // ── List ───────────────────────────────────────────────────────────────
 
-export async function listGuardians(sdb: SchoolDb, query: GuardianListQuery) {
+function guardianWhere(query: Pick<GuardianListQuery, "q">): Prisma.GuardianWhereInput {
   const phone = normalizeBdPhone(query.q);
   const where: Prisma.GuardianWhereInput = !query.q
     ? {}
@@ -35,6 +35,11 @@ export async function listGuardians(sdb: SchoolDb, query: GuardianListQuery) {
             { students: { some: { student: { OR: [{ nameBn: { contains: query.q } }, { nameEn: { contains: query.q } }, { studentCode: query.q }] } } } },
           ],
         };
+  return where;
+}
+
+export async function listGuardians(sdb: SchoolDb, query: GuardianListQuery) {
+  const where = guardianWhere(query);
   const total = await sdb.guardian.count({ where });
   const pages = Math.max(1, Math.ceil(total / GUARDIAN_PAGE_SIZE));
   const page = Math.min(query.page, pages);
@@ -46,6 +51,17 @@ export async function listGuardians(sdb: SchoolDb, query: GuardianListQuery) {
     select: { id: true, name: true, phone: true, occupation: true, userId: true, students: { select: childSelect, orderBy: { student: { studentCode: "asc" } } } },
   });
   return { rows, total, page, pages };
+}
+
+/** The whole list for the Excel / PDF file (same search, same order), at most `max` people. */
+export async function allGuardians(sdb: SchoolDb, query: Pick<GuardianListQuery, "q">, max: number) {
+  const rows = await sdb.guardian.findMany({
+    where: guardianWhere(query),
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    take: max + 1,
+    select: { id: true, name: true, phone: true, occupation: true, userId: true, students: { select: childSelect, orderBy: { student: { studentCode: "asc" } } } },
+  });
+  return { rows: rows.slice(0, max), more: rows.length > max };
 }
 
 export function getGuardian(sdb: SchoolDb, id: number) {

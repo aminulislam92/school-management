@@ -12,7 +12,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { parseFeeReportQuery } from "@/server/fees/report-query";
 import { collectionReport, duesReport, lateFeeReport, personName } from "@/server/fees/reports";
 import { listSessions } from "@/server/students/list";
-import { buildXlsx } from "./xlsx";
+import type { XlsxInput } from "./xlsx";
 
 type Params = Record<string, string | string[] | undefined>;
 type School = { id: number; code: string; nameBn: string; nameEn: string };
@@ -48,7 +48,7 @@ export async function feeCollectionWorkbook(sdb: SchoolDb, school: School, _user
       },
     }),
   ]);
-  const buffer = await buildXlsx({
+  const table: XlsxInput = {
     sheetName: t("views.collection"),
     title: `${name(school)} — ${t("views.collection")}`,
     subtitle: [range, t("excel.collectionLine", { n: report.count, total: money(report.total), late: money(report.late), voids: report.voidCount }), made],
@@ -78,15 +78,15 @@ export async function feeCollectionWorkbook(sdb: SchoolDb, school: School, _user
       r.allocations.reduce((s, a) => s + Number(a.lateAmount), 0),
       r.status === "VOID" ? t("void") : t("valid"),
     ]),
-  });
-  return { buffer, fileName: `${school.code}-fee-collection-${q.from}${q.to !== q.from ? `-to-${q.to}` : ""}.xlsx` };
+  };
+  return { table, fileName: `${school.code}-fee-collection-${q.from}${q.to !== q.from ? `-to-${q.to}` : ""}` };
 }
 
 export async function feeDuesWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()) {
   const { t, q, money, name, made } = await common(params, now);
   const { sessions, viewingIds } = await listSessions(sdb, q.sessionId);
   const report = await duesReport(sdb, { sessionIds: viewingIds, classId: q.classId, sectionId: q.sectionId });
-  const buffer = await buildXlsx({
+  const table: XlsxInput = {
     sheetName: t("views.dues"),
     title: `${name(school)} — ${t("views.dues")}`,
     subtitle: [
@@ -107,14 +107,14 @@ export async function feeDuesWorkbook(sdb: SchoolDb, school: School, _user: User
       { header: t("cols.due"), width: 11, kind: "number" },
     ],
     rows: report.rows.map((r) => [r.studentCode, name(r) + (r.left ? ` (${t("left")})` : ""), name(r.class), r.section, r.roll, r.phone, r.months.join(", "), num(r.fee), num(r.late), num(r.due)]),
-  });
-  return { buffer, fileName: `${school.code}-fee-dues-${toDhakaYmd(now)}.xlsx` };
+  };
+  return { table, fileName: `${school.code}-fee-dues-${toDhakaYmd(now)}` };
 }
 
 export async function feeLateWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()) {
   const { t, q, money, name, made, range } = await common(params, now);
   const report = await lateFeeReport(sdb, q);
-  const buffer = await buildXlsx({
+  const table: XlsxInput = {
     sheetName: t("views.late"),
     title: `${name(school)} — ${t("views.late")}`,
     subtitle: [range, t("excel.lateLine", { collected: money(report.collected), waived: money(report.waived), owed: money(report.owedNow) }), made],
@@ -132,6 +132,6 @@ export async function feeLateWorkbook(sdb: SchoolDb, school: School, _user: User
       toDhakaYmd(w.at), w.student.studentCode, name(w.student), `${name(w.student.class)} (${w.student.section}) · ${w.student.roll}`,
       w.invoice, num(w.amount), w.reason, w.by ? name(w.by) : null,
     ]),
-  });
-  return { buffer, fileName: `${school.code}-late-fees-${q.from}${q.to !== q.from ? `-to-${q.to}` : ""}.xlsx` };
+  };
+  return { table, fileName: `${school.code}-late-fees-${q.from}${q.to !== q.from ? `-to-${q.to}` : ""}` };
 }

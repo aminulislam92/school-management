@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, CalendarOff, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "cn";
+import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,6 +168,9 @@ async function MonthView({ ym, today }: { ym: string; today: string }) {
             <ChevronRight className="size-4" />
           </Link>
         )}
+        <span className="ml-auto">
+          <ExportLinks report="staff-attendance" query={`month=${ym}`} idPrefix="staff-month" />
+        </span>
       </div>
 
       {m.missed.length > 0 && (

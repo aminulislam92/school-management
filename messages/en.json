@@ -92,7 +92,8 @@
       "plans": "Plans",
       "subscriptions": "Subscriptions",
       "guardians": "Guardians",
-      "superSms": "SMS"
+      "superSms": "SMS",
+      "reports": "Reports"
     }
   },
   "dashboard": {
@@ -3572,5 +3573,265 @@
       "unchanged": "Nothing changed."
     },
     "gridHint": "Choosing a subject fills in the section's subject teacher (when set on the Teachers page). Empty periods need no time. Weekly days off are not shown."
+  },
+  "exportFiles": {
+    "made": "Made: {when}",
+    "count": "{n, number} in all",
+    "more": "Only the first {n, number} lines. Narrow the filters for the rest.",
+    "search": "Search",
+    "yes": "Yes",
+    "no": "No",
+    "excelHint": "This list (with the current filters) as an Excel file",
+    "pdfHint": "This list (with the current filters) as a PDF, ready to print",
+    "tooManyForPdf": "A PDF holds up to {max, number} lines; this list has {n, number}. Use Excel, or narrow the list.",
+    "noEngine": "No Chrome/Edge/Chromium on the server to make the PDF. Use Excel, or install Chrome on the server.",
+    "sms": {
+      "title": "SMS log",
+      "line": "{n, number} SMS · {credits, number} credits",
+      "when": "When",
+      "to": "To",
+      "credits": "Credits",
+      "text": "Text",
+      "sentAt": "Sent / delivered",
+      "problem": "Problem"
+    },
+    "guardians": {
+      "title": "Guardians",
+      "name": "Name",
+      "phone": "Mobile",
+      "occupation": "Occupation",
+      "children": "Children (Student ID, relation)",
+      "login": "Portal login",
+      "primary": "primary"
+    },
+    "staff": {
+      "title": "Teachers and staff",
+      "name": "Name",
+      "designation": "Designation",
+      "phone": "Mobile",
+      "email": "Email",
+      "joining": "Joined",
+      "qualification": "Qualification",
+      "indexNo": "Index no.",
+      "roles": "Login and roles",
+      "noLogin": "No login",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "attendance": {
+      "title": "Monthly attendance: {section}, {month}",
+      "line": "Taken on {days, number} days · {n, number} people · average {rate, number}%",
+      "legend": "P = present, L = late, A = absent, LV = leave, · = day off, empty = not taken. Rate = (present + late) ÷ (present + late + absent).",
+      "roll": "Roll",
+      "name": "Name",
+      "left": "left",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "Leave",
+      "rate": "Rate %"
+    },
+    "staffAttendance": {
+      "title": "Staff attendance: {month}"
+    }
+  },
+  "auditLog": {
+    "title": "Change log",
+    "hint": "Who changed what and when — what it was before and what it became. Nothing here can be edited or removed.",
+    "entity": "Record",
+    "action": "Change",
+    "who": "Who",
+    "from": "From",
+    "to": "To",
+    "entityId": "Id",
+    "all": "All",
+    "everyone": "Everyone",
+    "show": "Show",
+    "clear": "Clear filters",
+    "none": "Nothing matches these filters.",
+    "summary": "{total, number} changes · showing {from, number}–{to, number}",
+    "when": "When",
+    "what": "What",
+    "changes": "Before → after",
+    "empty": "(empty)",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "readOnly": "The log is read-only, even for admins. An Excel/PDF file holds up to 5,000 lines at a time.",
+    "system": "System (automatic)",
+    "platform": "Platform (super admin)",
+    "unnamed": "No name",
+    "entities": {
+      "AcademicSession": "Session",
+      "Attendance": "Attendance",
+      "ClassSubject": "Class subject",
+      "ClassTeacherAssignment": "Class teacher",
+      "Exam": "Exam",
+      "ExamSubject": "Exam subject",
+      "Expense": "Expense",
+      "FeeStructure": "Fee structure",
+      "FeeType": "Fee type",
+      "Group": "Group",
+      "Guardian": "Guardian",
+      "Holiday": "Holiday",
+      "Invoice": "Invoice",
+      "LateFeeRule": "Late fee rule",
+      "Mark": "Marks",
+      "Marksheet": "Marksheet",
+      "Notice": "Notice",
+      "Payment": "Receipt / payment",
+      "Plan": "Plan",
+      "Promotion": "Promotion",
+      "Result": "Result",
+      "ResultBatch": "Result batch",
+      "ResultConfig": "Result settings",
+      "Routine": "Routine",
+      "School": "School",
+      "SchoolClass": "Class",
+      "SchoolSetting": "School settings",
+      "Section": "Section",
+      "SmsMessage": "SMS",
+      "SmsTemplate": "SMS template",
+      "Staff": "Staff",
+      "StaffAttendance": "Staff attendance",
+      "Student": "Student",
+      "StudentDiscount": "Discount",
+      "Subject": "Subject",
+      "Subscription": "Subscription",
+      "SubscriptionPayment": "Subscription payment",
+      "TeacherSubjectAssignment": "Subject teacher",
+      "User": "User / login"
+    },
+    "actions": {
+      "ACTIVATE": "Turned on",
+      "ADD_LEVEL": "Level added",
+      "ADJUST": "Adjusted",
+      "ADMIT": "Admitted",
+      "ASSIGN": "Assigned",
+      "BULK_SMS": "Bulk SMS",
+      "COPY": "Copied",
+      "CREATE": "Created",
+      "DEACTIVATE": "Turned off",
+      "DELETE": "Deleted",
+      "DETAIN": "Kept in class",
+      "DISABLE": "Disabled",
+      "ENABLE": "Enabled",
+      "EXPORT": "Downloaded (Excel/PDF)",
+      "GENERATE": "Generated",
+      "GRADUATE": "Graduated",
+      "LATE_FEE": "Late fee",
+      "LOCK": "Locked",
+      "MARKS": "Marks entered",
+      "OTP_LOGIN": "Logged in with a code",
+      "PASSWORD_CHANGE": "Password changed",
+      "PASSWORD_RESET": "Password reset",
+      "PRINT": "Printed",
+      "PROCESS": "Processed",
+      "PROMOTE": "Promoted",
+      "PUBLISH": "Published",
+      "RESCHEDULE": "Rescheduled",
+      "RESET": "Reset",
+      "RESUME": "Resumed",
+      "SCHEDULE": "Scheduled",
+      "SET_CURRENT": "Made current",
+      "SMS_CREDITS": "SMS credits bought",
+      "SMS_CREDITS_ADJUST": "SMS credits adjusted",
+      "STATUS": "Status changed",
+      "TC": "TC / left",
+      "TC_UNDO": "TC undone",
+      "TEST_SMS": "Test SMS",
+      "UNADJUST": "Adjustment removed",
+      "UNLOCK": "Unlocked",
+      "UNPUBLISH": "Unpublished",
+      "UNSCHEDULE": "Unscheduled",
+      "UPDATE": "Changed",
+      "VOID": "Voided",
+      "WAIVE": "Waived"
+    }
+  },
+  "reportsHub": {
+    "title": "Reports",
+    "hint": "Every list and report in one place. Open one, pick the filters and take Excel or PDF; whole lists download right here.",
+    "open": "Open",
+    "note": "Only what your role may see is shown. Downloading the student, guardian or staff list is noted in the change log.",
+    "groups": {
+      "people": "People",
+      "attendance": "Attendance",
+      "money": "Money",
+      "results": "Exams and results",
+      "oversight": "SMS and oversight"
+    },
+    "formats": {
+      "excel": "Excel",
+      "pdf": "PDF",
+      "print": "Print"
+    },
+    "items": {
+      "students": {
+        "title": "Students",
+        "text": "The full details, filtered by class, section and status."
+      },
+      "guardians": {
+        "title": "Guardians",
+        "text": "Mobile, occupation, their children, and whether they have a portal login."
+      },
+      "staff": {
+        "title": "Teachers and staff",
+        "text": "Designation, mobile, joining date, login and roles."
+      },
+      "idCards": {
+        "title": "ID cards",
+        "text": "Student ID cards, ready to print."
+      },
+      "attendanceMonth": {
+        "title": "Monthly attendance (students)",
+        "text": "A section's whole month: every day and each student's rate."
+      },
+      "staffAttendance": {
+        "title": "Monthly staff attendance",
+        "text": "Teachers' and staff's month, with totals."
+      },
+      "collection": {
+        "title": "Fee collection",
+        "text": "Every receipt in a date range: who collected it and how."
+      },
+      "dues": {
+        "title": "Dues",
+        "text": "Who owes what, for which months, with late fees."
+      },
+      "lateFees": {
+        "title": "Late fees and waivers",
+        "text": "Late fees collected and every waiver."
+      },
+      "receipts": {
+        "title": "Receipts",
+        "text": "Every receipt; reprint any as PDF."
+      },
+      "expenses": {
+        "title": "Income and expenses",
+        "text": "The month's expenses, with income, expense and balance."
+      },
+      "resultSheets": {
+        "title": "Tabulation, merit and failed lists",
+        "text": "Every list of a result."
+      },
+      "marksheets": {
+        "title": "Marksheets",
+        "text": "One student's, or a whole section's."
+      },
+      "admitCards": {
+        "title": "Admit cards and seat plans",
+        "text": "Exam admit cards and seat plans."
+      },
+      "smsLog": {
+        "title": "SMS log",
+        "text": "Every SMS: to whom, whether it arrived, and the credits."
+      },
+      "auditLog": {
+        "title": "Change log",
+        "text": "Who changed what, when — before and after."
+      }
+    }
   }
 }

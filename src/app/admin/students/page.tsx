@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
+import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -129,6 +130,7 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
               <FileSpreadsheet className="size-4" />
               {t("excel")}
             </a>
+            <ExportLinks report="students" query={listHref(query, { page: 1 }).split("?")[1] ?? ""} idPrefix="export" excel={false} />
           </div>
           <div className="overflow-x-auto rounded-md border">
             <Table>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { cn } from "cn";
+import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,9 +90,12 @@ async function Logs({ searchParams }: { searchParams: SearchParams }) {
           {(q.purpose || q.status || q.month || q.phone) && <Link href="/admin/sms/logs" className="text-sm underline">{t("clear")}</Link>}
         </form>
 
-        <p className="text-sm tabular-nums text-muted-foreground" id="log-counts">
-          {t("counts", { total: log.total, ...log.counts, credits: log.credits })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm tabular-nums text-muted-foreground" id="log-counts">
+            {t("counts", { total: log.total, ...log.counts, credits: log.credits })}
+          </p>
+          <ExportLinks report="sms-log" query={logHref(q, { page: 1 }).split("?")[1] ?? ""} idPrefix="log" />
+        </div>
 
         {log.rows.length === 0 ? (
           <p className="rounded-md border p-6 text-center text-sm text-muted-foreground" id="log-empty">{t("none")}</p>

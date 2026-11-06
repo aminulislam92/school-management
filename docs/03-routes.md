@@ -226,8 +226,8 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 
 | পেজ | রোল | কাজ | US |
 | --- | --- | --- | --- |
-| `/admin/reports` | A | সব রিপোর্টের এক জায়গা, Excel/PDF | 10.2 |
-| `/admin/audit-logs` | A | কে কখন কী বদলালো | NFR |
+| `/admin/reports` | সব স্টাফ (`student.read`) | সব রিপোর্টের এক জায়গা: শুধু নিজের ভূমিকায় দেখার মতো কার্ড, পেজে যাওয়ার লিংক, পুরো তালিকা হলে এখান থেকেই Excel/PDF | 10.2 |
+| `/admin/audit-logs` | A (`audit.read`) | কে কখন কী বদলালো, আগে → পরে; কী / কাজ / কে / তারিখ / আইডি দিয়ে ফিল্টার, পাতা ৫০টি করে; শুধু পড়া যায়; Excel/PDF (সর্বোচ্চ ৫,০০০ লাইন) | 10.2, NFR |
 
 ---
 
@@ -267,7 +267,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF (`?class=`/`?section=`/`?student=`, প্রতি A4-এ ২টি) |
 | `/api/pdf/seat-plan/[examId]` | GET | ব্রাউজার | A, O | সিট প্ল্যান PDF (`?classes=&rooms=&mix=1`: সারাংশ + প্রতি রুমের দরজার তালিকা) |
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |
-| `/api/export/[report]` | GET | ব্রাউজার | রোল অনুযায়ী | Excel এক্সপোর্ট |
+| `/api/export/[report]` | GET | ব্রাউজার | রিপোর্ট অনুযায়ী পারমিশন + সারির সীমা | পেজের একই ফিল্টারে Excel; `&format=pdf` দিলে একই টেবিল PDF-এ (সর্বোচ্চ ৩,০০০ লাইন)। রিপোর্ট: `students`, `guardians`, `staff`, `attendance-month`, `staff-attendance`, `fee-collection`, `fee-dues`, `fee-late`, `expenses`, `result-sheet`, `sms-log`, `audit-log`। শিক্ষার্থী, অভিভাবক ও স্টাফের তালিকা নামালে অডিট লগে `EXPORT` |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |

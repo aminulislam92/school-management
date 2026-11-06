@@ -24,6 +24,7 @@ export const NAV: NavGroup[] = [
   {
     key: "records",
     items: [
+      { key: "reports", href: "/admin/reports", icon: "reports", permission: "student.read", ready: true },
       { key: "exams", href: "/admin/exams", icon: "exams", permission: "exam.manage", ready: true, also: ["/admin/results/config", "/admin/results/process"] },
       { key: "results", href: "/admin/results", icon: "results", permission: "result.review", ready: true },
       { key: "financeReports", href: "/admin/fees/reports", icon: "reports", permission: "report.finance", ready: true },
@@ -38,7 +39,7 @@ export const NAV: NavGroup[] = [
       { key: "staff", href: "/admin/staff", icon: "staff", permission: "staff.manage", ready: true },
       { key: "users", href: "/admin/users", icon: "users", permission: "user.manage", ready: true },
       { key: "settings", href: "/admin/settings", icon: "settings", permission: "settings.manage", ready: true },
-      { key: "auditLog", href: "/admin/audit-logs", icon: "audit", permission: "audit.read", ready: false },
+      { key: "auditLog", href: "/admin/audit-logs", icon: "audit", permission: "audit.read", ready: true },
     ],
   },
 ];

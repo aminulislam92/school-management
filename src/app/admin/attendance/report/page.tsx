@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "cn";
+import { ExportLinks } from "@/components/export-links";
 import { PrintButton } from "@/components/print-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,8 +91,9 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
                 <ChevronRight className="size-4" />
               </Link>
             )}
-            <span className="ml-auto">
+            <span className="ml-auto flex gap-2">
               <PrintButton label={t("print")} />
+              <ExportLinks report="attendance-month" query={`section=${section.id}&month=${ym}`} idPrefix="month" />
             </span>
           </div>
           <Grid section={section} ym={ym} today={today} school={bn ? school.nameBn : school.nameEn} title={`${label(section)} · ${format.dateTime(dateOnly(`${ym}-01`), { month: "long", year: "numeric", timeZone: "UTC" })}`} />

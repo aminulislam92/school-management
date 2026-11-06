@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, FileSpreadsheet } from "lucide-react";
 import { cn } from "cn";
+import { ExportLinks } from "@/components/export-links";
 import { PrintButton } from "@/components/print-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -96,6 +97,7 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
             <FileSpreadsheet className="size-4" />
             Excel
           </a>
+          <ExportLinks report="expenses" query={`month=${month}`} idPrefix="expenses" excel={false} />
         </div>
       </div>
 

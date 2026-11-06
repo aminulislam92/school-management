@@ -6,7 +6,7 @@ import type { Role } from "@prisma/client";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import type { SchoolDb } from "@/server/db/school-db";
 import { sheetData, sheetKindOf } from "@/server/results/sheets-data";
-import { buildXlsx, type XlsxCell, type XlsxColumn } from "./xlsx";
+import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
 
 type Params = Record<string, string | string[] | undefined>;
 type School = { id: number; code: string; nameBn: string; nameEn: string };
@@ -58,7 +58,7 @@ export async function resultSheetWorkbook(sdb: SchoolDb, school: School, user: U
     ];
     rows = data.failed.map((r) => [r.section, r.roll, r.studentCode, name(r), r.total, r.failedCount, r.subjects.map((s) => `${name(s)} (${s.code})${s.absent ? ` — ${t("absent")}` : s.missing ? ` — ${t("missing")}` : ""}`).join(", ")]);
   }
-  const buffer = await buildXlsx({ sheetName: t(`titles.${kind}`), title, subtitle: [line, t("count", { n: rows.length }), made], columns, rows });
+  const table: XlsxInput = { sheetName: t(`titles.${kind}`), title, subtitle: [line, t("count", { n: rows.length }), made], columns, rows };
   const file = `${school.code}-${kind}-${b.session.name}-${b.class.nameEn}${data.section ? `-${data.section}` : ""}`.replace(/[^\w.-]+/g, "-");
-  return { buffer, fileName: `${file}.xlsx` };
+  return { table, fileName: file };
 }

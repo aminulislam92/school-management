@@ -11,13 +11,15 @@ import { TEMPLATE_KEYS, type TemplateKey } from "./template-schema";
 
 const monthRange = (month: string) => ({ gte: dhakaDayStart(`${month}-01`), lt: dhakaDayStart(addMonths(`${month}-01`, 1)) });
 
+const logWhere = (q: LogQuery): Prisma.SmsMessageWhereInput => ({
+  ...(q.purpose ? { purpose: q.purpose } : {}),
+  ...(q.status ? { status: q.status } : {}),
+  ...(q.phone ? { to: q.phone.length === 11 ? q.phone : { contains: q.phone } } : {}),
+  ...(q.month ? { createdAt: monthRange(q.month) } : {}),
+});
+
 export async function smsLog(sdb: SchoolDb, q: LogQuery) {
-  const where: Prisma.SmsMessageWhereInput = {
-    ...(q.purpose ? { purpose: q.purpose } : {}),
-    ...(q.status ? { status: q.status } : {}),
-    ...(q.phone ? { to: q.phone.length === 11 ? q.phone : { contains: q.phone } } : {}),
-    ...(q.month ? { createdAt: monthRange(q.month) } : {}),
-  };
+  const where = logWhere(q);
   const [rows, total, byStatus] = await Promise.all([
     sdb.smsMessage.findMany({
       where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (q.page - 1) * LOG_PAGE_SIZE, take: LOG_PAGE_SIZE,
@@ -32,6 +34,15 @@ export async function smsLog(sdb: SchoolDb, q: LogQuery) {
     counts: { waiting: n("QUEUED") + n("SENDING"), sent: n("SENT"), delivered: n("DELIVERED"), failed: n("FAILED"), cancelled: n("CANCELLED") },
     credits: byStatus.reduce((t, x) => t + (x._sum.credits ?? 0), 0),
   };
+}
+
+/** Every SMS for these filters (newest first) for the Excel / PDF file, at most `max`. */
+export async function smsLogAll(sdb: SchoolDb, q: LogQuery, max: number) {
+  const rows = await sdb.smsMessage.findMany({
+    where: logWhere(q), orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: max + 1,
+    select: { id: true, to: true, body: true, parts: true, credits: true, purpose: true, status: true, error: true, createdAt: true, sentAt: true, deliveredAt: true },
+  });
+  return { rows: rows.slice(0, max), more: rows.length > max };
 }
 
 /** The credit history: purchases, use, refunds and corrections, newest first. */

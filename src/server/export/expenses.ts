@@ -7,7 +7,7 @@ import { toDhakaYmd } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { incomeExpense, monthExpenses } from "@/server/expenses/expenses";
 import { isYm } from "@/server/services/attendance";
-import { buildXlsx } from "./xlsx";
+import type { XlsxInput } from "./xlsx";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -24,7 +24,7 @@ export async function expensesWorkbook(sdb: SchoolDb, school: { id: number; code
   const month = isYm(raw) && raw <= thisMonth ? raw : thisMonth;
   const [list, year] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month, 1)]);
   const m = year.months[0];
-  const buffer = await buildXlsx({
+  const table: XlsxInput = {
     sheetName: month,
     title: `${name(school)} — ${t("monthTitle", { month: format.dateTime(new Date(`${month}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" }) })}`,
     subtitle: [
@@ -45,6 +45,6 @@ export async function expensesWorkbook(sdb: SchoolDb, school: { id: number; code
       e.date, e.category, e.description, tm(e.method), e.voucherNo, name(e.createdBy), Number(e.amount),
       e.status === "VOID" ? `${t("voided")}: ${e.voidReason ?? ""}` : t("valid"),
     ]),
-  });
-  return { buffer, fileName: `${school.code}-expenses-${month}.xlsx` };
+  };
+  return { table, fileName: `${school.code}-expenses-${month}` };
 }
