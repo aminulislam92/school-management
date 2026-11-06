@@ -3,7 +3,7 @@
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getCurrentSchool } from "@/lib/tenant";
-import { getCurrentUser } from "@/server/auth/dal";
+import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { seatPlanData } from "@/server/exams/admit-cards";
@@ -19,6 +19,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ exam
   const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
   if (!user || user.mustChangePassword) return plain("Please log in", 401);
   if (!can(user.roles, "certificate.print")) return plain("Forbidden", 403);
+  const off = await featureRefusal(user, "exams"); // the school's plan (T6.6)
+  if (off) return off;
   const t = await getTranslations("seatPlan");
 
   const examId = Number((await params).examId);

@@ -3,6 +3,7 @@
 // (rules in src/server/services/late-fee.ts). Safe to run more than once a day, and after
 // missed days: it always sets the total owed, never "adds today's part".
 import "server-only";
+import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { Prisma } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -68,6 +69,9 @@ export async function applyLateFees(sdb: SchoolDb, schoolId: number, today: stri
 export async function runLateFees(today: string) {
   const schools = await db.school.findMany({ where: { status: "ACTIVE" }, select: { id: true, code: true } });
   const report: { school: string; changed: number; added: string }[] = [];
-  for (const s of schools) report.push({ school: s.code, ...(await applyLateFees(forSchool(s.id), s.id, today)) });
+  for (const s of schools) {
+    if (!(await schoolFeaturesAt(s.id, new Date())).has("fees")) continue; // fees not in the school's plan (T6.6)
+    report.push({ school: s.code, ...(await applyLateFees(forSchool(s.id), s.id, today)) });
+  }
   return report;
 }

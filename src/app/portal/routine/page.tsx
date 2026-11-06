@@ -21,7 +21,7 @@ export default function PortalRoutinePage() {
 }
 
 async function Routine() {
-  const p = await requirePortal();
+  const p = await requirePortal("routine");
   if (!p.child) return <NoChild />;
   const t = await getTranslations("portal");
   const td = await getTranslations("generalSettings.days");

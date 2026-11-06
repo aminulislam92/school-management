@@ -20,7 +20,7 @@ export default function PortalAttendancePage({ searchParams }: { searchParams: S
 }
 
 async function Attendance({ searchParams }: { searchParams: SearchParams }) {
-  const p = await requirePortal();
+  const p = await requirePortal("attendance");
   if (!p.child) return <NoChild />;
   const t = await getTranslations("portal");
   const ta = await getTranslations("studentAttendance");

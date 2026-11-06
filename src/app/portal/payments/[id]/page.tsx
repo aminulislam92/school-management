@@ -23,7 +23,7 @@ export default function PortalPaymentPage({ params }: { params: Params }) {
 }
 
 async function Payment({ params }: { params: Params }) {
-  const p = await requirePortal();
+  const p = await requirePortal("fees");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0 || !(await portalOwnsPayment(p.sdb, p.user, id))) notFound();
   const r = await receiptData(p.sdb, id);

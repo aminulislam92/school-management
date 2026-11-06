@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
-import { assertPermission } from "@/server/auth/dal";
+import { assertPermission, requireFeature } from "@/server/auth/dal";
 import type { Clash } from "@/server/services/routine";
 import { readRoutineForm } from "@/server/services/routine";
 import { routineEditor, saveRoutine } from "./routine";
@@ -12,6 +12,7 @@ export type RoutineState = { times?: Record<number, string>; clashes?: Clash[]; 
 /** The whole week of one section (bound on the page). */
 export async function saveRoutineAction(sectionId: number, _prev: RoutineState, formData: FormData): Promise<RoutineState> {
   const user = await assertPermission("academic.manage");
+  await requireFeature("routine");
   const { school, sdb } = await getSchoolDb();
   const ed = await routineEditor(sdb, sectionId);
   if (!ed) return { error: "notFound", at: Date.now() };

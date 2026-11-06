@@ -12,7 +12,7 @@ import { toEnglishDigits } from "@/lib/bangla";
 import { getSchoolDb } from "@/lib/tenant";
 import { saveRoutineAction } from "@/server/academic/routine-actions";
 import { routineEditor, routineSections } from "@/server/academic/routine";
-import { requirePermission } from "@/server/auth/dal";
+import { requireFeature, requirePermission } from "@/server/auth/dal";
 import { RoutineGrid } from "./routine-grid";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -34,6 +34,7 @@ export default async function RoutinePage({ searchParams }: { searchParams: Sear
 
 async function Routine({ searchParams }: { searchParams: SearchParams }) {
   await requirePermission("academic.manage");
+  await requireFeature("routine");
   const { sdb } = await getSchoolDb();
   const t = await getTranslations("routinePage");
   const td = await getTranslations("generalSettings.days");

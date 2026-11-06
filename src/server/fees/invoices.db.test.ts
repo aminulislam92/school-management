@@ -20,7 +20,7 @@ const invoices = async () =>
   );
 
 beforeAll(async () => {
-  planId = (await db.plan.create({ data: { name: `INV ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: [] } })).id;
+  planId = (await db.plan.create({ data: { name: `INV ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: ["attendance", "fees", "exams", "sms", "portal", "routine", "certificates"] } })).id;
   actor = (await db.user.create({ data: { email: `inv-${run}@x.test` } })).id;
   const r = await createSchool(
     NewSchoolInput.parse({

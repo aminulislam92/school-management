@@ -93,8 +93,8 @@ async function Tabs() {
   const fees = await feesAllowed(p);
   const tabs = [
     { key: "home", href: "/portal", ready: true },
-    { key: "attendance", href: "/portal/attendance", ready: true },
-    { key: "results", href: "/portal/results", ready: true },
+    ...(p.features.has("attendance") ? [{ key: "attendance", href: "/portal/attendance", ready: true }] : []),
+    ...(p.features.has("exams") ? [{ key: "results", href: "/portal/results", ready: true }] : []),
     ...(fees ? [{ key: "fees", href: "/portal/fees", ready: true }] : []),
     { key: "notices", href: "/portal/notices", ready: true },
   ].map((x) => ({ ...x, label: t(`tabs.${x.key}`) }));

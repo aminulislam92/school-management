@@ -4,7 +4,9 @@
 // do happens here too: this school's site, a logged-in user, the permission, and
 // the row limits (a teacher gets only their own classes) inside the export itself.
 import { getCurrentSchool } from "@/lib/tenant";
-import { getCurrentUser } from "@/server/auth/dal";
+import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
+import { featureFor } from "@/server/services/plan-features";
+import type { PlanFeature } from "@/server/super/plan-schema";
 import { can, type Permission } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { expensesWorkbook } from "@/server/export/expenses";
@@ -29,10 +31,10 @@ const REPORTS = {
   guardians: { permission: "student.write", build: guardiansWorkbook },
   staff: { permission: "staff.manage", build: staffWorkbook },
   "attendance-month": { permission: "attendance.report", build: attendanceMonthWorkbook }, // ?section=&month= (own sections inside)
-  "staff-attendance": { permission: "staff.manage", build: staffAttendanceWorkbook },
+  "staff-attendance": { permission: "staff.manage", build: staffAttendanceWorkbook, feature: "attendance" },
   "sms-log": { permission: "sms.send", build: smsLogWorkbook },
   "audit-log": { permission: "audit.read", build: auditLogWorkbook },
-} satisfies Record<string, { permission: Permission; build: Build }>;
+} satisfies Record<string, { permission: Permission; build: Build; feature?: PlanFeature }>;
 
 export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {
   const { report } = await params;
@@ -44,6 +46,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ repo
   const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
   if (!user || user.mustChangePassword) return plain("Please log in", 401);
   if (!can(user.roles, permission)) return plain("Forbidden", 403);
+  const off = await featureRefusal(user, featureFor(permission), "feature" in REPORTS[report as keyof typeof REPORTS] ? (REPORTS[report as keyof typeof REPORTS] as { feature: PlanFeature }).feature : null);
+  if (off) return off;
 
   const search = new URL(request.url).searchParams;
   const query = Object.fromEntries([...new Set(search.keys())].map((k) => [k, search.get(k) ?? ""]));

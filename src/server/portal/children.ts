@@ -8,8 +8,11 @@
 // that the id exists).
 import "server-only";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
-import { requireUser, type CurrentUser } from "@/server/auth/dal";
+import { hasFeature, requireUser, type CurrentUser } from "@/server/auth/dal";
+import { schoolFeatures } from "@/server/school/plan-access";
+import type { PlanFeature } from "@/server/super/plan-schema";
 import { PORTAL_ROLES } from "@/server/auth/permissions";
 import type { SchoolDb } from "@/server/db/school-db";
 import { pickChild } from "./pick-child";
@@ -51,15 +54,22 @@ export async function myChildren(sdb: SchoolDb, user: Pick<CurrentUser, "id" | "
   });
 }
 
-export type Portal = { user: CurrentUser; sdb: SchoolDb; school: Awaited<ReturnType<typeof getSchoolDb>>["school"]; children: PortalChild[]; child: PortalChild | null };
+export type Portal = { user: CurrentUser; sdb: SchoolDb; school: Awaited<ReturnType<typeof getSchoolDb>>["school"]; children: PortalChild[]; child: PortalChild | null; features: ReadonlySet<PlanFeature> };
 
 /** Start of every portal page and action. */
-export async function requirePortal(): Promise<Portal> {
+/**
+ * Every portal page starts here. The school's plan must have the portal (else /portal-off),
+ * and `module` when the page belongs to one (attendance, results …; else back to /portal).
+ */
+export async function requirePortal(module?: PlanFeature): Promise<Portal> {
   const user = await requireUser([...PORTAL_ROLES]);
+  if (!(await hasFeature(user, "portal"))) redirect("/portal-off");
   const { school, sdb } = await getSchoolDb();
+  const features = await schoolFeatures(school.id);
+  if (module && !features.has(module)) redirect("/portal");
   const children = await myChildren(sdb, user);
   const child = pickChild(children, (await cookies()).get(CHILD_COOKIE)?.value);
-  return { user, sdb, school, children, child };
+  return { user, sdb, school, children, child, features };
 }
 
 /** Does this enrollment (from a result, an invoice, a payment) belong to the chosen child? */

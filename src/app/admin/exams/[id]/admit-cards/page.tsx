@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { getSchoolDb } from "@/lib/tenant";
-import { requirePermission } from "@/server/auth/dal";
+import { requireFeature, requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { admitOverview, seatPlanData } from "@/server/exams/admit-cards";
 import { parseSeatQuery, seatQueryString } from "@/server/exams/seat-query";
@@ -34,6 +34,7 @@ export default function AdmitCardsPage({ params, searchParams }: { params: Param
 
 async function AdmitCards({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const user = await requirePermission("certificate.print");
+  await requireFeature("exams");
   const t = await getTranslations("admitCard");
   const ts = await getTranslations("seatPlan");
   const format = await getFormatter();

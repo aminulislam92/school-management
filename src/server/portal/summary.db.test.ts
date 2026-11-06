@@ -6,6 +6,7 @@ import { dateOnly } from "@/lib/dates";
 import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
+import { ALL_FEATURES } from "@/server/services/plan-features";
 import { myChildren, type Portal } from "./children";
 import { portalFeesAllowed, portalOwnsPayment } from "./fees";
 import { visibleResultOwner } from "./results";
@@ -21,7 +22,7 @@ const TODAY = "2026-11-12"; // Thursday
 const NOW = new Date("2026-11-12T06:00:00Z");
 
 beforeAll(async () => {
-  planId = (await db.plan.create({ data: { name: `PS ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: [] } })).id;
+  planId = (await db.plan.create({ data: { name: `PS ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: ["attendance", "fees", "exams", "sms", "portal", "routine", "certificates"] } })).id;
   actor = (await db.user.create({ data: { email: `ps-${run}@x.test` } })).id;
   const r = await createSchool(
     NewSchoolInput.parse({
@@ -98,7 +99,7 @@ afterAll(async () => {
 
 const portal = async (userId: number, role: "GUARDIAN" | "STUDENT") => {
   const children = await myChildren(sdb(), { id: userId, roles: [role] });
-  return { user: { id: userId, roles: [role] }, sdb: sdb(), children, child: children[0] } as unknown as Portal;
+  return { user: { id: userId, roles: [role] }, sdb: sdb(), children, child: children[0], features: ALL_FEATURES } as unknown as Portal;
 };
 
 describe("portal home", () => {

@@ -41,7 +41,8 @@
       "inactive": "This account is switched off. Please contact the school office.",
       "noSchool": "No school was found at this address.",
       "schoolClosed": "This school's account is currently closed. Please contact the service provider.",
-      "studentLoginOff": "Login is off for students of your class. Log in with your guardian's mobile or contact the school."
+      "studentLoginOff": "Login is off for students of your class. Log in with your guardian's mobile or contact the school.",
+      "noPortal": "This school's plan has no parent and student portal. Please contact the school."
     }
   },
   "areas": {
@@ -94,7 +95,8 @@
       "guardians": "Guardians",
       "superSms": "SMS",
       "reports": "Reports"
-    }
+    },
+    "upgradeBadge": "Upgrade"
   },
   "dashboard": {
     "longAbsentTitle": "Absent {days, number} days or more in a row",
@@ -3348,7 +3350,8 @@
       "inactive": "Your login is switched off. Contact the school.",
       "usePassword": "This number belongs to a staff member. Log in with the password.",
       "noSchool": "Log in from your school's address.",
-      "schoolClosed": "This school's service is closed now."
+      "schoolClosed": "This school's service is closed now.",
+      "noPortal": "This school's plan has no parent and student portal. Please contact the school."
     }
   },
   "notices": {
@@ -3973,5 +3976,41 @@
       "error": "Couldn't check now, try again later"
     },
     "found": "Now points to: {what}"
+  },
+  "upgrade": {
+    "title": "{module} isn't in your plan",
+    "titleAny": "This part isn't in your plan",
+    "about": {
+      "attendance": "Daily student and staff attendance, monthly reports, an SMS to parents on absence.",
+      "fees": "Fee collection and receipts, invoices, late fees, discounts, dues, expenses and income reports.",
+      "exams": "Exams, marks entry, GPA results, marksheets, merit lists, admit cards and seat plans.",
+      "sms": "SMS to parents: absence, receipts, results, due reminders, notices.",
+      "portal": "Parents' and students' own login: attendance, results, fees and notices on the phone.",
+      "routine": "Class routines (stops a teacher being booked twice), the routine in the portal.",
+      "certificates": "Student ID card printing."
+    },
+    "yourPlan": "Your plan: {plan}. It has:",
+    "noPlan": "The school has no current plan.",
+    "plansWith": "Plans that have it:",
+    "upTo": "up to {n, number} students",
+    "callAdmin": "To change the plan, call {phone}. It switches on at once.",
+    "callUs": "To change the plan, contact your software provider. It switches on at once.",
+    "tellAdmin": "Please tell the school's admin.",
+    "dataSafe": "Nothing that was there before is deleted; it all shows again once the plan has it.",
+    "home": "Back to the dashboard",
+    "haveTitle": "{module} is in your plan",
+    "notInPlanFile": "{module} isn't in the school's plan.",
+    "modules": {
+      "attendance": "Attendance",
+      "fees": "Fees and accounts",
+      "exams": "Exams and results",
+      "sms": "SMS",
+      "portal": "Student and guardian portal",
+      "routine": "Class routine",
+      "certificates": "Certificates and ID cards"
+    },
+    "portalOffTitle": "The portal isn't on",
+    "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
+    "signOut": "Sign out"
   }
 }

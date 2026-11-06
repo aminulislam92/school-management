@@ -7,9 +7,11 @@ import { authenticate } from "./authenticate";
 import { changePassword, type ChangePasswordResult } from "./change-password";
 import { createSession, deleteSession, getCurrentUser, homePathFor } from "./dal";
 import { requestPasswordReset, resetPassword, type ResetResult } from "./password-reset";
+import { isStaff } from "./permissions";
+import { schoolHas } from "@/server/school/plan-access";
 
 export type LoginState = {
-  error?: "required" | "invalid" | "locked" | "inactive" | "noSchool" | "schoolClosed" | "studentLoginOff";
+  error?: "required" | "invalid" | "locked" | "inactive" | "noSchool" | "schoolClosed" | "studentLoginOff" | "noPortal";
   minutes?: number;
   identifier?: string;
 };
@@ -48,6 +50,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   }
 
   const { id, schoolId: sch, roles, sessionVersion, mustChangePassword } = result.user;
+  // A student or guardian, in a school whose plan has no portal (T6.6): no session.
+  if (sch !== null && !isStaff(roles) && !(await schoolHas(sch, "portal"))) return { error: "noPortal", identifier };
   await createSession({ uid: id, sch, roles, ver: sessionVersion });
   redirect(mustChangePassword ? "/change-password" : homePathFor(roles));
 }

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addDays, dateOnly, isYmd, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
-import { requirePermission } from "@/server/auth/dal";
+import { requireFeature, requirePermission } from "@/server/auth/dal";
 import { addMonthsYm, isYm } from "@/server/services/attendance";
 import { saveStaffAttendanceAction } from "@/server/staff/attendance-actions";
 import { staffAttendanceDay, staffAttendanceMonth, type OffDay } from "@/server/staff/attendance";
@@ -35,6 +35,7 @@ export default function StaffAttendancePage({ searchParams }: { searchParams: Se
 
 async function StaffAttendance({ searchParams }: { searchParams: SearchParams }) {
   await requirePermission("staff.manage");
+  await requireFeature("attendance");
   await connection(); // "today" depends on the current time
   const t = await getTranslations("staffAttendance");
   const sp = await searchParams;

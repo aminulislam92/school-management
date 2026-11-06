@@ -61,7 +61,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
 export type NavLinkGroup = {
   key: string;
   label: string;
-  items: { href: string; icon: NavIcon; label: string; ready: boolean; also?: string[] }[];
+  items: { href: string; icon: NavIcon; label: string; ready: boolean; also?: string[]; badge?: string }[];
 };
 
 export function NavLinks({
@@ -114,7 +114,8 @@ export function NavLinks({
                 )}
               >
                 <Icon className="size-4 shrink-0" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.badge && <span className="rounded border px-1 text-[10px] text-muted-foreground" data-locked>{item.badge}</span>}
               </Link>
             );
           })}

@@ -12,6 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
+import { schoolFeatures } from "@/server/school/plan-access";
+import { featureFor } from "@/server/services/plan-features";
+import type { PlanFeature } from "@/server/super/plan-schema";
 
 type Format = "excel" | "pdf" | "print";
 type Report = {
@@ -20,6 +23,7 @@ type Report = {
   permission: Permission;
   formats: Format[];
   download?: string; // a REPORTS key: the whole list downloads from this card
+  feature?: PlanFeature; // the plan module, when the permission doesn't say (T6.6)
 };
 
 const GROUPS: { key: string; items: Report[] }[] = [
@@ -29,14 +33,14 @@ const GROUPS: { key: string; items: Report[] }[] = [
       { key: "students", href: "/admin/students", permission: "student.read", formats: ["excel", "pdf"], download: "students" },
       { key: "guardians", href: "/admin/guardians", permission: "student.write", formats: ["excel", "pdf"], download: "guardians" },
       { key: "staff", href: "/admin/staff", permission: "staff.manage", formats: ["excel", "pdf"], download: "staff" },
-      { key: "idCards", href: "/admin/students/id-cards", permission: "certificate.print", formats: ["pdf"] },
+      { key: "idCards", href: "/admin/students/id-cards", permission: "certificate.print", formats: ["pdf"], feature: "certificates" },
     ],
   },
   {
     key: "attendance",
     items: [
       { key: "attendanceMonth", href: "/admin/attendance/report", permission: "attendance.report", formats: ["excel", "pdf", "print"] },
-      { key: "staffAttendance", href: "/admin/staff/attendance?view=month", permission: "staff.manage", formats: ["excel", "pdf"], download: "staff-attendance" },
+      { key: "staffAttendance", href: "/admin/staff/attendance?view=month", permission: "staff.manage", formats: ["excel", "pdf"], download: "staff-attendance", feature: "attendance" },
     ],
   },
   {
@@ -54,7 +58,7 @@ const GROUPS: { key: string; items: Report[] }[] = [
     items: [
       { key: "resultSheets", href: "/admin/results", permission: "result.review", formats: ["excel", "pdf"] },
       { key: "marksheets", href: "/admin/results", permission: "result.review", formats: ["pdf"] },
-      { key: "admitCards", href: "/admin/exams", permission: "exam.manage", formats: ["pdf"] },
+      { key: "admitCards", href: "/admin/exams", permission: "exam.manage", formats: ["pdf"], feature: "exams" },
     ],
   },
   {
@@ -84,7 +88,10 @@ export default async function ReportsPage() {
 async function Hub() {
   const user = await requirePermission("student.read"); // every staff role
   const t = await getTranslations("reportsHub");
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((r) => can(user.roles, r.permission)) })).filter((g) => g.items.length > 0);
+  // what this role may see, and only modules in the school's plan (T6.6)
+  const features = user.schoolId === null ? null : await schoolFeatures(user.schoolId);
+  const inPlan = (r: Report) => [featureFor(r.permission), r.feature ?? null].every((f) => !f || !features || features.has(f));
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((r) => can(user.roles, r.permission) && inPlan(r)) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="max-w-6xl space-y-8">

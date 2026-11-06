@@ -7,6 +7,7 @@ import "server-only";
 import { createTranslator } from "next-intl";
 import bn from "../../../messages/bn.json";
 import { db } from "@/lib/db";
+import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
 import { notifyAdmins } from "./admin-notice";
 import { LOW_CREDITS } from "./usage";
@@ -26,6 +27,7 @@ export async function runLowCreditReminders(now = new Date(), { only }: { only?:
   let schoolsLow = 0;
   for (const school of schools) {
     if ((await schoolSubscriptionAt(school.id, now)).readOnly) continue;
+    if (!(await schoolFeaturesAt(school.id, now)).has("sms")) continue; // SMS not in its plan: nothing to buy credits for
     schoolsLow++;
     const last = await db.smsCreditTransaction.findFirst({ where: { schoolId: school.id, type: "PURCHASE" }, orderBy: { id: "desc" }, select: { id: true } });
     const balance = school.setting?.smsCreditBalance ?? 0;

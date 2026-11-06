@@ -17,6 +17,7 @@
 //   result    each student's GPA and merit position; a scheduled result's SMS waits for the
 //             publish time (moved with it, taken back if it is unpublished)
 import "server-only";
+import { schoolFeaturesAt } from "@/server/school/plan-access";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
@@ -64,6 +65,7 @@ const nameIn = (x: { nameBn: string; nameEn: string }, l: SmsLocale) => (l === "
 
 async function send(sdb: SchoolDb, schoolId: number, purpose: SmsPurpose, items: SmsItem[], noPhone: number, sendAfter: Date | null): Promise<AutoSms> {
   if (items.length === 0) return { status: "nothing" };
+  if (!(await schoolFeaturesAt(schoolId, new Date())).has("sms")) return { status: "nothing" }; // not in the school's plan (T6.6)
   // the same thing already queued or sent (a second save, a second click) → not again
   const had = await sdb.smsMessage.findMany({ where: { refKey: { in: items.map((i) => i.refKey!) }, status: { not: "CANCELLED" } }, select: { refKey: true } });
   const seen = new Set(had.map((h) => h.refKey));

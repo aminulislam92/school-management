@@ -13,7 +13,9 @@ import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
+import { schoolFeatures } from "@/server/school/plan-access";
 import { LOW_CREDITS } from "@/server/sms/usage";
+import type { PlanFeature } from "@/server/super/plan-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { can, STAFF_ROLES } from "@/server/auth/permissions";
 
@@ -34,6 +36,9 @@ async function Welcome() {
   const t = await getTranslations();
   const locale = await getLocale();
   const name = (locale === "bn" && user.nameBn) || user.nameEn;
+  // only the modules in the school's plan (T6.6)
+  const features = user.schoolId === null ? null : await schoolFeatures(user.schoolId);
+  const on = (f: PlanFeature) => !features || features.has(f);
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -49,15 +54,15 @@ async function Welcome() {
       </div>
       {user.roles.includes("ADMIN") && (
         <Suspense fallback={<Skeleton className="h-28 w-full" />}>
-          <Overview />
+          <Overview attendance={on("attendance")} sms={on("sms")} />
         </Suspense>
       )}
-      {can(user.roles, "report.finance") && (
+      {can(user.roles, "report.finance") && on("fees") && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <Money />
         </Suspense>
       )}
-      {can(user.roles, "attendance.take") && (
+      {can(user.roles, "attendance.take") && on("attendance") && (
         <Suspense fallback={<Skeleton className="h-20 w-full" />}>
           <Pending user={{ id: user.id, roles: user.roles }} />
         </Suspense>
@@ -65,7 +70,7 @@ async function Welcome() {
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <LatestNotices />
       </Suspense>
-      {can(user.roles, "attendance.take") && (
+      {can(user.roles, "attendance.take") && on("attendance") && (
         <Suspense fallback={<Skeleton className="h-32 w-full" />}>
           <LongAbsent user={{ id: user.id, roles: user.roles }} />
         </Suspense>
@@ -189,7 +194,7 @@ function Tile({ icon, label, value, sub, href, tone, id }: { icon: React.ReactNo
 }
 
 /** The school's numbers (admin). */
-async function Overview() {
+async function Overview({ attendance, sms }: { attendance: boolean; sms: boolean }) {
   const t = await getTranslations("dashboard");
   const format = await getFormatter();
   const { sdb } = await getSchoolDb();
@@ -202,13 +207,13 @@ async function Overview() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" id="overview">
       <Tile id="students" icon={<Users className="size-3.5" />} label={t("students")} value={n(o.students)} sub={t("staffCount", { n: o.staff })} href="/admin/students" />
-      <Tile
+      {attendance && <Tile
         id="attendance" icon={<CalendarCheck className="size-3.5" />} label={t("todayAttendance")}
         value={a.off ? t("dayOff") : a.rate === null ? "—" : `${n(a.rate)}%`}
         sub={a.off ? undefined : t("attendanceSub", { taken: a.sectionsTaken, sections: a.sections, absent: a.absent })}
         tone={!a.off && a.rate !== null && a.rate < 75 ? "bad" : undefined} href="/admin/attendance"
-      />
-      <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < LOW_CREDITS ? "warn" : undefined} sub={o.smsCredits < LOW_CREDITS ? t("smsLow") : undefined} href="/admin/sms/logs" />
+      />}
+      {sms && <Tile id="sms" icon={<MessageSquare className="size-3.5" />} label={t("smsCredits")} value={n(o.smsCredits)} tone={o.smsCredits < LOW_CREDITS ? "warn" : undefined} sub={o.smsCredits < LOW_CREDITS ? t("smsLow") : undefined} href="/admin/sms/logs" />}
       <Tile
         id="subscription" icon={<CreditCard className="size-3.5" />} label={t("subscription")}
         value={!sub ? "—" : sub.phase === "suspended" ? t("viewOnly") : sub.phase === "grace" ? t("graceLeft", { n: sub.graceDaysLeft ?? 0 }) : t("daysLeft", { n: sub.daysLeft ?? 0 })}

@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getCurrentSchool } from "@/lib/tenant";
 import { audit } from "@/server/audit";
-import { getCurrentUser } from "@/server/auth/dal";
+import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
 import { can, PORTAL_ROLES } from "@/server/auth/permissions";
 import { myChildren } from "@/server/portal/children";
 import { visibleResultOwner } from "@/server/portal/results";
@@ -31,6 +31,8 @@ export async function marksheetPdf(which: MarksheetWhich | null, mode: "staff" |
   if (!user || user.mustChangePassword) return plain("Please log in", 401);
   const portal = mode === "portal";
   if (portal ? !user.roles.some((r) => (PORTAL_ROLES as readonly string[]).includes(r)) : !can(user.roles, "result.review")) return plain("Forbidden", 403);
+  const off = await featureRefusal(user, "exams", portal ? "portal" : null); // the school's plan (T6.6)
+  if (off) return off;
   const t = await getTranslations("marksheet");
   if (!which) return plain(t("notFound"), 404);
 

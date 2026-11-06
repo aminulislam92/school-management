@@ -20,7 +20,7 @@ export default function PortalResultsPage() {
 }
 
 async function Results() {
-  const p = await requirePortal();
+  const p = await requirePortal("exams");
   if (!p.child) return <NoChild />;
   const t = await getTranslations("portalResults");
   const format = await getFormatter();

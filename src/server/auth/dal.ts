@@ -5,10 +5,14 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
+import { schoolHas } from "@/server/school/plan-access";
 import { schoolSubscription } from "@/server/school/subscription-access";
+import { featureFor } from "@/server/services/plan-features";
+import type { PlanFeature } from "@/server/super/plan-schema";
 import {
   SESSION_COOKIE,
   SESSION_DAYS,
@@ -123,6 +127,46 @@ export async function requireUser(allowedRoles?: Role[]): Promise<CurrentUser> {
 export async function requirePermission(permission: Permission): Promise<CurrentUser> {
   const user = await requireUser();
   if (!can(user.roles, permission)) redirect(homePathFor(user.roles));
+  await requireFeatureOf(user, featureFor(permission));
+  return user;
+}
+
+// ── Plan modules (T6.6) ────────────────────────────────────────────────
+
+/** Where a page or save lands when the school's plan doesn't have that module. */
+export const upgradePath = (feature: PlanFeature) => `/admin/upgrade?feature=${feature}`;
+
+/** False when the user's school's plan lacks this module. The super admin (no school) has all. */
+export async function hasFeature(user: Pick<CurrentUser, "schoolId">, feature: PlanFeature | null): Promise<boolean> {
+  if (!feature || user.schoolId === null) return true;
+  return schoolHas(user.schoolId, feature);
+}
+
+async function requireFeatureOf(user: CurrentUser, feature: PlanFeature | null) {
+  if (!(await hasFeature(user, feature))) redirect(isStaff(user.roles) ? upgradePath(feature!) : feature === "portal" ? "/portal-off" : "/portal");
+}
+
+/**
+ * For ROUTE HANDLERS (files, PDFs): a 403 answer when the school's plan lacks any of these
+ * modules, else null.  const off = await featureRefusal(user, "exams"); if (off) return off;
+ */
+export async function featureRefusal(user: Pick<CurrentUser, "schoolId">, ...features: (PlanFeature | null)[]): Promise<Response | null> {
+  for (const f of features) {
+    if (await hasFeature(user, f)) continue;
+    const t = await getTranslations("upgrade");
+    return new Response(t("notInPlanFile", { module: t(`modules.${f}`) }), { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  return null;
+}
+
+/**
+ * For pages and actions of a module that has no permission of its own (the routine, staff
+ * attendance): logged in, and the plan has `feature`. Pages and actions with a permission
+ * get this check from requirePermission / assertPermission already.
+ */
+export async function requireFeature(feature: PlanFeature): Promise<CurrentUser> {
+  const user = await requireUser();
+  await requireFeatureOf(user, feature);
   return user;
 }
 
@@ -145,13 +189,15 @@ export async function isReadOnly(user: Pick<CurrentUser, "schoolId">): Promise<b
  * Every school action that changes something goes through here, so this is also the
  * view-only guard (T6.2): in a school whose subscription is SUSPENDED it saves nothing and
  * sends the user to /admin/view-only, which says why. Logging in, changing one's password
- * and the language don't use it, so they keep working.
+ * and the language don't use it, so they keep working. It also refuses a module the school's
+ * plan doesn't have (T6.6) and sends the user to /admin/upgrade.
  */
 export async function assertPermission(permission: Permission): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user || user.mustChangePassword || !can(user.roles, permission)) {
     throw new ForbiddenError(permission);
   }
+  await requireFeatureOf(user, featureFor(permission)); // the plan's modules (T6.6)
   if (await isReadOnly(user)) redirect(VIEW_ONLY_PATH);
   return user;
 }

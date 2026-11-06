@@ -26,7 +26,7 @@ export default function PortalFeesPage() {
 const STATUS_STYLE: Record<string, string> = { PAID: "text-emerald-700 dark:text-emerald-400", PARTIAL: "text-amber-700 dark:text-amber-400", UNPAID: "text-destructive", CANCELLED: "text-muted-foreground line-through" };
 
 async function Fees() {
-  const p = await requirePortal();
+  const p = await requirePortal("fees");
   if (!(await portalFeesAllowed(p.sdb, p.user.roles))) notFound();
   if (!p.child) return <NoChild />;
   const t = await getTranslations("portalFees");

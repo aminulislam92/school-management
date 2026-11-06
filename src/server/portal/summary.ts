@@ -10,16 +10,18 @@ import { offDays } from "@/server/school/off-days";
 import type { Portal } from "./children";
 import { portalFeesAllowed } from "./fees";
 
-export const feesAllowed = (p: Portal) => portalFeesAllowed(p.sdb, p.user.roles);
+/** Fees in the portal: the plan has the fees module, and this user may see them. */
+export const feesAllowed = async (p: Portal) => p.features.has("fees") && (await portalFeesAllowed(p.sdb, p.user.roles));
 
 export async function portalSummary(p: Portal, today: string, now: Date) {
   const c = p.child!;
   const [mark, off, att, fees, results] = await Promise.all([
-    c.enrollmentId ? p.sdb.attendance.findUnique({ where: { enrollmentId_date: { enrollmentId: c.enrollmentId, date: dateOnly(today) } }, select: { status: true } }) : null,
+    // only what the school's plan has (T6.6)
+    c.enrollmentId && p.features.has("attendance") ? p.sdb.attendance.findUnique({ where: { enrollmentId_date: { enrollmentId: c.enrollmentId, date: dateOnly(today) } }, select: { status: true } }) : null,
     offDays(p.sdb, today, today),
-    studentAttendance(p.sdb, c.studentId, today.slice(0, 7), today),
+    p.features.has("attendance") ? studentAttendance(p.sdb, c.studentId, today.slice(0, 7), today) : null,
     feesAllowed(p),
-    studentResults(p.sdb, c.studentId, now),
+    p.features.has("exams") ? studentResults(p.sdb, c.studentId, now) : [],
   ]);
   const dues = fees ? await studentDues(p.sdb, c.studentId) : null;
   const latest = results[0]?.results.at(-1) ?? null;

@@ -4,6 +4,7 @@
 //   - runMonthlyInvoices: the 1st-of-the-month job for every active school
 // Always called with `sdb` (one school). The job loops over schools with forSchool(id).
 import "server-only";
+import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { Prisma, type FeeFrequency } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -177,6 +178,7 @@ export async function runMonthlyInvoices(today: string) {
   const schools = await db.school.findMany({ where: { status: "ACTIVE" }, select: { id: true, code: true } });
   const report: { school: string; made: number }[] = [];
   for (const school of schools) {
+    if (!(await schoolFeaturesAt(school.id, new Date())).has("fees")) continue; // fees not in the school's plan (T6.6)
     const sdb = forSchool(school.id);
     const [sessions, feeTypes, classes] = await Promise.all([
       sdb.academicSession.findMany({ where: { isCurrent: true }, select: { id: true, startDate: true, endDate: true } }),

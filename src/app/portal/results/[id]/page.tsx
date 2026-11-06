@@ -25,7 +25,7 @@ export default function PortalResultPage({ params }: { params: Params }) {
 }
 
 async function Result({ params }: { params: Params }) {
-  const p = await requirePortal();
+  const p = await requirePortal("exams");
   await connection();
   const now = new Date();
   const id = Number((await params).id);

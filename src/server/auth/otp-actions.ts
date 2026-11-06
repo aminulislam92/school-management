@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
+import { schoolHas } from "@/server/school/plan-access";
 import { kickSms } from "@/server/sms/kick";
 import { createSession } from "./dal";
 import { requestOtp, verifyOtp } from "./otp";
@@ -9,7 +10,7 @@ import { requestOtp, verifyOtp } from "./otp";
 export type OtpState = {
   step: "phone" | "code";
   phone?: string;
-  error?: "required" | "phone" | "wait" | "tooMany" | "credits" | "invalid" | "inactive" | "usePassword" | "noSchool" | "schoolClosed";
+  error?: "required" | "phone" | "wait" | "tooMany" | "credits" | "invalid" | "inactive" | "usePassword" | "noSchool" | "schoolClosed" | "noPortal";
   seconds?: number;
   resent?: boolean;
 };
@@ -27,6 +28,8 @@ export async function otpAction(_prev: OtpState, formData: FormData): Promise<Ot
   const school = await getCurrentSchool();
   if (!school) return { step: "phone", phone, error: "noSchool" };
   if (school.status !== "ACTIVE") return { step: back, phone, error: "schoolClosed" };
+  // The portal isn't in the school's plan (T6.6): no code is sent (no SMS spent).
+  if (!(await schoolHas(school.id, "portal"))) return { step: "phone", phone, error: "noPortal" };
 
   if (step === "verify") {
     const r = await verifyOtp(school.id, phone, String(formData.get("code") ?? ""));

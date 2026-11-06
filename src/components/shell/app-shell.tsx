@@ -6,7 +6,9 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentUser } from "@/server/auth/dal";
+import { getCurrentUser, upgradePath } from "@/server/auth/dal";
+import { schoolFeatures } from "@/server/school/plan-access";
+import { featureFor } from "@/server/services/plan-features";
 import { MobileNav, NavLinks, type NavLinkGroup } from "./nav-links";
 import { filterNav, type NavGroup } from "./nav-types";
 import { UserMenu } from "./user-menu";
@@ -71,16 +73,27 @@ async function menuGroups(nav: NavGroup[]): Promise<NavLinkGroup[] | null> {
   const user = await getCurrentUser();
   if (!user) return null;
   const t = await getTranslations("nav");
+  // A school's plan may leave modules out (T6.6): those items stay in the menu, locked,
+  // and lead to the page that says how to get them.
+  const features = user.schoolId === null ? null : await schoolFeatures(user.schoolId);
+  const missing = (item: NavGroup["items"][number]) => {
+    const f = item.permission ? featureFor(item.permission) : null;
+    return f && features && !features.has(f) ? f : null;
+  };
   return filterNav(nav, user.roles).map((group) => ({
     key: group.key,
     label: t(`groups.${group.key}`),
-    items: group.items.map((item) => ({
-      href: item.href,
-      icon: item.icon,
-      ready: item.ready,
-      also: item.also,
-      label: t(`items.${item.key}`),
-    })),
+    items: group.items.map((item) => {
+      const locked = item.ready ? missing(item) : null;
+      return {
+        href: locked ? `${upgradePath(locked)}&from=${item.key}` : item.href, // unique: it is the menu key
+        icon: item.icon,
+        ready: item.ready,
+        also: locked ? undefined : item.also,
+        label: t(`items.${item.key}`),
+        badge: locked ? t("upgradeBadge") : undefined,
+      };
+    }),
   }));
 }
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
-import { assertPermission } from "@/server/auth/dal";
+import { assertPermission, requireFeature } from "@/server/auth/dal";
 import { saveStaffAttendance } from "./attendance";
 
 export type StaffAttendanceState = {
@@ -17,6 +17,7 @@ export type StaffAttendanceState = {
 /** The day form: one radio group `s:<staffId>` per person. Bound with the date on the page. */
 export async function saveStaffAttendanceAction(date: string, _prev: StaffAttendanceState, formData: FormData): Promise<StaffAttendanceState> {
   const user = await assertPermission("staff.manage");
+  await requireFeature("attendance");
   const { school, sdb } = await getSchoolDb();
   const marks: Record<number, string> = {};
   const values: Record<string, string> = {};

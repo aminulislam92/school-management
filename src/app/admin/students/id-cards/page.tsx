@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
-import { requirePermission } from "@/server/auth/dal";
+import { requireFeature, requirePermission } from "@/server/auth/dal";
 import { listSessions } from "@/server/students/list";
 
 const selectClass =
@@ -26,6 +26,7 @@ export default function IdCardsPage() {
 
 async function IdCards() {
   await requirePermission("certificate.print");
+  await requireFeature("certificates");
   const { sdb } = await getSchoolDb();
   const t = await getTranslations("idCardsPage");
   const format = await getFormatter();

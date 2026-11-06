@@ -6,7 +6,7 @@
 import "server-only";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getCurrentSchool } from "@/lib/tenant";
-import { getCurrentUser } from "@/server/auth/dal";
+import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
 import { can, PORTAL_ROLES } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { receiptData } from "./receipts";
@@ -25,6 +25,8 @@ export async function receiptPdf(request: Request, rawId: string, mode: "staff" 
   if (!user || user.mustChangePassword) return plain("Please log in", 401);
   const portal = mode === "portal";
   if (portal ? !user.roles.some((r) => (PORTAL_ROLES as readonly string[]).includes(r)) : !can(user.roles, "fee.collect")) return plain("Forbidden", 403);
+  const off = await featureRefusal(user, "fees", portal ? "portal" : null); // the school's plan (T6.6)
+  if (off) return off;
 
   const id = Number(rawId);
   const sizeParam = new URL(request.url).searchParams.get("size") ?? "a5";
