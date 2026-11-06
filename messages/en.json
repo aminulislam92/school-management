@@ -107,7 +107,9 @@
     "andMore": "{n, number} more",
     "leftTitle": "Left this session",
     "leftLine": "With a TC {tc, number} · Dropped out {dropout, number} · Other {other, number}.",
-    "leftList": "List"
+    "leftList": "List",
+    "noticesTitle": "Latest notices",
+    "noticePdf": "View the PDF"
   },
   "changePassword": {
     "title": "Change password",
@@ -3332,6 +3334,86 @@
       "usePassword": "This number belongs to a staff member. Log in with the password.",
       "noSchool": "Log in from your school's address.",
       "schoolClosed": "This school's service is closed now."
+    }
+  },
+  "notices": {
+    "title": "Notices",
+    "hint": "Write a notice as a draft, add a PDF, then publish it. Once published, the readers it is for can see it.",
+    "new": "New notice",
+    "back": "Notices",
+    "statuses": {
+      "all": "All",
+      "draft": "Drafts",
+      "published": "Published"
+    },
+    "none": "No notices.",
+    "titleField": "Title",
+    "bodyField": "Details",
+    "audience": "For",
+    "state": "Status",
+    "by": "Written by",
+    "hasPdf": "Has a PDF",
+    "draft": "Draft",
+    "publishedOn": "Published {when}",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "deleted": "The notice was deleted.",
+    "created": "Saved as a draft. Add a PDF if you like, then publish it.",
+    "audiences": {
+      "ALL": "Everyone",
+      "STAFF": "Teachers & staff only",
+      "STUDENTS_GUARDIANS": "Students & guardians",
+      "CLASS": "A class",
+      "SECTION": "A section"
+    },
+    "audienceHints": {
+      "ALL": "Teachers, staff, every student and guardian.",
+      "STAFF": "Teachers and staff only (on their dashboard).",
+      "STUDENTS_GUARDIANS": "Every student and guardian (in the portal).",
+      "CLASS": "Students and guardians of that class only.",
+      "SECTION": "Students and guardians of that section only."
+    },
+    "class": "Class",
+    "section": "Section",
+    "pick": "Choose",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "edit": "Edit the notice",
+    "publishTitle": "Publishing",
+    "publish": "Publish",
+    "unpublish": "Take back (to draft)",
+    "draftHint": "Still a draft: nobody can see it.",
+    "publishedHint": "Its readers can see it now.",
+    "pdfTitle": "PDF attachment",
+    "openPdf": "Open the PDF",
+    "noPdf": "No PDF.",
+    "addPdf": "Add a PDF",
+    "replacePdf": "Replace the PDF",
+    "removePdf": "Remove the PDF",
+    "uploading": "Uploading…",
+    "pdfHint": "PDF only, 5 MB at most.",
+    "uploadErrors": {
+      "tooBig": "The file is over 5 MB.",
+      "notPdf": "This is not a PDF file.",
+      "failed": "Upload failed, try again.",
+      "notFound": "Notice not found.",
+      "forbidden": "Not allowed.",
+      "login": "Please log in again.",
+      "badRequest": "Upload failed, try again.",
+      "noFile": "Choose a file."
+    },
+    "deleteOpen": "Delete this draft",
+    "deleteHint": "The draft and its PDF are removed for good.",
+    "delete": "Delete",
+    "errors": {
+      "required": "Fill this in.",
+      "long": "Too long.",
+      "audience": "Choose who it is for.",
+      "classId": "Choose a class.",
+      "sectionId": "Choose a section.",
+      "notFound": "Notice not found."
     }
   }
 }
