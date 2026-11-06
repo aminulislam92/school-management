@@ -173,20 +173,7 @@
     }
   },
   "super": {
-    "brand": "সুপার অ্যাডমিন",
-    "stats": {
-      "schools": "মোট স্কুল",
-      "activeSchools": "{count, number}টি সক্রিয়",
-      "subscriptions": "চালু সাবস্ক্রিপশন",
-      "subscriptionsNote": "ট্রায়াল, সক্রিয় ও গ্রেস পিরিয়ড",
-      "students": "মোট শিক্ষার্থী",
-      "studentsNote": "সব স্কুলের সক্রিয় শিক্ষার্থী"
-    },
-    "sms": {
-      "title": "SMS গেটওয়ে ফোন",
-      "line": "{phones, number}টি ফোন · আজ পাঠানো {sent, number} অংশ · আর যাবে {room, number}",
-      "problems": "অফলাইন ফোন: {offline, number} · বিশ্রামে সিম: {resting, number}"
-    }
+    "brand": "সুপার অ্যাডমিন"
   },
   "plans": {
     "title": "প্ল্যান",
@@ -3908,5 +3895,47 @@
       "ADJUSTMENT": "সংশোধন / ফেরত"
     },
     "hint": "গত ৬ মাস। ব্যবহার = কাটা ক্রেডিট থেকে ব্যর্থ SMS-এর ফেরত বাদ দিয়ে। প্ল্যাটফর্মের নিজের রিমাইন্ডার (মেয়াদ, কম ক্রেডিট) ফ্রি, এখানে গোনা হয় না।"
+  },
+  "superHome": {
+    "tiles": {
+      "schools": "চালু স্কুল",
+      "students": "শিক্ষার্থী",
+      "income": "এ মাসে সাবস্ক্রিপশন আয়",
+      "mrr": "মাসিক নিয়মিত আয়",
+      "sms": "এ মাসে SMS লাভ",
+      "lowCredits": "ক্রেডিট কম"
+    },
+    "schoolsSub": "বন্ধ করা {suspended, number} · স্থায়ী বন্ধ {closed, number}",
+    "studentsSub": "চালু স্কুলগুলোর সক্রিয় শিক্ষার্থী",
+    "incomeSub": "{n, number}টি পেমেন্ট · গত মাসের চেয়ে {change}",
+    "incomeSubNone": "{n, number}টি পেমেন্ট",
+    "mrrSub": "টাকা দেওয়া স্কুলগুলোর প্ল্যান, মাস হিসেবে (বার্ষিক ÷ ১২)",
+    "smsSub": "ক্রেডিট বিক্রির নগদ {cash}",
+    "lowCreditsSub": "৫০-এর কম ক্রেডিট: বিক্রির সুযোগ",
+    "groupsTitle": "সাবস্ক্রিপশনের অবস্থা (চালু স্কুল)",
+    "groups": {
+      "paid": "টাকা দেওয়া",
+      "trial": "ট্রায়াল",
+      "ending": "৭ দিনে শেষ",
+      "grace": "বাড়তি সময়ে",
+      "viewOnly": "শুধু দেখা",
+      "none": "সাবস্ক্রিপশন নেই"
+    },
+    "watchTitle": "নবায়নের জন্য যোগাযোগ করুন",
+    "watchHint": "সবচেয়ে জরুরি আগে: শুধু দেখার মোড, বাড়তি সময়, তারপর ৭ দিনের মধ্যে যাদের মেয়াদ শেষ।",
+    "watchNone": "এখন কাউকে ফোন করার দরকার নেই।",
+    "school": "স্কুল",
+    "state": "অবস্থা",
+    "until": "তারিখ",
+    "daysLeft": "{n, plural, =0 {আজ শেষ} other {আর # দিন}}",
+    "renew": "নবায়ন",
+    "incomeTitle": "সাবস্ক্রিপশন আয়: গত ৬ মাস",
+    "incomeHint": "যে মাসে টাকা পেয়েছেন সেই মাসে গোনা।",
+    "bigTitle": "বড় স্কুল",
+    "bigNone": "এখনো কোনো শিক্ষার্থী নেই।",
+    "studentsN": "{n, number} জন",
+    "phonesTitle": "SMS গেটওয়ে ফোন",
+    "phonesLine": "{phones, number}টি ফোন · আজ পাঠানো {sent, number} অংশ · আর যাবে {room, number}",
+    "phonesProblems": "অফলাইন ফোন: {offline, number} · বিশ্রামে সিম: {resting, number}"
   }
 }

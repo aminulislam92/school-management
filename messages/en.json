@@ -173,20 +173,7 @@
     }
   },
   "super": {
-    "brand": "Super admin",
-    "stats": {
-      "schools": "Schools",
-      "activeSchools": "{count, number} active",
-      "subscriptions": "Live subscriptions",
-      "subscriptionsNote": "Trial, active and grace period",
-      "students": "Students",
-      "studentsNote": "Active students in all schools"
-    },
-    "sms": {
-      "title": "SMS gateway phones",
-      "line": "{phones, number} phones · sent today {sent, number} parts · room left {room, number}",
-      "problems": "Offline phones: {offline, number} · resting SIMs: {resting, number}"
-    }
+    "brand": "Super admin"
   },
   "plans": {
     "title": "Plans",
@@ -3908,5 +3895,47 @@
       "ADJUSTMENT": "Correction / refund"
     },
     "hint": "The last 6 months. Used = credits taken minus refunds for failed SMS. The platform's own reminders (subscription, low credits) are free and not counted."
+  },
+  "superHome": {
+    "tiles": {
+      "schools": "Open schools",
+      "students": "Students",
+      "income": "Subscription income this month",
+      "mrr": "Monthly recurring",
+      "sms": "SMS profit this month",
+      "lowCredits": "Low on credits"
+    },
+    "schoolsSub": "{suspended, number} suspended · {closed, number} closed",
+    "studentsSub": "Active students in open schools",
+    "incomeSub": "{n, number} payments · {change} vs last month",
+    "incomeSubNone": "{n, number} payments",
+    "mrrSub": "Paying schools' plans per month (yearly ÷ 12)",
+    "smsSub": "Cash for credits {cash}",
+    "lowCreditsSub": "Under 50 credits: a chance to sell",
+    "groupsTitle": "Subscriptions (open schools)",
+    "groups": {
+      "paid": "Paid",
+      "trial": "Trial",
+      "ending": "Ending in 7 days",
+      "grace": "In grace",
+      "viewOnly": "View-only",
+      "none": "No subscription"
+    },
+    "watchTitle": "Call about renewing",
+    "watchHint": "Most urgent first: view-only, in grace, then ending within 7 days.",
+    "watchNone": "Nobody needs a call right now.",
+    "school": "School",
+    "state": "State",
+    "until": "Date",
+    "daysLeft": "{n, plural, =0 {ends today} one {# day left} other {# days left}}",
+    "renew": "Renew",
+    "incomeTitle": "Subscription income: last 6 months",
+    "incomeHint": "Counted in the month the money came in.",
+    "bigTitle": "Biggest schools",
+    "bigNone": "No students yet.",
+    "studentsN": "{n, number}",
+    "phonesTitle": "SMS gateway phones",
+    "phonesLine": "{phones, number} phones · {sent, number} parts sent today · {room, number} more possible",
+    "phonesProblems": "Offline phones: {offline, number} · Resting SIMs: {resting, number}"
   }
 }
