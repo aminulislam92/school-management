@@ -4072,7 +4072,9 @@
       "lastDay": "Last day to apply: {day}",
       "startsOn": "Applications open {day}",
       "apply": "Apply",
-      "details": "Details"
+      "details": "Details",
+      "classes": "Classes admitting",
+      "seatsN": "{n, number} seats"
     }
   },
   "websiteSettings": {
@@ -4132,7 +4134,7 @@
     "applyTo": "Last day to apply",
     "sessionLocked": "The session can't change once applications have come in.",
     "seatsTitle": "Seats per class",
-    "seatsHint": "Enter the seats for each class you admit into; leave it empty to take no applications for that class. Fee empty or 0 = free.",
+    "seatsHint": "Enter the seats for each class you admit into; leave it empty to take no applications for that class. Fee empty or 0 = free. To stop one class early, set it to Stopped or give it its own dates.",
     "class": "Class",
     "fee": "Application fee (৳)",
     "selection": "How children are chosen",
@@ -4175,7 +4177,8 @@
       "draft": "Draft",
       "upcoming": "Opening soon",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "stopped": "Stopped"
     },
     "selections": {
       "LOTTERY": "Lottery",
@@ -4223,8 +4226,19 @@
       "inUse": "Children have applied for this class, so it can't be dropped.",
       "feeLocked": "The fee can't change once applications have come in.",
       "locked": "The session can't change once applications have come in.",
-      "notFound": "The circular wasn't found."
-    }
+      "notFound": "The circular wasn't found.",
+      "outside": "Must be inside the circular's dates."
+    },
+    "classStatus": "State",
+    "classOpen": "Open",
+    "classClosed": "Stopped",
+    "statusFor": "{class}: open or stopped",
+    "ownDates": "This class's own dates (empty = the circular's):",
+    "fromFor": "{class}: applications open",
+    "toFor": "{class}: last day",
+    "ownWindow": "own dates {from} – {to}",
+    "stopClass": "Stop applications",
+    "openClass": "Open applications"
   },
   "apply": {
     "backHome": "Home",
@@ -4240,7 +4254,8 @@
       "draft": "Draft",
       "upcoming": "Opening soon",
       "open": "Open now",
-      "closed": "Closed"
+      "closed": "Closed",
+      "stopped": "Stopped"
     },
     "class": "Class",
     "seats": "Seats",
@@ -4346,6 +4361,10 @@
     "feeNone": "There is no application fee for this class.",
     "feeLater": "The school will tell you how to pay.",
     "keepCopy": "Keep this copy and bring it on the day of the test or lottery.",
-    "print": "Print"
+    "print": "Print",
+    "classStatus": "State",
+    "classesTitle": "Classes admitting",
+    "seatsN": "{n, number} seats",
+    "ownWindow": "Apply {from} – {to}"
   }
 }

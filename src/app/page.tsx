@@ -6,7 +6,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
-import { circularPhase } from "@/server/admission/admission-schema";
+import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { admissionOnline } from "@/server/admission/applications";
 import { publicCirculars } from "@/server/admission/circulars";
 import { publicHome } from "@/server/school/website";
@@ -34,7 +34,14 @@ async function Home() {
   const [home, online] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now)]);
   const admission: HomeAdmission[] = online
     ? (await publicCirculars(sdb, now))
-        .map((c) => ({ id: c.id, title: c.title, phase: circularPhase(c, now), applyFrom: c.applyFrom, applyTo: c.applyTo, classes: c.seats.map((s) => (bn ? s.class.nameBn : s.class.nameEn)).join(", ") }))
+        .map((c) => ({
+          id: c.id, title: c.title, phase: overallPhase(c, c.seats, now), applyFrom: c.applyFrom, applyTo: c.applyTo,
+          // the classes still taking (or about to take) applications; open ones first
+          classes: c.seats
+            .map((s) => ({ name: bn ? s.class.nameBn : s.class.nameEn, seats: s.seats, phase: seatPhase(c, s, now) }))
+            .filter((s) => s.phase === "open" || s.phase === "upcoming")
+            .map((s) => ({ name: s.name, seats: s.seats, open: s.phase === "open" })),
+        }))
         .filter((c) => c.phase === "open" || c.phase === "upcoming")
     : [];
   return <SchoolHome home={home} admission={admission} />;

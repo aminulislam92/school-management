@@ -13,7 +13,7 @@ import { dateOnly } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
-import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, circularPhase, normalizeAppNo, type ApplicationInput } from "./admission-schema";
+import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, normalizeAppNo, seatPhase, type ApplicationInput } from "./admission-schema";
 
 export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
 export const APPLICATION_PAGE_SIZE = 50;
@@ -35,10 +35,10 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
   if (!(await admissionOnline(schoolId, now))) return { ok: false, error: "closed" };
   const seat = await sdb.admissionSeat.findFirst({
     where: { id: input.seatId, circularId },
-    select: { id: true, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } } },
+    select: { id: true, isOpen: true, applyFrom: true, applyTo: true, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } } },
   });
   if (!seat) return { ok: false, error: "seatId", errors: { seatId: "seatId" } };
-  if (circularPhase(seat.circular, now) !== "open") return { ok: false, error: "closed" };
+  if (seatPhase(seat.circular, seat, now) !== "open") return { ok: false, error: "closed" }; // the class's own dates and switch
 
   const hourAgo = new Date(now.getTime() - 3600_000);
   const [byIp, byPhone, same] = await Promise.all([

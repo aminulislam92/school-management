@@ -396,6 +396,9 @@ model AdmissionSeat {
   seats      Int
   fee        Decimal            @db.Decimal(10, 2) // application fee, ৳ (0 = free)
   selection  AdmissionSelection @default(LOTTERY)
+  isOpen     Boolean            @default(true) // the school can stop one class early (seats full …)
+  applyFrom  DateTime? // this class's own dates, inside the circular's; null = the circular's
+  applyTo    DateTime?
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])

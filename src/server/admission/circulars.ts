@@ -8,16 +8,26 @@ import type { ApplicationStatus, Prisma } from "@prisma/client";
 import { toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
-import { circularWindow, type CircularInput } from "./admission-schema";
+import { circularWindow, type CircularInput, type SeatInput } from "./admission-schema";
 
-const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, class: { select: { nameBn: true, nameEn: true, order: true } } } as const;
+/** A class row as stored: its own dates become Dhaka-day moments. */
+const seatData = (s: SeatInput) => ({
+  classId: s.classId, seats: s.seats, fee: s.fee, selection: s.selection, isOpen: s.isOpen,
+  applyFrom: s.applyFrom ? circularWindow(s.applyFrom, s.applyFrom).applyFrom : null,
+  applyTo: s.applyTo ? circularWindow(s.applyTo, s.applyTo).applyTo : null,
+});
+type SeatLike = { classId: number; seats: number; fee: string | { toString(): string }; selection: string; isOpen: boolean; applyFrom: string | Date | null; applyTo: string | Date | null };
+const ymd = (d: string | Date | null) => (d === null ? "" : typeof d === "string" ? d : toDhakaYmd(d));
+const seatText = (s: SeatLike) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}${s.isOpen ? "" : ":CLOSED"}${s.applyFrom || s.applyTo ? `:${ymd(s.applyFrom)}..${ymd(s.applyTo)}` : ""}`;
+
+const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, class: { select: { nameBn: true, nameEn: true, order: true } } } as const;
 
 export async function listCirculars(sdb: SchoolDb) {
   const rows = await sdb.admissionCircular.findMany({
     orderBy: [{ applyFrom: "desc" }, { id: "desc" }],
-    select: { id: true, title: true, applyFrom: true, applyTo: true, publishedAt: true, session: { select: { name: true } }, _count: { select: { applications: true } }, seats: { select: { seats: true } } },
+    select: { id: true, title: true, applyFrom: true, applyTo: true, publishedAt: true, session: { select: { name: true } }, _count: { select: { applications: true } }, seats: { select: { seats: true, isOpen: true, applyFrom: true, applyTo: true } } },
   });
-  return rows.map(({ seats, _count, ...c }) => ({ ...c, seats: seats.reduce((t, s) => t + s.seats, 0), applications: _count.applications }));
+  return rows.map(({ seats, _count, ...c }) => ({ ...c, classes: seats, seats: seats.reduce((t, s) => t + s.seats, 0), applications: _count.applications }));
 }
 
 export async function getCircular(sdb: SchoolDb, id: number) {
@@ -57,19 +67,18 @@ export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number |
   const found = await sdb.schoolClass.count({ where: { id: { in: classIds }, isActive: true } });
   if (found !== new Set(classIds).size) return { ok: false, errors: { seats: "noSeats" } };
   const data = { sessionId: input.sessionId, title: input.title, notes: input.notes, ...circularWindow(input.applyFrom, input.applyTo) };
-  const seatText = (s: { classId: number; seats: number; fee: string | { toString(): string }; selection: string }) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}`;
 
   if (id === null) {
     const c = await sdb.$transaction(async (tx) => {
       const c = await tx.admissionCircular.create({ data: { schoolId, ...data } });
-      await tx.admissionSeat.createMany({ data: input.seats.map((s) => ({ schoolId, circularId: c.id, ...s })) });
+      await tx.admissionSeat.createMany({ data: input.seats.map((s) => ({ schoolId, circularId: c.id, ...seatData(s) })) });
       await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "AdmissionCircular", entityId: c.id, after: { title: data.title, from: input.applyFrom, to: input.applyTo, seats: input.seats.map(seatText).join(", ") } });
       return c;
     });
     return { ok: true, id: c.id };
   }
 
-  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, _count: { select: { applications: true } } } } } });
+  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, _count: { select: { applications: true } } } } } });
   if (!before) return { ok: false, errors: { form: "notFound" } };
   const wanted = new Map(input.seats.map((s) => [s.classId, s]));
   const errors: Record<string, string> = {};
@@ -90,8 +99,8 @@ export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number |
     if (gone.length) await tx.admissionSeat.deleteMany({ where: { id: { in: gone } } });
     for (const s of input.seats) {
       const old = have.get(s.classId);
-      if (old) await tx.admissionSeat.update({ where: { id: old.id }, data: { seats: s.seats, fee: s.fee, selection: s.selection } });
-      else await tx.admissionSeat.create({ data: { schoolId, circularId: id, ...s } });
+      if (old) await tx.admissionSeat.update({ where: { id: old.id }, data: seatData(s) }); // same class, so classId stays
+      else await tx.admissionSeat.create({ data: { schoolId, circularId: id, ...seatData(s) } });
     }
     await audit(tx, {
       schoolId, userId: actorId, action: "UPDATE", entity: "AdmissionCircular", entityId: id,
@@ -114,6 +123,19 @@ export async function setCircularPublished(sdb: SchoolDb, schoolId: number, id: 
     await audit(tx, { schoolId, userId: actorId, action: publish ? "PUBLISH" : "UNPUBLISH", entity: "AdmissionCircular", entityId: id, after: { published: publish } });
   });
   return { ok: true as const };
+}
+
+/** Stop one class early (seats full …) or open it again, without touching the rest. */
+export async function setSeatOpen(sdb: SchoolDb, schoolId: number, seatId: number, open: boolean, actorId: number) {
+  const s = await sdb.admissionSeat.findUnique({ where: { id: seatId }, select: { circularId: true, isOpen: true, class: { select: { nameEn: true } } } });
+  if (!s) return null;
+  if (s.isOpen !== open) {
+    await sdb.$transaction(async (tx) => {
+      await tx.admissionSeat.update({ where: { id: seatId }, data: { isOpen: open } });
+      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "AdmissionCircular", entityId: s.circularId, before: { [s.class.nameEn]: s.isOpen ? "open" : "closed" }, after: { [s.class.nameEn]: open ? "open" : "closed" } });
+    });
+  }
+  return s.circularId;
 }
 
 /** Only a draft nobody applied to. */

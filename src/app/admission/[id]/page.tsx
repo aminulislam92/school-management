@@ -9,7 +9,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
-import { circularPhase } from "@/server/admission/admission-schema";
+import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { applyAction } from "@/server/admission/apply-actions";
 import { admissionOnline } from "@/server/admission/applications";
 import { publicCircular } from "@/server/admission/circulars";
@@ -37,7 +37,8 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations("apply");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const phase = circularPhase(c, now);
+  const phase = overallPhase(c, c.seats, now);
+  const short = (d: Date) => format.dateTime(d, { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
   const day = (d: Date) => format.dateTime(d, { dateStyle: "long", timeZone: "Asia/Dhaka" });
   const taka = (s: string) => (Number(s) === 0 ? t("free") : format.number(Number(s), { style: "currency", currency: "BDT", maximumFractionDigits: 2 }));
   const className = (s: (typeof c.seats)[number]) => (bn ? s.class.nameBn : s.class.nameEn);
@@ -50,13 +51,14 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
       <p className="mt-2 text-[#2E3A46]">{t("window", { from: day(c.applyFrom), to: day(c.applyTo) })}</p>
 
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[30rem] border-collapse text-left" id="public-seats">
+        <table className="w-full min-w-[36rem] border-collapse text-left" id="public-seats">
           <thead>
             <tr className="border-b-2 border-[var(--site-main)] text-sm text-[#56616D]">
               <th className="py-2 pr-4 font-medium">{t("class")}</th>
               <th className="py-2 pr-4 text-right font-medium">{t("seats")}</th>
               <th className="py-2 pr-4 text-right font-medium">{t("fee")}</th>
-              <th className="py-2 font-medium">{t("selection")}</th>
+              <th className="py-2 pr-4 font-medium">{t("selection")}</th>
+              <th className="py-2 font-medium">{t("classStatus")}</th>
             </tr>
           </thead>
           <tbody>
@@ -65,7 +67,11 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
                 <td className="py-2.5 pr-4 font-semibold">{className(s)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{format.number(s.seats)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{taka(s.fee)}</td>
-                <td className="py-2.5">{t(`selections.${s.selection}`)}</td>
+                <td className="py-2.5 pr-4">{t(`selections.${s.selection}`)}</td>
+                <td className="py-2.5">
+                  <PhaseTag phase={seatPhase(c, s, now)} />
+                  {(s.applyFrom || s.applyTo) && <span className="mt-0.5 block text-xs text-[#56616D]">{t("ownWindow", { from: short(s.applyFrom ?? c.applyFrom), to: short(s.applyTo ?? c.applyTo) })}</span>}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -83,7 +89,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="apply-title" className="text-2xl font-bold">{t("formTitle")}</h2>
         {phase === "open" ? (
           <div className="mt-6">
-            <ApplyForm action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection }))} />
+            <ApplyForm action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now) }))} />
           </div>
         ) : (
           <p className="mt-4 bg-[var(--site-tint)] p-4" id="apply-closed">{phase === "upcoming" ? t("opensOn", { day: day(c.applyFrom) }) : t("closedOn", { day: day(c.applyTo) })}</p>

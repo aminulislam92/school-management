@@ -1,7 +1,8 @@
 "use client";
 
 // The admission circular (T6.9): title, session, dates, notes, and a row per class —
-// seats (empty = not admitting), application fee, and how children are chosen.
+// seats (empty = not admitting), application fee, how children are chosen, open or stopped,
+// and (optional) the class's own dates inside the circular's.
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Lock, Save } from "lucide-react";
@@ -64,40 +65,43 @@ export function CircularForm({ action, sessions, classes, initial }: {
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("seatsTitle")}</legend>
           <p className="text-xs text-muted-foreground">{t("seatsHint")}</p>
-          <div className="overflow-x-auto rounded-md border">
-            <table className="w-full min-w-[34rem] text-sm" id="seat-table">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-medium">{t("class")}</th>
-                  <th className="w-28 px-3 py-2 font-medium">{t("seats")}</th>
-                  <th className="w-32 px-3 py-2 font-medium">{t("fee")}</th>
-                  <th className="w-44 px-3 py-2 font-medium">{t("selection")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {classes.map((c) => (
-                  <tr key={c.id} className="border-t align-top" data-class={c.id}>
-                    <td className="px-3 py-2">
-                      <span className="font-medium">{c.name}</span>
-                      {c.applied > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" />{t("appliedN", { n: c.applied })}</span>}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Input name={`seats_${c.id}`} inputMode="numeric" defaultValue={v[`seats_${c.id}`]} placeholder="—" aria-label={t("seatsFor", { class: c.name })} aria-invalid={!!state.errors?.[`seats_${c.id}`]} />
-                      {err(`seats_${c.id}`)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Input name={`fee_${c.id}`} inputMode="decimal" defaultValue={v[`fee_${c.id}`]} placeholder="0" readOnly={c.applied > 0} aria-label={t("feeFor", { class: c.name })} aria-invalid={!!state.errors?.[`fee_${c.id}`]} />
-                      {err(`fee_${c.id}`)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <select name={`selection_${c.id}`} defaultValue={v[`selection_${c.id}`] || "LOTTERY"} className={select} aria-label={t("selectionFor", { class: c.name })}>
-                        {SELECTIONS.map((s) => <option key={s} value={s}>{t(`selections.${s}`)}</option>)}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="divide-y rounded-md border" id="seat-table">
+            <div className="hidden gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[1fr_6rem_7rem_9rem_7.5rem]">
+              <span>{t("class")}</span><span>{t("seats")}</span><span>{t("fee")}</span><span>{t("selection")}</span><span>{t("classStatus")}</span>
+            </div>
+            {classes.map((c) => (
+              <div key={c.id} className="space-y-2 px-3 py-3" data-class={c.id}>
+                <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[1fr_6rem_7rem_9rem_7.5rem]">
+                  <div className="col-span-2 md:col-span-1">
+                    <span className="font-medium">{c.name}</span>
+                    {c.applied > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" />{t("appliedN", { n: c.applied })}</span>}
+                  </div>
+                  <div>
+                    <Input name={`seats_${c.id}`} inputMode="numeric" defaultValue={v[`seats_${c.id}`]} placeholder="—" aria-label={t("seatsFor", { class: c.name })} aria-invalid={!!state.errors?.[`seats_${c.id}`]} />
+                    {err(`seats_${c.id}`)}
+                  </div>
+                  <div>
+                    <Input name={`fee_${c.id}`} inputMode="decimal" defaultValue={v[`fee_${c.id}`]} placeholder="0" readOnly={c.applied > 0} aria-label={t("feeFor", { class: c.name })} aria-invalid={!!state.errors?.[`fee_${c.id}`]} />
+                    {err(`fee_${c.id}`)}
+                  </div>
+                  <select name={`selection_${c.id}`} defaultValue={v[`selection_${c.id}`] || "LOTTERY"} className={select} aria-label={t("selectionFor", { class: c.name })}>
+                    {SELECTIONS.map((s) => <option key={s} value={s}>{t(`selections.${s}`)}</option>)}
+                  </select>
+                  <select name={`status_${c.id}`} defaultValue={v[`status_${c.id}`] || "OPEN"} className={select} aria-label={t("statusFor", { class: c.name })}>
+                    <option value="OPEN">{t("classOpen")}</option>
+                    <option value="CLOSED">{t("classClosed")}</option>
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>{t("ownDates")}</span>
+                  <Input type="date" name={`from_${c.id}`} defaultValue={v[`from_${c.id}`]} className="h-7 w-36 text-xs" aria-label={t("fromFor", { class: c.name })} aria-invalid={!!state.errors?.[`from_${c.id}`]} />
+                  <span aria-hidden>–</span>
+                  <Input type="date" name={`to_${c.id}`} defaultValue={v[`to_${c.id}`]} className="h-7 w-36 text-xs" aria-label={t("toFor", { class: c.name })} aria-invalid={!!state.errors?.[`to_${c.id}`]} />
+                  {err(`from_${c.id}`)}
+                  {err(`to_${c.id}`)}
+                </div>
+              </div>
+            ))}
           </div>
           {err("seats")}
         </fieldset>

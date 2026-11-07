@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appNo, circularPhase, circularWindow, isBot, normalizeAppNo, parseApplicationForm, parseCircularForm, parseFee } from "./admission-schema";
+import { appNo, circularPhase, circularWindow, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase } from "./admission-schema";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -28,7 +28,7 @@ describe("circular form", () => {
     const r = parseCircularForm(form({ ...base, seats_1: "৪০", fee_1: "300", selection_1: "LOTTERY", seats_2: "", fee_2: "500", seats_3: "0", seats_4: "60", selection_4: "EXAM" }), [1, 2, 3, 4]);
     expect(r).toEqual({
       ok: true,
-      data: { sessionId: 4, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30", seats: [{ classId: 1, seats: 40, fee: "300.00", selection: "LOTTERY" }, { classId: 4, seats: 60, fee: "0.00", selection: "EXAM" }] },
+      data: { sessionId: 4, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30", seats: [{ classId: 1, seats: 40, fee: "300.00", selection: "LOTTERY", isOpen: true, applyFrom: null, applyTo: null }, { classId: 4, seats: 60, fee: "0.00", selection: "EXAM", isOpen: true, applyFrom: null, applyTo: null }] },
     });
   });
   it("ignores fields for classes the form didn't show", () => {
@@ -38,6 +38,12 @@ describe("circular form", () => {
   it("explains each mistake", () => {
     const r = parseCircularForm(form({ title: "x", sessionId: "", applyFrom: "2026-11-30", applyTo: "2026-11-10", seats_1: "-3", seats_2: "5", fee_2: "x", selection_2: "COIN" }), [1, 2]);
     expect(r).toEqual({ ok: false, errors: { title: "required", sessionId: "required", applyTo: "beforeFrom", seats_1: "seats", fee_2: "fee", selection_2: "selection" } });
+  });
+  it("a class can be stopped and have its own dates inside the circular's", () => {
+    const r = parseCircularForm(form({ ...base, seats_1: "10", status_1: "CLOSED", seats_2: "10", from_2: "2026-11-15", to_2: "2026-11-20" }), [1, 2]);
+    expect(r.ok && r.data.seats.map((s) => [s.isOpen, s.applyFrom, s.applyTo])).toEqual([[false, null, null], [true, "2026-11-15", "2026-11-20"]]);
+    const bad = parseCircularForm(form({ ...base, seats_1: "10", from_1: "2026-11-01", to_1: "2026-12-05", seats_2: "10", from_2: "2026-11-20", to_2: "2026-11-15", seats_3: "5", to_3: "x" }), [1, 2, 3]);
+    expect(bad).toEqual({ ok: false, errors: { from_1: "outside", to_1: "outside", to_2: "beforeFrom", to_3: "date" } });
   });
   it("needs at least one class", () => {
     expect(parseCircularForm(form(base), [1, 2])).toEqual({ ok: false, errors: { seats: "noSeats" } });
@@ -57,6 +63,27 @@ describe("dates and phases", () => {
     expect(circularPhase(pub, new Date("2026-11-09T18:00:00Z"))).toBe("open");
     expect(circularPhase(pub, new Date("2026-11-30T17:59:59Z"))).toBe("open");
     expect(circularPhase(pub, new Date("2026-11-30T18:00:00Z"))).toBe("closed");
+  });
+});
+
+describe("each class's phase", () => {
+  const c = { ...circularWindow("2026-11-10", "2026-11-30"), publishedAt: new Date("2026-11-01") };
+  const plain = { isOpen: true, applyFrom: null, applyTo: null };
+  const early = { isOpen: true, ...circularWindow("2026-11-10", "2026-11-15") };
+  const stopped = { isOpen: false, applyFrom: null, applyTo: null };
+  const at = new Date("2026-11-20T06:00:00Z");
+  it("own dates narrow it; a stopped class says so while others run", () => {
+    expect(seatPhase(c, plain, at)).toBe("open");
+    expect(seatPhase(c, early, at)).toBe("closed");
+    expect(seatPhase(c, stopped, at)).toBe("stopped");
+    expect(seatPhase(c, stopped, new Date("2026-12-05"))).toBe("closed");
+    expect(seatPhase({ ...c, publishedAt: null }, stopped, at)).toBe("draft");
+  });
+  it("the circular is open while any class is", () => {
+    expect(overallPhase(c, [early, plain], at)).toBe("open");
+    expect(overallPhase(c, [early, stopped], at)).toBe("closed");
+    const later = { isOpen: true, ...circularWindow("2026-11-25", "2026-11-30") };
+    expect(overallPhase(c, [early, later], at)).toBe("upcoming");
   });
 });
 

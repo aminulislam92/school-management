@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parseCircularForm } from "./admission-schema";
-import { circularChoices, deleteCircular, saveCircular, setCircularPublished } from "./circulars";
+import { circularChoices, deleteCircular, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
 
 export type CircularState = { errors?: Record<string, string>; values?: Record<string, string>; done?: boolean; at?: number };
 export type PublishState = { error?: string; at?: number };
@@ -39,6 +39,14 @@ export async function publishCircularAction(id: number, publish: boolean): Promi
   const r = await setCircularPublished(sdb, school.id, id, publish, user.id);
   refresh(id);
   return r.ok ? { at: Date.now() } : { error: r.error, at: Date.now() };
+}
+
+/** Stop one class early, or open it again (the circular page's per-class button). */
+export async function setSeatOpenAction(seatId: number, open: boolean) {
+  const user = await assertPermission("admission.manage");
+  const { school, sdb } = await getSchoolDb();
+  const circularId = await setSeatOpen(sdb, school.id, seatId, open, user.id);
+  if (circularId) refresh(circularId);
 }
 
 export async function deleteCircularAction(id: number) {

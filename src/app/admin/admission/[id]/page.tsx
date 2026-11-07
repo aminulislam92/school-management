@@ -5,15 +5,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, ArrowRight, ExternalLink, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Pause, Play, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { deleteCircularAction, publishCircularAction, saveCircularAction } from "@/server/admission/admission-actions";
-import { circularPhase } from "@/server/admission/admission-schema";
+import { deleteCircularAction, publishCircularAction, saveCircularAction, setSeatOpenAction } from "@/server/admission/admission-actions";
+import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
@@ -45,14 +45,16 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
   const bn = (await getLocale()) === "bn";
   const { sessions, classes } = await circularChoices(sdb);
   await connection();
-  const phase = circularPhase(c, new Date());
+  const now = new Date();
+  const phase = overallPhase(c, c.seats, now);
+  const day = (d: Date) => format.dateTime(d, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
   const saved = (await searchParams).saved === "new";
   const n = (x: number) => format.number(x);
   const taka = (s: string) => (Number(s) === 0 ? t("free") : format.number(Number(s), { style: "currency", currency: "BDT", maximumFractionDigits: 2 }));
   const seatOf = new Map(c.seats.map((s) => [s.classId, s]));
   const initial: Record<string, string> = {
     title: c.title, sessionId: String(c.sessionId), applyFrom: toDhakaYmd(c.applyFrom), applyTo: toDhakaYmd(c.applyTo), notes: c.notes ?? "",
-    ...Object.fromEntries(c.seats.flatMap((s) => [[`seats_${s.classId}`, String(s.seats)], [`fee_${s.classId}`, Number(s.fee) ? String(Number(s.fee)) : ""], [`selection_${s.classId}`, s.selection]])),
+    ...Object.fromEntries(c.seats.flatMap((s) => [[`seats_${s.classId}`, String(s.seats)], [`fee_${s.classId}`, Number(s.fee) ? String(Number(s.fee)) : ""], [`selection_${s.classId}`, s.selection], [`status_${s.classId}`, s.isOpen ? "OPEN" : "CLOSED"], [`from_${s.classId}`, s.applyFrom ? toDhakaYmd(s.applyFrom) : ""], [`to_${s.classId}`, s.applyTo ? toDhakaYmd(s.applyTo) : ""]])),
   };
 
   return (
@@ -85,12 +87,25 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
         <CardContent>
           <ul className="divide-y text-sm">
             {c.seats.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-seat={s.id}>
-                <span>
-                  <span className="font-medium">{bn ? s.class.nameBn : s.class.nameEn}</span>
-                  <span className="ml-2 text-muted-foreground">{t("seatLine", { seats: s.seats, fee: taka(s.fee), how: t(`selections.${s.selection}`) })}</span>
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5" data-seat={s.id}>
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{bn ? s.class.nameBn : s.class.nameEn}</span>
+                    <PhaseBadge phase={seatPhase(c, s, now)} />
+                  </span>
+                  <span className="block text-muted-foreground">
+                    {t("seatLine", { seats: s.seats, fee: taka(s.fee), how: t(`selections.${s.selection}`) })}
+                    {(s.applyFrom || s.applyTo) && <> · {t("ownWindow", { from: day(s.applyFrom ?? c.applyFrom), to: day(s.applyTo ?? c.applyTo) })}</>}
+                  </span>
                 </span>
-                <Link href={`/admin/admission/${c.id}/applications?class=${s.id}`} className="tabular-nums underline-offset-4 hover:underline">{t("appliedN", { n: s.applied })}</Link>
+                <span className="flex items-center gap-3">
+                  <Link href={`/admin/admission/${c.id}/applications?class=${s.id}`} className="tabular-nums underline-offset-4 hover:underline">{t("appliedN", { n: s.applied })}</Link>
+                  <form action={setSeatOpenAction.bind(null, s.id, !s.isOpen)}>
+                    <Button type="submit" size="sm" variant="outline" data-toggle={s.id}>
+                      {s.isOpen ? <><Pause className="size-3.5" />{t("stopClass")}</> : <><Play className="size-3.5" />{t("openClass")}</>}
+                    </Button>
+                  </form>
+                </span>
               </li>
             ))}
           </ul>
@@ -101,7 +116,9 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
       <Card>
         <CardHeader><CardTitle className="text-base">{t("edit")}</CardTitle></CardHeader>
         <CardContent>
+          {/* keyed by the saved values: after a class is stopped or opened above, the form shows it */}
           <CircularForm
+            key={JSON.stringify(initial)}
             action={saveCircularAction.bind(null, c.id)}
             sessions={sessions.map((s) => ({ id: s.id, name: s.name }))}
             classes={classes.map((k) => ({ id: k.id, name: bn ? k.nameBn : k.nameEn, applied: seatOf.get(k.id)?.applied ?? 0 }))}

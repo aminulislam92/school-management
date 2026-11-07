@@ -11,7 +11,7 @@ import { HONEYPOT } from "@/server/admission/admission-schema";
 import { GENDERS, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 import { field, label } from "./site-form";
 
-export type ApplySeat = { id: number; className: string; seats: number; fee: string; selection: string };
+export type ApplySeat = { id: number; className: string; seats: number; fee: string; selection: string; phase: string };
 
 export function ApplyForm({ action, seats }: { action: (prev: ApplyState, f: FormData) => Promise<ApplyState>; seats: ApplySeat[] }) {
   const t = useTranslations("apply");
@@ -22,6 +22,7 @@ export function ApplyForm({ action, seats }: { action: (prev: ApplyState, f: For
     if (state.token) router.push(`/admission/a/${state.token}?new=1`);
   }, [state.token, router]);
   const v = state.values ?? {};
+  const openCount = seats.filter((s) => s.phase === "open").length;
   const bad = (k: string) => !!state.errors?.[k];
   const err = (k: string) => state.errors?.[k] && <p className="mt-1 text-sm text-[#B42318]" role="alert" data-error={k}>{t(`errors.${state.errors[k]}`)}</p>;
   const text = (k: string, opts: { type?: string; inputMode?: "numeric" | "tel"; placeholder?: string; autoComplete?: string; max?: number } = {}) => (
@@ -55,15 +56,18 @@ export function ApplyForm({ action, seats }: { action: (prev: ApplyState, f: For
         <fieldset className="space-y-3">
           <legend className={heading}>{t("pickClass")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
-            {seats.map((s) => (
-              <label key={s.id} className="flex cursor-pointer items-start gap-3 border border-[#AEB7C0] p-3 has-checked:border-[var(--site-main)] has-checked:bg-[var(--site-tint)] has-focus-visible:ring-2 has-focus-visible:ring-[var(--site-main)]/40">
-                <input type="radio" name="seatId" value={s.id} defaultChecked={v.seatId === String(s.id) || seats.length === 1} className="mt-1 size-4 accent-[var(--site-main)]" />
-                <span>
-                  <span className="block font-semibold">{s.className}</span>
-                  <span className="block text-sm text-[#56616D]">{t("seatLine", { seats: s.seats, fee: s.fee, how: t(`selections.${s.selection}`) })}</span>
-                </span>
-              </label>
-            ))}
+            {seats.map((s) => {
+              const open = s.phase === "open";
+              return (
+                <label key={s.id} className={`flex items-start gap-3 border p-3 ${open ? "cursor-pointer border-[#AEB7C0] has-checked:border-[var(--site-main)] has-checked:bg-[var(--site-tint)] has-focus-visible:ring-2 has-focus-visible:ring-[var(--site-main)]/40" : "cursor-not-allowed border-[#E2E6EA] bg-[#F7F8F9] text-[#8A949E]"}`} data-seat-phase={s.phase}>
+                  <input type="radio" name="seatId" value={s.id} disabled={!open} defaultChecked={open && (v.seatId === String(s.id) || openCount === 1)} className="mt-1 size-4 accent-[var(--site-main)]" />
+                  <span>
+                    <span className="block font-semibold">{s.className}</span>
+                    <span className="block text-sm">{open ? t("seatLine", { seats: s.seats, fee: s.fee, how: t(`selections.${s.selection}`) }) : t(`phases.${s.phase}`)}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
           {err("seatId")}
         </fieldset>

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { circularPhase } from "@/server/admission/admission-schema";
+import { overallPhase } from "@/server/admission/admission-schema";
 import { listCirculars } from "@/server/admission/circulars";
 import { PhaseBadge } from "./_components/phase-badge";
 
@@ -75,7 +75,7 @@ async function List({ searchParams }: { searchParams: SearchParams }) {
                     <div className="text-xs text-muted-foreground">{t("sessionN", { name: c.session.name })}</div>
                   </TableCell>
                   <TableCell className="text-sm">{day(c.applyFrom)} – {day(c.applyTo)}</TableCell>
-                  <TableCell><PhaseBadge phase={circularPhase(c, now)} /></TableCell>
+                  <TableCell><PhaseBadge phase={overallPhase(c, c.classes, now)} /></TableCell>
                   <TableCell className="text-right tabular-nums">{format.number(c.seats)}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     <Link href={`/admin/admission/${c.id}/applications`} className="underline-offset-4 hover:underline">{format.number(c.applications)}</Link>

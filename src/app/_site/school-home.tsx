@@ -11,7 +11,7 @@ import type { PublicHome } from "@/server/school/website";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 
 /** An admission circular the home page announces (open or about to open). */
-export type HomeAdmission = { id: number; title: string; phase: CircularPhase; applyFrom: Date; applyTo: Date; classes: string };
+export type HomeAdmission = { id: number; title: string; phase: CircularPhase; applyFrom: Date; applyTo: Date; classes: { name: string; seats: number; open: boolean }[] };
 
 export async function SchoolHome({ home, admission = [] }: { home: PublicHome; admission?: HomeAdmission[] }) {
   const t = await getTranslations("site");
@@ -74,8 +74,16 @@ export async function SchoolHome({ home, admission = [] }: { home: PublicHome; a
                     {a.phase === "open"
                       ? t("admission.lastDay", { day: format.dateTime(a.applyTo, { dateStyle: "long", timeZone: "Asia/Dhaka" }) })
                       : t("admission.startsOn", { day: format.dateTime(a.applyFrom, { dateStyle: "long", timeZone: "Asia/Dhaka" }) })}
-                    {a.classes && <> · {a.classes}</>}
                   </span>
+                  {a.classes.length > 0 && (
+                    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t("admission.classes")}>
+                      {a.classes.map((c) => (
+                        <li key={c.name} className={`border px-2 py-0.5 text-sm ${c.open ? "border-[var(--site-main)] bg-white font-medium" : "border-[#C3CAD1] text-[#56616D]"}`}>
+                          {c.name}{c.open && <span className="font-normal text-[#56616D]"> · {t("admission.seatsN", { n: c.seats })}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </span>
                 <Link href={`/admission/${a.id}`} className="inline-flex h-11 w-fit shrink-0 items-center gap-1.5 bg-[var(--site-main)] px-5 font-semibold text-white hover:bg-[var(--site-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]">
                   {a.phase === "open" ? t("admission.apply") : t("admission.details")}<ArrowRight className="size-4" />

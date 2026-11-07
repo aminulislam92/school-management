@@ -29,7 +29,8 @@ const int = (v: FormDataEntryValue | null) => {
 
 // ── The circular ───────────────────────────────────────────────────────
 
-export type SeatInput = { classId: number; seats: number; fee: string; selection: AdmissionSelection };
+/** One class: its seats, fee and selection; `isOpen` false = stopped early; its own dates (inside the circular's) or null. */
+export type SeatInput = { classId: number; seats: number; fee: string; selection: AdmissionSelection; isOpen: boolean; applyFrom: string | null; applyTo: string | null };
 export type CircularInput = { sessionId: number; title: string; notes: string | null; applyFrom: string; applyTo: string; seats: SeatInput[] };
 
 /** "500", "৫০০", "500.5" → "500.50"; empty → "0.00"; anything else → null. */
@@ -44,7 +45,9 @@ export function parseFee(v: FormDataEntryValue | null): string | null {
 
 /**
  * The circular form. Seats come as one row per class the school has: `seats_<classId>`
- * (empty or 0 = not admitting into that class), `fee_<classId>`, `selection_<classId>`.
+ * (empty or 0 = not admitting into that class), `fee_<classId>`, `selection_<classId>`,
+ * `status_<classId>` (OPEN / CLOSED) and the class's own dates `from_<classId>`, `to_<classId>`
+ * (empty = the circular's; they must lie inside the circular's dates).
  * `classIds` is the list of classes the form showed (the caller loads them through `sdb`).
  */
 export function parseCircularForm(f: FormData, classIds: readonly number[]): { ok: true; data: CircularInput } | { ok: false; errors: Record<string, string> } {
@@ -75,7 +78,21 @@ export function parseCircularForm(f: FormData, classIds: readonly number[]): { o
     if (fee === null) errors[`fee_${classId}`] = "fee";
     const selection = String(f.get(`selection_${classId}`) ?? "LOTTERY") as AdmissionSelection;
     if (!(SELECTIONS as readonly string[]).includes(selection)) errors[`selection_${classId}`] = "selection";
-    seats.push({ classId, seats: n, fee: fee ?? "0.00", selection });
+    const own = (k: "from" | "to") => {
+      const v = clean(f.get(`${k}_${classId}`));
+      if (v === "") return null;
+      if (!isYmd(v)) {
+        errors[`${k}_${classId}`] = "date";
+        return null;
+      }
+      if ((isYmd(applyFrom) && v < applyFrom) || (isYmd(applyTo) && v > applyTo)) errors[`${k}_${classId}`] = "outside";
+      return v;
+    };
+    const from = own("from");
+    const to = own("to");
+    if (from && to && to < from && !errors[`to_${classId}`]) errors[`to_${classId}`] = "beforeFrom";
+    const isOpen = String(f.get(`status_${classId}`) ?? "OPEN") !== "CLOSED";
+    seats.push({ classId, seats: n, fee: fee ?? "0.00", selection, isOpen, applyFrom: from, applyTo: to });
   }
   if (seats.length === 0 && !Object.keys(errors).some((k) => k.startsWith("seats_"))) errors.seats = "noSeats";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { sessionId: sessionId!, title, notes: notes || null, applyFrom, applyTo, seats } };
@@ -90,6 +107,29 @@ export function circularPhase(c: { publishedAt: Date | null; applyFrom: Date; ap
   if (now < c.applyFrom) return "upcoming";
   if (now > c.applyTo) return "closed";
   return "open";
+}
+
+/**
+ * Where one class stands: the circular's phase, narrowed by the class's own dates; a class the
+ * school stopped is "stopped" while the circular would still be open or coming.
+ */
+export type SeatPhase = CircularPhase | "stopped";
+export function seatPhase(
+  c: { publishedAt: Date | null; applyFrom: Date; applyTo: Date },
+  s: { isOpen: boolean; applyFrom: Date | null; applyTo: Date | null },
+  now: Date,
+): SeatPhase {
+  const phase = circularPhase({ publishedAt: c.publishedAt, applyFrom: s.applyFrom ?? c.applyFrom, applyTo: s.applyTo ?? c.applyTo }, now);
+  return !s.isOpen && (phase === "open" || phase === "upcoming") ? "stopped" : phase;
+}
+
+/** The whole circular, from its classes: open if any class is open, else coming if any is, else closed. */
+export function overallPhase(c: { publishedAt: Date | null; applyFrom: Date; applyTo: Date }, seats: readonly { isOpen: boolean; applyFrom: Date | null; applyTo: Date | null }[], now: Date): CircularPhase {
+  if (!c.publishedAt) return "draft";
+  const each = seats.map((s) => seatPhase(c, s, now));
+  if (each.includes("open")) return "open";
+  if (each.includes("upcoming")) return "upcoming";
+  return "closed";
 }
 
 /** "2027-0012": the session's first year and a number counting up in the school. */

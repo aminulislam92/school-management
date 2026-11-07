@@ -6,9 +6,9 @@ import { forSchool } from "@/server/db/school-db";
 import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
-import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput } from "./admission-schema";
+import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput, type SeatInput } from "./admission-schema";
 import { admissionOnline, applicationByToken, findApplication, listApplications, parseApplicationParams, submitApplication } from "./applications";
-import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished } from "./circulars";
+import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -32,9 +32,10 @@ async function makeSchool(code: string) {
   return r.schoolId;
 }
 
+const seat = (classId: number, seats: number, fee: string, selection: SeatInput["selection"], o: Partial<SeatInput> = {}): SeatInput => ({ classId, seats, fee, selection, isOpen: true, applyFrom: null, applyTo: null, ...o });
 const circular = (o: Partial<CircularInput> = {}): CircularInput => ({
   sessionId, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30",
-  seats: [{ classId: classes[0], seats: 40, fee: "300.00", selection: "LOTTERY" }, { classId: classes[1], seats: 30, fee: "0.00", selection: "EXAM" }], ...o,
+  seats: [seat(classes[0], 40, "300.00", "LOTTERY"), seat(classes[1], 30, "0.00", "EXAM")], ...o,
 });
 
 let n = 0;
@@ -102,7 +103,7 @@ describe("circulars", () => {
 
   it("another school's class or session is refused", async () => {
     const theirs = await db.schoolClass.findFirstOrThrow({ where: { schoolId: other }, select: { id: true } });
-    expect(await saveCircular(sdb(), S, null, circular({ seats: [{ classId: theirs.id, seats: 5, fee: "0.00", selection: "LOTTERY" }] }), actor)).toEqual({ ok: false, errors: { seats: "noSeats" } });
+    expect(await saveCircular(sdb(), S, null, circular({ seats: [seat(theirs.id, 5, "0.00", "LOTTERY")] }), actor)).toEqual({ ok: false, errors: { seats: "noSeats" } });
     const theirSession = await db.academicSession.findFirstOrThrow({ where: { schoolId: other }, select: { id: true } });
     expect(await saveCircular(sdb(), S, null, circular({ sessionId: theirSession.id }), actor)).toEqual({ ok: false, errors: { sessionId: "required" } });
   });
@@ -167,11 +168,25 @@ describe("circulars", () => {
     });
 
     it("once children applied: the class stays, its fee is fixed, the session too", async () => {
-      const r = await saveCircular(sdb(), S, id, circular({ sessionId: sessionId, seats: [{ classId: classes[0], seats: 45, fee: "500.00", selection: "LOTTERY" }] }), actor);
+      const r = await saveCircular(sdb(), S, id, circular({ sessionId: sessionId, seats: [seat(classes[0], 45, "500.00", "LOTTERY")] }), actor);
       expect(r).toEqual({ ok: false, errors: { [`fee_${classes[0]}`]: "feeLocked", [`seats_${classes[1]}`]: "inUse" } });
-      const ok = await saveCircular(sdb(), S, id, circular({ seats: [{ classId: classes[0], seats: 45, fee: "300.00", selection: "EXAM" }, { classId: classes[1], seats: 30, fee: "0.00", selection: "EXAM" }, { classId: classes[2], seats: 10, fee: "100.00", selection: "LOTTERY" }] }), actor);
+      const ok = await saveCircular(sdb(), S, id, circular({ seats: [seat(classes[0], 45, "300.00", "EXAM"), seat(classes[1], 30, "0.00", "EXAM"), seat(classes[2], 10, "100.00", "LOTTERY")] }), actor);
       expect(ok.ok).toBe(true);
       expect((await getCircular(sdb(), id))?.seats.map((s) => [s.seats, s.selection, s.applied])).toEqual([[45, "EXAM", 1 + APPLY_PER_PHONE], [30, "EXAM", 1], [10, "LOTTERY", 0]]);
+    });
+
+    it("a stopped class, or one past its own dates, takes no more; the others still do", async () => {
+      const c = await getCircular(sdb(), id);
+      const third = c!.seats[2].id;
+      expect(await setSeatOpen(sdb(), S, seatB, false, actor)).toBe(id);
+      expect(await submitApplication(sdb(), S, id, child(seatB), null, NOW)).toMatchObject({ ok: false, error: "closed" });
+      expect((await submitApplication(sdb(), S, id, child(third), null, NOW)).ok).toBe(true);
+      await setSeatOpen(sdb(), S, seatB, true, actor);
+      expect((await submitApplication(sdb(), S, id, child(seatB), null, NOW)).ok).toBe(true);
+      const r = await saveCircular(sdb(), S, id, circular({ seats: [seat(classes[0], 45, "300.00", "EXAM"), seat(classes[1], 30, "0.00", "EXAM", { applyTo: "2026-11-12" }), seat(classes[2], 10, "100.00", "LOTTERY")] }), actor);
+      expect(r.ok).toBe(true);
+      expect(await submitApplication(sdb(), S, id, child(seatB), null, NOW)).toMatchObject({ ok: false, error: "closed" });
+      expect((await db.auditLog.count({ where: { schoolId: S, entity: "AdmissionCircular", entityId: String(id), action: "UPDATE" } }))).toBeGreaterThanOrEqual(3);
     });
 
     it("no applications while the plan lacks the module or the school is suspended", async () => {
