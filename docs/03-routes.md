@@ -164,6 +164,7 @@ Actions: `admitStudent`, `updateStudent`, `uploadStudentPhoto`, `findGuardianByP
 | --- | --- | --- | --- |
 | `/admin/staff` | A | স্টাফ তালিকা | 4.1 |
 | `/admin/staff/new`, `/admin/staff/[id]` | A | প্রোফাইল, লগইন অ্যাকাউন্ট ও রোল | 4.1, 1.4 |
+| `/admin/staff/import` | A (`staff.manage`) | CSV দিয়ে একসাথে স্টাফ যোগ: name_en, designation, phone লাগবেই; name_bn, email, joining_date (YYYY-MM-DD বা DD/MM/YYYY), qualification, index_no ঐচ্ছিক; roles (শিক্ষক, শ্রেণি শিক্ষক, অফিস স্টাফ, হিসাবরক্ষক — অ্যাডমিন নয়) দিলে লগইন ও অস্থায়ী পাসওয়ার্ড (শুধু একবার দেখায়, CSV নামানো যায়, প্রথম লগইনে বদলাতে হয়); "যাচাই করুন" ফর্মের নিয়মে প্রতিটি লাইন (নতুন / আগেই আছে — একই মোবাইল / ভুল ও কারণ, ফাইলে একই মোবাইল/ইমেইল, অন্য লগইনে নম্বর), নতুনরা এক transaction-এ (`importStaffAction`, সর্বোচ্চ ৩০০ লাইন); অডিট লগে IMPORT (পাসওয়ার্ড নয়); নমুনা CSV | — |
 | `/admin/staff/attendance` | A | স্টাফ হাজিরা | 4.2 |
 | `/admin/users` | A | সব ইউজার, সক্রিয়/নিষ্ক্রিয়, পাসওয়ার্ড রিসেট | 1.4 |
 

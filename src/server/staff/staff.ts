@@ -10,6 +10,7 @@ import { hashPassword } from "@/server/auth/password";
 import type { SchoolDb } from "@/server/db/school-db";
 import { leavesNoAdmin } from "@/server/services/admin-guard";
 import { generateTempPassword } from "@/server/super/schools";
+import type { StaffLine } from "./staff-import-schema";
 import type { StaffInput, StaffRole } from "./staff-schema";
 
 export type StaffResult<T = object> = ({ ok: true } & T) | { ok: false; errors: Record<string, string> };
@@ -164,4 +165,64 @@ export async function setStaffActive(sdb: SchoolDb, schoolId: number, staffId: n
     await audit(tx, { schoolId, userId: actorUserId, action: active ? "ACTIVATE" : "DEACTIVATE", entity: "Staff", entityId: staffId, before: { isActive: !active }, after: { isActive: active } });
   });
   return { ok: true };
+}
+
+// ── From a CSV file ────────────────────────────────────────────────────
+
+/**
+ * What each line of a staff CSV will do here: add the person (and their login), skip them
+ * (that mobile number is already a staff member — nothing is changed), or why it can't.
+ */
+export async function planStaffImport(sdb: SchoolDb, lines: StaffLine[]) {
+  const phones = lines.flatMap((l) => (l.input ? [l.input.phone] : []));
+  const emails = lines.flatMap((l) => (l.input?.email ? [l.input.email] : []));
+  const [staff, users] = await Promise.all([
+    sdb.staff.findMany({ where: { phone: { in: phones } }, select: { phone: true, nameBn: true, nameEn: true } }),
+    // a login (guardian, another staff member's e-mail) already using the phone or e-mail
+    sdb.user.findMany({ where: { OR: [{ phone: { in: phones } }, { email: { in: emails } }] }, select: { phone: true, email: true } }),
+  ]);
+  return lines.map((l) => {
+    if (!l.input) return { ...l, status: "error" as const, existing: null };
+    const here = staff.find((s) => s.phone === l.input!.phone);
+    if (here) return { ...l, status: "exists" as const, existing: here.nameBn ?? here.nameEn };
+    if (l.loginRoles.length && users.some((u) => u.phone === l.input!.phone || (l.input!.email && u.email === l.input!.email))) {
+      return { ...l, errors: ["loginTaken"], status: "error" as const, existing: null };
+    }
+    return { ...l, status: "new" as const, existing: null };
+  });
+}
+export type PlannedStaffLine = Awaited<ReturnType<typeof planStaffImport>>[number];
+export type ImportedLogin = { line: number; nameEn: string; phone: string; email: string | null; roles: StaffRole[]; tempPassword: string };
+
+/** Add the new people (and their logins) in one go. The temporary passwords come back once, never logged. */
+export async function importStaff(sdb: SchoolDb, schoolId: number, lines: StaffLine[], actorId: number) {
+  const plan = await planStaffImport(sdb, lines);
+  const fresh = plan.filter((l) => l.status === "new");
+  if (fresh.length === 0) return { added: 0, logins: [] as ImportedLogin[], plan };
+  // hashing is slow on purpose: do it before the transaction
+  const logins: ImportedLogin[] = [];
+  const hashes = new Map<number, string>();
+  for (const l of fresh) {
+    if (!l.loginRoles.length) continue;
+    const tempPassword = generateTempPassword();
+    hashes.set(l.line, await hashPassword(tempPassword));
+    logins.push({ line: l.line, nameEn: l.input!.nameEn, phone: l.input!.phone, email: l.input!.email, roles: l.loginRoles, tempPassword });
+  }
+  await sdb.$transaction(async (tx) => {
+    for (const l of fresh) {
+      const i = l.input!;
+      const hash = hashes.get(l.line);
+      const user = hash
+        ? await tx.user.create({ data: { schoolId, phone: i.phone, email: i.email, passwordHash: hash, mustChangePassword: true, roles: { create: l.loginRoles.map((role) => ({ role })) } } })
+        : null;
+      await tx.staff.create({ data: { schoolId, ...data(i), userId: user?.id ?? null } });
+    }
+    await tx.auditLog.create({
+      data: {
+        schoolId, userId: actorId, action: "IMPORT", entity: "Staff", entityId: "csv",
+        after: { added: fresh.length, logins: logins.length, staff: fresh.map((l) => `${l.input!.nameEn} (${l.input!.phone})${l.loginRoles.length ? ` [${l.loginRoles.join("+")}]` : ""}`).join(", ") },
+      },
+    });
+  }, { timeout: 120_000 });
+  return { added: fresh.length, logins, plan };
 }

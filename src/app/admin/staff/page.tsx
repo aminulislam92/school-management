@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, Search, UserPlus, UserRound } from "lucide-react";
+import { CalendarCheck, Search, UserPlus, UserRound, FileUp } from "lucide-react";
 import { cn } from "cn";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,10 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
           <Link href="/admin/staff/attendance" className={buttonVariants({ variant: "outline" })}>
             <CalendarCheck className="size-4" />
             {t("attendance")}
+          </Link>
+          <Link href="/admin/staff/import" className={buttonVariants({ variant: "outline" })} id="staff-import-link">
+            <FileUp className="size-4" />
+            {t("importCsv")}
           </Link>
           <Link href="/admin/staff/new" className={buttonVariants()}>
             <UserPlus className="size-4" />

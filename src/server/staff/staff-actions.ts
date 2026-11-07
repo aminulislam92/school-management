@@ -7,7 +7,8 @@ import { assertPermission } from "@/server/auth/dal";
 import type { RowActionState } from "@/server/academic/class-actions";
 import { removePhoto } from "@/server/students/photo";
 import { fieldErrors, rolesFromForm, StaffInput, staffFormValues } from "./staff-schema";
-import { createStaff, createStaffLogin, setStaffActive, setStaffRoles, updateStaff } from "./staff";
+import { parseStaffCsv } from "./staff-import-schema";
+import { createStaff, createStaffLogin, importStaff, planStaffImport, setStaffActive, setStaffRoles, updateStaff, type ImportedLogin, type PlannedStaffLine } from "./staff";
 
 export type StaffFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; at?: number };
 export type LoginFormState = { errors?: Record<string, string>; created?: { tempPassword: string; phone: string; email: string | null }; saved?: boolean; at?: number };
@@ -79,4 +80,28 @@ export async function removeStaffPhotoAction(staffId: number): Promise<{ ok: boo
   const ok = await removePhoto(sdb, school.id, "staff", staffId, user.id);
   refresh(staffId);
   return { ok };
+}
+
+export type StaffImportState = {
+  error?: string;
+  missing?: string[];
+  lines?: PlannedStaffLine[];
+  saved?: boolean;
+  added?: number;
+  logins?: ImportedLogin[];
+  at?: number;
+};
+
+/** A staff CSV: `intent=preview` shows what each line will do, `intent=save` adds the new ones. */
+export async function importStaffAction(_prev: StaffImportState, formData: FormData): Promise<StaffImportState> {
+  const user = await assertPermission("staff.manage");
+  const { school, sdb } = await getSchoolDb();
+  const text = String(formData.get("csv") ?? "");
+  if (text.length > 300_000) return { error: "tooBig", at: Date.now() };
+  const parsed = parseStaffCsv(text);
+  if (!parsed.ok) return { error: parsed.error, missing: parsed.missing, at: Date.now() };
+  if (formData.get("intent") !== "save") return { lines: await planStaffImport(sdb, parsed.lines), at: Date.now() };
+  const r = await importStaff(sdb, school.id, parsed.lines, user.id);
+  revalidatePath("/admin/staff");
+  return { lines: r.plan, added: r.added, logins: r.logins, saved: true, at: Date.now() };
 }
