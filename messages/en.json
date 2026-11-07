@@ -3247,7 +3247,8 @@
     "RESULT": "Result",
     "NOTICE": "Notice",
     "BULK": "Bulk",
-    "SYSTEM": "System"
+    "SYSTEM": "System",
+    "ADMISSION": "Admission"
   },
   "smsLogs": {
     "title": "SMS log",
@@ -4187,7 +4188,7 @@
     },
     "statuses": {
       "SUBMITTED": "Submitted",
-      "PAID": "Fee paid",
+      "PAID": "Accepted",
       "REJECTED": "Rejected",
       "SELECTED": "Selected",
       "WAITING": "Waiting list",
@@ -4260,7 +4261,93 @@
     "sscRoll": "SSC roll",
     "sscRegNo": "SSC reg.",
     "sscYear": "SSC year",
-    "sscGpa": "SSC GPA"
+    "sscGpa": "SSC GPA",
+    "waitingN": "{n, number} TrxID(s) to check",
+    "waitingOnly": "Only TrxIDs to check",
+    "feeStates": {
+      "free": "No fee",
+      "paid": "Fee paid",
+      "waiting": "TrxID to check",
+      "due": "Fee due",
+      "none": "—"
+    },
+    "feeState": "Fee",
+    "appliedAt": "applied {when}",
+    "parentCopy": "Parent's copy",
+    "details": "The application",
+    "decisionTitle": "Decision",
+    "acceptedBy": "Accepted by {who}, {when}",
+    "rejectedBy": "Not accepted by {who}, {when}",
+    "gateway": "online payment (automatic)",
+    "feeTitle": "Application fee: {fee}",
+    "feeFree": "No fee for this class: check the details and accept.",
+    "noPayments": "No payment yet.",
+    "payStatus": {
+      "PENDING": "To check",
+      "VERIFIED": "Received",
+      "REJECTED": "Not found",
+      "FAILED": "Failed / cancelled"
+    },
+    "bankTrx": "Bank transaction",
+    "sender": "From number",
+    "checkedBy": "checked by {who}, {when}",
+    "setAsideCash": "Set aside: the fee was paid in cash.",
+    "checkHint": "Find this TrxID, the amount and the number in the school's {method} account.",
+    "cashTitle": "Fee paid in cash at the office",
+    "decide": {
+      "verify": "Money received — accept",
+      "notFound": "Not found",
+      "trxReason": "Reason, e.g. no money came with this TrxID",
+      "accept": "Accept application",
+      "acceptHint": "The parent gets an SMS.",
+      "waitFee": "It is accepted once the fee is in.",
+      "rejectTitle": "Reject application",
+      "reject": "Reject",
+      "reasonPlaceholder": "Reason (the parent sees it), e.g. age doesn't fit",
+      "smsParent": "Tell the parent by SMS",
+      "reopen": "Consider again",
+      "later": "In the results stage (T6.11).",
+      "cash": "Received {fee} in cash",
+      "cashNote": "Note (optional), e.g. receipt number",
+      "errors": {
+        "reason": "Write a reason (at least 3 letters).",
+        "notFound": "Not found.",
+        "notPending": "It is no longer waiting to be checked.",
+        "notOwed": "No fee is due on this application now.",
+        "notSubmitted": "The application is no longer new.",
+        "unpaid": "It can't be accepted before the fee is in.",
+        "decided": "This application was already decided.",
+        "notRejected": "The application isn't rejected."
+      }
+    },
+    "paySettings": {
+      "title": "Fee payment settings",
+      "back": "Online admission",
+      "hint": "Where parents pay the application fee: Send Money to the school's bKash/Nagad/Rocket numbers (the office checks the TrxID), and optionally online through the school's own SSLCommerz store. The money goes straight to the school.",
+      "walletsTitle": "Send Money numbers",
+      "walletsHint": "The numbers you give show on the parent's copy. Leave one empty to hide it.",
+      "kindFor": "{method}: account type",
+      "instructions": "Extra instructions for parents (optional)",
+      "instructionsPlaceholder": "e.g. Write the application number as the reference. Don't add cash-out charges.",
+      "gatewayTitle": "Online payment (SSLCommerz)",
+      "gatewayHint": "If the school has its own SSLCommerz merchant account, give its Store ID and Store Password. Parents can pay by card, bKash, Nagad, Rocket or bank, and the application is accepted as soon as the payment is confirmed. Not shown for fees under ৳10.",
+      "sslEnabled": "Online payment on",
+      "storeId": "Store ID",
+      "storePass": "Store Password",
+      "passKept": "Saved — type a new one to change it",
+      "sandbox": "Test mode (sandbox) — not real money",
+      "ipnTitle": "Give this as the IPN URL in the SSLCommerz panel:",
+      "ipnHint": "Payments are confirmed through it even if the parent doesn't come back to the page.",
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "number": "Enter a valid number (bKash/Nagad 11 digits, Rocket 12).",
+        "kind": "Choose a type.",
+        "long": "Too long.",
+        "storeId": "Store ID: letters, digits, - and _ only.",
+        "required": "Needed to turn online payment on."
+      }
+    }
   },
   "apply": {
     "backHome": "Home",
@@ -4382,7 +4469,7 @@
     "status": "Status",
     "statuses": {
       "SUBMITTED": "Submitted",
-      "PAID": "Fee paid",
+      "PAID": "Accepted",
       "REJECTED": "Rejected",
       "SELECTED": "Selected",
       "WAITING": "Waiting list",
@@ -4390,8 +4477,8 @@
       "ADMITTED": "Admitted"
     },
     "statusHints": {
-      "SUBMITTED": "The school has received it.",
-      "PAID": "The application fee has been received.",
+      "SUBMITTED": "The school has received it. If there is a fee, pay it below; the application is accepted once the fee is checked.",
+      "PAID": "The application and fee are checked: you can take part in the lottery / admission test.",
       "REJECTED": "The application wasn't accepted. Contact the school for details.",
       "SELECTED": "Congratulations! Selected for admission.",
       "WAITING": "On the waiting list.",
@@ -4442,6 +4529,74 @@
     "draftContinue": "Continue where you left off",
     "draftDiscard": "Discard and start over",
     "startOver": "Start over",
-    "draftNote": "Each saved step is kept only in this browser so you can finish later; it is cleared on submit. On someone else's computer, don't leave before finishing."
+    "draftNote": "Each saved step is kept only in this browser so you can finish later; it is cleared on submit. On someone else's computer, don't leave before finishing.",
+    "reason": "Reason: {reason}",
+    "pay": {
+      "title": "Pay the application fee: {amount}",
+      "due": "Not paid yet — pay below.",
+      "waiting": "The school is checking TrxID {trxId} sent by {method}.",
+      "paidBy": "Paid ({method}), {when}",
+      "refused": "The school couldn't find the earlier TrxID {trxId}: {reason}. Send it again with the right details.",
+      "noTries": "Too many tries. Please contact the school.",
+      "none": "The school hasn't given payment numbers yet. Contact the school or pay in cash at the office.",
+      "onlineTitle": "Pay online",
+      "onlineHint": "By card, bKash, Nagad, Rocket or bank — the application is accepted as soon as it is paid.",
+      "payOnline": "Pay {amount} online",
+      "manualTitle": "Pay by Send Money",
+      "step1": "Open your mobile wallet app and send exactly {amount}.",
+      "step2": "Send it to one of these numbers:",
+      "step3": "Write the application number {appNo} as the reference.",
+      "step4": "Then enter the TrxID from the SMS and the number you sent from below.",
+      "methods": {
+        "BKASH": "bKash",
+        "NAGAD": "Nagad",
+        "ROCKET": "Rocket",
+        "SSLCOMMERZ": "Online (SSLCommerz)",
+        "CASH": "Cash (at the office)"
+      },
+      "kinds": {
+        "PERSONAL": "Personal",
+        "AGENT": "Agent",
+        "MERCHANT": "Merchant"
+      },
+      "howTo": {
+        "PERSONAL": "Send Money",
+        "AGENT": "Cash In / through an agent",
+        "MERCHANT": "Payment / Merchant Pay"
+      },
+      "method": "Sent to",
+      "pick": "Choose",
+      "trxId": "TrxID (transaction ID)",
+      "senderPhone": "Number you sent from",
+      "submitTrx": "Submit TrxID",
+      "sending": "Submitting…",
+      "errors": {
+        "method": "Choose where you sent it.",
+        "trxId": "Enter a valid TrxID (6–20 letters/digits).",
+        "phone": "Enter a valid mobile number."
+      },
+      "refusals": {
+        "off": "Fees can't be taken right now. Contact the school.",
+        "notFound": "The application wasn't found.",
+        "notOwed": "No fee is due on this application now.",
+        "method": "The school doesn't take fees this way.",
+        "waiting": "The earlier TrxID is still being checked.",
+        "tries": "Too many tries. Contact the school.",
+        "trxUsed": "This TrxID was already used."
+      },
+      "landed": {
+        "done": "Payment successful; the application is accepted.",
+        "unconfirmed": "The payment isn't confirmed yet. Open this page again in a little while; if money was taken it will be put right by itself.",
+        "fail": "The payment didn't go through. Try again or pay another way.",
+        "cancel": "You cancelled the payment.",
+        "off": "Online payment isn't on now.",
+        "notOwed": "No fee is due on this application now.",
+        "waiting": "The earlier TrxID is still being checked.",
+        "small": "This fee can't be paid online.",
+        "tries": "Too many tries. Contact the school.",
+        "gateway": "The payment gateway isn't answering. Try again a little later.",
+        "notFound": "The application wasn't found."
+      }
+    }
   }
 }

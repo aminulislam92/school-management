@@ -85,7 +85,7 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
 const fullSelect = {
   id: true, appNo: true, token: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
-  groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } },
+  groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
   seat: { select: { fee: true, selection: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -108,7 +108,7 @@ export async function findApplication(sdb: SchoolDb, no: string, phone: string):
 
 // ── The school's side ──────────────────────────────────────────────────
 
-export type ApplicationFilter = { seatId: number | null; status: ApplicationStatus | null; q: string; page: number };
+export type ApplicationFilter = { seatId: number | null; status: ApplicationStatus | null; waiting: boolean; q: string; page: number };
 
 export function parseApplicationParams(p: Record<string, string | string[] | undefined>): ApplicationFilter {
   const one = (k: string) => {
@@ -121,6 +121,7 @@ export function parseApplicationParams(p: Record<string, string | string[] | und
   return {
     seatId: Number.isInteger(seat) && seat > 0 ? seat : null,
     status: (STATUSES as readonly string[]).includes(status) ? status : null,
+    waiting: one("fee") === "waiting", // a TrxID waiting for the office (T6.10)
     q: one("q").trim().slice(0, 60),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -133,14 +134,16 @@ function where(circularId: number, f: ApplicationFilter): Prisma.AdmissionApplic
     circularId,
     ...(f.seatId ? { seatId: f.seatId } : {}),
     ...(f.status ? { status: f.status } : {}),
+    ...(f.waiting ? { payments: { some: { status: "PENDING", method: { in: ["BKASH", "NAGAD", "ROCKET"] } } } } : {}),
     ...(q ? { OR: [{ nameBn: { contains: q } }, { nameEn: { contains: q } }, { fatherName: { contains: q } }, ...(digits ? [{ appNo: { contains: digits } }, { phone: { contains: digits } }, { birthRegNo: { contains: digits } }] : [])] } : {}),
   };
 }
 
 const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
-  fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } },
+  fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, fee: true, class: { select: { nameBn: true, nameEn: true } } } },
   group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
+  payments: { select: { method: true, status: true } },
 } as const;
 
 export async function listApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter) {
@@ -157,3 +160,21 @@ export async function allApplications(sdb: SchoolDb, circularId: number, f: Appl
   const rows = await sdb.admissionApplication.findMany({ where: where(circularId, f), orderBy: [{ id: "asc" }], take: max + 1, select: listSelect });
   return { rows: rows.slice(0, max), more: rows.length > max };
 }
+
+const whoSelect = { email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } as const;
+
+/** One application for the office: everything, its payments (who checked them) and the decision. */
+export async function applicationDetail(sdb: SchoolDb, circularId: number, id: number) {
+  return sdb.admissionApplication.findFirst({
+    where: { id, circularId },
+    select: {
+      ...fullSelect, decidedAt: true, decidedBy: { select: whoSelect },
+      payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, tranId: true, note: true, createdAt: true, verifiedAt: true, verifiedBy: { select: whoSelect } } },
+    },
+  });
+}
+
+/** TrxIDs waiting for the office, per circular (the badge on the circular's page). */
+export const waitingPayments = (sdb: SchoolDb, circularId: number) =>
+  sdb.admissionPayment.count({ where: { status: "PENDING", method: { in: ["BKASH", "NAGAD", "ROCKET"] }, application: { circularId } } });
+

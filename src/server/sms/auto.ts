@@ -191,3 +191,23 @@ export async function resultSmsSummary(sdb: SchoolDb, batchId: number) {
   const n = (...st: string[]) => rows.filter((r) => st.includes(r.status)).reduce((t, r) => t + r._count._all, 0);
   return { on: !!setting?.smsOnResult, queued: n("QUEUED", "SENDING"), sent: n("SENT"), delivered: n("DELIVERED"), failed: n("FAILED"), total: n("QUEUED", "SENDING", "SENT", "DELIVERED", "FAILED") };
 }
+
+/**
+ * Online admission (T6.10): tell the parent their application was accepted (fee received) or
+ * rejected (with the reason). Once per decision; needs the SMS module and credits like the rest.
+ */
+export async function admissionSms(sdb: SchoolDb, school: SmsSchool & { phone: string | null }, input: { to: string; appNo: string; kind: "accepted" | "rejected"; reason?: string | null; refKey: string }): Promise<AutoSms> {
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true } });
+  const locale = smsLocale(setting?.defaultLocale ?? "bn");
+  const name = nameIn(school, locale);
+  const contact = school.phone ? (locale === "bn" ? ` যোগাযোগ: ${school.phone}` : ` Contact: ${school.phone}`) : "";
+  const body =
+    input.kind === "accepted"
+      ? locale === "bn"
+        ? `${name}: ভর্তি আবেদন ${input.appNo} গৃহীত হয়েছে, আবেদন ফি পাওয়া গেছে।`
+        : `${name}: admission application ${input.appNo} is accepted; the fee was received.`
+      : locale === "bn"
+        ? `${name}: ভর্তি আবেদন ${input.appNo} গ্রহণ করা হয়নি।${input.reason ? ` কারণ: ${input.reason.slice(0, 80)}।` : ""}${contact}`
+        : `${name}: admission application ${input.appNo} was not accepted.${input.reason ? ` Reason: ${input.reason.slice(0, 80)}.` : ""}${contact}`;
+  return send(sdb, school.id, "ADMISSION", [{ to: input.to, body, refKey: input.refKey }], 0, null);
+}

@@ -11,7 +11,11 @@ import { PrintButton } from "@/components/print-button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
 import { applicationByToken } from "@/server/admission/applications";
+import { manualPayAction } from "@/server/admission/pay-actions";
+import { GATEWAY_MIN } from "@/server/admission/pay-schema";
+import { applicationPayments, feeState, gatewayReady, offeredWallets, paySettings } from "@/server/admission/payments";
 import { SiteFrame } from "../../../_site/site-frame";
+import { FeePay } from "../../_components/fee-pay";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -28,14 +32,24 @@ export default function ApplicationCopyPage(props: Props) {
 async function Copy({ params, searchParams }: Props) {
   const school = await getCurrentSchool();
   if (!school) notFound();
-  const a = await applicationByToken(forSchool(school.id), (await params).token);
-  if (!a) notFound();
-  const fresh = (await searchParams).new === "1";
+  const sdb = forSchool(school.id);
+  const token = (await params).token;
+  const [a, pays, settings] = await Promise.all([applicationByToken(sdb, token), applicationPayments(sdb, token), paySettings(sdb)]);
+  if (!a || !pays) notFound();
+  const sp = await searchParams;
+  const fresh = sp.new === "1";
+  const landed = typeof sp.pay === "string" ? sp.pay : null; // back from the gateway
+  const st = feeState(pays);
+  const wallets = offeredWallets(settings);
+  const gateway = gatewayReady(settings) && Number(st.fee) >= GATEWAY_MIN;
+  const lastRefused = pays.payments.find((p) => p.status === "REJECTED" && p.method !== "SSLCOMMERZ" && p.note !== "cash");
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const fee = Number(a.seat.fee);
+  const taka = (x: string | number) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
   const rows: [string, string | null][] = [
     [t("fields.nameBn"), a.nameBn],
     [t("fields.nameEn"), a.nameEn],
@@ -71,6 +85,12 @@ async function Copy({ params, searchParams }: Props) {
         </div>
       )}
 
+      {landed && (
+        <p role="status" className={`mb-6 border-l-4 p-4 print:hidden ${landed === "done" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="pay-landed" data-landed={landed}>
+          {t.has(`pay.landed.${landed}`) ? t(`pay.landed.${landed}`) : t("pay.landed.unconfirmed")}
+        </p>
+      )}
+
       <article className="border border-[#AEB7C0] p-5 sm:p-8 print:border-0 print:p-0">
         <header className="border-b-2 border-[var(--site-main)] pb-4 text-center">
           <p className="text-xl font-bold">{bn ? school.nameBn : school.nameEn}</p>
@@ -104,16 +124,42 @@ async function Copy({ params, searchParams }: Props) {
             <p className="text-sm text-[#56616D]">{t("status")}</p>
             <p className="mt-1 text-lg font-bold" id="copy-status" data-status={a.status}>{t(`statuses.${a.status}`)}</p>
             <p className="mt-1 text-sm text-[#2E3A46]">{t(`statusHints.${a.status}`)}</p>
+            {a.status === "REJECTED" && a.decisionNote && <p className="mt-2 text-sm font-medium text-[#7A271A]" id="copy-reason">{t("reason", { reason: a.decisionNote })}</p>}
           </div>
           <div className="border border-[#E2E6EA] p-4">
             <p className="text-sm text-[#56616D]">{t("fee")}</p>
-            <p className="mt-1 text-lg font-bold">{fee === 0 ? t("free") : format.number(fee, { style: "currency", currency: "BDT", maximumFractionDigits: 2 })}</p>
-            <p className="mt-1 text-sm text-[#2E3A46]">{fee === 0 ? t("feeNone") : t("feeLater")}</p>
+            <p className="mt-1 text-lg font-bold">{fee === 0 ? t("free") : taka(fee)}</p>
+            <p className="mt-1 text-sm text-[#2E3A46]" id="copy-fee" data-fee={st.free ? "free" : st.verified ? "paid" : st.pending ? "waiting" : "due"}>
+              {st.free
+                ? t("feeNone")
+                : st.verified
+                  ? t("pay.paidBy", { method: t(`pay.methods.${st.verified.method}`), when: when(st.verified.verifiedAt ?? st.verified.createdAt) })
+                  : st.pending
+                    ? t("pay.waiting", { method: t(`pay.methods.${st.pending.method}`), trxId: st.pending.trxId ?? "" })
+                    : a.status === "SUBMITTED" ? t("pay.due") : t("feeLater")}
+            </p>
           </div>
         </div>
 
         <p className="mt-6 text-xs text-[#56616D]">{t("keepCopy")}</p>
       </article>
+
+      {/* Paying the fee (T6.10): only while it is owed */}
+      {st.canPay && (
+        <section aria-labelledby="pay-title" className="mt-8 print:hidden" id="pay-section">
+          <h2 id="pay-title" className="text-2xl font-bold">{t("pay.title", { amount: taka(st.fee) })}</h2>
+          {lastRefused && <p role="alert" className="mt-3 border-l-4 border-[#B42318] bg-[#FEF3F2] p-3 text-sm text-[#7A271A]" id="pay-refused">{t("pay.refused", { trxId: lastRefused.trxId ?? "", reason: lastRefused.note ?? "" })}</p>}
+          {!st.triesLeft ? (
+            <p className="mt-3 bg-[var(--site-tint)] p-4" id="pay-tries">{t("pay.noTries")}</p>
+          ) : wallets.length === 0 && !gateway ? (
+            <p className="mt-3 bg-[var(--site-tint)] p-4" id="pay-none">{t("pay.none")}</p>
+          ) : (
+            <div className="mt-4">
+              <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} wallets={wallets} gateway={gateway} instructions={settings?.instructions ?? null} action={manualPayAction.bind(null, token)} />
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
         <PrintButton label={t("print")} />

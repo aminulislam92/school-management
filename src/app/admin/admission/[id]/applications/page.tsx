@@ -14,13 +14,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { listApplications, parseApplicationParams, STATUSES, type ApplicationFilter } from "@/server/admission/applications";
+import { feeWord } from "@/server/admission/payments";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const select = "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const applicationQuery = (f: ApplicationFilter, page = 1) =>
-  new URLSearchParams({ ...(f.seatId ? { class: String(f.seatId) } : {}), ...(f.status ? { status: f.status } : {}), ...(f.q ? { q: f.q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
+  new URLSearchParams({ ...(f.seatId ? { class: String(f.seatId) } : {}), ...(f.status ? { status: f.status } : {}), ...(f.waiting ? { fee: "waiting" } : {}), ...(f.q ? { q: f.q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
 
 export default async function ApplicationsPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
@@ -70,6 +71,9 @@ async function Applications({ params, searchParams }: { params: Params; searchPa
           <option value="">{t("allStatuses")}</option>
           {STATUSES.map((s) => <option key={s} value={s}>{t(`statuses.${s}`)}</option>)}
         </select>
+        <label className="flex h-8 items-center gap-2 rounded-lg border px-2.5 text-sm">
+          <input type="checkbox" name="fee" value="waiting" defaultChecked={f.waiting} className="size-4 accent-primary" />{t("waitingOnly")}
+        </label>
         <Input name="q" defaultValue={f.q} placeholder={t("searchPlaceholder")} className="w-64" aria-label={t("search")} />
         <Button type="submit" variant="secondary"><Search className="size-4" />{t("search")}</Button>
       </form>
@@ -95,7 +99,7 @@ async function Applications({ params, searchParams }: { params: Params; searchPa
                 <TableRow key={a.id} data-app={a.appNo}>
                   <TableCell className="font-mono text-sm">{a.appNo}</TableCell>
                   <TableCell className="whitespace-normal">
-                    <div className="font-medium">{bn ? a.nameBn : a.nameEn}</div>
+                    <Link href={`${base}/${a.id}`} className="font-medium underline-offset-4 hover:underline">{bn ? a.nameBn : a.nameEn}</Link>
                     <div className="text-xs text-muted-foreground">
                       {bn ? a.nameEn : a.nameBn} · {tf(`genders.${a.gender}`)} · {format.dateTime(a.dateOfBirth, { dateStyle: "medium", timeZone: "UTC" })}
                     </div>
@@ -111,7 +115,10 @@ async function Applications({ params, searchParams }: { params: Params; searchPa
                     <div className="text-muted-foreground">{a.motherName}</div>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{a.phone}</TableCell>
-                  <TableCell><Badge variant="outline">{t(`statuses.${a.status}`)}</Badge></TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{t(`statuses.${a.status}`)}</Badge>
+                    <div className="mt-1 text-xs text-muted-foreground" data-fee={feeWord(a)}>{t(`feeStates.${feeWord(a)}`)}</div>
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{format.dateTime(a.createdAt, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}</TableCell>
                 </TableRow>
               ))}

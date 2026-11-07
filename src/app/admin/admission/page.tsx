@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ExternalLink, Plus } from "lucide-react";
+import { ExternalLink, Plus, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,6 +26,7 @@ export default async function AdmissionPage({ searchParams }: { searchParams: Se
           <p className="max-w-2xl text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/admission/payment" className={buttonVariants({ variant: "outline" })} id="pay-settings-link"><Wallet className="size-4" />{t("paySettings.title")}</Link>
           <Link href="/admission" target="_blank" className={buttonVariants({ variant: "outline" })}><ExternalLink className="size-4" />{t("seeOnSite")}</Link>
           <Link href="/admin/admission/new" className={buttonVariants()} id="new-circular"><Plus className="size-4" />{t("new")}</Link>
         </div>

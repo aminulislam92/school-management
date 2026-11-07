@@ -16,6 +16,8 @@ const OPEN: Record<string, string[]> = {
   // parents on the school's website (T6.9): no login; the service refuses when the school
   // doesn't take applications (plan, view-only, suspended) or the circular isn't open
   "src/server/admission/apply-actions.ts": ["applyAction", "findApplicationAction"],
+  // the parent's TrxID on their copy (T6.10): the service checks the application and the school's wallets
+  "src/server/admission/pay-actions.ts": ["manualPayAction"],
 };
 
 /** Top-level pieces of a file (each starts at column 0): name → its text. */

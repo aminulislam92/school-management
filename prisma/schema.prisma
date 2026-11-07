@@ -243,6 +243,7 @@ enum SmsPurpose {
   NOTICE
   BULK
   SYSTEM
+  ADMISSION // online admission: fee received, rejected (T6.10)
 }
 
 enum SmsCreditType {
@@ -292,6 +293,8 @@ model School {
   admissionCirculars    AdmissionCircular[]
   admissionSeats        AdmissionSeat[]
   admissionApplications AdmissionApplication[]
+  admissionPayments     AdmissionPayment[]
+  admissionPaySetting   AdmissionPaySetting?
   subscriptions         Subscription[]
   subscriptionPayments  SubscriptionPayment[]
   smsCredits            SmsCreditTransaction[]
@@ -441,13 +444,18 @@ model AdmissionApplication {
   sscYear          Int?
   sscGpa           Decimal?          @db.Decimal(3, 2)
   ip               String? // for the per-hour limit
+  decisionNote     String?           @db.Text // why it was rejected (shown to the parent)
+  decidedById      Int? // who accepted / rejected it
+  decidedAt        DateTime?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  school   School            @relation(fields: [schoolId], references: [id])
-  circular AdmissionCircular @relation(fields: [circularId], references: [id])
-  seat     AdmissionSeat     @relation(fields: [seatId], references: [id])
-  group    Group?            @relation(fields: [groupId], references: [id])
+  school    School             @relation(fields: [schoolId], references: [id])
+  circular  AdmissionCircular  @relation(fields: [circularId], references: [id])
+  seat      AdmissionSeat      @relation(fields: [seatId], references: [id])
+  group     Group?             @relation(fields: [groupId], references: [id])
+  decidedBy User?              @relation("AdmissionDecidedBy", fields: [decidedById], references: [id])
+  payments  AdmissionPayment[]
 
   @@unique([circularId, birthRegNo])
   @@unique([schoolId, appNo])
@@ -565,17 +573,19 @@ model User {
   student        Student?
   guardian       Guardian?
 
-  attendancesTaken  Attendance[]       @relation("AttendanceTakenBy")
-  paymentsCollected Payment[]          @relation("PaymentCollectedBy")
-  paymentsVoided    Payment[]          @relation("PaymentVoidedBy")
+  attendancesTaken  Attendance[]           @relation("AttendanceTakenBy")
+  paymentsCollected Payment[]              @relation("PaymentCollectedBy")
+  paymentsVoided    Payment[]              @relation("PaymentVoidedBy")
   discountsApproved StudentDiscount[]
   marksEntered      Mark[]
-  expenses          Expense[]          @relation("ExpenseCreatedBy")
-  expensesVoided    Expense[]          @relation("ExpenseVoidedBy")
+  expenses          Expense[]              @relation("ExpenseCreatedBy")
+  expensesVoided    Expense[]              @relation("ExpenseVoidedBy")
   notices           Notice[]
   resultsPublished  ResultBatch[]
   auditLogs         AuditLog[]
-  resultAdjustments ResultAdjustment[] @relation("ResultAdjustedBy")
+  resultAdjustments ResultAdjustment[]     @relation("ResultAdjustedBy")
+  admissionDecided  AdmissionApplication[] @relation("AdmissionDecidedBy")
+  admissionVerified AdmissionPayment[]     @relation("AdmissionPaymentVerifiedBy")
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -1587,4 +1597,72 @@ model ResultAdjustment {
 
   @@unique([enrollmentId, subjectId, examId])
   @@index([schoolId, sessionId])
+}
+
+// ── Online admission: the application fee (T6.10) ──────────────────────
+
+/**
+ * How a parent paid: Send Money to the school's number (TrxID checked by the school), the online gateway, or cash at the office.
+ */
+enum AdmissionPayMethod {
+  BKASH
+  NAGAD
+  ROCKET
+  SSLCOMMERZ
+  CASH
+}
+
+enum AdmissionPayStatus {
+  PENDING // a TrxID waiting for the school, or a gateway payment not finished
+  VERIFIED // the money is there: the application is accepted
+  REJECTED // the school didn't find the TrxID (the reason is shown to the parent)
+  FAILED // the gateway said no / the parent cancelled
+}
+
+model AdmissionPayment {
+  id            Int                @id @default(autoincrement())
+  schoolId      Int
+  applicationId Int
+  method        AdmissionPayMethod
+  status        AdmissionPayStatus @default(PENDING)
+  amount        Decimal            @db.Decimal(10, 2)
+  trxId         String? // the TrxID the parent typed, or the gateway's bank transaction id
+  senderPhone   String? // the number the money came from (Send Money)
+  tranId        String?            @unique // our id for a gateway payment
+  valId         String? // the gateway's validation id
+  note          String?            @db.Text // why it was rejected / a cash note
+  verifiedById  Int?
+  verifiedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  school      School               @relation(fields: [schoolId], references: [id])
+  application AdmissionApplication @relation(fields: [applicationId], references: [id])
+  verifiedBy  User?                @relation("AdmissionPaymentVerifiedBy", fields: [verifiedById], references: [id])
+
+  @@unique([schoolId, method, trxId]) // one TrxID can't pay two applications
+  @@index([applicationId])
+  @@index([schoolId, status])
+}
+
+/**
+ * Where a school takes the application fee: its Send Money numbers and its own SSLCommerz store.
+ */
+model AdmissionPaySetting {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int      @unique
+  bkashNumber  String?
+  bkashKind    String? // PERSONAL / AGENT / MERCHANT (what the parent chooses in the app)
+  nagadNumber  String?
+  nagadKind    String?
+  rocketNumber String?
+  rocketKind   String?
+  instructions String?  @db.Text
+  sslEnabled   Boolean  @default(false)
+  sslStoreId   String?
+  sslStorePass String? // sealed (src/server/crypto/secret-box.ts), never shown again
+  sslSandbox   Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
 }

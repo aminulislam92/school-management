@@ -14,6 +14,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { allApplications, parseApplicationParams } from "@/server/admission/applications";
+import { feeWord } from "@/server/admission/payments";
 import { auditLogAll } from "@/server/audit-log/audit-log";
 import { changeText, parseAuditParams } from "@/server/audit-log/audit-query";
 import { monthReport, reportSections } from "@/server/attendance/report";
@@ -315,13 +316,14 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
       { header: ta("sscYear"), width: 8, kind: "text" },
       { header: ta("sscGpa"), width: 8, kind: "text" },
       { header: ta("status"), width: 12 },
+      { header: ta("feeState"), width: 14 },
       { header: ta("appliedOn"), width: 16, kind: "text" },
     ],
     rows: rows.map((a) => [
       a.appNo, a.nameBn, a.nameEn, name(a.seat.class), toDhakaYmd(a.dateOfBirth), tf(`genders.${a.gender}`), tf(`religions.${a.religion}`), a.birthRegNo,
       a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "),
       a.group ? name(a.group) : "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
-      ta(`statuses.${a.status}`), stamp(a.createdAt),
+      ta(`statuses.${a.status}`), ta(`feeStates.${feeWord(a)}`), stamp(a.createdAt),
     ]),
   };
   await audit(sdb, { schoolId: school.id, userId: user.id, action: "EXPORT", entity: "AdmissionApplication", entityId: c.id, after: { rows: rows.length, format: params.format === "pdf" ? "PDF" : "Excel" } });

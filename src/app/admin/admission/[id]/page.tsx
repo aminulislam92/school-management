@@ -14,6 +14,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { deleteCircularAction, publishCircularAction, saveCircularAction, setSeatOpenAction } from "@/server/admission/admission-actions";
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
+import { waitingPayments } from "@/server/admission/applications";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
@@ -43,7 +44,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
   const t = await getTranslations("onlineAdmission");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const { sessions, classes } = await circularChoices(sdb);
+  const [{ sessions, classes }, waiting] = await Promise.all([circularChoices(sdb), waitingPayments(sdb, c.id)]);
   await connection();
   const now = new Date();
   const phase = overallPhase(c, c.seats, now);
@@ -83,7 +84,10 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
       <Card id="seat-summary">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">{t("summaryTitle", { n: c.applications })}</CardTitle>
-          <Link href={`/admin/admission/${c.id}/applications`} className={buttonVariants({ size: "sm" })} id="see-applications">{t("seeApplications")}<ArrowRight className="size-4" /></Link>
+          <span className="flex flex-wrap gap-2">
+            {waiting > 0 && <Link href={`/admin/admission/${c.id}/applications?fee=waiting`} className={buttonVariants({ size: "sm", variant: "outline", className: "border-amber-500/60 text-amber-800 dark:text-amber-300" })} id="waiting-link">{t("waitingN", { n: waiting })}</Link>}
+            <Link href={`/admin/admission/${c.id}/applications`} className={buttonVariants({ size: "sm" })} id="see-applications">{t("seeApplications")}<ArrowRight className="size-4" /></Link>
+          </span>
         </CardHeader>
         <CardContent>
           <ul className="divide-y text-sm">
