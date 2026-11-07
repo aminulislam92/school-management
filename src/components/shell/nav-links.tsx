@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  UserPlus,
   Contact,
   CalendarCheck,
   ChartColumn,
@@ -46,6 +47,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   marks: PenLine,
   results: Trophy,
   notices: Megaphone,
+  admission: UserPlus,
   sms: MessageSquare,
   staff: UserCog,
   users: UserRound,

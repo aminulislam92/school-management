@@ -13,6 +13,9 @@ const OPEN: Record<string, string[]> = {
   "src/server/auth/otp-actions.ts": ["otpAction"],
   "src/server/portal/portal-actions.ts": ["switchChildAction"], // a cookie: which child to show
   "src/i18n/actions.ts": ["setLocale"], // a cookie: the language
+  // parents on the school's website (T6.9): no login; the service refuses when the school
+  // doesn't take applications (plan, view-only, suspended) or the circular isn't open
+  "src/server/admission/apply-actions.ts": ["applyAction", "findApplicationAction"],
 };
 
 /** Top-level pieces of a file (each starts at column 0): name → its text. */

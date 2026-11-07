@@ -287,46 +287,49 @@ model School {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  setting              SchoolSetting?
-  website              SchoolWebsite?
-  subscriptions        Subscription[]
-  subscriptionPayments SubscriptionPayment[]
-  smsCredits           SmsCreditTransaction[]
-  smsTemplates         SmsTemplate[]
-  smsMessages          SmsMessage[]
-  counters             SchoolCounter[]
-  users                User[]
-  otpCodes             OtpCode[]
-  sessions             AcademicSession[]
-  classes              SchoolClass[]
-  groups               Group[]
-  sections             Section[]
-  subjects             Subject[]
-  holidays             Holiday[]
-  students             Student[]
-  guardians            Guardian[]
-  enrollments          Enrollment[]
-  enrollmentSubjects   EnrollmentSubject[]
-  staff                Staff[]
-  staffAttendances     StaffAttendance[]
-  attendances          Attendance[]
-  routinePeriods       RoutinePeriod[]
-  feeTypes             FeeType[]
-  feeStructures        FeeStructure[]
-  lateFeeRules         LateFeeRule[]
-  discounts            StudentDiscount[]
-  invoices             Invoice[]
-  payments             Payment[]
-  expenses             Expense[]
-  gradeScales          GradeScale[]
-  exams                Exam[]
-  marks                Mark[]
-  resultConfigs        ResultConfig[]
-  resultBatches        ResultBatch[]
-  results              Result[]
-  notices              Notice[]
-  auditLogs            AuditLog[]
-  resultAdjustments    ResultAdjustment[]
+  setting               SchoolSetting?
+  website               SchoolWebsite?
+  admissionCirculars    AdmissionCircular[]
+  admissionSeats        AdmissionSeat[]
+  admissionApplications AdmissionApplication[]
+  subscriptions         Subscription[]
+  subscriptionPayments  SubscriptionPayment[]
+  smsCredits            SmsCreditTransaction[]
+  smsTemplates          SmsTemplate[]
+  smsMessages           SmsMessage[]
+  counters              SchoolCounter[]
+  users                 User[]
+  otpCodes              OtpCode[]
+  sessions              AcademicSession[]
+  classes               SchoolClass[]
+  groups                Group[]
+  sections              Section[]
+  subjects              Subject[]
+  holidays              Holiday[]
+  students              Student[]
+  guardians             Guardian[]
+  enrollments           Enrollment[]
+  enrollmentSubjects    EnrollmentSubject[]
+  staff                 Staff[]
+  staffAttendances      StaffAttendance[]
+  attendances           Attendance[]
+  routinePeriods        RoutinePeriod[]
+  feeTypes              FeeType[]
+  feeStructures         FeeStructure[]
+  lateFeeRules          LateFeeRule[]
+  discounts             StudentDiscount[]
+  invoices              Invoice[]
+  payments              Payment[]
+  expenses              Expense[]
+  gradeScales           GradeScale[]
+  exams                 Exam[]
+  marks                 Mark[]
+  resultConfigs         ResultConfig[]
+  resultBatches         ResultBatch[]
+  results               Result[]
+  notices               Notice[]
+  auditLogs             AuditLog[]
+  resultAdjustments     ResultAdjustment[]
 }
 
 model SchoolSetting {
@@ -345,6 +348,97 @@ model SchoolSetting {
   updatedAt             DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
+}
+
+// ── Online admission (T6.9–T6.11) ─────────────────────────────────────
+enum AdmissionSelection {
+  LOTTERY
+  EXAM
+}
+
+enum ApplicationStatus {
+  SUBMITTED // form in; the fee not yet paid / checked (T6.10)
+  PAID
+  REJECTED
+  SELECTED // T6.11
+  WAITING
+  NOT_SELECTED
+  ADMITTED
+}
+
+// A school's admission notice for one session: the dates, and which classes take how many.
+model AdmissionCircular {
+  id          Int       @id @default(autoincrement())
+  schoolId    Int
+  sessionId   Int // the session the children are admitted into
+  title       String
+  notes       String?   @db.Text // what parents must know: documents, age, exam date …
+  applyFrom   DateTime // the start of a Dhaka day
+  applyTo     DateTime // the end of a Dhaka day
+  publishedAt DateTime? // null = draft, not on the website
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  school       School                 @relation(fields: [schoolId], references: [id])
+  session      AcademicSession        @relation(fields: [sessionId], references: [id])
+  seats        AdmissionSeat[]
+  applications AdmissionApplication[]
+
+  @@index([schoolId, publishedAt])
+}
+
+// One class in a circular: seats, the application fee and how children are chosen.
+model AdmissionSeat {
+  id         Int                @id @default(autoincrement())
+  schoolId   Int
+  circularId Int
+  classId    Int
+  seats      Int
+  fee        Decimal            @db.Decimal(10, 2) // application fee, ৳ (0 = free)
+  selection  AdmissionSelection @default(LOTTERY)
+
+  school       School                 @relation(fields: [schoolId], references: [id])
+  circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
+  class        SchoolClass            @relation(fields: [classId], references: [id])
+  applications AdmissionApplication[]
+
+  @@unique([circularId, classId])
+}
+
+// One child's application, filled in by a parent on the school's website (no login).
+model AdmissionApplication {
+  id               Int               @id @default(autoincrement())
+  schoolId         Int
+  circularId       Int
+  seatId           Int
+  appNo            String // "2027-0012": what the parent quotes
+  token            String            @unique // the secret in the link to the parent's own copy
+  status           ApplicationStatus @default(SUBMITTED)
+  nameBn           String
+  nameEn           String
+  dateOfBirth      DateTime          @db.Date
+  gender           Gender
+  religion         Religion
+  birthRegNo       String // 17 digits; one application per child per circular
+  prevSchool       String?
+  prevClass        String?
+  fatherName       String
+  motherName       String
+  guardianRelation GuardianRelation  @default(FATHER)
+  phone            String // the parent's mobile: SMS and the status lookup
+  address          String            @db.Text
+  ip               String? // for the per-hour limit
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  school   School            @relation(fields: [schoolId], references: [id])
+  circular AdmissionCircular @relation(fields: [circularId], references: [id])
+  seat     AdmissionSeat     @relation(fields: [seatId], references: [id])
+
+  @@unique([circularId, birthRegNo])
+  @@unique([schoolId, appNo])
+  @@index([schoolId, phone])
+  @@index([seatId, status])
 }
 
 // The school's public home page (T6.8): what the school's admin writes and picks. One per
@@ -526,17 +620,18 @@ model AcademicSession {
   isCurrent Boolean     @default(false) // app ensures one current per (school, type)
   createdAt DateTime    @default(now())
 
-  school            School                     @relation(fields: [schoolId], references: [id])
-  enrollments       Enrollment[]
-  classTeachers     ClassTeacherAssignment[]
-  subjectTeachers   TeacherSubjectAssignment[]
-  routinePeriods    RoutinePeriod[]
-  feeStructures     FeeStructure[]
-  invoices          Invoice[]
-  exams             Exam[]
-  resultConfigs     ResultConfig[]
-  resultBatches     ResultBatch[]
-  resultAdjustments ResultAdjustment[]
+  school             School                     @relation(fields: [schoolId], references: [id])
+  enrollments        Enrollment[]
+  classTeachers      ClassTeacherAssignment[]
+  subjectTeachers    TeacherSubjectAssignment[]
+  routinePeriods     RoutinePeriod[]
+  admissionCirculars AdmissionCircular[]
+  feeStructures      FeeStructure[]
+  invoices           Invoice[]
+  exams              Exam[]
+  resultConfigs      ResultConfig[]
+  resultBatches      ResultBatch[]
+  resultAdjustments  ResultAdjustment[]
 
   @@unique([schoolId, type, name])
 }
@@ -551,16 +646,17 @@ model SchoolClass {
   hasGroups Boolean @default(false) // true for 9-12
   isActive  Boolean @default(true)
 
-  school        School         @relation(fields: [schoolId], references: [id])
-  sections      Section[]
-  classSubjects ClassSubject[]
-  enrollments   Enrollment[]
-  feeStructures FeeStructure[]
-  examClasses   ExamClass[]
-  examSubjects  ExamSubject[]
-  resultConfigs ResultConfig[]
-  resultBatches ResultBatch[]
-  notices       Notice[]
+  school         School          @relation(fields: [schoolId], references: [id])
+  sections       Section[]
+  classSubjects  ClassSubject[]
+  enrollments    Enrollment[]
+  feeStructures  FeeStructure[]
+  examClasses    ExamClass[]
+  examSubjects   ExamSubject[]
+  resultConfigs  ResultConfig[]
+  resultBatches  ResultBatch[]
+  notices        Notice[]
+  admissionSeats AdmissionSeat[]
 
   @@unique([schoolId, order])
 }

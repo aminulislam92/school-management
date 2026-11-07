@@ -1,0 +1,195 @@
+// npm run test:db — online admission (T6.9): circulars with seats, publishing, and parents'
+// applications (numbers, one child once, limits, the school's switches).
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { forSchool } from "@/server/db/school-db";
+import { PLAN_FEATURES } from "@/server/super/plan-schema";
+import { NewSchoolInput } from "@/server/super/school-schema";
+import { createSchool } from "@/server/super/schools";
+import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput } from "./admission-schema";
+import { admissionOnline, applicationByToken, findApplication, listApplications, parseApplicationParams, submitApplication } from "./applications";
+import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished } from "./circulars";
+
+const run = Date.now().toString(36);
+let S: number;
+let other: number;
+let actor: number;
+let planId: number;
+let sessionId: number;
+let classes: number[];
+const sdb = () => forSchool(S);
+const NOW = new Date("2026-11-15T06:00:00Z");
+
+async function makeSchool(code: string) {
+  const r = await createSchool(
+    NewSchoolInput.parse({
+      code, nameBn: "ভর্তি স্কুল", nameEn: "Admission School", eiin: "", board: "", levels: ["PRIMARY"], phone: "", email: "", district: "", upazila: "",
+      planId: String(planId), trialDays: "30", adminNameEn: "Admin", adminNameBn: "", adminEmail: `${code}@school.test`, adminPhone: "",
+    }),
+    actor, new Date("2026-11-01T00:00:00Z"),
+  );
+  if (!r.ok) throw new Error("setup");
+  return r.schoolId;
+}
+
+const circular = (o: Partial<CircularInput> = {}): CircularInput => ({
+  sessionId, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30",
+  seats: [{ classId: classes[0], seats: 40, fee: "300.00", selection: "LOTTERY" }, { classId: classes[1], seats: 30, fee: "0.00", selection: "EXAM" }], ...o,
+});
+
+let n = 0;
+function child(seatId: number, o: Record<string, string> = {}): ApplicationInput {
+  n++;
+  const f = new FormData();
+  const v = {
+    seatId: String(seatId), nameBn: "রাহিম", nameEn: "Rahim", dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: `2020${String(n).padStart(13, "0")}`,
+    prevSchool: "", prevClass: "", fatherName: "করিম", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, address: "চরপাড়া, ময়মনসিংহ", ...o,
+  };
+  for (const [k, x] of Object.entries(v)) f.set(k, x);
+  const r = parseApplicationForm(f, NOW);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  return r.data;
+}
+
+beforeAll(async () => {
+  planId = (await db.plan.create({ data: { name: `AD ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: [...PLAN_FEATURES] } })).id;
+  actor = (await db.user.create({ data: { email: `ad-${run}@x.test` } })).id;
+  S = await makeSchool(`ad-${run}`);
+  other = await makeSchool(`ad2-${run}`);
+  sessionId = (await db.academicSession.findFirstOrThrow({ where: { schoolId: S } })).id;
+  classes = (await db.schoolClass.findMany({ where: { schoolId: S, isActive: true }, orderBy: { order: "asc" }, select: { id: true } })).map((c) => c.id);
+}, 60_000);
+
+afterAll(async () => {
+  for (const id of [S, other]) {
+    const where = { schoolId: id };
+    await db.admissionApplication.deleteMany({ where });
+    await db.admissionSeat.deleteMany({ where });
+    await db.admissionCircular.deleteMany({ where });
+    await db.auditLog.deleteMany({ where });
+    await db.subscription.deleteMany({ where });
+    await db.staff.deleteMany({ where });
+    await db.userRole.deleteMany({ where: { user: where } });
+    await db.user.deleteMany({ where });
+    await db.academicSession.deleteMany({ where });
+    await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
+    await db.gradeScale.deleteMany({ where });
+    await db.smsTemplate.deleteMany({ where });
+    await db.feeType.deleteMany({ where });
+    await db.group.deleteMany({ where });
+    await db.schoolClass.deleteMany({ where });
+    await db.schoolSetting.deleteMany({ where });
+    await db.school.delete({ where: { id } });
+  }
+  await db.user.delete({ where: { id: actor } });
+  await db.plan.delete({ where: { id: planId } });
+  await db.$disconnect();
+});
+
+describe("circulars", () => {
+  let id: number;
+
+  it("a draft with seats per class; not on the website yet", async () => {
+    const r = await saveCircular(sdb(), S, null, circular(), actor);
+    expect(r.ok).toBe(true);
+    id = r.ok ? r.id : 0;
+    const c = await getCircular(sdb(), id);
+    expect(c?.seats.map((s) => [s.classId, s.seats, s.fee, s.selection])).toEqual([[classes[0], 40, "300", "LOTTERY"], [classes[1], 30, "0", "EXAM"]]);
+    expect(c?.applyFrom.toISOString()).toBe("2026-11-09T18:00:00.000Z");
+    expect(await publicCircular(sdb(), id, NOW)).toBeNull();
+    expect((await listCirculars(sdb()))[0]).toMatchObject({ id, seats: 70, applications: 0 });
+  });
+
+  it("another school's class or session is refused", async () => {
+    const theirs = await db.schoolClass.findFirstOrThrow({ where: { schoolId: other }, select: { id: true } });
+    expect(await saveCircular(sdb(), S, null, circular({ seats: [{ classId: theirs.id, seats: 5, fee: "0.00", selection: "LOTTERY" }] }), actor)).toEqual({ ok: false, errors: { seats: "noSeats" } });
+    const theirSession = await db.academicSession.findFirstOrThrow({ where: { schoolId: other }, select: { id: true } });
+    expect(await saveCircular(sdb(), S, null, circular({ sessionId: theirSession.id }), actor)).toEqual({ ok: false, errors: { sessionId: "required" } });
+  });
+
+  it("publishing: not after the last day; then it shows", async () => {
+    expect(await setCircularPublished(sdb(), S, id, true, actor, new Date("2026-12-05"))).toEqual({ ok: false, error: "ended" });
+    expect(await setCircularPublished(sdb(), S, id, true, actor, new Date("2026-11-05"))).toEqual({ ok: true });
+    expect((await publicCircular(sdb(), id, NOW))?.seats.map((s) => s.fee)).toEqual(["300", "0"]);
+    expect((await publicCirculars(sdb(), NOW)).map((c) => c.id)).toEqual([id]);
+    expect(await publicCircular(forSchool(other), id, NOW)).toBeNull();
+    expect((await db.auditLog.findFirst({ where: { schoolId: S, entity: "AdmissionCircular", action: "PUBLISH" } }))?.entityId).toBe(String(id));
+  });
+
+  it("a published one can't be deleted", async () => {
+    expect(await deleteCircular(sdb(), S, id, actor)).toEqual({ ok: false, error: "inUse" });
+  });
+
+  describe("applications", () => {
+    let seatA: number;
+    let seatB: number;
+    let token: string;
+
+    beforeAll(async () => {
+      const c = await getCircular(sdb(), id);
+      [seatA, seatB] = c!.seats.map((s) => s.id);
+    });
+
+    it("gets a number and a secret link; the copy and the lookup find it", async () => {
+      const r = await submitApplication(sdb(), S, id, child(seatA, { phone: "01811000001", birthRegNo: "20201111111111111" }), "10.0.0.1", NOW);
+      expect(r).toMatchObject({ ok: true, appNo: "2027-0001".replace("2027", (await db.academicSession.findUniqueOrThrow({ where: { id: sessionId } })).name.slice(0, 4)) });
+      token = r.ok ? r.token : "";
+      const copy = await applicationByToken(sdb(), token);
+      expect(copy).toMatchObject({ status: "SUBMITTED", phone: "01811000001", seat: { fee: "300" } });
+      expect(await applicationByToken(forSchool(other), token)).toBeNull();
+      expect(await findApplication(sdb(), copy!.appNo.replace(/-0+/, "-"), "01811000001")).toBe(token);
+      expect(await findApplication(sdb(), copy!.appNo, "01811000002")).toBeNull();
+      const second = await submitApplication(sdb(), S, id, child(seatB), "10.0.0.1", NOW);
+      expect(second.ok && second.appNo.endsWith("-0002")).toBe(true);
+    });
+
+    it("one child once per circular", async () => {
+      expect(await submitApplication(sdb(), S, id, child(seatB, { birthRegNo: "20201111111111111" }), null, NOW)).toMatchObject({ ok: false, error: "duplicate" });
+    });
+
+    it("a seat of another circular, or outside the dates, is refused", async () => {
+      expect(await submitApplication(sdb(), S, id + 999, child(seatA), null, NOW)).toMatchObject({ ok: false, error: "seatId" });
+      expect(await submitApplication(sdb(), S, id, child(seatA), null, new Date("2026-12-01"))).toMatchObject({ ok: false, error: "closed" });
+      expect(await submitApplication(sdb(), S, id, child(seatA), null, new Date("2026-11-09T17:00:00Z"))).toMatchObject({ ok: false, error: "closed" });
+    });
+
+    it("a phone number applies a few times, then stops", async () => {
+      for (let i = 0; i < APPLY_PER_PHONE; i++) expect((await submitApplication(sdb(), S, id, child(seatA, { phone: "01999000000" }), null, NOW)).ok).toBe(true);
+      expect(await submitApplication(sdb(), S, id, child(seatA, { phone: "01999000000" }), null, NOW)).toMatchObject({ ok: false, error: "tooMany" });
+    });
+
+    it("the school's list filters by class, status and search", async () => {
+      const all = await listApplications(sdb(), id, parseApplicationParams({}));
+      expect(all.total).toBe(2 + APPLY_PER_PHONE);
+      expect((await listApplications(sdb(), id, parseApplicationParams({ class: String(seatB) }))).total).toBe(1);
+      expect((await listApplications(sdb(), id, parseApplicationParams({ q: "01811000001" }))).rows.map((r) => r.phone)).toEqual(["01811000001"]);
+      expect((await listApplications(sdb(), id, parseApplicationParams({ status: "PAID" }))).total).toBe(0);
+    });
+
+    it("once children applied: the class stays, its fee is fixed, the session too", async () => {
+      const r = await saveCircular(sdb(), S, id, circular({ sessionId: sessionId, seats: [{ classId: classes[0], seats: 45, fee: "500.00", selection: "LOTTERY" }] }), actor);
+      expect(r).toEqual({ ok: false, errors: { [`fee_${classes[0]}`]: "feeLocked", [`seats_${classes[1]}`]: "inUse" } });
+      const ok = await saveCircular(sdb(), S, id, circular({ seats: [{ classId: classes[0], seats: 45, fee: "300.00", selection: "EXAM" }, { classId: classes[1], seats: 30, fee: "0.00", selection: "EXAM" }, { classId: classes[2], seats: 10, fee: "100.00", selection: "LOTTERY" }] }), actor);
+      expect(ok.ok).toBe(true);
+      expect((await getCircular(sdb(), id))?.seats.map((s) => [s.seats, s.selection, s.applied])).toEqual([[45, "EXAM", 1 + APPLY_PER_PHONE], [30, "EXAM", 1], [10, "LOTTERY", 0]]);
+    });
+
+    it("no applications while the plan lacks the module or the school is suspended", async () => {
+      expect(await admissionOnline(S, NOW)).toBe(true);
+      await db.plan.update({ where: { id: planId }, data: { features: PLAN_FEATURES.filter((f) => f !== "admission") } });
+      expect(await admissionOnline(S, NOW)).toBe(false);
+      expect(await submitApplication(sdb(), S, id, child(seatA), null, NOW)).toMatchObject({ ok: false, error: "closed" });
+      await db.plan.update({ where: { id: planId }, data: { features: [...PLAN_FEATURES] } });
+      await db.school.update({ where: { id: S }, data: { status: "SUSPENDED" } });
+      expect(await admissionOnline(S, NOW)).toBe(false);
+      await db.school.update({ where: { id: S }, data: { status: "ACTIVE" } });
+    });
+  });
+
+  it("a draft nobody applied to can be deleted", async () => {
+    const r = await saveCircular(sdb(), S, null, circular({ title: "ভুল" }), actor);
+    const did = r.ok ? r.id : 0;
+    expect(await deleteCircular(sdb(), S, did, actor)).toEqual({ ok: true });
+    expect(await getCircular(sdb(), did)).toBeNull();
+  });
+});

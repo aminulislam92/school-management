@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { appNo, circularPhase, circularWindow, isBot, normalizeAppNo, parseApplicationForm, parseCircularForm, parseFee } from "./admission-schema";
+
+const form = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  return f;
+};
+
+describe("fee", () => {
+  it("reads taka with Bangla digits and commas", () => {
+    expect(parseFee("৫০০")).toBe("500.00");
+    expect(parseFee("1,200.5")).toBe("1200.50");
+    expect(parseFee("")).toBe("0.00");
+    expect(parseFee("0")).toBe("0.00");
+  });
+  it("refuses nonsense and too much", () => {
+    expect(parseFee("abc")).toBeNull();
+    expect(parseFee("-5")).toBeNull();
+    expect(parseFee("10001")).toBeNull();
+    expect(parseFee("1.234")).toBeNull();
+  });
+});
+
+describe("circular form", () => {
+  const base = { title: "২০২৭ ভর্তি", sessionId: "4", applyFrom: "2026-11-10", applyTo: "2026-11-30", notes: " বয়স ৫+ \r\n" };
+  it("keeps only classes with seats", () => {
+    const r = parseCircularForm(form({ ...base, seats_1: "৪০", fee_1: "300", selection_1: "LOTTERY", seats_2: "", fee_2: "500", seats_3: "0", seats_4: "60", selection_4: "EXAM" }), [1, 2, 3, 4]);
+    expect(r).toEqual({
+      ok: true,
+      data: { sessionId: 4, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30", seats: [{ classId: 1, seats: 40, fee: "300.00", selection: "LOTTERY" }, { classId: 4, seats: 60, fee: "0.00", selection: "EXAM" }] },
+    });
+  });
+  it("ignores fields for classes the form didn't show", () => {
+    const r = parseCircularForm(form({ ...base, seats_1: "10", seats_99: "10" }), [1]);
+    expect(r.ok && r.data.seats.map((s) => s.classId)).toEqual([1]);
+  });
+  it("explains each mistake", () => {
+    const r = parseCircularForm(form({ title: "x", sessionId: "", applyFrom: "2026-11-30", applyTo: "2026-11-10", seats_1: "-3", seats_2: "5", fee_2: "x", selection_2: "COIN" }), [1, 2]);
+    expect(r).toEqual({ ok: false, errors: { title: "required", sessionId: "required", applyTo: "beforeFrom", seats_1: "seats", fee_2: "fee", selection_2: "selection" } });
+  });
+  it("needs at least one class", () => {
+    expect(parseCircularForm(form(base), [1, 2])).toEqual({ ok: false, errors: { seats: "noSeats" } });
+  });
+});
+
+describe("dates and phases", () => {
+  const w = circularWindow("2026-11-10", "2026-11-30");
+  it("opens at the start of the first Dhaka day, closes at the end of the last", () => {
+    expect(w.applyFrom.toISOString()).toBe("2026-11-09T18:00:00.000Z");
+    expect(w.applyTo.toISOString()).toBe("2026-11-30T17:59:59.999Z");
+  });
+  it("draft, upcoming, open, closed", () => {
+    const pub = { ...w, publishedAt: new Date("2026-11-01") };
+    expect(circularPhase({ ...w, publishedAt: null }, new Date("2026-11-15"))).toBe("draft");
+    expect(circularPhase(pub, new Date("2026-11-09T17:59:59Z"))).toBe("upcoming");
+    expect(circularPhase(pub, new Date("2026-11-09T18:00:00Z"))).toBe("open");
+    expect(circularPhase(pub, new Date("2026-11-30T17:59:59Z"))).toBe("open");
+    expect(circularPhase(pub, new Date("2026-11-30T18:00:00Z"))).toBe("closed");
+  });
+});
+
+describe("application numbers", () => {
+  it("year of the session and a padded count", () => {
+    expect(appNo("2027", 12)).toBe("2027-0012");
+    expect(appNo("2027-28", 3)).toBe("2027-0003");
+    expect(appNo("2027", 12345)).toBe("2027-12345");
+  });
+  it("what a parent types is understood", () => {
+    expect(normalizeAppNo("২০২৭-০০১২")).toBe("2027-0012");
+    expect(normalizeAppNo(" 2027-12 ")).toBe("2027-0012");
+    expect(normalizeAppNo("20270012")).toBe("2027-0012");
+    expect(normalizeAppNo("abc")).toBeNull();
+  });
+});
+
+describe("application form", () => {
+  const NOW = new Date("2026-11-07T06:00:00Z");
+  const good = {
+    seatId: "7", nameBn: "রাহিম উদ্দিন", nameEn: "  Rahim   Uddin ", dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: "২০২০ ১২৩৪ ৫৬৭৮ ৯০১২ ৩",
+    prevSchool: "", prevClass: "", fatherName: "করিম উদ্দিন", motherName: "সালমা বেগম", guardianRelation: "FATHER", phone: "০১৭১১-২২৩৩৪৪", address: "গ্রাম: চরপাড়া, ময়মনসিংহ",
+  };
+  it("cleans what a parent typed", () => {
+    const r = parseApplicationForm(form(good), NOW);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({ seatId: 7, nameEn: "Rahim Uddin", birthRegNo: "20201234567890123", phone: "01711223344", prevSchool: null });
+  });
+  it("needs the birth registration number and a believable age", () => {
+    const r = parseApplicationForm(form({ ...good, birthRegNo: "", dateOfBirth: "2025-12-01", phone: "123" }), NOW);
+    expect(r).toEqual({ ok: false, errors: { birthRegNo: "birthRegNoRequired", phone: "phone", dateOfBirth: "age" } });
+  });
+  it("a Bangla name in Bangla letters, the class picked", () => {
+    const r = parseApplicationForm(form({ ...good, nameBn: "Rahim", seatId: "" }), NOW);
+    expect(!r.ok && r.errors).toMatchObject({ nameBn: "nameBnScript", seatId: "seatId" });
+  });
+  it("the hidden field gives a bot away", () => {
+    expect(isBot(form({ website: "http://spam" }))).toBe(true);
+    expect(isBot(form({}))).toBe(false);
+  });
+});

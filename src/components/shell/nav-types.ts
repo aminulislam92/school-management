@@ -16,6 +16,7 @@ export type NavIcon =
   | "marks"
   | "results"
   | "notices"
+  | "admission"
   | "sms"
   | "staff"
   | "users"

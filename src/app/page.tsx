@@ -6,8 +6,11 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
+import { circularPhase } from "@/server/admission/admission-schema";
+import { admissionOnline } from "@/server/admission/applications";
+import { publicCirculars } from "@/server/admission/circulars";
 import { publicHome } from "@/server/school/website";
-import { SchoolHome } from "./_site/school-home";
+import { SchoolHome, type HomeAdmission } from "./_site/school-home";
 
 // The home page. On a school's site (demo.localhost:3000) it is the school's public home
 // page (T6.8, src/app/_site/school-home.tsx). On the main site it is still the temporary card.
@@ -24,8 +27,17 @@ async function Home() {
   if (tenant.kind === "root") return <MainSiteCard />;
   const school = await getCurrentSchool();
   if (!school) notFound();
-  await connection(); // the notices that are out now
-  return <SchoolHome home={await publicHome(forSchool(school.id), school.id, new Date())} />;
+  await connection(); // the notices that are out now, the admission that is open now
+  const now = new Date();
+  const sdb = forSchool(school.id);
+  const bn = (await getLocale()) === "bn";
+  const [home, online] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now)]);
+  const admission: HomeAdmission[] = online
+    ? (await publicCirculars(sdb, now))
+        .map((c) => ({ id: c.id, title: c.title, phase: circularPhase(c, now), applyFrom: c.applyFrom, applyTo: c.applyTo, classes: c.seats.map((s) => (bn ? s.class.nameBn : s.class.nameEn)).join(", ") }))
+        .filter((c) => c.phase === "open" || c.phase === "upcoming")
+    : [];
+  return <SchoolHome home={home} admission={admission} />;
 }
 
 function MainSiteCard() {

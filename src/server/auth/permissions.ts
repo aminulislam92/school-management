@@ -55,6 +55,7 @@ export const PERMISSIONS = {
 
   // Communication
   "notice.manage": ["ADMIN"],
+  "admission.manage": ["ADMIN", "OFFICE_STAFF"], // online admission: circulars, applications (T6.9)
   "sms.send": ["ADMIN"],
 
   // Oversight

@@ -7,6 +7,7 @@ import { forSchool } from "@/server/db/school-db";
 import { changeCredits } from "@/server/sms/queue";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
+import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { schoolFeaturesAt } from "./plan-access";
 
 const run = Date.now().toString(36);
@@ -77,6 +78,6 @@ describe("plan modules", () => {
 
   it("no subscription at all (old data): every module", async () => {
     await db.subscription.deleteMany({ where: { schoolId: S } });
-    expect((await schoolFeaturesAt(S, NOW)).size).toBe(7);
+    expect((await schoolFeaturesAt(S, NOW)).size).toBe(PLAN_FEATURES.length);
   });
 });

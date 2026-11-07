@@ -4,12 +4,16 @@
 // the notices sit on a dark board beside the school's introduction. Everything else is quiet.
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { FileText } from "lucide-react";
+import { ArrowRight, FileText } from "lucide-react";
 import { fileUrl } from "@/server/storage";
+import type { CircularPhase } from "@/server/admission/admission-schema";
 import type { PublicHome } from "@/server/school/website";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 
-export async function SchoolHome({ home }: { home: PublicHome }) {
+/** An admission circular the home page announces (open or about to open). */
+export type HomeAdmission = { id: number; title: string; phase: CircularPhase; applyFrom: Date; applyTo: Date; classes: string };
+
+export async function SchoolHome({ home, admission = [] }: { home: PublicHome; admission?: HomeAdmission[] }) {
   const t = await getTranslations("site");
   const tl = await getTranslations("schools.levels");
   const format = await getFormatter();
@@ -55,6 +59,32 @@ export async function SchoolHome({ home }: { home: PublicHome }) {
           </div>
         </div>
       </section>
+
+      {/* Admission: a notice nailed under the signboard while a circular is open or coming (T6.9) */}
+      {admission.length > 0 && (
+        <section aria-labelledby="admission-title" className="mx-auto mt-8 w-full max-w-6xl px-4" id="site-admission">
+          <h2 id="admission-title" className="sr-only">{t("admissionTitle")}</h2>
+          <ul className="space-y-3">
+            {admission.map((a) => (
+              <li key={a.id} className="flex flex-col gap-3 border-2 border-[var(--site-main)] bg-[var(--site-tint)] p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+                <span className="w-fit shrink-0 bg-[var(--site-main)] px-2.5 py-1 text-sm font-bold text-white">{t(`admission.${a.phase === "open" ? "open" : "upcoming"}`)}</span>
+                <span className="min-w-0 flex-1">
+                  <Link href={`/admission/${a.id}`} className="block text-lg font-bold leading-snug hover:underline">{a.title}</Link>
+                  <span className="block text-sm text-[#2E3A46]">
+                    {a.phase === "open"
+                      ? t("admission.lastDay", { day: format.dateTime(a.applyTo, { dateStyle: "long", timeZone: "Asia/Dhaka" }) })
+                      : t("admission.startsOn", { day: format.dateTime(a.applyFrom, { dateStyle: "long", timeZone: "Asia/Dhaka" }) })}
+                    {a.classes && <> · {a.classes}</>}
+                  </span>
+                </span>
+                <Link href={`/admission/${a.id}`} className="inline-flex h-11 w-fit shrink-0 items-center gap-1.5 bg-[var(--site-main)] px-5 font-semibold text-white hover:bg-[var(--site-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]">
+                  {a.phase === "open" ? t("admission.apply") : t("admission.details")}<ArrowRight className="size-4" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* About + notice board */}
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1fr_24rem]">

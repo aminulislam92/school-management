@@ -1,0 +1,146 @@
+// Online applications (T6.9). A parent applies from the school's website without logging in:
+// the row gets an application number ("2027-0012", what they quote at the office) and a
+// secret token (the link to their own printable copy). One application per child (birth
+// registration number) per circular. Bots are kept out by a hidden field and two limits:
+// per internet address per hour, and per phone number per circular.
+// The school's side lists them (ADMIN / OFFICE_STAFF); paying and approving is T6.10,
+// choosing (lottery / exam marks) T6.11.
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { Prisma, type ApplicationStatus } from "@prisma/client";
+import { db } from "@/lib/db";
+import { dateOnly } from "@/lib/dates";
+import type { SchoolDb } from "@/server/db/school-db";
+import { schoolFeaturesAt } from "@/server/school/plan-access";
+import { schoolSubscriptionAt } from "@/server/school/subscription-access";
+import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, circularPhase, normalizeAppNo, type ApplicationInput } from "./admission-schema";
+
+export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
+export const APPLICATION_PAGE_SIZE = 50;
+
+/**
+ * May this school take applications on its website now? It must be open (not suspended by
+ * the super admin), have the admission module in its plan, and not be view-only.
+ */
+export async function admissionOnline(schoolId: number, now: Date): Promise<boolean> {
+  const school = await db.school.findUnique({ where: { id: schoolId }, select: { status: true } });
+  if (school?.status !== "ACTIVE") return false;
+  const [features, sub] = await Promise.all([schoolFeaturesAt(schoolId, now), schoolSubscriptionAt(schoolId, now)]);
+  return features.has("admission") && !sub.readOnly;
+}
+
+export type ApplyResult = { ok: true; token: string; appNo: string } | { ok: false; error: "closed" | "seatId" | "duplicate" | "tooMany" | "busy"; errors?: Record<string, string> };
+
+export async function submitApplication(sdb: SchoolDb, schoolId: number, circularId: number, input: ApplicationInput, ip: string | null, now: Date): Promise<ApplyResult> {
+  if (!(await admissionOnline(schoolId, now))) return { ok: false, error: "closed" };
+  const seat = await sdb.admissionSeat.findFirst({
+    where: { id: input.seatId, circularId },
+    select: { id: true, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } } },
+  });
+  if (!seat) return { ok: false, error: "seatId", errors: { seatId: "seatId" } };
+  if (circularPhase(seat.circular, now) !== "open") return { ok: false, error: "closed" };
+
+  const hourAgo = new Date(now.getTime() - 3600_000);
+  const [byIp, byPhone, same] = await Promise.all([
+    ip ? sdb.admissionApplication.count({ where: { ip, createdAt: { gte: hourAgo } } }) : 0,
+    sdb.admissionApplication.count({ where: { circularId, phone: input.phone } }),
+    sdb.admissionApplication.findFirst({ where: { circularId, birthRegNo: input.birthRegNo }, select: { id: true } }),
+  ]);
+  if (same) return { ok: false, error: "duplicate", errors: { birthRegNo: "duplicate" } };
+  if (byIp >= APPLY_PER_IP_HOUR || byPhone >= APPLY_PER_PHONE) return { ok: false, error: "tooMany" };
+
+  const prefix = appNo(seat.circular.session.name, 0).slice(0, 5); // "2027-"
+  const { seatId, dateOfBirth, ...rest } = input;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await sdb.$transaction(async (tx) => {
+        // applications are never deleted, so the count is the last number
+        const taken = await tx.admissionApplication.count({ where: { appNo: { startsWith: prefix } } });
+        const no = appNo(seat.circular.session.name, taken + 1 + attempt);
+        const token = randomBytes(18).toString("base64url");
+        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, dateOfBirth: dateOnly(dateOfBirth), ip } });
+        return { ok: true as const, token, appNo: no };
+      });
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+      const target = String((e.meta as { target?: unknown } | undefined)?.target ?? "");
+      if (target.includes("birthRegNo")) return { ok: false, error: "duplicate", errors: { birthRegNo: "duplicate" } };
+      // two parents got the same number at the same moment: take the next one
+    }
+  }
+  return { ok: false, error: "busy" };
+}
+
+const fullSelect = {
+  id: true, appNo: true, token: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
+  prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
+  seat: { select: { fee: true, selection: true, class: { select: { nameBn: true, nameEn: true } } } },
+  circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
+} as const;
+
+/** The parent's own copy, by the secret in their link. */
+export async function applicationByToken(sdb: SchoolDb, token: string) {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
+  const a = await sdb.admissionApplication.findUnique({ where: { token }, select: fullSelect });
+  return a ? { ...a, seat: { ...a.seat, fee: a.seat.fee.toString() } } : null;
+}
+export type ApplicationCopy = NonNullable<Awaited<ReturnType<typeof applicationByToken>>>;
+
+/** "Find my application": the number and the phone given in it must both match. Returns the token. */
+export async function findApplication(sdb: SchoolDb, no: string, phone: string): Promise<string | null> {
+  const n = normalizeAppNo(no);
+  if (!n) return null;
+  const a = await sdb.admissionApplication.findFirst({ where: { appNo: n, phone }, select: { token: true } });
+  return a?.token ?? null;
+}
+
+// ── The school's side ──────────────────────────────────────────────────
+
+export type ApplicationFilter = { seatId: number | null; status: ApplicationStatus | null; q: string; page: number };
+
+export function parseApplicationParams(p: Record<string, string | string[] | undefined>): ApplicationFilter {
+  const one = (k: string) => {
+    const v = p[k];
+    return (Array.isArray(v) ? v[0] : v) ?? "";
+  };
+  const seat = Number(one("class"));
+  const status = one("status") as ApplicationStatus;
+  const page = Number(one("page"));
+  return {
+    seatId: Number.isInteger(seat) && seat > 0 ? seat : null,
+    status: (STATUSES as readonly string[]).includes(status) ? status : null,
+    q: one("q").trim().slice(0, 60),
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+  };
+}
+
+function where(circularId: number, f: ApplicationFilter): Prisma.AdmissionApplicationWhereInput {
+  const q = f.q.replace(/\s+/g, " ");
+  const digits = q.replace(/[^0-9০-৯-]/g, "");
+  return {
+    circularId,
+    ...(f.seatId ? { seatId: f.seatId } : {}),
+    ...(f.status ? { status: f.status } : {}),
+    ...(q ? { OR: [{ nameBn: { contains: q } }, { nameEn: { contains: q } }, { fatherName: { contains: q } }, ...(digits ? [{ appNo: { contains: digits } }, { phone: { contains: digits } }, { birthRegNo: { contains: digits } }] : [])] } : {}),
+  };
+}
+
+const listSelect = {
+  id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
+  fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } },
+} as const;
+
+export async function listApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter) {
+  const w = where(circularId, f);
+  const [rows, total] = await Promise.all([
+    sdb.admissionApplication.findMany({ where: w, orderBy: [{ id: "asc" }], skip: (f.page - 1) * APPLICATION_PAGE_SIZE, take: APPLICATION_PAGE_SIZE, select: listSelect }),
+    sdb.admissionApplication.count({ where: w }),
+  ]);
+  return { rows, total, pages: Math.max(1, Math.ceil(total / APPLICATION_PAGE_SIZE)) };
+}
+
+/** For the Excel / PDF file: the same filter, every page (up to `max`). */
+export async function allApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter, max: number) {
+  const rows = await sdb.admissionApplication.findMany({ where: where(circularId, f), orderBy: [{ id: "asc" }], take: max + 1, select: listSelect });
+  return { rows: rows.slice(0, max), more: rows.length > max };
+}

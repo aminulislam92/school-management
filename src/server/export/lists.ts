@@ -6,12 +6,14 @@
 //   staff            /admin/staff?show=&q=
 //   attendance-month /admin/attendance/report?section=&month=  (only sections this user may see)
 //   staff-attendance /admin/staff/attendance?view=month&month=
+//   admission-applications /admin/admission/<id>/applications?class=&status=&q=  (+ circular=<id>)
 // Lists of people note in the audit log that personal data left the system, like students.
 import "server-only";
 import type { Role } from "@prisma/client";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
+import { allApplications, parseApplicationParams } from "@/server/admission/applications";
 import { auditLogAll } from "@/server/audit-log/audit-log";
 import { changeText, parseAuditParams } from "@/server/audit-log/audit-query";
 import { monthReport, reportSections } from "@/server/attendance/report";
@@ -267,4 +269,52 @@ export async function staffAttendanceWorkbook(sdb: SchoolDb, school: School, _us
     },
     fileName: `${school.code}-staff-attendance-${ym}`,
   };
+}
+
+// ── Online admission applications (T6.9) ───────────────────────────────
+
+export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: School, user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const ta = await getTranslations("onlineAdmission");
+  const tf = await getTranslations("admissionForm");
+  const circularId = Number(one(params.circular));
+  if (!Number.isInteger(circularId) || circularId <= 0) return null;
+  const c = await sdb.admissionCircular.findUnique({ where: { id: circularId }, select: { id: true, title: true, seats: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } } } });
+  if (!c) return null;
+  const f = parseApplicationParams(params);
+  const { rows, more } = await allApplications(sdb, c.id, f, LIST_EXPORT_MAX);
+  const seat = c.seats.find((s) => s.id === f.seatId);
+  const table: XlsxInput = {
+    sheetName: ta("applicationsTitle"),
+    title: `${name(school)} — ${c.title}`,
+    subtitle: [
+      ...(seat ? [`${ta("class")}: ${name(seat.class)}`] : []),
+      ...(f.status ? [`${ta("status")}: ${ta(`statuses.${f.status}`)}`] : []),
+      ...(f.q ? [`${t("search")}: ${f.q}`] : []),
+      t("count", { n: rows.length }), ...(more ? [t("more", { n: rows.length })] : []), made,
+    ],
+    columns: [
+      { header: ta("appNo"), width: 11, kind: "text" },
+      { header: tf("nameBn"), width: 22 },
+      { header: tf("nameEn"), width: 22 },
+      { header: ta("class"), width: 12 },
+      { header: tf("dateOfBirth"), width: 12, kind: "text" },
+      { header: tf("gender"), width: 8 },
+      { header: tf("religion"), width: 10 },
+      { header: tf("birthRegNo"), width: 20, kind: "text" },
+      { header: ta("fatherName"), width: 20 },
+      { header: ta("motherName"), width: 20 },
+      { header: ta("phone"), width: 13, kind: "text" },
+      { header: ta("address"), width: 34 },
+      { header: ta("prevSchool"), width: 22 },
+      { header: ta("status"), width: 12 },
+      { header: ta("appliedOn"), width: 16, kind: "text" },
+    ],
+    rows: rows.map((a) => [
+      a.appNo, a.nameBn, a.nameEn, name(a.seat.class), toDhakaYmd(a.dateOfBirth), tf(`genders.${a.gender}`), tf(`religions.${a.religion}`), a.birthRegNo,
+      a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "), ta(`statuses.${a.status}`), stamp(a.createdAt),
+    ]),
+  };
+  await audit(sdb, { schoolId: school.id, userId: user.id, action: "EXPORT", entity: "AdmissionApplication", entityId: c.id, after: { rows: rows.length, format: params.format === "pdf" ? "PDF" : "Excel" } });
+  return { table, fileName: `${school.code}-admission-${c.id}-${toDhakaYmd(now)}` };
 }

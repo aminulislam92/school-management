@@ -22,6 +22,7 @@ const EXPECTED: Record<string, Role[]> = {
   "result.review": ["ADMIN", "CLASS_TEACHER"],
   "result.publish": ["ADMIN"],
   "notice.manage": ["ADMIN"],
+  "admission.manage": ["ADMIN", "OFFICE_STAFF"],
   "sms.send": ["ADMIN"],
   "report.finance": ["ADMIN", "ACCOUNTANT"],
   "audit.read": ["ADMIN"],

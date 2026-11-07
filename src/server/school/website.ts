@@ -97,3 +97,13 @@ export function publicNoticeById(sdb: SchoolDb, id: number, now: Date) {
 export async function isPublicNoticeFile(schoolId: number, key: string, now = new Date()) {
   return (await db.notice.count({ where: { schoolId, attachmentUrl: key, onWebsite: true, publishedAt: { lte: now } } })) > 0;
 }
+
+/** What the frame of any public page needs: the school's name and contacts, and its colours. */
+export async function siteFrame(schoolId: number) {
+  const [school, site] = await Promise.all([
+    db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { nameBn: true, nameEn: true, logoUrl: true, eiin: true, phone: true, email: true, district: true, upazila: true, addressLine: true } }),
+    forSchoolSite(schoolId),
+  ]);
+  return { school, theme: site?.theme ?? null };
+}
+const forSchoolSite = (schoolId: number) => db.schoolWebsite.findFirst({ where: { schoolId }, select: { theme: true } });

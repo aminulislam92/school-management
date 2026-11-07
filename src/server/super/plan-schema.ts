@@ -12,6 +12,7 @@ export const PLAN_FEATURES = [
   "portal",
   "routine",
   "certificates",
+  "admission", // online admission (T6.9)
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 

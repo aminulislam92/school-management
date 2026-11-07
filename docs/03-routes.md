@@ -233,6 +233,12 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/admin/settings/website` | A (`settings.manage`) | হোমপেজের রং, এক লাইনের পরিচয়, স্থাপিত সাল, পরিচিতি, প্রধানের বাণী, ব্যানার ও প্রধানের ছবি (`/api/files/upload` kind `siteBanner`, `siteHead`), সংখ্যা/শিক্ষক দেখানো | — |
 | `/` (স্কুলের সাইট) | সবার জন্য | স্কুলের পাবলিক হোমপেজ | — |
 | `/notices/[id]` (স্কুলের সাইট) | সবার জন্য | ওয়েবসাইটে দেওয়া একটি নোটিশ ও তার PDF | — |
+| `/admin/admission` | A, O (`admission.manage`, মডিউল `admission`) | ভর্তি বিজ্ঞপ্তির তালিকা: খসড়া / শীঘ্রই / চলছে / শেষ, আসন ও আবেদন সংখ্যা | — |
+| `/admin/admission/new`, `/admin/admission/[id]` | A, O | শিরোনাম, শিক্ষাবর্ষ, আবেদনের তারিখ, নির্দেশনা; শ্রেণিভিত্তিক আসন, আবেদন ফি, লটারি/ভর্তি পরীক্ষা (`saveCircularAction`); আবেদন আসার পর সেই শ্রেণি বাদ বা ফি/শিক্ষাবর্ষ বদল হয় না; প্রকাশ / খসড়ায় ফেরা (`publishCircularAction`); আবেদনহীন খসড়া মোছা; অডিট লগ | — |
+| `/admin/admission/[id]/applications` | A, O | আবেদনের তালিকা: শ্রেণি, অবস্থা, খোঁজ (নাম, আবেদন নম্বর, মোবাইল, জন্ম নিবন্ধন); Excel/PDF | — |
+| `/admission` (স্কুলের সাইট) | সবার জন্য | চলমান/আসন্ন (আর ৬০ দিনের মধ্যে শেষ হওয়া) ভর্তি বিজ্ঞপ্তি; "আমার আবেদন খুঁজুন" (আবেদন নম্বর + মোবাইল, `findApplicationAction`) | — |
+| `/admission/[id]` (স্কুলের সাইট) | সবার জন্য | একটি বিজ্ঞপ্তি: আসন, ফি, বাছাই পদ্ধতি, নির্দেশনা; চলাকালে আবেদন ফরম (`applyAction`: এক বিজ্ঞপ্তিতে এক জন্ম নিবন্ধনে একবার, লুকানো ফাঁদ-ঘর, ঠিকানাপ্রতি ঘণ্টায় ২০টি, মোবাইলপ্রতি বিজ্ঞপ্তিতে ৫টি) | — |
+| `/admission/a/[token]` (স্কুলের সাইট) | লিংক যার কাছে | অভিভাবকের কপি: আবেদন নম্বর, তথ্য, অবস্থা, ফি; প্রিন্ট (সার্চ ইঞ্জিনে নয়) | — |
 | `/portal-off` | অভিভাবক, শিক্ষার্থী | স্কুলের প্ল্যানে পোর্টাল নেই: বার্তা আর লগআউট | 0.3 |
 
 ---
@@ -273,7 +279,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF (`?class=`/`?section=`/`?student=`, প্রতি A4-এ ২টি) |
 | `/api/pdf/seat-plan/[examId]` | GET | ব্রাউজার | A, O | সিট প্ল্যান PDF (`?classes=&rooms=&mix=1`: সারাংশ + প্রতি রুমের দরজার তালিকা) |
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |
-| `/api/export/[report]` | GET | ব্রাউজার | রিপোর্ট অনুযায়ী পারমিশন + সারির সীমা | পেজের একই ফিল্টারে Excel; `&format=pdf` দিলে একই টেবিল PDF-এ (সর্বোচ্চ ৩,০০০ লাইন)। রিপোর্ট: `students`, `guardians`, `staff`, `attendance-month`, `staff-attendance`, `fee-collection`, `fee-dues`, `fee-late`, `expenses`, `result-sheet`, `sms-log`, `audit-log`। শিক্ষার্থী, অভিভাবক ও স্টাফের তালিকা নামালে অডিট লগে `EXPORT` |
+| `/api/export/[report]` | GET | ব্রাউজার | রিপোর্ট অনুযায়ী পারমিশন + সারির সীমা | পেজের একই ফিল্টারে Excel; `&format=pdf` দিলে একই টেবিল PDF-এ (সর্বোচ্চ ৩,০০০ লাইন)। রিপোর্ট: `students`, `guardians`, `staff`, `attendance-month`, `staff-attendance`, `fee-collection`, `fee-dues`, `fee-late`, `expenses`, `result-sheet`, `sms-log`, `audit-log`, `admission-applications` (`?circular=&class=&status=&q=`)। শিক্ষার্থী, অভিভাবক ও স্টাফের তালিকা নামালে অডিট লগে `EXPORT` |
 | `/api/super/export/[report]` | GET | ব্রাউজার | SUPER_ADMIN, শুধু মূল সাইটে | `sms-money?month=` (SMS আয়-লাভ, স্কুলভিত্তিক), Excel; `&format=pdf` দিলে PDF |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
@@ -307,6 +313,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | result.review | ✔ | | | | নিজের সেকশন | | |
 | result.publish | ✔ | | | | | | |
 | notice.manage | ✔ | | | | | | |
+| admission.manage | ✔ | ✔ | | | | | |
 | sms.send | ✔ | | | | | | |
 | report.finance | ✔ | | ✔ | | | | |
 | audit.read | ✔ | | | | | | |
