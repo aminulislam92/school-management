@@ -35,7 +35,7 @@ async function Form() {
         <NoticeForm
           action={saveNoticeAction.bind(null, null)}
           targets={targets.map((c) => ({ id: c.id, name: bn ? c.nameBn : c.nameEn, sections: c.sections }))}
-          initial={{ title: "", body: "", audience: "ALL", classId: "", sectionId: "" }}
+          initial={{ title: "", body: "", audience: "ALL", classId: "", sectionId: "", onWebsite: "" }}
         />
       </CardContent>
     </Card>

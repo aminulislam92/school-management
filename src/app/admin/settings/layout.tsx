@@ -12,6 +12,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
           { href: "/admin/settings/school", label: t("school") },
           { href: "/admin/settings/general", label: t("general") },
           { href: "/admin/settings/late-fees", label: t("lateFees") },
+          { href: "/admin/settings/website", label: t("website") },
         ]}
       />
       {children}

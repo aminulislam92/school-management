@@ -7,10 +7,11 @@ import { ImageUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { removeSchoolImageAction } from "@/server/school/profile-actions";
+import { removeWebsiteImageAction } from "@/server/school/website-actions";
 
 const MAX_MB = 5;
 
-export function ImageUpload({ kind, url }: { kind: "logo" | "signature"; url: string | null }) {
+export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteBanner" | "siteHead"; url: string | null }) {
   const t = useTranslations("schoolProfile.upload");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -69,7 +70,7 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature"; url: st
             {busy ? t("uploading") : url ? t("change") : t("choose")}
           </Button>
           {url && (
-            <form action={removeSchoolImageAction}>
+            <form action={kind === "siteBanner" || kind === "siteHead" ? removeWebsiteImageAction : removeSchoolImageAction}>
               <input type="hidden" name="kind" value={kind} />
               <Button type="submit" variant="ghost" size="sm" disabled={busy}>
                 <Trash2 className="size-4" />

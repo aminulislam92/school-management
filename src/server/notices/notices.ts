@@ -10,7 +10,7 @@ import { ATTACHMENT_MAX_BYTES, looksLikePdf, noticeWhere, type NoticeInput, type
 
 export const NOTICE_PAGE_SIZE = 25;
 const select = {
-  id: true, title: true, body: true, audience: true, classId: true, sectionId: true, attachmentUrl: true, publishedAt: true, createdAt: true,
+  id: true, title: true, body: true, audience: true, classId: true, sectionId: true, onWebsite: true, attachmentUrl: true, publishedAt: true, createdAt: true,
   class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true, class: { select: { nameBn: true, nameEn: true } } } },
   createdBy: { select: { email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } },
 } as const;
@@ -39,16 +39,16 @@ type Result = { ok: true; id: number } | { ok: false; errors: Record<string, str
 export async function saveNotice(sdb: SchoolDb, schoolId: number, id: number | null, input: NoticeInput, actorId: number): Promise<Result> {
   if (input.classId && !(await sdb.schoolClass.findUnique({ where: { id: input.classId }, select: { id: true } }))) return { ok: false, errors: { classId: "classId" } };
   if (input.sectionId && !(await sdb.section.findUnique({ where: { id: input.sectionId }, select: { id: true } }))) return { ok: false, errors: { sectionId: "sectionId" } };
-  const data = { title: input.title, body: input.body, audience: input.audience, classId: input.classId, sectionId: input.sectionId };
+  const data = { title: input.title, body: input.body, audience: input.audience, classId: input.classId, sectionId: input.sectionId, onWebsite: input.onWebsite };
   if (id === null) {
     const n = await sdb.$transaction(async (tx) => {
       const n = await tx.notice.create({ data: { schoolId, ...data, createdById: actorId } });
-      await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Notice", entityId: n.id, after: { title: data.title, audience: data.audience } });
+      await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Notice", entityId: n.id, after: { title: data.title, audience: data.audience, onWebsite: data.onWebsite } });
       return n;
     });
     return { ok: true, id: n.id };
   }
-  const before = await sdb.notice.findUnique({ where: { id }, select: { title: true, body: true, audience: true, classId: true, sectionId: true } });
+  const before = await sdb.notice.findUnique({ where: { id }, select: { title: true, body: true, audience: true, classId: true, sectionId: true, onWebsite: true } });
   if (!before) return { ok: false, errors: { form: "notFound" } };
   await sdb.$transaction(async (tx) => {
     await tx.notice.update({ where: { id }, data });

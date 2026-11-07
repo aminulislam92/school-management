@@ -12,7 +12,7 @@ import { AUDIENCES, BODY_MAX, TITLE_MAX } from "@/server/notices/notice-schema";
 
 const select = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 type Target = { id: number; name: string; sections: { id: number; name: string }[] };
-type Initial = { title: string; body: string; audience: string; classId: string; sectionId: string };
+type Initial = { title: string; body: string; audience: string; classId: string; sectionId: string; onWebsite: string };
 
 export function NoticeForm({ action, targets, initial }: { action: (prev: NoticeState, f: FormData) => Promise<NoticeState>; targets: Target[]; initial: Initial }) {
   const t = useTranslations("notices");
@@ -70,6 +70,15 @@ export function NoticeForm({ action, targets, initial }: { action: (prev: Notice
           </div>
         )}
         <p className="text-xs text-muted-foreground">{t(`audienceHints.${audience}`)}</p>
+        {audience === "ALL" && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="onWebsite" id="onWebsite" defaultChecked={v.onWebsite === "on"} className="mt-0.5 size-4 accent-primary" />
+            <span>
+              {t("onWebsite")}
+              <span className="block text-xs text-muted-foreground">{t("onWebsiteHint")}</span>
+            </span>
+          </label>
+        )}
       </div>
       {err("form")}
       <div className="flex items-center gap-3">

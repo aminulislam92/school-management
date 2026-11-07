@@ -64,7 +64,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-const input = (o: object) => ({ title: "নোটিশ", body: "বিস্তারিত", audience: "ALL" as const, classId: null, sectionId: null, ...o });
+const input = (o: object) => ({ title: "নোটিশ", body: "বিস্তারিত", audience: "ALL" as const, classId: null, sectionId: null, onWebsite: false, ...o });
 
 describe("notices", () => {
   it("drafts; another school's class is refused; edited and logged", async () => {

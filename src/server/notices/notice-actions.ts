@@ -9,7 +9,7 @@ import { deleteNotice, removeAttachment, saveNotice, setPublished } from "./noti
 
 export type NoticeState = { errors?: Record<string, string>; values?: Record<string, string>; done?: boolean; at?: number };
 
-const KEYS = ["title", "body", "audience", "classId", "sectionId"];
+const KEYS = ["title", "body", "audience", "classId", "sectionId", "onWebsite"];
 const refresh = (id?: number) => {
   revalidatePath("/admin/notices");
   if (id) revalidatePath(`/admin/notices/${id}`);

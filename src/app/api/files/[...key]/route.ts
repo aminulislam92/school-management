@@ -7,9 +7,11 @@
 import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { contentTypeFor, getFileStore, isSafeKey } from "@/server/storage";
+import { isPublicNoticeFile } from "@/server/school/website";
 import { checkFileSignature } from "@/server/storage/signed-url";
 
-const PUBLIC_FILE = /^schools\/\d+\/logo-[a-f0-9]+\.png$/;
+// the logo, and the public home page's banner and head's photo (T6.8)
+const PUBLIC_FILE = /^schools\/\d+\/(logo-[a-f0-9]+\.png|site-(banner|head)-[a-f0-9]+\.jpg)$/;
 const notFound = () => new Response("Not found", { status: 404 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {
@@ -19,7 +21,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   const school = await getCurrentSchool();
   if (!school || !key.startsWith(`schools/${school.id}/`)) return notFound();
 
-  const isPublic = PUBLIC_FILE.test(key);
+  // A notice's PDF is public too while the notice is on the home page (T6.8).
+  const isPublic = PUBLIC_FILE.test(key) || (/\/notices\//.test(key) && (await isPublicNoticeFile(school.id, key)));
   let secondsLeft = 0;
   if (!isPublic) {
     // Don't even say it exists: a wrong or old link looks the same as a missing file.
@@ -39,7 +42,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
       "X-Content-Type-Options": "nosniff",
       // File names are random and never reused, so browsers can keep them;
       // a private file only as long as its address works.
-      "Cache-Control": isPublic ? "public, max-age=31536000, immutable" : `private, max-age=${secondsLeft}`,
+      // a public notice's PDF can be taken off the website: no long cache for those
+      "Cache-Control": isPublic ? (key.includes("/notices/") ? "public, max-age=300" : "public, max-age=31536000, immutable") : `private, max-age=${secondsLeft}`,
     },
   });
 }

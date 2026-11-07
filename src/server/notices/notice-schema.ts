@@ -12,7 +12,7 @@ export const TITLE_MAX = 150;
 export const BODY_MAX = 5000;
 export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 
-export type NoticeInput = { title: string; body: string; audience: NoticeAudience; classId: number | null; sectionId: number | null };
+export type NoticeInput = { title: string; body: string; audience: NoticeAudience; classId: number | null; sectionId: number | null; onWebsite: boolean };
 
 const id = (v: FormDataEntryValue | null) => {
   const s = toEnglishDigits(String(v ?? "")).trim();
@@ -33,7 +33,9 @@ export function parseNoticeForm(f: FormData): { ok: true; data: NoticeInput } | 
   const sectionId = audience === "SECTION" ? id(f.get("sectionId")) : null;
   if (audience === "CLASS" && !classId) errors.classId = "classId";
   if (audience === "SECTION" && !sectionId) errors.sectionId = "sectionId";
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { title, body, audience, classId, sectionId } };
+  // Only a notice for everyone can also go on the public home page (T6.8).
+  const onWebsite = audience === "ALL" && f.get("onWebsite") === "on";
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { title, body, audience, classId, sectionId, onWebsite } };
 }
 
 /** Who is reading: staff, or a student/guardian with this year's classes and sections. */

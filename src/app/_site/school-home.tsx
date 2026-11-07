@@ -1,0 +1,160 @@
+// A school's public home page (T6.8) — what a parent sees at <code>.yourapp.com.
+// The idea: the school's own signboard. A solid panel in the school's colour carries its name
+// in large Bangla, overlapping the banner photo the way a painted board hangs at the gate;
+// the notices sit on a dark board beside the school's introduction. Everything else is quiet.
+import Link from "next/link";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { FileText } from "lucide-react";
+import { fileUrl } from "@/server/storage";
+import type { PublicHome } from "@/server/school/website";
+import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
+
+export async function SchoolHome({ home }: { home: PublicHome }) {
+  const t = await getTranslations("site");
+  const tl = await getTranslations("schools.levels");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const { site, school, notices, stats, staff } = home;
+  const banner = fileUrl(site?.bannerUrl);
+  const headPhoto = fileUrl(site?.headPhotoUrl);
+  const n = (x: number) => format.number(x);
+  const year = (y: number) => format.number(y, { useGrouping: false });
+  const name = bn ? school.nameBn : school.nameEn;
+  const otherName = bn ? school.nameEn : school.nameBn;
+  const where = address(school);
+  const levels = (school.levels as string[]).map((l) => tl(l)).join(", ");
+  const showStats = site?.showStats ?? true;
+  const showTeachers = (site?.showTeachers ?? true) && staff.length > 0;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white text-[#17212B]" style={themeStyle(site?.theme)} id="school-home">
+      <SiteHeader school={school} />
+
+      {/* The signboard over the banner */}
+      <section aria-labelledby="school-name" className="relative">
+        <div className="h-56 w-full overflow-hidden bg-[var(--site-tint)] sm:h-80 lg:h-[26rem]">
+          {banner ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={banner} alt={t("bannerAlt", { school: name })} className="size-full object-cover" />
+          ) : (
+            <div className="size-full bg-[repeating-linear-gradient(135deg,var(--site-tint)_0_22px,white_22px_44px)]" aria-hidden />
+          )}
+        </div>
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="relative -mt-20 max-w-2xl border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-28">
+            <div className="border border-white/40 px-5 py-6 sm:px-8 sm:py-8">
+              <h1 id="school-name" className="text-[clamp(1.9rem,5.2vw,3.6rem)] font-bold leading-[1.15] tracking-tight">{name}</h1>
+              <p className="mt-1 text-sm text-white/80 sm:text-base">{otherName}</p>
+              {site?.tagline && <p className="mt-4 text-lg leading-snug sm:text-xl">{site.tagline}</p>}
+              <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/85">
+                {site?.foundedYear && <div className="flex gap-1.5"><dt>{t("founded")}</dt><dd className="font-semibold text-white">{year(site.foundedYear)}</dd></div>}
+                {school.eiin && <div className="flex gap-1.5"><dt>EIIN</dt><dd className="font-semibold text-white">{school.eiin}</dd></div>}
+                {where && <div className="flex gap-1.5"><dt className="sr-only">{t("address")}</dt><dd>{where}</dd></div>}
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About + notice board */}
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1fr_24rem]">
+        <section aria-labelledby="about-title" className="min-w-0">
+          <h2 id="about-title" className="text-2xl font-bold">{t("aboutTitle")}</h2>
+          <div className="mt-4 max-w-[68ch] space-y-4 text-[1.05rem] leading-8 text-[#2E3A46]">
+            {site?.about ? site.about.split(/\n{2,}/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>) : <p>{t("aboutFallback", { school: name, levels })}</p>}
+          </div>
+
+          {showStats && (
+            <dl className="mt-10 grid grid-cols-2 gap-px border border-[#E2E6EA] bg-[#E2E6EA] sm:grid-cols-4" id="site-stats">
+              {[
+                { k: "students", v: n(stats.students) },
+                { k: "teachers", v: n(stats.staff) },
+                { k: "classes", v: n(stats.classes) },
+                ...(site?.foundedYear ? [{ k: "years", v: n(home.thisYear - site.foundedYear) }] : []),
+              ].map((s) => (
+                <div key={s.k} className="bg-white p-5">
+                  <dd className="text-3xl font-bold text-[var(--site-main)]">{s.v}</dd>
+                  <dt className="mt-1 text-sm text-[#56616D]">{t(`stats.${s.k}`)}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+
+        <section aria-labelledby="notices-title" className="self-start bg-[var(--site-deep)] p-1.5 text-white" id="site-notices">
+          <div className="border border-white/25 p-5">
+            <h2 id="notices-title" className="text-xl font-bold">{t("noticesTitle")}</h2>
+            {notices.length === 0 ? (
+              <p className="mt-4 text-sm text-white/75">{t("noNotices")}</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {notices.map((x) => (
+                  <li key={x.id}>
+                    <Link href={`/notices/${x.id}`} className="group flex gap-3 rounded-sm bg-white/[0.06] p-2.5 hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-white">
+                      <span className="flex w-12 shrink-0 flex-col items-center justify-center bg-white py-1 text-[var(--site-deep)]" aria-hidden>
+                        <span className="text-xl font-bold leading-none">{format.dateTime(x.publishedAt!, { day: "numeric", timeZone: "Asia/Dhaka" })}</span>
+                        <span className="text-[11px] leading-tight">{format.dateTime(x.publishedAt!, { month: "short", timeZone: "Asia/Dhaka" })}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 font-medium leading-snug group-hover:underline">{x.title}</span>
+                        <span className="sr-only">{format.dateTime(x.publishedAt!, { dateStyle: "long", timeZone: "Asia/Dhaka" })}</span>
+                        {x.attachmentUrl && <span className="mt-1 flex items-center gap-1 text-xs text-white/70"><FileText className="size-3.5" />{t("hasPdf")}</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* The head's message */}
+      {site?.headMessage && (
+        <section aria-labelledby="head-title" className="bg-[var(--site-tint)]" id="site-head">
+          <div className={`mx-auto grid max-w-6xl items-start gap-8 px-4 py-12 ${headPhoto ? "sm:grid-cols-[11rem_1fr]" : ""}`}>
+            {headPhoto && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={headPhoto} alt={site.headName ?? ""} className="aspect-[3/4] w-36 border-4 border-white object-cover shadow-sm sm:w-44" />
+            )}
+            <figure className="max-w-[68ch]">
+              <h2 id="head-title" className="text-2xl font-bold">{t("headTitle", { title: site.headTitle || t("headDefault") })}</h2>
+              <blockquote className="mt-4 border-l-4 border-[var(--site-main)] pl-5 text-[1.05rem] leading-8 text-[#2E3A46]">
+                {site.headMessage.split(/\n{2,}/).map((p, i) => <p key={i} className="mb-3 whitespace-pre-line last:mb-0">{p}</p>)}
+              </blockquote>
+              {site.headName && (
+                <figcaption className="mt-4 pl-6">
+                  <span className="block font-semibold">{site.headName}</span>
+                  <span className="text-sm text-[#56616D]">{site.headTitle || t("headDefault")}, {name}</span>
+                </figcaption>
+              )}
+            </figure>
+          </div>
+        </section>
+      )}
+
+      {/* Teachers and staff: names and designations only */}
+      {showTeachers && (
+        <section aria-labelledby="staff-title" className="mx-auto w-full max-w-6xl px-4 py-12" id="site-staff">
+          <h2 id="staff-title" className="text-2xl font-bold">{t("staffTitle")}</h2>
+          <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+            {staff.map((s) => {
+              const nm = (bn && s.nameBn) || s.nameEn;
+              return (
+                <li key={s.id} className="flex items-center gap-3">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--site-tint)] font-semibold text-[var(--site-main)]" aria-hidden>{[...nm][0]}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{nm}</span>
+                    <span className="block truncate text-sm text-[#56616D]">{s.designation}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <SiteFooter school={school} />
+    </div>
+  );
+}

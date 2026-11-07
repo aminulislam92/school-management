@@ -76,7 +76,7 @@ async function Notice({ params, searchParams }: { params: Params; searchParams: 
           <NoticeForm
             action={saveNoticeAction.bind(null, n.id)}
             targets={targets.map((c) => ({ id: c.id, name: bn ? c.nameBn : c.nameEn, sections: c.sections }))}
-            initial={{ title: n.title, body: n.body, audience: n.audience, classId: n.classId ? String(n.classId) : "", sectionId: n.sectionId ? String(n.sectionId) : "" }}
+            initial={{ title: n.title, body: n.body, audience: n.audience, classId: n.classId ? String(n.classId) : "", sectionId: n.sectionId ? String(n.sectionId) : "", onWebsite: n.onWebsite ? "on" : "" }}
           />
         </CardContent>
       </Card>

@@ -14,9 +14,10 @@ export const IMAGE_SIZES = {
   logo: { width: 512, height: 512, crop: false },
   signature: { width: 600, height: 240, crop: false },
   photo: { width: 300, height: 400, crop: true },
+  banner: { width: 1600, height: 900, crop: true }, // the home page's big picture (T6.8), 16:9 JPEG
 } as const;
 export type ImageKind = keyof typeof IMAGE_SIZES;
-export type SchoolImageKind = Exclude<ImageKind, "photo">;
+export type SchoolImageKind = "logo" | "signature";
 
 export type ImageResult =
   | { ok: true; data: Buffer; ext: "png" | "jpg" }

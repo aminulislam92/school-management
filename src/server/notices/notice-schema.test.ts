@@ -10,9 +10,13 @@ const form = (o: Record<string, string>) => {
 describe("notice form", () => {
   it("reads it; class / section only for those audiences", () => {
     expect(parseNoticeForm(form({ title: "  শীতকালীন   ছুটি ", body: "২০-৩১ ডিসেম্বর\r\nছুটি", audience: "ALL", classId: "3" }))).toEqual({
-      ok: true, data: { title: "শীতকালীন ছুটি", body: "২০-৩১ ডিসেম্বর\nছুটি", audience: "ALL", classId: null, sectionId: null },
+      ok: true, data: { title: "শীতকালীন ছুটি", body: "২০-৩১ ডিসেম্বর\nছুটি", audience: "ALL", classId: null, sectionId: null, onWebsite: false },
     });
     expect(parseNoticeForm(form({ title: "সভা", body: "x", audience: "SECTION", sectionId: "৭" }))).toMatchObject({ ok: true, data: { sectionId: 7 } });
+  });
+  it("on the public home page: only a notice for everyone", () => {
+    expect(parseNoticeForm(form({ title: "ভর্তি", body: "x", audience: "ALL", onWebsite: "on" }))).toMatchObject({ ok: true, data: { onWebsite: true } });
+    expect(parseNoticeForm(form({ title: "সভা", body: "x", audience: "STAFF", onWebsite: "on" }))).toMatchObject({ ok: true, data: { onWebsite: false } });
   });
   it("refuses", () => {
     expect(parseNoticeForm(form({ title: "x", body: "", audience: "X" }))).toEqual({ ok: false, errors: { title: "required", body: "required", audience: "audience" } });

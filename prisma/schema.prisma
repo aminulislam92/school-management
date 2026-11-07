@@ -288,6 +288,7 @@ model School {
   updatedAt    DateTime     @updatedAt
 
   setting              SchoolSetting?
+  website              SchoolWebsite?
   subscriptions        Subscription[]
   subscriptionPayments SubscriptionPayment[]
   smsCredits           SmsCreditTransaction[]
@@ -342,6 +343,27 @@ model SchoolSetting {
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
+}
+
+// The school's public home page (T6.8): what the school's admin writes and picks. One per
+// school; missing = the page shows only what the school profile already has.
+model SchoolWebsite {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int      @unique
+  theme        String   @default("green") // one of SITE_THEMES (src/lib/site-themes.ts)
+  tagline      String?
+  about        String?  @db.Text
+  foundedYear  Int?
+  bannerUrl    String? // public image: schools/<id>/site-banner-<hex>.jpg
+  headName     String?
+  headTitle    String? // "প্রধান শিক্ষক", "অধ্যক্ষ" …
+  headMessage  String?  @db.Text
+  headPhotoUrl String? // public image: schools/<id>/site-head-<hex>.jpg
+  showTeachers Boolean  @default(true)
+  showStats    Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
 }
@@ -1251,6 +1273,7 @@ model Notice {
   classId       Int?
   sectionId     Int?
   attachmentUrl String?
+  onWebsite     Boolean        @default(false) // also on the school's public home page (T6.8)
   publishedAt   DateTime?
   createdById   Int
   createdAt     DateTime       @default(now())

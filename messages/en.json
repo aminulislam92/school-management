@@ -490,6 +490,14 @@
         "notFound": "School not found.",
         "failed": "Upload failed. Check the internet and try again.",
         "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
+      },
+      "siteBanner": {
+        "title": "Home page banner",
+        "hint": "A wide photo of the building or grounds. Cut to 16:9."
+      },
+      "siteHead": {
+        "title": "Head's photo",
+        "hint": "Shown beside the message. Cut to passport shape."
       }
     }
   },
@@ -537,7 +545,8 @@
     "label": "Settings",
     "school": "School profile",
     "general": "General",
-    "lateFees": "Late fees"
+    "lateFees": "Late fees",
+    "website": "Website"
   },
   "sessions": {
     "title": "Academic sessions",
@@ -3433,7 +3442,9 @@
       "classId": "Choose a class.",
       "sectionId": "Choose a section.",
       "notFound": "Notice not found."
-    }
+    },
+    "onWebsite": "Also show it on the school website's notice board",
+    "onWebsiteHint": "Anyone can read it on the home page, with its PDF. Only notices for everyone can go on the website."
   },
   "portal": {
     "classLine": "{cls} · {section} · Roll {roll, number}",
@@ -4025,6 +4036,67 @@
       "none": "Keep at least one level.",
       "notFound": "School not found.",
       "hasStudents": "{level} has {n, number} students this session, so it can't be switched off. Promote or TC them first."
+    }
+  },
+  "site": {
+    "login": "Log in",
+    "guardianLogin": "Parent? Log in with a code on your phone",
+    "eiin": "EIIN: {eiin}",
+    "bannerAlt": "Photo of {school}",
+    "founded": "Founded",
+    "address": "Address",
+    "aboutTitle": "About us",
+    "aboutFallback": "{school} teaches {levels}.",
+    "stats": {
+      "students": "students",
+      "teachers": "teachers and staff",
+      "classes": "classes",
+      "years": "years of teaching"
+    },
+    "noticesTitle": "Notice board",
+    "noNotices": "No notices right now.",
+    "hasPdf": "PDF attached",
+    "headTitle": "A message from the {title}",
+    "headDefault": "head teacher",
+    "staffTitle": "Teachers and staff",
+    "backHome": "Back to the home page",
+    "openPdf": "Open the PDF"
+  },
+  "websiteSettings": {
+    "title": "Website (home page)",
+    "hint": "The colour, words and pictures of the home page at the school's address (like demo.yourapp.com). Everything here is public.",
+    "theme": "Colour",
+    "themes": {
+      "green": "Green",
+      "navy": "Navy",
+      "maroon": "Maroon",
+      "teal": "Teal",
+      "plum": "Plum",
+      "ochre": "Ochre"
+    },
+    "tagline": "One-line motto",
+    "taglinePh": "e.g. Education is the backbone of a nation",
+    "foundedYear": "Founded (year)",
+    "about": "About the school",
+    "aboutPh": "History, facilities, results, what parents should know.",
+    "paragraphs": "Leave an empty line for a new paragraph.",
+    "headSection": "Message from the head",
+    "headName": "Name",
+    "headTitle": "Title",
+    "headTitlePh": "Head teacher",
+    "headMessage": "Message",
+    "headHint": "Leave it empty to hide this part. Add the photo on the right.",
+    "showStats": "Show the number of students, teachers and classes",
+    "showTeachers": "Show teachers' and staff names and designations",
+    "showTeachersHint": "Phone numbers and photos are never shown.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved.",
+    "open": "Open the home page",
+    "errors": {
+      "tooLong": "That's too long.",
+      "year": "Give the year in 4 digits, e.g. 1972.",
+      "theme": "Pick a colour."
     }
   }
 }
