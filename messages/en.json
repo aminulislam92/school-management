@@ -4423,6 +4423,25 @@
     },
     "ageRange": "Must be {min, number} to {max, number} years old on {day}",
     "ageFrom": "Must be at least {min, number} years old on {day}",
-    "ageUpTo": "At most {max, number} years old on {day}"
+    "ageUpTo": "At most {max, number} years old on {day}",
+    "steps": {
+      "class": "Class",
+      "child": "Child",
+      "ssc": "SSC result",
+      "parents": "Parents",
+      "review": "Review & submit"
+    },
+    "stepsLabel": "Application steps",
+    "saveNext": "Save and continue",
+    "saveReview": "Save and review",
+    "back": "Back",
+    "edit": "Edit",
+    "reviewTitle": "Check everything once",
+    "reviewHint": "If something is wrong, press \"Edit\" to fix it. It can't be changed after submitting.",
+    "draftFound": "An unfinished application is kept in this browser.",
+    "draftContinue": "Continue where you left off",
+    "draftDiscard": "Discard and start over",
+    "startOver": "Start over",
+    "draftNote": "Each saved step is kept only in this browser so you can finish later; it is cleared on submit. On someone else's computer, don't leave before finishing."
   }
 }

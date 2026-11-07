@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
+import { toDhakaYmd } from "@/lib/dates";
 import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
@@ -98,7 +99,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="apply-title" className="text-2xl font-bold">{t("formTitle")}</h2>
         {phase === "open" ? (
           <div className="mt-6">
-            <ApplyForm action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now), needs: formNeeds(s.class), ageHint: ageHint(s) }))}
+            <ApplyForm circularId={c.id} action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now), needs: formNeeds(s.class), ageHint: ageHint(s), minAge: s.minAge, maxAge: s.maxAge, ageDay: c.ageOn ? c.ageOn.toISOString().slice(0, 10) : toDhakaYmd(s.applyTo ?? c.applyTo) }))}
               groups={groups.map((g) => ({ id: g.id, name: bn ? g.nameBn : g.nameEn }))} />
           </div>
         ) : (

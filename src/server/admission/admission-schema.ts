@@ -267,3 +267,40 @@ export function classRules(
 /** The honeypot: a field hidden from people. A bot fills it; then nothing is saved. */
 export const HONEYPOT = "website";
 export const isBot = (f: FormData) => String(f.get(HONEYPOT) ?? "") !== "";
+
+// ── The form in steps ──────────────────────────────────────────────────
+
+/** The steps a parent goes through: the SSC step only for a class that asks it; review last. */
+export type ApplyStep = "class" | "child" | "ssc" | "parents" | "review";
+export const applySteps = (needs: FormNeeds | null): ApplyStep[] => ["class", "child", ...(needs?.ssc ? (["ssc"] as const) : []), "parents", "review"];
+export const STEP_FIELDS: Record<Exclude<ApplyStep, "review">, readonly string[]> = {
+  class: ["seatId"],
+  child: ["nameBn", "nameEn", "dateOfBirth", "birthRegNo", "gender", "religion", "prevSchool", "prevClass", "groupId"],
+  ssc: ["sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa"],
+  parents: ["fatherName", "motherName", "guardianRelation", "phone", "address"],
+};
+/** The first step that holds one of these errors (where a failed save sends the parent back). */
+export const stepOf = (errors: Record<string, string>, steps: readonly ApplyStep[]): ApplyStep | null =>
+  steps.find((s) => s !== "review" && STEP_FIELDS[s].some((k) => k in errors)) ?? null;
+
+/**
+ * One step's errors, by the same rules the server uses (the base form and the class's rules),
+ * so "Next" stops where the server would. Fields of later steps aren't judged yet.
+ */
+export function checkStep(
+  f: FormData,
+  step: ApplyStep,
+  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[] } | null,
+  now: Date,
+): Record<string, string> {
+  if (step === "review") return {};
+  const p = parseApplicationForm(f, now);
+  const errors: Record<string, string> = p.ok ? {} : { ...p.errors };
+  if (rule) {
+    const dob = String(f.get("dateOfBirth") ?? "").trim();
+    const partial = { dateOfBirth: isYmd(dob) ? dob : "", prevSchool: String(f.get("prevSchool") ?? "").trim() || null, prevClass: String(f.get("prevClass") ?? "").trim() || null } as ApplicationInput;
+    const r = classRules(rawExtras(f), partial, { ...rule, thisYear: Number(toDhakaYmd(now).slice(0, 4)) });
+    if (!r.ok) for (const [k, v] of Object.entries(r.errors)) if (k !== "dateOfBirth" || partial.dateOfBirth) errors[k] ??= v;
+  }
+  return Object.fromEntries(Object.entries(errors).filter(([k]) => STEP_FIELDS[step].includes(k)));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, appNo, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
+import { ageOn, applySteps, appNo, checkStep, stepOf, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -163,5 +163,28 @@ describe("each class's form", () => {
     expect(classRules({ ...none, sscRoll: "123456" }, { ...input, dateOfBirth: "2023-01-01" }, play)).toEqual({ ok: true, extras: { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null } });
     expect(classRules(none, { ...input, dateOfBirth: "2024-01-02" }, play)).toEqual({ ok: false, errors: { dateOfBirth: "ageLimit" } });
     expect(classRules(none, { ...input, prevSchool: null, prevClass: null }, { ...play, minAge: null, maxAge: null, needs: { prevSchool: true, group: false, ssc: false } })).toEqual({ ok: false, errors: { prevSchool: "required", prevClass: "required" } });
+  });
+});
+
+describe("the form in steps", () => {
+  const eleven = { prevSchool: true, group: true, ssc: true };
+  it("the SSC step only for a class that asks it", () => {
+    expect(applySteps(null)).toEqual(["class", "child", "parents", "review"]);
+    expect(applySteps(eleven)).toEqual(["class", "child", "ssc", "parents", "review"]);
+  });
+  it("a failed save goes back to the first step with an error", () => {
+    expect(stepOf({ phone: "phone", birthRegNo: "duplicate" }, applySteps(null))).toBe("child");
+    expect(stepOf({ sscGpa: "sscGpa" }, applySteps(eleven))).toBe("ssc");
+    expect(stepOf({}, applySteps(null))).toBeNull();
+  });
+  it("Next judges only this step, by the server's rules", () => {
+    const f = form({ seatId: "3", nameBn: "রাহিম", nameEn: "Rahim", dateOfBirth: "2010-03-01", birthRegNo: "20101234567890123", gender: "MALE", religion: "ISLAM", prevSchool: "", groupId: "9" });
+    const rule = { needs: eleven, minAge: null, maxAge: null, day: "2027-01-01", groupIds: [1, 2] };
+    const now = new Date("2026-11-07T06:00:00Z");
+    expect(checkStep(f, "class", rule, now)).toEqual({});
+    expect(checkStep(f, "child", rule, now)).toEqual({ prevSchool: "required", prevClass: "required", groupId: "groupId" });
+    expect(checkStep(f, "ssc", rule, now)).toEqual({ sscRoll: "sscRoll", sscRegNo: "sscRegNo", sscBoard: "sscBoard", sscYear: "sscYear", sscGpa: "sscGpa" });
+    expect(Object.keys(checkStep(f, "parents", rule, now)).sort()).toEqual(["address", "fatherName", "guardianRelation", "motherName", "phone"]);
+    expect(checkStep(form({}), "class", null, now)).toEqual({ seatId: "seatId" });
   });
 });
