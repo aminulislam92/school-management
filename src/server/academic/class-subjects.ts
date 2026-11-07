@@ -9,6 +9,7 @@ import type { SubjectType } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { checkSplit, withPass } from "@/server/services/marks-split";
 import { canHaveGroups } from "./class-schema";
+import { looseName, type CsLine } from "./class-subject-import-schema";
 import type { ClassSubjectInput } from "./class-subject-schema";
 
 export * from "./class-subject-schema";
@@ -207,4 +208,86 @@ export async function copyClassSubjects(sdb: SchoolDb, schoolId: number, fromCla
     });
   });
   return { ok: true, count: copy.length };
+}
+
+// ── Many at once, from a CSV file ──────────────────────────────────────
+
+const same = (a: string, b: string) => looseName(a) === looseName(b);
+
+/**
+ * What each line of the file means in this school, and what will happen to it: new, already in
+ * the class (skipped), or wrong (with why). Same rules as the one-at-a-time form.
+ */
+export async function planClassSubjectImport(sdb: SchoolDb, lines: CsLine[]) {
+  const [classes, groups, subjects, existing] = await Promise.all([
+    sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true, order: true, hasGroups: true } }),
+    sdb.group.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true } }),
+    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, paperOfId: true, religion: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
+    sdb.classSubject.findMany({ select: { classId: true, subjectId: true, groupId: true } }),
+  ]);
+  const byCode = new Map(subjects.map((s) => [s.code.toUpperCase(), s]));
+  const byId = new Map(subjects.map((s) => [s.id, s]));
+  // what is (or will be) in each class: from the database, then from earlier lines of the file
+  const taken = existing.map((e) => ({ classId: e.classId, subjectId: e.subjectId, groupId: e.groupId, line: 0 }));
+  const clashWith = (classId: number, ids: number[], groupId: number | null) =>
+    taken.find((t) => t.classId === classId && ids.includes(t.subjectId) && (groupId === null || t.groupId === null || t.groupId === groupId));
+
+  return lines.map((l) => {
+    const errors = [...l.errors];
+    const cls = l.className ? classes.find((c) => same(c.nameBn, l.className) || same(c.nameEn, l.className)) : undefined;
+    if (l.className && !cls) errors.push("classUnknown");
+    let subject = l.code ? byCode.get(l.code) : undefined;
+    if (subject?.paperOfId) subject = byId.get(subject.paperOfId); // a paper's code means its whole subject
+    if (l.code && !subject) errors.push("subjectUnknown");
+    else if (subject && !subject.isActive) errors.push("subjectOff");
+    const group = l.group ? groups.find((g) => same(g.nameBn, l.group) || same(g.nameEn, l.group)) : null;
+    if (l.group && !group) errors.push("groupUnknown");
+    if (group && cls && !cls.hasGroups) errors.push("noGroupsInClass");
+    const type = l.type ?? (subject?.religion ? "RELIGION" : "COMPULSORY");
+    if (cls && type === "OPTIONAL" && !canHaveGroups(cls.order)) errors.push("optionalNineUp");
+    if (subject && type === "RELIGION" && !subject.religion) errors.push("notReligionSubject");
+    if (subject && type !== "RELIGION" && subject.religion) errors.push("religionNeedsType");
+
+    const ids = subject ? (subject.isCombined ? subject.papers.map((p) => p.id) : [subject.id]) : [];
+    const shown = {
+      ...l, errors,
+      classLabel: cls ? { nameBn: cls.nameBn, nameEn: cls.nameEn } : null,
+      subjectLabel: subject ? { code: subject.code, nameBn: subject.nameBn, nameEn: subject.nameEn, isCombined: subject.isCombined } : null,
+      groupLabel: group ? { nameBn: group.nameBn, nameEn: group.nameEn } : null,
+      type,
+    };
+    if (errors.length || !cls || !subject || !l.split) return { ...shown, status: "error" as const, row: null };
+    const hit = clashWith(cls.id, ids, group?.id ?? null);
+    if (hit && hit.line > 0) return { ...shown, errors: [`dupInFile:${hit.line}`], status: "error" as const, row: null };
+    if (hit) return { ...shown, status: "exists" as const, row: null };
+    for (const id of ids) taken.push({ classId: cls.id, subjectId: id, groupId: group?.id ?? null, line: l.line });
+    return { ...shown, status: "new" as const, row: { classId: cls.id, subjectIds: ids, groupId: group?.id ?? null, type, split: l.split } };
+  });
+}
+export type PlannedCsLine = Awaited<ReturnType<typeof planClassSubjectImport>>[number];
+
+/** Save the new lines, all or nothing, each after the class's last subject; one audit line. */
+export async function importClassSubjects(sdb: SchoolDb, schoolId: number, lines: CsLine[], actorId: number) {
+  const plan = await planClassSubjectImport(sdb, lines);
+  const fresh = plan.filter((l) => l.status === "new");
+  if (fresh.length === 0) return { added: 0, plan };
+  const maxes = await sdb.classSubject.groupBy({ by: ["classId"], _max: { sortOrder: true } });
+  const next = new Map(maxes.map((m) => [m.classId, m._max.sortOrder ?? 0]));
+  await sdb.$transaction(async (tx) => {
+    for (const l of fresh) {
+      const r = l.row!;
+      for (const subjectId of r.subjectIds) {
+        const order = (next.get(r.classId) ?? 0) + 1;
+        next.set(r.classId, order);
+        await tx.classSubject.create({ data: { classId: r.classId, subjectId, groupId: r.groupId, type: r.type, sortOrder: order, ...r.split } });
+      }
+    }
+    await tx.auditLog.create({
+      data: {
+        schoolId, userId: actorId, action: "IMPORT", entity: "ClassSubject", entityId: "csv",
+        after: { added: fresh.length, lines: fresh.map((l) => `${l.classLabel!.nameEn}:${l.subjectLabel!.code}${l.groupLabel ? `:${l.groupLabel.nameEn}` : ""}`).join(", ") },
+      },
+    });
+  }, { timeout: 60_000 });
+  return { added: fresh.length, plan };
 }

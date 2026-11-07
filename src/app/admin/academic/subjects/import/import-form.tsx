@@ -4,14 +4,12 @@
 // then add the new ones in one go. The file is read here in the browser; only its text is sent.
 import { useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { CheckCircle2, Download, FileUp, ListChecks, Plus } from "lucide-react";
+import { CheckCircle2, Download, ListChecks, Plus } from "lucide-react";
+import { CsvPicker } from "@/components/csv-picker";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { looksMisencoded } from "@/lib/csv";
 import { importSubjectsAction, type ImportState } from "@/server/academic/subject-actions";
 import { IMPORT_MAX_ROWS, SAMPLE_CSV } from "@/server/academic/subject-import-schema";
 
@@ -23,23 +21,11 @@ export function SubjectImportForm() {
   const format = useFormatter();
   const [state, action, pending] = useActionState<ImportState, FormData>(importSubjectsAction, {});
   const [text, setText] = useState("");
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [readError, setReadError] = useState<string | null>(null);
   // a preview belongs to the text it was made from; editing the text asks for a new one
   const [checkedText, setCheckedText] = useState<string | null>(null);
   const lines = state.lines ?? [];
   const fresh = lines.filter((l) => l.status === "new").length;
   const current = checkedText === text && !state.error;
-
-  async function choose(f: File | undefined) {
-    setReadError(null);
-    if (!f) return;
-    if (f.size > 200_000) return setReadError("tooBig");
-    const s = await f.text();
-    if (looksMisencoded(s)) return setReadError("encoding");
-    setFileName(f.name);
-    setText(s);
-  }
 
   const why = (e: string) => {
     const [key, code, line] = e.split(":");
@@ -68,19 +54,7 @@ export function SubjectImportForm() {
         className="space-y-4"
         id="subject-import"
       >
-        <div className="space-y-2">
-          <Label htmlFor="csv-file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); choose(e.dataTransfer.files[0]); }} className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center hover:bg-muted/50">
-            <FileUp className="size-6 text-muted-foreground" />
-            <span className="font-medium">{fileName ?? t("choose")}</span>
-            <span className="text-xs font-normal text-muted-foreground">{t("chooseHint")}</span>
-          </Label>
-          <input id="csv-file" type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => choose(e.target.files?.[0])} />
-          {readError && <p role="alert" className="text-sm text-destructive" id="read-error">{t(`errors.${readError}`)}</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="csv">{t("orPaste")}</Label>
-          <Textarea id="csv" name="csv" rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={"code,name_bn,name_en,paper2_code,religion\n109,গণিত,Mathematics,,"} className="font-mono text-xs" spellCheck={false} />
-        </div>
+        <CsvPicker text={text} onText={setText} placeholder={"code,name_bn,name_en,paper2_code,religion\n109,গণিত,Mathematics,,"} />
         {state.error && (
           <p role="alert" className="text-sm text-destructive" id="import-error">
             {t(`errors.${state.error}`, { max: IMPORT_MAX_ROWS, missing: (state.missing ?? []).map((m) => t(`columns.${m}`)).join(", ") })}

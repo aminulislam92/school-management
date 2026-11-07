@@ -6,7 +6,8 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "./class-actions";
 import { CLASS_SUBJECT_FIELDS, parseClassSubjectForm } from "./class-subject-schema";
-import { addClassSubject, copyClassSubjects, removeClassSubject, updateClassSubject } from "./class-subjects";
+import { parseClassSubjectCsv } from "./class-subject-import-schema";
+import { addClassSubject, copyClassSubjects, importClassSubjects, planClassSubjectImport, removeClassSubject, updateClassSubject, type PlannedCsLine } from "./class-subjects";
 
 const PATH = "/admin/academic/class-subjects";
 
@@ -67,4 +68,19 @@ export async function copyClassSubjectsAction(_prev: CopyState, formData: FormDa
   if (!result.ok) return { error: result.error, at: Date.now() };
   revalidatePath(PATH);
   return { copied: result.count, at: Date.now() };
+}
+
+export type CsImportState = { error?: string; missing?: string[]; lines?: PlannedCsLine[]; added?: number; saved?: boolean; at?: number };
+
+/** The CSV's text: `intent=preview` shows what would happen, `intent=save` adds the new lines. */
+export async function importClassSubjectsAction(_prev: CsImportState, formData: FormData): Promise<CsImportState> {
+  const { user, schoolId, sdb } = await context();
+  const text = String(formData.get("csv") ?? "");
+  if (text.length > 300_000) return { error: "tooBig", at: Date.now() };
+  const parsed = parseClassSubjectCsv(text);
+  if (!parsed.ok) return { error: parsed.error, missing: parsed.missing, at: Date.now() };
+  if (formData.get("intent") !== "save") return { lines: await planClassSubjectImport(sdb, parsed.lines), at: Date.now() };
+  const r = await importClassSubjects(sdb, schoolId, parsed.lines, user.id);
+  revalidatePath(PATH);
+  return { lines: r.plan, added: r.added, saved: true, at: Date.now() };
 }

@@ -890,7 +890,8 @@
       "notFound": "Not found.",
       "sameClass": "Can't copy a class onto itself.",
       "nothingToCopy": "Nothing new to copy."
-    }
+    },
+    "importCsv": "Add many from CSV"
   },
   "holidays": {
     "title": "Holidays",
@@ -4608,9 +4609,6 @@
     "sample": "Sample CSV file",
     "step2": "For a two-paper subject (e.g. Bangla) put the 2nd paper's code in paper2_code; for a religion subject write the religion in the religion column (Islam, Hindu, Buddhist, Christian).",
     "step3": "Save as \"CSV UTF-8\" and give the file (at most {max, number} lines at once). Codes already here are skipped; nothing is deleted.",
-    "choose": "Choose a CSV file",
-    "chooseHint": "or drop it here — .csv, UTF-8",
-    "orPaste": "Or paste the CSV text here",
     "check": "Check",
     "save": "Add {n, number} subjects",
     "added": "{n, number} subjects added.",
@@ -4635,11 +4633,54 @@
       "empty": "The file needs a header line and at least one subject.",
       "header": "These columns weren't found in the header line: {missing}. Follow the sample file.",
       "tooMany": "At most {max, number} lines at once. Split the file.",
-      "tooBig": "The file is too big.",
-      "encoding": "The Bangla in the file can't be read. In Excel use \"Save As → CSV UTF-8 (Comma delimited)\" and save again.",
       "religion": "Religion not understood (Islam, Hindu, Buddhist, Christian, Other).",
       "religionTwoPaper": "A two-paper subject can't have a religion.",
-      "dupInFile": "Code {code} is already in this file (line {line, number})."
+      "dupInFile": "Code {code} is already in this file (line {line, number}).",
+      "tooBig": "The file is too big."
+    }
+  },
+  "csvImport": {
+    "choose": "Choose a CSV file",
+    "chooseHint": "or drop it here — .csv, UTF-8",
+    "orPaste": "Or paste the CSV text here",
+    "errors": {
+      "tooBig": "The file is too big.",
+      "encoding": "The Bangla in the file can't be read. In Excel use \"Save As → CSV UTF-8 (Comma delimited)\" and save again."
+    }
+  },
+  "classSubjectImport": {
+    "title": "Add subjects to classes from a CSV file",
+    "back": "Class subjects",
+    "hint": "Which subject in which class, for which group, of what type and with what full and pass marks — all in one file, put in at once. You see what happens to each line before anything is added.",
+    "step1": "Download the sample file and open it in Excel/Google Sheets; one subject of one class per line.",
+    "step2": "class: the class name (e.g. \"Class Six\" or \"ষষ্ঠ শ্রেণি\"); subject_code: the subject's code (for a two-paper subject either paper's code puts in both papers). The subjects must be on the Subjects page first.",
+    "step3": "Empty group = all students; for 9-12 the group's name (Science, Business Studies, Humanities). Empty type = compulsory (religion subjects become \"religion\" by themselves); \"fourth\" for the 4th subject. Empty pass marks = 33% of the full marks.",
+    "step4": "Save as \"CSV UTF-8\" and give the file (at most {max, number} lines at once). Subjects already in a class are skipped; nothing is changed or deleted.",
+    "save": "Add {n, number} subjects to classes",
+    "added": "{n, number} subjects added to classes.",
+    "marks": "Full / pass",
+    "allGroups": "All",
+    "columns": {
+      "class": "Class",
+      "code": "Subject code",
+      "group": "Group",
+      "type": "Type",
+      "writtenFull": "at least one full-marks column (written_full / mcq_full / practical_full)"
+    },
+    "errors": {
+      "empty": "The file needs a header line and at least one line.",
+      "header": "These columns weren't found in the header line: {missing}. Follow the sample file.",
+      "tooMany": "At most {max, number} lines at once. Split the file.",
+      "tooBig": "The file is too big.",
+      "class": "Give the class name.",
+      "code": "Give the subject code.",
+      "type": "Type not understood (compulsory, fourth, religion).",
+      "marks": "Marks must be whole numbers from 0 to 200.",
+      "classUnknown": "No open class has this name.",
+      "subjectUnknown": "No subject has this code — add it on the Subjects page first.",
+      "subjectOff": "The subject is switched off.",
+      "groupUnknown": "No open group has this name.",
+      "dupInFile": "This subject is already in this class earlier in the file (line {line, number})."
     }
   }
 }
