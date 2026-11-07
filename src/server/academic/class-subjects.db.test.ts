@@ -5,7 +5,7 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { createSubject, NewSubjectInput } from "./subjects";
-import { addClassSubject, ClassSubjectInput, copyClassSubjects, listClassSubjects, removeClassSubject, updateClassSubject } from "./class-subjects";
+import { addClassSubject, ClassSubjectInput, copyClassSubjects, listClassSubjects, listElectiveRules, removeClassSubject, saveElectiveRule, updateClassSubject } from "./class-subjects";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -55,12 +55,14 @@ beforeAll(async () => {
   id.islam = await subj(S, { kind: "SINGLE", nameBn: "ইসলাম", nameEn: "Islam", code: "111", religion: "ISLAM" });
   id.physics = await subj(S, { kind: "SINGLE", nameBn: "পদার্থ", nameEn: "Physics", code: "136", religion: "" });
   id.higherMath = await subj(S, { kind: "SINGLE", nameBn: "উচ্চতর গণিত", nameEn: "Higher Math", code: "126", religion: "" });
+  id.agri = await subj(S, { kind: "SINGLE", nameBn: "কৃষিশিক্ষা", nameEn: "Agriculture", code: "134", religion: "" });
   id.otherMath = await subj(other, { kind: "SINGLE", nameBn: "গণিত", nameEn: "Math", code: "109", religion: "" });
 });
 
 afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
+    await db.electiveRule.deleteMany({ where });
     await db.classSubject.deleteMany({ where: { class: where } });
     await db.subject.deleteMany({ where: { ...where, paperOfId: { not: null } } });
     await db.subject.deleteMany({ where });
@@ -160,6 +162,37 @@ describe("editing, removing, copying", () => {
     expect(await copyClassSubjects(sdb(), S, id.nine, id.seven, actor)).toEqual({ ok: false, error: "nothingToCopy" });
     expect(await copyClassSubjects(sdb(), S, id.six, id.six, actor)).toEqual({ ok: false, error: "sameClass" });
     expect(await copyClassSubjects(forSchool(other), other, id.six, id.otherSix, actor)).toEqual({ ok: false, error: "class" });
+  });
+
+  it("a 4th-only elective: only for electives, kept on edit", async () => {
+    const nine = (over: Record<string, string>) => addClassSubject(sdb(), S, input({ classId: String(id.nine), ...over }), actor);
+    expect((await nine({ subjectId: String(id.agri), type: "OPTIONAL", fourthOnly: "on" })).ok).toBe(true);
+    const agri = (await listClassSubjects(sdb(), id.nine)).find((r) => r.subject.code === "134")!;
+    expect(agri.fourthOnly).toBe(true);
+    // made compulsory: the flag goes
+    await updateClassSubject(sdb(), S, agri.id, input({ classId: String(id.nine), subjectId: String(id.agri), type: "COMPULSORY", fourthOnly: "on" }), actor);
+    expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthOnly).toBe(false);
+    await updateClassSubject(sdb(), S, agri.id, input({ classId: String(id.nine), subjectId: String(id.agri), type: "OPTIONAL", fourthOnly: "on" }), actor);
+    expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthOnly).toBe(true);
+  });
+
+  it("elective rules: per class and per group, cleared by an empty count", async () => {
+    const save = (groupId: number | null, pick: number | null, fourthRequired = true, classId = id.nine) =>
+      saveElectiveRule(sdb(), S, { classId, groupId, pick, fourthRequired }, actor);
+    expect(await save(null, 1)).toEqual({ ok: true });
+    expect(await save(id.science, 2)).toEqual({ ok: true });
+    expect(await save(id.science, 2, false)).toEqual({ ok: true }); // the same row, changed
+    const rules = () => listElectiveRules(sdb(), id.nine).then((r) => r.map((x) => `${x.groupId === id.science ? "Sci" : "all"}:${x.pick}:${x.fourthRequired}`).sort());
+    expect(await rules()).toEqual(["Sci:2:false", "all:1:true"]);
+    expect(await save(null, null)).toEqual({ ok: true });
+    expect(await rules()).toEqual(["Sci:2:false"]);
+    expect(await save(null, 0)).toEqual({ ok: false, error: "pick" });
+    expect(await save(null, 7)).toEqual({ ok: false, error: "pick" });
+    expect(await save(null, 1, true, id.six)).toEqual({ ok: false, error: "class" }); // below Class Nine
+    expect(await save(id.science, 1, true, id.otherSix)).toEqual({ ok: false, error: "class" }); // another school's class
+    expect(await saveElectiveRule(forSchool(other), other, { classId: id.nine, groupId: null, pick: 1, fourthRequired: true }, actor)).toEqual({ ok: false, error: "class" });
+    const logs = await db.auditLog.count({ where: { schoolId: S, entity: "ElectiveRule" } });
+    expect(logs).toBe(4);
   });
 
   it("another school can't edit or remove these rows", async () => {

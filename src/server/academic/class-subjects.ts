@@ -3,10 +3,12 @@
 //   - A two-paper subject is added as its papers (marks are entered per paper);
 //     the papers always share their group and type.
 //   - In a class with groups, a subject is for all groups OR for chosen groups, not both.
-//   - 4th subject (OPTIONAL) only from Class Nine; RELIGION type ⇔ the subject has a religion.
+//   - Electives (OPTIONAL; one may be the 4th subject) only from Class Nine; RELIGION type ⇔ the subject has a religion.
 import "server-only";
 import type { SubjectType } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
+import { audit } from "@/server/audit";
+import { PICK_MAX } from "@/server/services/electives";
 import { checkSplit, withPass } from "@/server/services/marks-split";
 import { canHaveGroups } from "./class-schema";
 import { looseName, type CsLine } from "./class-subject-import-schema";
@@ -21,7 +23,7 @@ export async function listClassSubjects(sdb: SchoolDb, classId: number) {
     where: { classId },
     orderBy: [{ sortOrder: "asc" }, { subject: { code: "asc" } }],
     select: {
-      id: true, groupId: true, type: true, sortOrder: true,
+      id: true, groupId: true, type: true, fourthOnly: true, sortOrder: true,
       writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true,
       subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, isActive: true } },
       group: { select: { nameBn: true, nameEn: true } },
@@ -35,7 +37,7 @@ export function getClassSubject(sdb: SchoolDb, id: number) {
   return sdb.classSubject.findUnique({
     where: { id },
     select: {
-      id: true, classId: true, groupId: true, type: true, sortOrder: true,
+      id: true, classId: true, groupId: true, type: true, fourthOnly: true, sortOrder: true,
       writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true,
       subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } },
       class: { select: { nameBn: true, nameEn: true, order: true, hasGroups: true } },
@@ -107,7 +109,7 @@ export async function addClassSubject(sdb: SchoolDb, schoolId: number, input: Cl
   const next = input.sortOrder ?? ((await sdb.classSubject.aggregate({ where: { classId: input.classId }, _max: { sortOrder: true } }))._max.sortOrder ?? 0) + 1;
   await sdb.$transaction(async (tx) => {
     for (const [i, subjectId] of picked.ids.entries()) {
-      await tx.classSubject.create({ data: { classId: input.classId, subjectId, groupId: input.groupId, type: input.type, sortOrder: next + i, ...split } });
+      await tx.classSubject.create({ data: { classId: input.classId, subjectId, groupId: input.groupId, type: input.type, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, sortOrder: next + i, ...split } });
     }
     await tx.auditLog.create({
       data: { schoolId, userId: actorId, action: "CREATE", entity: "ClassSubject", entityId: `${input.classId}:${picked.ids.join(",")}`, after: { ...input, ...split } },
@@ -140,12 +142,12 @@ export async function updateClassSubject(sdb: SchoolDb, schoolId: number, id: nu
 
   await sdb.$transaction([
     sdb.classSubject.update({ where: { id }, data: { ...split, sortOrder: input.sortOrder ?? before.sortOrder } }),
-    sdb.classSubject.updateMany({ where: { id: { in: ids } }, data: { type: input.type, groupId: input.groupId } }),
+    sdb.classSubject.updateMany({ where: { id: { in: ids } }, data: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly } }),
     sdb.auditLog.create({
       data: {
         schoolId, userId: actorId, action: "UPDATE", entity: "ClassSubject", entityId: String(id),
-        before: { type: before.type, groupId: before.groupId, writtenFull: before.writtenFull, writtenPass: before.writtenPass, mcqFull: before.mcqFull, mcqPass: before.mcqPass, practicalFull: before.practicalFull, practicalPass: before.practicalPass },
-        after: { type: input.type, groupId: input.groupId, ...split },
+        before: { type: before.type, groupId: before.groupId, fourthOnly: before.fourthOnly, writtenFull: before.writtenFull, writtenPass: before.writtenPass, mcqFull: before.mcqFull, mcqPass: before.mcqPass, practicalFull: before.practicalFull, practicalPass: before.practicalPass },
+        after: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, ...split },
       },
     }),
   ]);
@@ -200,7 +202,7 @@ export async function copyClassSubjects(sdb: SchoolDb, schoolId: number, fromCla
     for (const s of copy) {
       const { writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass } = s;
       await tx.classSubject.create({
-        data: { classId: toClassId, subjectId: s.subject.id, groupId: s.groupId, type: s.type, sortOrder: ++order, writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass },
+        data: { classId: toClassId, subjectId: s.subject.id, groupId: s.groupId, type: s.type, fourthOnly: s.fourthOnly, sortOrder: ++order, writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass },
       });
     }
     await tx.auditLog.create({
@@ -261,7 +263,7 @@ export async function planClassSubjectImport(sdb: SchoolDb, lines: CsLine[]) {
     if (hit && hit.line > 0) return { ...shown, errors: [`dupInFile:${hit.line}`], status: "error" as const, row: null };
     if (hit) return { ...shown, status: "exists" as const, row: null };
     for (const id of ids) taken.push({ classId: cls.id, subjectId: id, groupId: group?.id ?? null, line: l.line });
-    return { ...shown, status: "new" as const, row: { classId: cls.id, subjectIds: ids, groupId: group?.id ?? null, type, split: l.split } };
+    return { ...shown, status: "new" as const, row: { classId: cls.id, subjectIds: ids, groupId: group?.id ?? null, type, fourthOnly: type === "OPTIONAL" && l.fourthOnly, split: l.split } };
   });
 }
 export type PlannedCsLine = Awaited<ReturnType<typeof planClassSubjectImport>>[number];
@@ -279,7 +281,7 @@ export async function importClassSubjects(sdb: SchoolDb, schoolId: number, lines
       for (const subjectId of r.subjectIds) {
         const order = (next.get(r.classId) ?? 0) + 1;
         next.set(r.classId, order);
-        await tx.classSubject.create({ data: { classId: r.classId, subjectId, groupId: r.groupId, type: r.type, sortOrder: order, ...r.split } });
+        await tx.classSubject.create({ data: { classId: r.classId, subjectId, groupId: r.groupId, type: r.type, fourthOnly: r.fourthOnly, sortOrder: order, ...r.split } });
       }
     }
     await tx.auditLog.create({
@@ -290,4 +292,44 @@ export async function importClassSubjects(sdb: SchoolDb, schoolId: number, lines
     });
   }, { timeout: 60_000 });
   return { added: fresh.length, plan };
+}
+
+// ── Elective rules (how many electives to take, a 4th required) ────────────
+
+export const listElectiveRules = (sdb: SchoolDb, classId: number) =>
+  sdb.electiveRule.findMany({ where: { classId }, select: { id: true, groupId: true, pick: true, fourthRequired: true } });
+
+/**
+ * Set (or with `pick: null` clear) the rule of a class, or of one group of it. Only classes that
+ * have electives (Nine up). The group's rule wins over the class's (services/electives.ts ruleFor).
+ * MySQL lets NULLs repeat in a unique key, so the row is found first instead of an upsert.
+ */
+export async function saveElectiveRule(
+  sdb: SchoolDb, schoolId: number,
+  input: { classId: number; groupId: number | null; pick: number | null; fourthRequired: boolean },
+  actorId: number,
+): Promise<Result> {
+  const cls = await sdb.schoolClass.findUnique({ where: { id: input.classId }, select: { isActive: true, order: true, hasGroups: true, nameEn: true } });
+  if (!cls?.isActive || !canHaveGroups(cls.order)) return { ok: false, error: "class" };
+  const group = input.groupId === null ? null : await sdb.group.findUnique({ where: { id: input.groupId }, select: { nameEn: true } });
+  if (input.groupId !== null && (!group || !cls.hasGroups)) return { ok: false, error: "group" };
+  if (input.pick !== null && !(Number.isInteger(input.pick) && input.pick >= 1 && input.pick <= PICK_MAX)) return { ok: false, error: "pick" };
+
+  const before = await sdb.electiveRule.findFirst({ where: { classId: input.classId, groupId: input.groupId } });
+  const entityId = `${cls.nameEn}${group ? `:${group.nameEn}` : ""}`;
+  await sdb.$transaction(async (tx) => {
+    if (input.pick === null) {
+      if (before) await tx.electiveRule.delete({ where: { id: before.id } });
+    } else if (before) {
+      await tx.electiveRule.update({ where: { id: before.id }, data: { pick: input.pick, fourthRequired: input.fourthRequired } });
+    } else {
+      await tx.electiveRule.create({ data: { schoolId, classId: input.classId, groupId: input.groupId, pick: input.pick, fourthRequired: input.fourthRequired } });
+    }
+    await audit(tx, {
+      schoolId, userId: actorId, action: input.pick === null ? "DELETE" : before ? "UPDATE" : "CREATE", entity: "ElectiveRule", entityId,
+      before: before ? { pick: before.pick, fourthRequired: before.fourthRequired } : undefined,
+      after: input.pick === null ? undefined : { pick: input.pick, fourthRequired: input.fourthRequired },
+    });
+  });
+  return { ok: true };
 }

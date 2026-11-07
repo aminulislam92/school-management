@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { toEnglishDigits } from "@/lib/bangla";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "./class-actions";
 import { CLASS_SUBJECT_FIELDS, parseClassSubjectForm } from "./class-subject-schema";
 import { parseClassSubjectCsv } from "./class-subject-import-schema";
-import { addClassSubject, copyClassSubjects, importClassSubjects, planClassSubjectImport, removeClassSubject, updateClassSubject, type PlannedCsLine } from "./class-subjects";
+import { addClassSubject, copyClassSubjects, importClassSubjects, planClassSubjectImport, removeClassSubject, saveElectiveRule, updateClassSubject, type PlannedCsLine } from "./class-subjects";
 
 const PATH = "/admin/academic/class-subjects";
 
@@ -83,4 +84,21 @@ export async function importClassSubjectsAction(_prev: CsImportState, formData: 
   const r = await importClassSubjects(sdb, schoolId, parsed.lines, user.id);
   revalidatePath(PATH);
   return { lines: r.plan, added: r.added, saved: true, at: Date.now() };
+}
+
+export type RuleState = { error?: string; saved?: boolean; at?: number };
+
+/** A class's (or group's) elective rule; an empty count clears it. */
+export async function saveElectiveRuleAction(_prev: RuleState, formData: FormData): Promise<RuleState> {
+  const { user, schoolId, sdb } = await context();
+  const pickText = String(formData.get("pick") ?? "").trim();
+  const groupText = String(formData.get("groupId") ?? "");
+  const result = await saveElectiveRule(
+    sdb, schoolId,
+    { classId: Number(formData.get("classId")), groupId: groupText ? Number(groupText) : null, pick: pickText ? Number(toEnglishDigits(pickText)) : null, fourthRequired: formData.get("fourthRequired") === "on" },
+    user.id,
+  );
+  if (!result.ok) return { error: result.error, at: Date.now() };
+  revalidatePath(PATH);
+  return { saved: true, at: Date.now() };
 }

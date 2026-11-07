@@ -3,6 +3,7 @@
 // Every id is loaded through `sdb`: another school's section is simply not found.
 import "server-only";
 import type { SchoolDb } from "@/server/db/school-db";
+import { checkElectives, ruleFor } from "@/server/services/electives";
 import type { EnrollmentInput } from "./admission-schema";
 
 export type EnrollmentCheck =
@@ -56,17 +57,25 @@ export async function checkEnrollment(
     if (!(await sdb.group.findUnique({ where: { id: groupId }, select: { isActive: true } }))?.isActive) return fail("enrollment.groupId", "group");
   }
 
-  // Electives: only this class's 4th-subject candidates for this group.
-  const candidates = await sdb.classSubject.findMany({
-    where: { classId: cls.id, type: "OPTIONAL", OR: [{ groupId: null }, { groupId }] },
-    select: { subject: { select: { id: true, paperOfId: true } } },
-  });
+  // Electives: only this class's elective (OPTIONAL) subjects for this group, by its rule:
+  // how many, a 4th required, 4th-only subjects (services/electives.ts).
+  const [candidates, rules] = await Promise.all([
+    sdb.classSubject.findMany({
+      where: { classId: cls.id, type: "OPTIONAL", OR: [{ groupId: null }, { groupId }] },
+      select: { fourthOnly: true, subject: { select: { id: true, paperOfId: true } } },
+    }),
+    sdb.electiveRule.findMany({ where: { classId: cls.id }, select: { groupId: true, pick: true, fourthRequired: true } }),
+  ]);
   const papersOf = new Map<number, number[]>();
+  const fourthOnly = new Set<number>();
   for (const c of candidates) {
     const key = c.subject.paperOfId ?? c.subject.id;
     papersOf.set(key, [...(papersOf.get(key) ?? []), c.subject.id]);
+    if (c.fourthOnly) fourthOnly.add(key);
   }
   if (en.electiveSubjectIds.some((id) => !papersOf.has(id))) return fail("enrollment.electiveSubjectIds", "electiveNotOffered");
+  const wrong = checkElectives(en.electiveSubjectIds, en.optionalSubjectId, [...papersOf.keys()].map((id) => ({ id, fourthOnly: fourthOnly.has(id) })), ruleFor(rules, groupId));
+  if (wrong) return fail(wrong.field === "electives" ? "enrollment.electiveSubjectIds" : "enrollment.optionalSubjectId", wrong.n ? `${wrong.code}:${wrong.n}` : wrong.code);
   const electiveRows = en.electiveSubjectIds.flatMap((id) => papersOf.get(id)!);
 
   // Roll free in this session + section; seats left.

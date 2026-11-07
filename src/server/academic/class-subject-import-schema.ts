@@ -7,6 +7,7 @@
 //   ষষ্ঠ শ্রেণি, 109,          ,        ,      70,           ,             30,       ,         ,
 //   নবম শ্রেণি,  136,          বিজ্ঞান,  ,      50,           ,             25,       ,         25,
 // Empty group = all students (all groups); empty type = compulsory (religion subjects: religion);
+// type "বাছাই" = an elective (one may be the 4th), "চতুর্থ" = an elective that can only be the 4th;
 // empty pass marks = 33% of the full marks (as in the form). A two-paper subject is named by
 // either paper's code or "101+102" and goes in with both papers, as in the form.
 import { toEnglishDigits } from "@/lib/bangla";
@@ -31,14 +32,17 @@ const HEADERS: Record<string, Key> = {
 };
 const TYPE_WORDS: Record<string, (typeof SUBJECT_TYPES)[number]> = {
   compulsory: "COMPULSORY", "আবশ্যিক": "COMPULSORY", "বাধ্যতামূলক": "COMPULSORY",
-  optional: "OPTIONAL", "4th": "OPTIONAL", fourth: "OPTIONAL", "ঐচ্ছিক": "OPTIONAL", "চতুর্থ": "OPTIONAL", "৪র্থ": "OPTIONAL", "চতুর্থ বিষয়": "OPTIONAL",
+  optional: "OPTIONAL", elective: "OPTIONAL", "ঐচ্ছিক": "OPTIONAL", "বাছাই": "OPTIONAL", "বাছাইযোগ্য": "OPTIONAL",
   religion: "RELIGION", "ধর্ম": "RELIGION",
 };
+/** An elective that can only be the 4th subject (Agriculture, Home Science). */
+const FOURTH_WORDS = new Set(["4th", "fourth", "4th only", "fourth only", "চতুর্থ", "৪র্থ", "চতুর্থ বিষয়", "৪র্থ বিষয়", "শুধু ৪র্থ", "শুধু চতুর্থ"]);
 
 export type CsLine = {
   line: number;
   className: string; code: string; group: string; typeText: string; // as written (the preview)
   type: (typeof SUBJECT_TYPES)[number] | null; // null = decided by the subject
+  fourthOnly: boolean; // "চতুর্থ" in the type column: an elective that can only be the 4th
   split: MarksSplit | null;
   errors: string[];
 };
@@ -71,7 +75,9 @@ export function parseClassSubjectCsv(text: string): ParsedCsImport {
       if (!className) errors.push("class");
       if (!code) errors.push("code");
       let type: CsLine["type"] = null;
-      if (typeText) {
+      const fourthOnly = FOURTH_WORDS.has(typeText.toLowerCase());
+      if (fourthOnly) type = "OPTIONAL";
+      else if (typeText) {
         type = TYPE_WORDS[typeText.toLowerCase()] ?? (SUBJECT_TYPES as readonly string[]).find((x) => x === typeText.toUpperCase()) as CsLine["type"] ?? null;
         if (!type) errors.push("type");
       }
@@ -91,7 +97,7 @@ export function parseClassSubjectCsv(text: string): ParsedCsImport {
         const wrong = checkSplit(split);
         if (wrong) errors.push(wrong.part ? `${wrong.error}:${wrong.part}` : wrong.error);
       }
-      return { line: n + 2, className, code, group: at(r, "group"), typeText, type, split: errors.length ? null : split, errors };
+      return { line: n + 2, className, code, group: at(r, "group"), typeText, type, fourthOnly, split: errors.length ? null : split, errors };
     }),
   };
 }
@@ -103,5 +109,7 @@ export const CS_SAMPLE_CSV = toCsv([
   ["ষষ্ঠ শ্রেণি", "109", "", "", "70", "", "30", "", "", ""],
   ["ষষ্ঠ শ্রেণি", "111", "", "ধর্ম", "70", "", "30", "", "", ""],
   ["নবম শ্রেণি", "136", "বিজ্ঞান", "", "50", "", "25", "", "25", ""],
-  ["নবম শ্রেণি", "126", "বিজ্ঞান", "চতুর্থ", "50", "", "25", "", "25", ""],
+  ["নবম শ্রেণি", "126", "বিজ্ঞান", "বাছাই", "50", "", "25", "", "25", ""],
+  ["নবম শ্রেণি", "138", "বিজ্ঞান", "বাছাই", "50", "", "25", "", "25", ""],
+  ["নবম শ্রেণি", "134", "", "চতুর্থ", "50", "", "25", "", "25", ""],
 ]);

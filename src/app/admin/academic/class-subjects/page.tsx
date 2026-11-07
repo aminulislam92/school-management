@@ -11,11 +11,11 @@ import { cn } from "cn";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { removeClassSubjectAction } from "@/server/academic/class-subject-actions";
-import { listClassSubjects, pickableSubjects, type ClassSubjectRow } from "@/server/academic/class-subjects";
+import { listClassSubjects, listElectiveRules, pickableSubjects, type ClassSubjectRow } from "@/server/academic/class-subjects";
 import { canHaveGroups, listClasses, listGroups } from "@/server/academic/classes";
 import { totalFull } from "@/server/services/marks-split";
 import { RowActionButton } from "../_components/row-action-button";
-import { ClassSubjectForm, CopyForm } from "./class-subject-form";
+import { ClassSubjectForm, CopyForm, ElectiveRuleForm } from "./class-subject-form";
 
 type SearchParams = Promise<{ class?: string | string[] }>;
 
@@ -52,20 +52,26 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
   const cls = classes.find((c) => c.id === wanted) ?? classes[0];
   if (!cls) return <p className="text-muted-foreground">{t("noClasses")}</p>;
 
-  const [rows, subjects, groups, counts] = await Promise.all([
+  const [rows, subjects, groups, counts, rules] = await Promise.all([
     listClassSubjects(sdb, cls.id),
     pickableSubjects(sdb),
     listGroups(sdb),
     sdb.classSubject.groupBy({ by: ["classId"], _count: { _all: true } }),
+    listElectiveRules(sdb, cls.id),
   ]);
   const activeGroups = groups.filter((g) => g.isActive);
   const countOf = (id: number) => counts.find((c) => c.classId === id)?._count._all ?? 0;
 
   // Sections of the table: all students / all groups first, then each group.
-  const blocks: { key: string; title: string; list: ClassSubjectRow[] }[] = [
-    { key: "all", title: cls.hasGroups ? t("allGroups") : t("allStudents"), list: rows.filter((r) => r.groupId === null) },
-    ...activeGroups.filter(() => cls.hasGroups).map((g) => ({ key: `g${g.id}`, title: name(g), list: rows.filter((r) => r.groupId === g.id) })),
+  const blocks: { key: string; groupId: number | null; title: string; list: ClassSubjectRow[] }[] = [
+    { key: "all", groupId: null, title: cls.hasGroups ? t("allGroups") : t("allStudents"), list: rows.filter((r) => r.groupId === null) },
+    ...activeGroups.filter(() => cls.hasGroups).map((g) => ({ key: `g${g.id}`, groupId: g.id, title: name(g), list: rows.filter((r) => r.groupId === g.id) })),
   ].filter((b) => b.key === "all" || b.list.length > 0);
+  // Electives a block's students choose from (two papers count once): the block's own, and for a
+  // group also the all-groups ones. The rule form shows where there is something to choose.
+  const electivesFor = (groupId: number | null) =>
+    new Set(rows.filter((r) => r.type === "OPTIONAL" && (r.groupId === null || r.groupId === groupId)).map((r) => r.subject.paperOfId ?? r.subject.id)).size;
+  const classRule = rules.find((r) => r.groupId === null) ?? null;
 
   const marks = (full: number, pass: number) => (full ? `${format.number(full)} / ${format.number(pass)}` : "—");
 
@@ -114,6 +120,24 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                           {b.title}
                         </TableCell>
                       </TableRow>
+                      {canHaveGroups(cls.order) && electivesFor(b.groupId) > 0 && (() => {
+                        const own = rules.find((r) => r.groupId === b.groupId) ?? null;
+                        return (
+                          <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={8} className="py-1.5">
+                              <ElectiveRuleForm
+                                key={b.key}
+                                classId={cls.id}
+                                groupId={b.groupId}
+                                pick={own?.pick ?? null}
+                                fourthRequired={own?.fourthRequired ?? true}
+                                offered={electivesFor(b.groupId)}
+                                inherited={b.groupId !== null && classRule ? classRule.pick : null}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })()}
                       {b.list.map((r) => (
                         <TableRow key={r.id} data-cs={r.subject.code} className={r.subject.isActive ? undefined : "text-muted-foreground"}>
                           <TableCell className="text-right tabular-nums">{format.number(r.sortOrder)}</TableCell>
@@ -122,7 +146,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                             {name(r.subject)}
                           </TableCell>
                           <TableCell>
-                            <Badge variant={r.type === "COMPULSORY" ? "secondary" : "outline"}>{t(`types.${r.type}`)}</Badge>
+                            <Badge variant={r.type === "COMPULSORY" ? "secondary" : "outline"}>{t(r.type === "OPTIONAL" && r.fourthOnly ? "fourthOnlyShort" : `types.${r.type}`)}</Badge>
                           </TableCell>
                           <TableCell className="text-right tabular-nums">{marks(r.writtenFull, r.writtenPass)}</TableCell>
                           <TableCell className="text-right tabular-nums">{marks(r.mcqFull, r.mcqPass)}</TableCell>
@@ -161,7 +185,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                 canOptional={canHaveGroups(cls.order)}
                 subjects={subjects.map((s) => ({ id: s.id, label: `${s.code} ${name(s)}${s.isCombined ? ` (${t("twoPapers")})` : ""}`, religion: s.religion, isCombined: s.isCombined }))}
                 groups={activeGroups.map((g) => ({ id: g.id, name: name(g) }))}
-                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
+                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", fourthOnly: "", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
               />
             </CardContent>
           </Card>

@@ -27,12 +27,14 @@ export const ClassSubjectInput = z.object({
   practicalFull: full("marks"),
   practicalPass: intOrNull("marks"),
   sortOrder: intOrNull("sortOrder"),
+  // an elective that can only be the 4th subject (Agriculture, Home Science); ignored for other types
+  fourthOnly: z.union([z.boolean(), z.string()]).optional().transform((v) => v === true || v === "on" || v === "true"),
 });
 export type ClassSubjectInput = z.infer<typeof ClassSubjectInput>;
 
 export const CLASS_SUBJECT_FIELDS = [
   "classId", "subjectId", "groupId", "type",
-  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder",
+  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder", "fourthOnly",
 ] as const;
 
 export function parseClassSubjectForm(formData: FormData) {

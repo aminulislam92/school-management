@@ -829,7 +829,7 @@
     "group": "Group",
     "types": {
       "COMPULSORY": "Compulsory",
-      "OPTIONAL": "4th subject",
+      "OPTIONAL": "Elective",
       "RELIGION": "Religion"
     },
     "marks": "Marks split",
@@ -879,7 +879,7 @@
       "sortOrder": "The order must be a whole number.",
       "class": "Class not found or switched off.",
       "noGroupsInClass": "This class has no groups.",
-      "optionalNineUp": "A 4th subject only exists in Classes 9–12.",
+      "optionalNineUp": "Electives (optional/4th) only from Class Nine to Twelve.",
       "notReligionSubject": "This is not a religion subject.",
       "religionNeedsType": "A religion subject must have the type \"Religion\".",
       "noMarks": "Give marks for at least one part.",
@@ -891,7 +891,23 @@
       "sameClass": "Can't copy a class onto itself.",
       "nothingToCopy": "Nothing new to copy."
     },
-    "importCsv": "Add many from CSV"
+    "importCsv": "Add many from CSV",
+    "fourthOnly": "Can only be taken as the 4th subject",
+    "fourthOnlyHint": "E.g. Agriculture, Home Science: a student who takes it has it as their 4th subject, never as a main subject.",
+    "fourthOnlyShort": "4th only",
+    "rule": {
+      "pick": "Each student takes",
+      "fourthRequired": "A 4th subject is required",
+      "save": "Save rule",
+      "hint": "{n, number} electives here. Leave the number empty for no rule.",
+      "inherits": "Empty: the whole class's rule ({n, number}) applies.",
+      "errors": {
+        "class": "This class has no electives (Class Nine to Twelve).",
+        "group": "Group is not right.",
+        "pick": "Enter a number from 1 to 6."
+      },
+      "saved": "Rule saved."
+    }
   },
   "holidays": {
     "title": "Holidays",
@@ -966,7 +982,10 @@
       "planLimit": "The plan's student limit ({n}) is reached.",
       "otherClass": "Can't move to a section of another class. Use promotion or TC to change class.",
       "stale": "This student's class details changed meanwhile. Open the page again and edit.",
-      "notFound": "Student not found."
+      "notFound": "Student not found.",
+      "electiveCount": "Take exactly {n, number} electives in this class/group.",
+      "fourthRequired": "Pick one of the electives taken as the 4th subject.",
+      "fourthOnly": "A \"4th only\" subject (like Agriculture, Home Science) that is taken must be the 4th subject."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1045,7 +1064,10 @@
     "admitted": "{name} is admitted",
     "studentId": "Student ID",
     "another": "Admit another",
-    "list": "Student list"
+    "list": "Student list",
+    "electiveRule": "Pick {n, number} subjects.",
+    "electiveRuleFourth": "Pick {n, number} subjects; one of them is the 4th.",
+    "fourthOnly": "4th only"
   },
   "studentsPage": {
     "title": "Students",
@@ -4654,7 +4676,7 @@
     "hint": "Which subject in which class, for which group, of what type and with what full and pass marks — all in one file, put in at once. You see what happens to each line before anything is added.",
     "step1": "Download the sample file and open it in Excel/Google Sheets; one subject of one class per line.",
     "step2": "class: the class name (e.g. \"Class Six\" or \"ষষ্ঠ শ্রেণি\"); subject_code: the subject's code (for a two-paper subject either paper's code puts in both papers). The subjects must be on the Subjects page first.",
-    "step3": "Empty group = all students; for 9-12 the group's name (Science, Business Studies, Humanities). Empty type = compulsory (religion subjects become \"religion\" by themselves); \"fourth\" for the 4th subject. Empty pass marks = 33% of the full marks.",
+    "step3": "Empty group = all students; for 9-12 the group's name (Science, Business Studies, Humanities). Empty type = compulsory (religion subjects become \"religion\" by themselves); \"elective\" for a subject students choose (like Higher Math, Biology: main or 4th), \"fourth\" for one that can only be the 4th (like Agriculture, Home Science). Empty pass marks = 33% of the full marks.",
     "step4": "Save as \"CSV UTF-8\" and give the file (at most {max, number} lines at once). Subjects already in a class are skipped; nothing is changed or deleted.",
     "save": "Add {n, number} subjects to classes",
     "added": "{n, number} subjects added to classes.",
@@ -4674,7 +4696,7 @@
       "tooBig": "The file is too big.",
       "class": "Give the class name.",
       "code": "Give the subject code.",
-      "type": "Type not understood (compulsory, fourth, religion).",
+      "type": "Type not understood (compulsory, elective, fourth, religion).",
       "marks": "Marks must be whole numbers from 0 to 200.",
       "classUnknown": "No open class has this name.",
       "subjectUnknown": "No subject has this code — add it on the Subjects page first.",

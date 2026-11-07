@@ -23,7 +23,7 @@ const fail = (field: string, code: string): AdmissionResult => ({ ok: false, err
 
 /** Everything the admission form needs to offer valid choices. */
 export async function admissionOptions(sdb: SchoolDb) {
-  const [sessions, classes, sections, groups, electives, rolls] = await Promise.all([
+  const [sessions, classes, sections, groups, electives, rolls, rules] = await Promise.all([
     sdb.academicSession.findMany({ orderBy: [{ isCurrent: "desc" }, { startDate: "desc" }], select: { id: true, name: true, type: true, isCurrent: true } }),
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, order: true, hasGroups: true } }),
     sdb.section.findMany({ where: { isActive: true }, orderBy: [{ shift: "asc" }, { version: "asc" }, { name: "asc" }], select: { id: true, classId: true, name: true, version: true, shift: true, groupId: true, capacity: true } }),
@@ -32,15 +32,17 @@ export async function admissionOptions(sdb: SchoolDb) {
     sdb.classSubject.findMany({
       where: { type: "OPTIONAL", subject: { isActive: true } },
       orderBy: [{ sortOrder: "asc" }],
-      select: { classId: true, groupId: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, code: true, nameBn: true, nameEn: true } } } } },
+      select: { classId: true, groupId: true, fourthOnly: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, code: true, nameBn: true, nameEn: true } } } } },
     }),
     // Highest roll so far per session + section, to suggest the next one.
     sdb.enrollment.groupBy({ by: ["sessionId", "sectionId"], _max: { roll: true } }),
+    // how many electives, and a 4th required (per class / group)
+    sdb.electiveRule.findMany({ select: { classId: true, groupId: true, pick: true, fourthRequired: true } }),
   ]);
-  const choices = new Map<string, { classId: number; groupId: number | null; id: number; code: string; nameBn: string; nameEn: string }>();
+  const choices = new Map<string, { classId: number; groupId: number | null; id: number; code: string; nameBn: string; nameEn: string; fourthOnly: boolean }>();
   for (const e of electives) {
     const s = e.subject.paperOf ?? e.subject; // a paper → its two-paper parent
-    choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, ...s });
+    choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourthOnly: e.fourthOnly });
   }
   return {
     sessions,
@@ -48,6 +50,7 @@ export async function admissionOptions(sdb: SchoolDb) {
     sections,
     groups,
     electives: [...choices.values()],
+    electiveRules: rules,
     maxRolls: Object.fromEntries(rolls.map((r) => [`${r.sessionId}:${r.sectionId}`, r._max.roll ?? 0])),
   };
 }

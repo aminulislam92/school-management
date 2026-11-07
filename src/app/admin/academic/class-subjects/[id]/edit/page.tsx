@@ -56,6 +56,7 @@ async function EditClassSubject({ params }: { params: Params }) {
             subjectId: String(row.subject.id),
             groupId: row.groupId ? String(row.groupId) : "",
             type: row.type,
+            fourthOnly: row.fourthOnly ? "on" : "",
             writtenFull: s(row.writtenFull), writtenPass: pass(row.writtenFull, row.writtenPass),
             mcqFull: s(row.mcqFull), mcqPass: pass(row.mcqFull, row.mcqPass),
             practicalFull: s(row.practicalFull), practicalPass: pass(row.practicalFull, row.practicalPass),

@@ -20,7 +20,8 @@ export const selectClass =
 export function ErrorText({ code }: { code: string }) {
   const t = useTranslations("admission.errors");
   const [key, arg] = code.split(":");
-  return <>{t(key, { n: arg ?? "", code: arg ?? "" })}</>;
+  // a count ("electiveCount:2") goes in as a number, so Bangla shows ২
+  return <>{t(key, { n: arg && /^\d+$/.test(arg) ? Number(arg) : (arg ?? ""), code: arg ?? "" })}</>;
 }
 
 export function WarningText({ code }: { code: string }) {
@@ -93,6 +94,9 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
   const electives = options.electives.filter((e) => String(e.classId) === classId && (e.groupId === null || String(e.groupId) === effectiveGroup));
   const [checked, setChecked] = useState<string[]>(Array.isArray(values["enrollment.electiveSubjectIds"]) ? values["enrollment.electiveSubjectIds"] : []);
   const takenElectives = electives.filter((e) => checked.includes(String(e.id)));
+  // the class's (or group's) rule: how many to take, a 4th required (services/electives.ts)
+  const rules = options.electiveRules.filter((r) => String(r.classId) === classId);
+  const rule = rules.find((r) => r.groupId !== null && String(r.groupId) === effectiveGroup) ?? rules.find((r) => r.groupId === null) ?? null;
   const nextRoll = (options.maxRolls[`${sessionOk}:${sectionId}`] ?? 0) + 1;
 
   return (
@@ -172,6 +176,7 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
           <fieldset className="space-y-2 sm:col-span-2 lg:col-span-4">
             <legend className="text-sm font-medium">{t("electives")}</legend>
             <p className="text-xs text-muted-foreground">{t("electivesHint")}</p>
+            {rule && <p className="text-xs font-medium" id="elective-rule">{t(rule.fourthRequired ? "electiveRuleFourth" : "electiveRule", { n: rule.pick })}</p>}
             <div className="flex flex-wrap gap-2">
               {electives.map((e) => (
                 <label key={e.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5">
@@ -184,6 +189,7 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
                     className="size-4 accent-primary"
                   />
                   <span className="font-mono text-xs text-muted-foreground">{e.code}</span> {name(e)}
+                  {e.fourthOnly && <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">{t("fourthOnly")}</span>}
                 </label>
               ))}
             </div>

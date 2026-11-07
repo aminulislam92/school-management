@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { NamedFormState } from "@/server/academic/class-actions";
-import { addClassSubjectAction, copyClassSubjectsAction, type CopyState, updateClassSubjectAction } from "@/server/academic/class-subject-actions";
+import { addClassSubjectAction, copyClassSubjectsAction, type CopyState, type RuleState, saveElectiveRuleAction, updateClassSubjectAction } from "@/server/academic/class-subject-actions";
 import { SUBJECT_TYPES } from "@/server/academic/class-subject-schema";
 import { PARTS, PRESETS } from "@/server/services/marks-split";
 
@@ -91,6 +91,10 @@ function Fields({
   // A religion subject is always type RELIGION; others can't be.
   const typeDefault = religion ? "RELIGION" : values.type && values.type !== "RELIGION" ? values.type : "COMPULSORY";
   const [preset, setPreset] = useState<{ n: number; v: Values }>({ n: 0, v: values });
+  // the type picked now (the select resets to typeDefault when the subject changes: same key)
+  const typeKey = `${subjectId}-${typeDefault}`;
+  const [typePick, setTypePick] = useState({ key: typeKey, v: typeDefault });
+  const typeNow = typePick.key === typeKey ? typePick.v : typeDefault;
 
   const error = (name: string) => {
     const code = errors[name];
@@ -129,7 +133,7 @@ function Fields({
         <div className="space-y-2">
           <Label htmlFor="type">{t("type")}</Label>
           {/* key: picking another subject resets the type to what fits it */}
-          <select key={`${subjectId}-${typeDefault}`} id="type" name="type" defaultValue={typeDefault} className={selectClass} aria-invalid={!!errors.type}>
+          <select key={`${subjectId}-${typeDefault}`} id="type" name="type" defaultValue={typeDefault} onChange={(e) => setTypePick({ key: typeKey, v: e.target.value })} className={selectClass} aria-invalid={!!errors.type}>
             {SUBJECT_TYPES.filter((ty) => (religion ? ty === "RELIGION" : ty !== "RELIGION") && (ty !== "OPTIONAL" || canOptional)).map((ty) => (
               <option key={ty} value={ty}>
                 {t(`types.${ty}`)}
@@ -155,6 +159,16 @@ function Fields({
           <input type="hidden" name="groupId" value="" />
         )}
       </div>
+
+      {canOptional && typeNow === "OPTIONAL" && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="fourthOnly" defaultChecked={values.fourthOnly === "on"} className="mt-1" />
+          <span>
+            {t("fourthOnly")}
+            <span className="block text-xs text-muted-foreground">{t("fourthOnlyHint")}</span>
+          </span>
+        </label>
+      )}
 
       <fieldset className="space-y-2" aria-describedby={errors.marks ? "marks-error" : undefined}>
         <legend className="text-sm font-medium">{t("marks")}</legend>
@@ -235,6 +249,42 @@ export function CopyForm({ toClassId, classes }: { toClassId: number; classes: {
           {t("copied", { count: state.copied })}
         </p>
       ) : null}
+    </form>
+  );
+}
+
+/** A block's elective rule: how many electives each student takes, and whether one must be the 4th. */
+export function ElectiveRuleForm(props: { classId: number; groupId: number | null; pick: number | null; fourthRequired: boolean; offered: number; inherited: number | null }) {
+  const t = useTranslations("classSubjects");
+  const [state, formAction, pending] = useActionState<RuleState, FormData>(saveElectiveRuleAction, {});
+  const id = `rule-${props.groupId ?? "all"}`;
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-rule={props.groupId ?? "all"}>
+      <input type="hidden" name="classId" value={props.classId} />
+      <input type="hidden" name="groupId" value={props.groupId ?? ""} />
+      <label htmlFor={`${id}-pick`} className="text-muted-foreground">{t("rule.pick")}</label>
+      <Input
+        key={state.at ?? 0}
+        id={`${id}-pick`}
+        name="pick"
+        inputMode="numeric"
+        defaultValue={props.pick ?? ""}
+        placeholder={props.inherited !== null ? String(props.inherited) : "—"}
+        className="h-7 w-14"
+        aria-describedby={`${id}-hint`}
+      />
+      <label className="flex items-center gap-1.5">
+        <input key={state.at ?? 0} type="checkbox" name="fourthRequired" defaultChecked={props.pick === null ? true : props.fourthRequired} />
+        {t("rule.fourthRequired")}
+      </label>
+      <Button type="submit" variant="outline" size="sm" disabled={pending}>
+        {t("rule.save")}
+      </Button>
+      <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {props.inherited !== null && props.pick === null ? t("rule.inherits", { n: props.inherited }) : t("rule.hint", { n: props.offered })}
+      </span>
+      {state.error && <span role="alert" className="text-xs text-destructive">{t(`rule.errors.${state.error}`)}</span>}
+      {state.saved && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-400">{t("rule.saved")}</span>}
     </form>
   );
 }

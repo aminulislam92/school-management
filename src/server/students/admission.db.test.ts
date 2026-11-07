@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
-import { addClassSubject, ClassSubjectInput } from "@/server/academic/class-subjects";
+import { addClassSubject, ClassSubjectInput, saveElectiveRule } from "@/server/academic/class-subjects";
 import { createSubject, NewSubjectInput } from "@/server/academic/subjects";
 import { AdmissionInput, admissionOptions, admitStudent, findGuardianByPhone, studentLimit } from "./admission";
 
@@ -65,6 +65,8 @@ beforeAll(async () => {
   id.biology = await subject("138", "Biology");
   id.higherMath = await subject("126", "Higher Math");
   id.agri = await subject("134", "Agriculture");
+  const homeScience = await subject("151", "Home Science");
+  await addClassSubject(sdb(), S, ClassSubjectInput.parse({ classId: String(id.nine), subjectId: String(homeScience), groupId: String(id.science), type: "OPTIONAL", fourthOnly: "on", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }), actor);
   for (const [subjectId, groupId] of [[id.biology, id.science], [id.higherMath, id.science], [id.agri, id.humanities]]) {
     await addClassSubject(sdb(), S, ClassSubjectInput.parse({ classId: String(id.nine), subjectId: String(subjectId), groupId: String(groupId), type: "OPTIONAL", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }), actor);
   }
@@ -79,6 +81,7 @@ afterAll(async () => {
     await db.guardian.deleteMany({ where });
     await db.student.deleteMany({ where });
     await db.schoolCounter.deleteMany({ where });
+    await db.electiveRule.deleteMany({ where });
     await db.classSubject.deleteMany({ where: { class: where } });
     await db.subject.deleteMany({ where });
     await db.section.deleteMany({ where });
@@ -167,6 +170,24 @@ describe("admitStudent", () => {
     });
   });
 
+  it("Class Nine science with a rule: take 2, one the 4th; Home Science only as the 4th", async () => {
+    const homeSci = (await db.subject.findFirstOrThrow({ where: { schoolId: S, code: "151" } })).id;
+    await saveElectiveRule(sdb(), S, { classId: id.nine, groupId: id.science, pick: 2, fourthRequired: true }, actor);
+    const nine = (electives: number[], fourth: number | null) =>
+      admit({
+        student: { nameEn: "Rule Student", dateOfBirth: "2011-02-02" },
+        enrollment: { sectionId: String(id.nineSci), roll: "5", electiveSubjectIds: electives.map(String), optionalSubjectId: fourth ? String(fourth) : "" },
+      });
+    expect(await nine([id.biology], id.biology)).toEqual({ ok: false, errors: { "enrollment.electiveSubjectIds": "electiveCount:2" } });
+    expect(await nine([id.biology, id.higherMath], null)).toEqual({ ok: false, errors: { "enrollment.optionalSubjectId": "fourthRequired" } });
+    expect(await nine([id.biology, homeSci], id.biology)).toEqual({ ok: false, errors: { "enrollment.optionalSubjectId": "fourthOnly" } });
+    // the options carry the rule and the flag, for the form's hint
+    const o = await admissionOptions(sdb());
+    expect(o.electiveRules.filter((r) => r.classId === id.nine)).toEqual([{ classId: id.nine, groupId: id.science, pick: 2, fourthRequired: true }]);
+    expect(o.electives.find((e) => e.id === homeSci)?.fourthOnly).toBe(true);
+    await saveElectiveRule(sdb(), S, { classId: id.nine, groupId: id.science, pick: null, fourthRequired: true }, actor);
+  });
+
   it("warnings first; saved once accepted", async () => {
     const odd = { student: { nameEn: "Young", dateOfBirth: "2023-01-01" }, enrollment: { sectionId: String(id.sixB), roll: "1" } }; // 3 years old in Class Six
     expect(await admit(odd)).toEqual({ ok: false, errors: {}, warnings: ["ageForClass"] });
@@ -185,7 +206,7 @@ describe("admitStudent", () => {
   it("offers the form only this school's choices", async () => {
     const o = await admissionOptions(sdb());
     expect(o.sections.map((s) => s.id)).not.toContain(id.otherSection);
-    expect(o.electives.filter((e) => e.classId === id.nine).map((e) => [e.code, e.groupId === id.science ? "Sci" : "Hum"])).toEqual([["138", "Sci"], ["126", "Sci"], ["134", "Hum"]]);
+    expect(o.electives.filter((e) => e.classId === id.nine).map((e) => [e.code, e.groupId === id.science ? "Sci" : "Hum"])).toEqual([["151", "Sci"], ["138", "Sci"], ["126", "Sci"], ["134", "Hum"]]);
     expect(o.maxRolls[`${id.session}:${id.sixA}`]).toBe(3);
   });
 });

@@ -333,6 +333,7 @@ model School {
   notices               Notice[]
   auditLogs             AuditLog[]
   resultAdjustments     ResultAdjustment[]
+  electiveRules         ElectiveRule[]
 }
 
 model SchoolSetting {
@@ -682,6 +683,8 @@ model SchoolClass {
   notices        Notice[]
   admissionSeats AdmissionSeat[]
 
+  electiveRules ElectiveRule[]
+
   @@unique([schoolId, order])
 }
 
@@ -698,6 +701,8 @@ model Group {
   enrollments   Enrollment[]
   feeStructures FeeStructure[]
   applications  AdmissionApplication[]
+
+  electiveRules ElectiveRule[]
 
   @@unique([schoolId, nameEn])
 }
@@ -758,6 +763,7 @@ model ClassSubject {
   subjectId     Int
   groupId       Int? // null = all groups / no group
   type          SubjectType @default(COMPULSORY)
+  fourthOnly    Boolean     @default(false) // OPTIONAL only: may be taken only as the 4th subject (e.g. Agriculture, Home Science)
   writtenFull   Int         @default(0)
   writtenPass   Int         @default(0)
   mcqFull       Int         @default(0)
@@ -1665,4 +1671,27 @@ model AdmissionPaySetting {
   updatedAt    DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
+}
+
+/**
+ * How many OPTIONAL ("elective") subjects each student of a class (and group) takes, and whether
+ * one of them must be the 4th subject. Class 9 Science, 2012 curriculum: pick 2 — Higher Math or
+ * Biology as a main subject, and one 4th from the other, Agriculture or Home Science (those two
+ * are `fourthOnly`). No rule = free choice (as before).
+ */
+model ElectiveRule {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  classId        Int
+  groupId        Int? // null = the whole class (or a class without groups)
+  pick           Int
+  fourthRequired Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+
+  school School      @relation(fields: [schoolId], references: [id])
+  class  SchoolClass @relation(fields: [classId], references: [id])
+  group  Group?      @relation(fields: [groupId], references: [id], onDelete: Cascade) // a group's rule never turns into the class's
+
+  @@unique([classId, groupId])
+  @@index([schoolId])
 }
