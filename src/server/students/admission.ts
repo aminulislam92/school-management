@@ -86,15 +86,19 @@ export async function studentLimit(sdb: SchoolDb, now = new Date()) {
 
 // ── Admission ──────────────────────────────────────────────────────────
 
+class ApplicationTaken extends Error {}
+
 /**
  * @param acceptWarnings the user saw the warnings (odd age, birth-registration year) and said "admit anyway".
+ * @param applicationId admitted from this online application (T6.11): it must still be SELECTED and
+ *   not admitted; it becomes ADMITTED with the new student, in the same transaction.
  */
 export async function admitStudent(
   sdb: SchoolDb,
   schoolId: number,
   input: AdmissionInput,
   actorId: number,
-  { acceptWarnings = false, now = new Date() } = {},
+  { acceptWarnings = false, now = new Date(), applicationId = null as number | null } = {},
 ): Promise<AdmissionResult> {
   const { student, guardians, enrollment: en } = input;
 
@@ -153,9 +157,14 @@ export async function admitStudent(
         if (electiveRows.length) {
           await tx.enrollmentSubject.createMany({ data: electiveRows.map((subjectId) => ({ schoolId, enrollmentId: e.id, subjectId })) });
         }
+        if (applicationId !== null) {
+          // only once, only a chosen child (two clerks admitting the same application: one wins)
+          const took = await tx.admissionApplication.updateMany({ where: { id: applicationId, schoolId, status: "SELECTED", studentId: null }, data: { status: "ADMITTED", studentId: s.id } });
+          if (took.count !== 1) throw new ApplicationTaken();
+        }
         await audit(tx, {
           schoolId, userId: actorId, action: "ADMIT", entity: "Student", entityId: s.id,
-          after: { studentCode, nameEn: student.nameEn, sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
+          after: { studentCode, nameEn: student.nameEn, ...(applicationId !== null ? { application: applicationId } : {}), sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
         });
         return { studentId: s.id, studentCode };
       },
@@ -163,6 +172,7 @@ export async function admitStudent(
     );
     return { ok: true, ...created };
   } catch (e) {
+    if (e instanceof ApplicationTaken) return fail("form", "applicationTaken");
     // Someone took the same roll / birth registration a moment ago.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       const target = String(e.meta?.target ?? "");

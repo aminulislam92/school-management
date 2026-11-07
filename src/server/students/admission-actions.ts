@@ -21,10 +21,13 @@ export async function admitStudentAction(_prev: AdmissionFormState, formData: Fo
   const parsed = parseAdmissionForm(formData);
   if (!parsed.success) return { errors: admissionErrors(parsed.error), values, at: Date.now() };
 
-  const result = await admitStudent(sdb, school.id, parsed.data, user.id, { acceptWarnings: formData.get("acceptWarnings") === "on" });
+  // admitting a child chosen online (T6.11): the service checks it is still SELECTED, in this school
+  const applicationId = Number(formData.get("applicationId")) || null;
+  const result = await admitStudent(sdb, school.id, parsed.data, user.id, { acceptWarnings: formData.get("acceptWarnings") === "on", applicationId });
   if (!result.ok) return { errors: result.errors, warnings: result.warnings, values, at: Date.now() };
 
   revalidatePath("/admin/students");
+  if (applicationId) revalidatePath("/admin/admission", "layout");
   return { created: { studentId: result.studentId, studentCode: result.studentCode, name: parsed.data.student.nameBn }, at: Date.now() };
 }
 

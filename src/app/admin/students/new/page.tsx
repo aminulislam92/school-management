@@ -6,9 +6,12 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { admissionOptions, studentLimit } from "@/server/students/admission";
+import { admitFormValues, applicationForAdmit } from "@/server/admission/selection";
 import { AdmissionForm } from "./admission-form";
 
-export default async function NewStudentPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function NewStudentPage({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("admissionForm");
   return (
     <div className="space-y-6">
@@ -17,18 +20,26 @@ export default async function NewStudentPage() {
         <p className="text-sm text-muted-foreground">{t("hint")}</p>
       </div>
       <Suspense fallback={<Skeleton className="h-[48rem] w-full max-w-4xl" />}>
-        <Admission />
+        <Admission searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Admission() {
+async function Admission({ searchParams }: { searchParams: SearchParams }) {
   await requirePermission("student.write");
   await connection(); // today's date and the current plan
   const { sdb } = await getSchoolDb();
   const t = await getTranslations("admissionForm");
   const [options, limit] = await Promise.all([admissionOptions(sdb), studentLimit(sdb)]);
+  const today = toDhakaYmd(new Date());
+
+  // ?application=12: a child chosen online (T6.11), the form filled from the application
+  const raw = (await searchParams).application;
+  const appId = Number(Array.isArray(raw) ? raw[0] : raw);
+  const app = raw ? (Number.isInteger(appId) && appId > 0 ? await applicationForAdmit(sdb, appId) : null) : undefined;
+  const where = app === null && Number.isInteger(appId) && appId > 0 ? await sdb.admissionApplication.findUnique({ where: { id: appId }, select: { circularId: true, seatId: true } }) : null;
+  const section = app ? (options.sections.find((s) => s.classId === app.seat.classId && (app.groupId === null || s.groupId === app.groupId)) ?? null) : null;
 
   if (options.sections.length === 0) return <p className="text-muted-foreground">{t("setupFirst")}</p>;
   const full = limit.max !== null && limit.active >= limit.max;
@@ -39,7 +50,16 @@ async function Admission() {
           {t(full ? "planFull" : "planUsage", { active: limit.active, max: limit.max, plan: limit.plan ?? "" })}
         </p>
       )}
-      {!full && <AdmissionForm options={options} today={toDhakaYmd(new Date())} />}
+      {!full && (
+        <AdmissionForm
+          options={options}
+          today={today}
+          initial={app ? admitFormValues(app, section?.id ?? null, today) : undefined}
+          // gone (admitted, no longer chosen): the form says so — but stays mounted, so right after
+          // admitting it (this page renders again, the application now admitted) "admitted" still shows
+          application={app ? { id: app.id, appNo: app.appNo, back: `/admin/admission/${app.circularId}/selection?class=${app.seatId}` } : app === null ? { id: 0, appNo: "", back: where ? `/admin/admission/${where.circularId}/selection?class=${where.seatId}` : "/admin/admission", gone: true } : undefined}
+        />
+      )}
     </div>
   );
 }

@@ -86,15 +86,35 @@ const fullSelect = {
   id: true, appNo: true, token: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { fee: true, selection: true, class: { select: { nameBn: true, nameEn: true } } } },
+  seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
+  meritPos: true,
 } as const;
 
-/** The parent's own copy, by the secret in their link. */
+/**
+ * The parent's own copy, by the secret in their link. Until the class's result is published
+ * (T6.11) a chosen / waiting / not chosen child still shows "accepted": the office may run the
+ * choice again. A waiting child sees their place among those still waiting.
+ */
 export async function applicationByToken(sdb: SchoolDb, token: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
   const a = await sdb.admissionApplication.findUnique({ where: { token }, select: fullSelect });
-  return a ? { ...a, sscGpa: a.sscGpa?.toFixed(2) ?? null, seat: { ...a.seat, fee: a.seat.fee.toString() } } : null;
+  if (!a) return null;
+  const { meritPos, ...rest } = a;
+  const hidden = !a.seat.resultAt && (a.status === "SELECTED" || a.status === "WAITING" || a.status === "NOT_SELECTED");
+  const waitingPlace =
+    a.status === "WAITING" && a.seat.resultAt && meritPos !== null
+      ? await sdb.admissionApplication.count({ where: { seatId: a.seat.id, status: "WAITING", meritPos: { lte: meritPos } } })
+      : null;
+  return {
+    ...rest,
+    status: hidden ? ("PAID" as const) : a.status,
+    // a decision note on a child taken off the list after the result is the reason (shown)
+    decisionNote: hidden ? null : a.decisionNote,
+    waitingPlace,
+    sscGpa: a.sscGpa?.toFixed(2) ?? null,
+    seat: { ...a.seat, fee: a.seat.fee.toString(), resultNote: a.seat.resultAt ? a.seat.resultNote : null },
+  };
 }
 export type ApplicationCopy = NonNullable<Awaited<ReturnType<typeof applicationByToken>>>;
 

@@ -985,7 +985,8 @@
       "notFound": "Student not found.",
       "electiveCount": "Take exactly {n, number} electives in this class/group.",
       "fourthRequired": "Pick one of the electives taken as the 4th subject.",
-      "fourthOnly": "A \"4th only\" subject (like Agriculture, Home Science) that is taken must be the 4th subject."
+      "fourthOnly": "A \"4th only\" subject (like Agriculture, Home Science) that is taken must be the 4th subject.",
+      "applicationTaken": "This application was admitted already, or is no longer selected."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1067,7 +1068,10 @@
     "list": "Student list",
     "electiveRule": "Pick {n, number} subjects.",
     "electiveRuleFourth": "Pick {n, number} subjects; one of them is the 4th.",
-    "fourthOnly": "4th only"
+    "fourthOnly": "4th only",
+    "fromApplication": "Admitting from online application {appNo}: filled from the application, please check. Once admitted the application shows \"admitted\".",
+    "backToSelection": "Back to the lists",
+    "applicationGone": "This application can't be admitted: it isn't selected, its result isn't published, or it was admitted already."
   },
   "studentsPage": {
     "title": "Students",
@@ -3165,7 +3169,8 @@
     "queued": {
       "absent": "SMS to {n, number} guardians in 10 minutes (fix a mark before then and it won't go).",
       "receipt": "Sending the receipt to the guardian by SMS.",
-      "result": "Result SMS to {n, number} guardians."
+      "result": "Result SMS to {n, number} guardians.",
+      "admission": "{n, number} parents will get an SMS."
     },
     "noPhone": " {n, number} guardians have no mobile number.",
     "credits": "SMS not sent: not enough credits (needed {needed, number}, have {balance, number}). Ask the platform admin for credits.",
@@ -4256,7 +4261,8 @@
       "outside": "Must be inside the circular's dates.",
       "age": "Enter years from 0 to 25.",
       "ageOrder": "The maximum age can't be below the minimum.",
-      "meritSsc": "Merit by SSC GPA is only for classes 11-12."
+      "meritSsc": "Merit by SSC GPA is only for classes 11-12.",
+      "chosenLocked": "Children are chosen in this class, so its seats and way of choosing can't change."
     },
     "classStatus": "State",
     "classOpen": "Open",
@@ -4371,7 +4377,10 @@
         "storeId": "Store ID: letters, digits, - and _ only.",
         "required": "Needed to turn online payment on."
       }
-    }
+    },
+    "choose": "Choose",
+    "chosenDraft": "Draft lists",
+    "resultOut": "Result out"
   },
   "apply": {
     "backHome": "Home",
@@ -4621,7 +4630,9 @@
         "gateway": "The payment gateway isn't answering. Try again a little later.",
         "notFound": "The application wasn't found."
       }
-    }
+    },
+    "seeResult": "See the result",
+    "waitingPlace": "Your place on the waiting list: {n, number}"
   },
   "subjectImport": {
     "title": "Add subjects from a CSV file",
@@ -4704,5 +4715,111 @@
       "groupUnknown": "No open group has this name.",
       "dupInFile": "This subject is already in this class earlier in the file (line {line, number})."
     }
+  },
+  "admissionSelect": {
+    "back": "Back to the circular",
+    "title": "Choosing and results",
+    "pickClass": "Pick a class",
+    "stages": {
+      "notRun": "not chosen",
+      "chosen": "draft lists",
+      "published": "published"
+    },
+    "howHints": {
+      "LOTTERY": "Every accepted application takes part. Each draw makes a lottery code; it is published with the result so anyone can re-check the order.",
+      "EXAM": "Admission test marks, highest first. A tie: the earlier application first. Absent children are not ranked.",
+      "MERIT": "SSC GPA, highest first. A tie: the earlier application first."
+    },
+    "facts": "{seats, number} seats · {accepted, number} accepted applications",
+    "stillOpenHint": "Applications for this class are still open. Wait for the last day, or stop the class on the circular's page, before choosing.",
+    "unpaidHint": "{unpaid, number} applications have no fee yet, {trx, number} TrxIDs wait to be checked. Only accepted applications are chosen from.",
+    "seeThem": "See them",
+    "lateAccepted": "{n, number} applications were accepted after the last run and are not in the lists. Run again before publishing.",
+    "marksTitle": "Admission test marks",
+    "runTitle": "Choose",
+    "nobody": "No accepted applications in this class.",
+    "closeFirst": "You can choose once applications are closed.",
+    "undo": "Take the run back",
+    "resultTitle": "Result",
+    "draftTitle": "Draft lists (not published)",
+    "publishedOn": "Published {when}",
+    "draftHint": "Parents still see \"accepted\". Run again as often as needed before publishing.",
+    "lotteryCode": "Lottery code",
+    "place": "Place",
+    "appNo": "Application",
+    "child": "Child",
+    "marks": "Marks",
+    "gpa": "GPA",
+    "result": "Result",
+    "absent": "Absent",
+    "admitOne": "Admission form",
+    "publishTitle": "Publish the result",
+    "afterTitle": "After publishing",
+    "seeOnSite": "Result on the website",
+    "resendSms": "SMS the rest",
+    "resendHint": "Only those who didn't get the result SMS yet (e.g. after buying credits). Nobody gets it twice.",
+    "admitTitle": "Admit the chosen as students",
+    "admitHint": "One by one: \"Admission form\" in the list opens the admission form filled from the application (add a photo, electives …). Or admit all of them into one section below.",
+    "saving": "Saving…",
+    "saveMarks": "Save marks",
+    "marksHint": "0 to 999.99. Tick \"Absent\" for those who didn't sit it. Changing marks after a run takes the run back.",
+    "marksSaved": "Marks saved.",
+    "waitlist": "How many on the waiting list",
+    "running": "Choosing…",
+    "runAgain": "Run again",
+    "run": "Choose",
+    "runHint": "As many as there are seats are selected, the next ones wait, the rest are not selected. Nobody sees it before you publish.",
+    "runAgainHint": "The lists are made anew (a new code for a lottery). Every run stays in the audit log.",
+    "ran": "Selected {selected, number} · waiting {waiting, number} · not selected {rest, number}",
+    "note": "What the chosen must do",
+    "notePlaceholder": "E.g. Come to the office by 15 December with the original birth registration and 2 photos to complete admission.",
+    "smsAll": "SMS every parent their result",
+    "publishing": "Publishing…",
+    "publish": "Publish the result",
+    "publishHint": "After publishing the lists can't change.",
+    "callNext": "Call the next one waiting ({appNo})",
+    "noneWaiting": "Nobody is waiting",
+    "smsParent": "SMS the parent",
+    "called": "{appNo} is now selected.",
+    "takeOff": "Take off the list",
+    "takeOffReason": "Reason (the parent sees it)",
+    "takeOffConfirm": "Take off",
+    "section": "Section",
+    "admitting": "Admitting…",
+    "admitAll": "Admit all into this section",
+    "admitAllHint": "In merit order, rolls after the section's last. Those who don't fit (another group's section, electives to pick, a guardian who isn't a parent) are listed: admit them with the form.",
+    "admittedN": "{n, number} admitted.",
+    "useForm": "Admit with the form",
+    "errors": {
+      "notFound": "Not found.",
+      "notExam": "This class has no admission test.",
+      "published": "The result is published; it can't change.",
+      "marks": "The marks in red aren't right (0 to 999.99).",
+      "stillOpen": "Applications are still open.",
+      "waitlist": "Enter a waiting list size from 0 to 500.",
+      "nobody": "No accepted applications.",
+      "marksMissing": "{n, number} applications have no marks (or tick Absent).",
+      "notRun": "Choose first.",
+      "notPublished": "Possible once the result is published.",
+      "notChosen": "This application isn't on the lists.",
+      "reason": "Write a reason (3 letters or more).",
+      "nobodyWaiting": "Nobody is waiting.",
+      "section": "Pick a section of this class.",
+      "nobodyToAdmit": "No chosen children left to admit.",
+      "guardianForm": "the guardian isn't a parent; their name goes in the form"
+    }
+  },
+  "admissionResult": {
+    "title": "{cls}: admission result",
+    "publishedOn": "Published {when}",
+    "chosenTitle": "Selected ({n, number})",
+    "waitingTitle": "Waiting list ({n, number})",
+    "waitingHint": "Called in this order if a selected child doesn't get admitted.",
+    "none": "Nobody.",
+    "no": "No.",
+    "appNo": "Application",
+    "name": "Name",
+    "lotteryCode": "Lottery code: {code}. Each application's place = SHA-256(\"code:application number\"), smallest first; anyone can re-check it.",
+    "findYours": "To see your own application:"
   }
 }

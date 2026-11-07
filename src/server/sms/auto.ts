@@ -211,3 +211,33 @@ export async function admissionSms(sdb: SchoolDb, school: SmsSchool & { phone: s
         : `${name}: admission application ${input.appNo} was not accepted.${input.reason ? ` Reason: ${input.reason.slice(0, 80)}.` : ""}${contact}`;
   return send(sdb, school.id, "ADMISSION", [{ to: input.to, body, refKey: input.refKey }], 0, null);
 }
+
+/**
+ * Online admission results (T6.11): one SMS per child when a class's result is published, and
+ * one when a child on the waiting list is called. Short, the details are on the parent's copy.
+ */
+export async function admissionResultSms(
+  sdb: SchoolDb,
+  school: SmsSchool & { phone: string | null },
+  className: { nameBn: string; nameEn: string },
+  items: { to: string; appNo: string; kind: "SELECTED" | "WAITING" | "NOT_SELECTED" | "CALLED"; place: number | null; refKey: string }[],
+): Promise<AutoSms> {
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true } });
+  const locale = smsLocale(setting?.defaultLocale ?? "bn");
+  const name = nameIn(school, locale);
+  const cls = nameIn(className, locale);
+  const contact = school.phone ? (locale === "bn" ? ` যোগাযোগ: ${school.phone}` : ` Contact: ${school.phone}`) : "";
+  const body = (i: (typeof items)[number]) => {
+    if (locale === "bn") {
+      if (i.kind === "SELECTED") return `${name}: অভিনন্দন! ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে। ভর্তির নিয়ম আবেদনের কপিতে দেখুন।${contact}`;
+      if (i.kind === "CALLED") return `${name}: অপেক্ষমাণ তালিকা থেকে ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে। দ্রুত ভর্তি হোন।${contact}`;
+      if (i.kind === "WAITING") return `${name}: ভর্তি আবেদন ${i.appNo} ${cls}-এর অপেক্ষমাণ তালিকায় ${smsInt(i.place ?? 0, locale)} নম্বরে আছে। আসন খালি হলে জানানো হবে।`;
+      return `${name}: ভর্তি আবেদন ${i.appNo} ${cls}-এ এবার নির্বাচিত হয়নি।`;
+    }
+    if (i.kind === "SELECTED") return `${name}: Congratulations! Application ${i.appNo} is selected for ${cls}. See your copy for how to get admitted.${contact}`;
+    if (i.kind === "CALLED") return `${name}: from the waiting list, application ${i.appNo} is now selected for ${cls}. Please get admitted soon.${contact}`;
+    if (i.kind === "WAITING") return `${name}: application ${i.appNo} is number ${i.place ?? 0} on the waiting list for ${cls}. We will tell you if a seat frees up.`;
+    return `${name}: application ${i.appNo} was not selected for ${cls} this time.`;
+  };
+  return send(sdb, school.id, "ADMISSION", items.map((i) => ({ to: i.to, body: body(i), refKey: i.refKey })), 0, null);
+}

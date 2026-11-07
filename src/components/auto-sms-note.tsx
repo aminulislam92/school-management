@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import type { AutoSms } from "@/server/sms/auto-text";
 
-export function AutoSmsNote({ sms, kind, className }: { sms?: AutoSms; kind: "absent" | "receipt" | "result"; className?: string }) {
+export function AutoSmsNote({ sms, kind, className }: { sms?: AutoSms; kind: "absent" | "receipt" | "result" | "admission"; className?: string }) {
   const t = useTranslations("autoSms");
   if (!sms || sms.status === "off" || sms.status === "nothing") return null;
   if (sms.status === "queued") {

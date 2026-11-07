@@ -1,0 +1,142 @@
+"use server";
+
+// Choosing the children (T6.11): the office (admission.manage); admitting them as students also
+// needs student.write. Each action is bound to its class (seat) or application id; the service
+// checks it belongs to this school (sdb). SMS problems never undo a saved change.
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { getSchoolDb } from "@/lib/tenant";
+import { assertPermission } from "@/server/auth/dal";
+import type { SchoolDb } from "@/server/db/school-db";
+import { admissionResultSms, tryAutoSms } from "@/server/sms/auto";
+import type { AutoSms } from "@/server/sms/auto-text";
+import { admitSelected, callNextWaiting, cancelSelected, publishResult, runSelection, saveExamMarks, undoSelection, type AdmitOutcome, type MarkEntry } from "./selection";
+
+export type SelectState = {
+  error?: string;
+  errors?: Record<string, string>;
+  values?: Record<string, string>;
+  done?: boolean;
+  counts?: Record<string, number>;
+  sms?: AutoSms;
+  outcomes?: AdmitOutcome[];
+  at?: number;
+};
+
+async function office(alsoAdmit = false) {
+  const user = await assertPermission("admission.manage");
+  if (alsoAdmit) await assertPermission("student.write");
+  const { school, sdb } = await getSchoolDb();
+  return { user, school, sdb };
+}
+
+const refresh = () => revalidatePath("/admin/admission", "layout");
+const now = () => Date.now();
+
+async function schoolForSms(schoolId: number) {
+  return db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { id: true, nameBn: true, nameEn: true, phone: true } });
+}
+
+/** Marks typed for each accepted child: `marks_<id>` and the `absent_<id>` box. */
+export async function saveExamMarksAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const ids = String(formData.get("ids") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const entries: MarkEntry[] = ids.map((id) => ({ id, marks: String(formData.get(`marks_${id}`) ?? ""), absent: formData.get(`absent_${id}`) === "on" }));
+  const values = Object.fromEntries(entries.flatMap((e) => [[`marks_${e.id}`, e.marks], [`absent_${e.id}`, e.absent ? "on" : ""]]));
+  const r = await saveExamMarks(sdb, school.id, seatId, entries, user.id);
+  if (!r.ok) return { error: r.error, errors: r.errors ? Object.fromEntries(Object.entries(r.errors).map(([k, v]) => [`marks_${k}`, v])) : undefined, values, at: now() };
+  refresh();
+  return { done: true, at: now() };
+}
+
+export async function runSelectionAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const raw = String(formData.get("waitlist") ?? "").trim().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+  const waitlist = raw === "" ? 0 : Number(raw);
+  const r = await runSelection(sdb, school.id, seatId, waitlist, user.id);
+  if (!r.ok) return { error: r.error, values: { waitlist: raw }, at: now() };
+  refresh();
+  return { done: true, counts: r.counts, at: now() };
+}
+
+export async function undoSelectionAction(seatId: number): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const r = await undoSelection(sdb, school.id, seatId, user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  refresh();
+  return { done: true, at: now() };
+}
+
+/** Everyone gets one SMS with their result (the refKey keeps it to one, so "send again" only fills gaps). */
+async function tellResults(sdb: SchoolDb, schoolId: number, seatId: number): Promise<AutoSms> {
+  const seat = await sdb.admissionSeat.findUnique({ where: { id: seatId }, select: { resultAt: true, class: { select: { nameBn: true, nameEn: true } } } });
+  if (!seat?.resultAt) return { status: "nothing" };
+  const apps = await sdb.admissionApplication.findMany({
+    where: { seatId, status: { in: ["SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] }, meritPos: { not: null } },
+    orderBy: { meritPos: "asc" },
+    select: { id: true, appNo: true, phone: true, status: true },
+  });
+  // unranked (absent, no GPA) are NOT_SELECTED without a place: they get the same "not selected"
+  const unranked = await sdb.admissionApplication.findMany({ where: { seatId, status: "NOT_SELECTED", meritPos: null, decisionNote: null }, select: { id: true, appNo: true, phone: true, status: true } });
+  let place = 0;
+  const items = [...apps, ...unranked]
+    .filter((a) => a.status !== "ADMITTED")
+    .map((a) => ({
+      to: a.phone, appNo: a.appNo, kind: a.status as "SELECTED" | "WAITING" | "NOT_SELECTED", place: a.status === "WAITING" ? ++place : null,
+      refKey: `adm-result-${a.id}`,
+    }));
+  const school = await schoolForSms(schoolId);
+  return tryAutoSms(() => admissionResultSms(sdb, school, seat.class, items));
+}
+
+export async function publishResultAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const note = String(formData.get("note") ?? "").trim().slice(0, 1000);
+  const r = await publishResult(sdb, school.id, seatId, note, user.id);
+  if (!r.ok) return { error: r.error, values: { note }, at: now() };
+  const sms = formData.get("sms") === "on" ? await tellResults(sdb, school.id, seatId) : undefined;
+  refresh();
+  return { done: true, sms, at: now() };
+}
+
+export async function resendResultSmsAction(seatId: number): Promise<SelectState> {
+  const { school, sdb } = await office();
+  const sms = await tellResults(sdb, school.id, seatId);
+  refresh();
+  return { done: true, sms, at: now() };
+}
+
+export async function cancelSelectedAction(applicationId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const reason = String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (reason.length < 3) return { errors: { reason: "reason" }, at: now() };
+  const r = await cancelSelected(sdb, school.id, applicationId, reason, user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  refresh();
+  return { done: true, at: now() };
+}
+
+export async function callNextAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const r = await callNextWaiting(sdb, school.id, seatId, user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  let sms: AutoSms | undefined;
+  if (r.called && formData.get("sms") === "on") {
+    const seat = await sdb.admissionSeat.findUniqueOrThrow({ where: { id: seatId }, select: { class: { select: { nameBn: true, nameEn: true } } } });
+    const s = await schoolForSms(school.id);
+    const c = r.called;
+    sms = await tryAutoSms(() => admissionResultSms(sdb, s, seat.class, [{ to: c.phone, appNo: c.appNo, kind: "CALLED", place: null, refKey: `adm-called-${c.applicationId}` }]));
+  }
+  refresh();
+  return { done: true, sms, values: r.called ? { called: r.called.appNo } : undefined, at: now() };
+}
+
+export async function admitSelectedAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office(true);
+  const sectionId = Number(formData.get("sectionId"));
+  const r = await admitSelected(sdb, school.id, seatId, Number.isInteger(sectionId) ? sectionId : 0, user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  refresh();
+  revalidatePath("/admin/students");
+  return { done: true, outcomes: r.outcomes, at: now() };
+}

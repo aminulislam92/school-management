@@ -395,18 +395,23 @@ model AdmissionCircular {
 
 // One class in a circular: seats, the application fee and how children are chosen.
 model AdmissionSeat {
-  id         Int                @id @default(autoincrement())
-  schoolId   Int
-  circularId Int
-  classId    Int
-  seats      Int
-  fee        Decimal            @db.Decimal(10, 2) // application fee, ৳ (0 = free)
-  selection  AdmissionSelection @default(LOTTERY)
-  isOpen     Boolean            @default(true) // the school can stop one class early (seats full …)
-  applyFrom  DateTime? // this class's own dates, inside the circular's; null = the circular's
-  applyTo    DateTime?
-  minAge     Int? // completed years on the circular's ageOn; null = no limit
-  maxAge     Int?
+  id          Int                @id @default(autoincrement())
+  schoolId    Int
+  circularId  Int
+  classId     Int
+  seats       Int
+  fee         Decimal            @db.Decimal(10, 2) // application fee, ৳ (0 = free)
+  selection   AdmissionSelection @default(LOTTERY)
+  isOpen      Boolean            @default(true) // the school can stop one class early (seats full …)
+  applyFrom   DateTime? // this class's own dates, inside the circular's; null = the circular's
+  applyTo     DateTime?
+  minAge      Int? // completed years on the circular's ageOn; null = no limit
+  maxAge      Int?
+  // choosing (T6.11): run once applications are closed, redone freely until published
+  lotterySeed String? // LOTTERY: the draw's code — anyone can re-check the order with it
+  selectedAt  DateTime? // when the merit / waiting lists were made; null = not yet
+  resultAt    DateTime? // published: parents see it, the lists are fixed
+  resultNote  String?            @db.Text // what the chosen must do (documents, last day to get admitted)
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
@@ -446,6 +451,10 @@ model AdmissionApplication {
   sscGpa           Decimal?          @db.Decimal(3, 2)
   ip               String? // for the per-hour limit
   decisionNote     String?           @db.Text // why it was rejected (shown to the parent)
+  examMarks        Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
+  examAbsent       Boolean           @default(false) // EXAM: did not sit the test (not ranked)
+  meritPos         Int? // place in the class's order after choosing (1 = first); null = not ranked
+  studentId        Int?              @unique // ADMITTED: the student made from it
   decidedById      Int? // who accepted / rejected it
   decidedAt        DateTime?
   createdAt        DateTime          @default(now())
@@ -456,6 +465,7 @@ model AdmissionApplication {
   seat      AdmissionSeat      @relation(fields: [seatId], references: [id])
   group     Group?             @relation(fields: [groupId], references: [id])
   decidedBy User?              @relation("AdmissionDecidedBy", fields: [decidedById], references: [id])
+  student   Student?           @relation(fields: [studentId], references: [id])
   payments  AdmissionPayment[]
 
   @@unique([circularId, birthRegNo])
@@ -816,10 +826,11 @@ model Student {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  school      School            @relation(fields: [schoolId], references: [id])
-  user        User?             @relation(fields: [userId], references: [id])
+  school      School                @relation(fields: [schoolId], references: [id])
+  user        User?                 @relation(fields: [userId], references: [id])
   guardians   StudentGuardian[]
   enrollments Enrollment[]
+  application AdmissionApplication? // admitted from an online application (T6.11)
 
   @@unique([schoolId, studentCode])
   @@unique([schoolId, birthRegNo])

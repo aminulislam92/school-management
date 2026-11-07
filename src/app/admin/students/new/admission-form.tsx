@@ -14,15 +14,23 @@ import type { AdmissionOptions } from "@/server/students/admission";
 import { StudentPhoto } from "../_components/student-photo";
 import { EnrollmentPart, ErrorText, FieldError, one, selectClass, StudentPart, WarningText, type Values } from "../_components/student-fields";
 
-export function AdmissionForm({ options, today }: { options: AdmissionOptions; today: string }) {
+/** `application`: admitting a child chosen online (T6.11); `initial` is filled from it. */
+export function AdmissionForm({ options, today, initial, application }: { options: AdmissionOptions; today: string; initial?: Values; application?: { id: number; appNo: string; back: string; gone?: boolean } }) {
   const t = useTranslations("admissionForm");
   const [state, formAction, pending] = useActionState<AdmissionFormState, FormData>(admitStudentAction, {});
-  if (state.created) return <Created created={state.created} />;
+  if (state.created) return <Created created={state.created} back={application?.back} />;
+  if (application?.gone) return <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100" id="application-gone">{t("applicationGone")}</p>;
 
-  const values: Values = state.values ?? { "student.admissionDate": today, primaryGuardian: "0", "guardians.0.relation": "FATHER", "guardians.1.relation": "MOTHER" };
+  const values: Values = state.values ?? initial ?? { "student.admissionDate": today, primaryGuardian: "0", "guardians.0.relation": "FATHER", "guardians.1.relation": "MOTHER" };
   const errors = state.errors ?? {};
   return (
     <form action={formAction} className="max-w-4xl space-y-6" noValidate>
+      {application && (
+        <>
+          <input type="hidden" name="applicationId" value={application.id} />
+          <p className="rounded-md border border-sky-500/40 bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100" id="from-application">{t("fromApplication", { appNo: application.appNo })}</p>
+        </>
+      )}
       {/* New key after every result: fresh fields with the right values (React resets the form after an action). */}
       <div key={state.at ?? 0} className="space-y-6">
         <EnrollmentPart options={options} values={values} errors={errors} />
@@ -169,7 +177,7 @@ function GuardianRow({ i, values, errors }: { i: number; values: Values; errors:
 
 // ── Done ──────────────────────────────────────────────────────────────
 
-function Created({ created }: { created: NonNullable<AdmissionFormState["created"]> }) {
+function Created({ created, back }: { created: NonNullable<AdmissionFormState["created"]>; back?: string }) {
   const t = useTranslations("admissionForm");
   return (
     <Card className="max-w-lg border-emerald-600/40">
@@ -191,6 +199,11 @@ function Created({ created }: { created: NonNullable<AdmissionFormState["created
           <Link href="/admin/students" className={buttonVariants({ variant: "outline" })}>
             {t("list")}
           </Link>
+          {back && (
+            <Link href={back} className={buttonVariants({ variant: "outline" })} id="back-to-selection">
+              {t("backToSelection")}
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>

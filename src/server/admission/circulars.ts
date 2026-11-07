@@ -21,7 +21,7 @@ type SeatLike = { classId: number; seats: number; fee: string | { toString(): st
 const ymd = (d: string | Date | null) => (d === null ? "" : typeof d === "string" ? d : toDhakaYmd(d));
 const seatText = (s: SeatLike) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}${s.isOpen ? "" : ":CLOSED"}${s.applyFrom || s.applyTo ? `:${ymd(s.applyFrom)}..${ymd(s.applyTo)}` : ""}${s.minAge !== null || s.maxAge !== null ? `:age ${s.minAge ?? ""}-${s.maxAge ?? ""}` : ""}`;
 
-const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, class: { select: { nameBn: true, nameEn: true, order: true, level: true, hasGroups: true } } } as const;
+const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, selectedAt: true, resultAt: true, class: { select: { nameBn: true, nameEn: true, order: true, level: true, hasGroups: true } } } as const;
 
 export async function listCirculars(sdb: SchoolDb) {
   const rows = await sdb.admissionCircular.findMany({
@@ -83,7 +83,7 @@ export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number |
     return { ok: true, id: c.id };
   }
 
-  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, ageOn: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, _count: { select: { applications: true } } } } } });
+  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, ageOn: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, selectedAt: true, _count: { select: { applications: true } } } } } });
   if (!before) return { ok: false, errors: { form: "notFound" } };
   const wanted = new Map(input.seats.map((s) => [s.classId, s]));
   const errors: Record<string, string> = {};
@@ -92,6 +92,8 @@ export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number |
     const w = wanted.get(s.classId);
     if (!w) errors[`seats_${s.classId}`] = "inUse";
     else if (w.fee !== s.fee.toFixed(2)) errors[`fee_${s.classId}`] = "feeLocked";
+    // once the children are chosen (T6.11), the seats and the way stay as they were chosen with
+    else if (s.selectedAt && (w.seats !== s.seats || w.selection !== s.selection)) errors[`seats_${s.classId}`] = "chosenLocked";
   }
   const anyApplied = before.seats.some((s) => s._count.applications > 0);
   if (anyApplied && input.sessionId !== before.sessionId) errors.sessionId = "locked";

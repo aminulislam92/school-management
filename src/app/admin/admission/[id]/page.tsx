@@ -106,6 +106,9 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
                 </span>
                 <span className="flex items-center gap-3">
                   <Link href={`/admin/admission/${c.id}/applications?class=${s.id}`} className="tabular-nums underline-offset-4 hover:underline">{t("appliedN", { n: s.applied })}</Link>
+                  <Link href={`/admin/admission/${c.id}/selection?class=${s.id}`} className={buttonVariants({ size: "sm", variant: s.resultAt ? "secondary" : "outline" })} data-select={s.id}>
+                    {t(s.resultAt ? "resultOut" : s.selectedAt ? "chosenDraft" : "choose")}
+                  </Link>
                   <form action={setSeatOpenAction.bind(null, s.id, !s.isOpen)}>
                     <Button type="submit" size="sm" variant="outline" data-toggle={s.id}>
                       {s.isOpen ? <><Pause className="size-3.5" />{t("stopClass")}</> : <><Play className="size-3.5" />{t("openClass")}</>}

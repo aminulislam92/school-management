@@ -124,7 +124,10 @@ async function Copy({ params, searchParams }: Props) {
             <p className="text-sm text-[#56616D]">{t("status")}</p>
             <p className="mt-1 text-lg font-bold" id="copy-status" data-status={a.status}>{t(`statuses.${a.status}`)}</p>
             <p className="mt-1 text-sm text-[#2E3A46]">{t(`statusHints.${a.status}`)}</p>
-            {a.status === "REJECTED" && a.decisionNote && <p className="mt-2 text-sm font-medium text-[#7A271A]" id="copy-reason">{t("reason", { reason: a.decisionNote })}</p>}
+            {(a.status === "REJECTED" || a.status === "NOT_SELECTED") && a.decisionNote && <p className="mt-2 text-sm font-medium text-[#7A271A]" id="copy-reason">{t("reason", { reason: a.decisionNote })}</p>}
+            {a.status === "WAITING" && a.waitingPlace !== null && <p className="mt-2 text-sm font-semibold" id="copy-waiting">{t("waitingPlace", { n: a.waitingPlace })}</p>}
+            {a.status === "SELECTED" && a.seat.resultNote && <p className="mt-2 whitespace-pre-line border-l-4 border-[var(--site-main)] bg-[var(--site-tint)] p-2 text-sm" id="copy-result-note">{a.seat.resultNote}</p>}
+            {a.seat.resultAt && <Link href={`/admission/${a.circular.id}/result/${a.seat.id}`} className="mt-2 inline-block text-sm text-[var(--site-main)] underline underline-offset-4 print:hidden" id="copy-result-link">{t("seeResult")}</Link>}
           </div>
           <div className="border border-[#E2E6EA] p-4">
             <p className="text-sm text-[#56616D]">{t("fee")}</p>

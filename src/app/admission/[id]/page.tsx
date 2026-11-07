@@ -81,6 +81,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
                 <td className="py-2.5">
                   <PhaseTag phase={seatPhase(c, s, now)} />
                   {(s.applyFrom || s.applyTo) && <span className="mt-0.5 block text-xs text-[#56616D]">{t("ownWindow", { from: short(s.applyFrom ?? c.applyFrom), to: short(s.applyTo ?? c.applyTo) })}</span>}
+                  {s.resultAt && <Link href={`/admission/${c.id}/result/${s.id}`} className="mt-1 block text-sm font-semibold text-[var(--site-main)] underline underline-offset-4" data-result={s.id}>{t("seeResult")}</Link>}
                 </td>
               </tr>
             ))}
