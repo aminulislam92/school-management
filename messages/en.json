@@ -1612,7 +1612,8 @@
       "noTeacherRole": "{name} lacks the “Teacher” role, so they can’t take attendance or enter marks. Add it on their staff profile.",
       "noClassTeacherRole": "{name} lacks the “Class teacher” role. Add it on their staff profile.",
       "twoSections": "This teacher is also class teacher of: {list}"
-    }
+    },
+    "importCsv": "Teachers from a CSV"
   },
   "staffAttendance": {
     "back": "Teachers & staff",
@@ -4821,5 +4822,60 @@
     "name": "Name",
     "lotteryCode": "Lottery code: {code}. Each application's place = SHA-256(\"code:application number\"), smallest first; anyone can re-check it.",
     "findYours": "To see your own application:"
+  },
+  "teacherImport": {
+    "title": "Teachers from a CSV file",
+    "back": "Teachers",
+    "hint": "Each section's class teacher and who teaches which subject — for all classes in one file. You see what each line will do before saving.",
+    "step1": "Download the sample and open it in Excel/Google Sheets; one line per subject of a section (or its class teacher).",
+    "step2": "class: the class's name; section: the section's name (A, B …); subject_code: the paper's code (e.g. 101; a combined code like 101+102 means both papers); for the class teacher write \"class teacher\".",
+    "step3": "teacher: the staff member's mobile number (surest) or name (if only one has it). Add teachers on the Staff page first. Two sections with the same name: add shift (morning/day) or version (Bangla/English); empty session = the current one.",
+    "step4": "Save as \"CSV UTF-8\" (at most {max, number} lines at a time). Empty slots are filled, someone else's slot goes to the new teacher — nothing is removed.",
+    "save": "Save {n, number}",
+    "saved": "{n, number} saved.",
+    "summary": "New {fresh, number} · change {change, number} · already {same, number} · wrong {errors, number}",
+    "classTeacher": "Class teacher",
+    "replaces": "Now: {name}",
+    "status": {
+      "new": "new",
+      "change": "change",
+      "same": "already",
+      "error": "wrong",
+      "done": "saved"
+    },
+    "columns": {
+      "class": "Class",
+      "section": "Section",
+      "subject": "Subject code",
+      "teacher": "Teacher"
+    },
+    "warnings": {
+      "noTeachingRole": "This staff member's login has no teacher role: they can't take attendance or enter marks (give the role on the Users page)."
+    },
+    "errors": {
+      "empty": "The file needs a header line and at least one line.",
+      "header": "The header line lacks these columns: {missing}",
+      "tooMany": "At most {max, number} lines at a time.",
+      "tooBig": "The file is too big.",
+      "class": "No class.",
+      "section": "No section.",
+      "subject": "No subject code (or \"class teacher\").",
+      "teacher": "No teacher.",
+      "phone": "The mobile number isn't right.",
+      "shift": "Shift not understood (morning/day).",
+      "version": "Version not understood (Bangla/English).",
+      "classUnknown": "No active class by this name.",
+      "sessionUnknown": "No session by this name.",
+      "noCurrentSession": "This class has no current session.",
+      "sectionUnknown": "No active section by this name in the class.",
+      "sectionAmbiguous": "Several sections by this name: add shift or version.",
+      "subjectUnknown": "No subject with this code.",
+      "subjectOff": "The subject is switched off.",
+      "notStudied": "This section doesn't study the subject (see Class subjects).",
+      "teacherUnknown": "No staff member with this mobile/name.",
+      "teacherAmbiguous": "Several staff by this name: use the mobile number.",
+      "staffOff": "This staff member is inactive.",
+      "dupInFile": "Line {line, number} gives the same slot another teacher."
+    }
   }
 }

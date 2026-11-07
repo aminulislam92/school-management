@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, FileUp } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,9 +24,15 @@ export default async function TeachersPage({ searchParams }: { searchParams: Sea
   const t = await getTranslations("teachersPage");
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("hint")}</p>
+        </div>
+        <Link href="/admin/academic/teachers/import" className={buttonVariants({ variant: "outline", size: "sm" })} id="teachers-import">
+          <FileUp className="size-4" />
+          {t("importCsv")}
+        </Link>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-6xl" />}>
         <Teachers searchParams={searchParams} />

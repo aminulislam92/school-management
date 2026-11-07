@@ -8,6 +8,8 @@ import "server-only";
 import type { Level, Role, SessionType } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import { looseName } from "./class-subject-import-schema";
+import type { TeacherLine } from "./teacher-import-schema";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -228,4 +230,149 @@ export async function teachingOf(sdb: SchoolDb, staffId: number) {
   const byOrder = <T extends { section: { class: { order: number }; name: string } }>(a: T, b: T) =>
     a.section.class.order - b.section.class.order || a.section.name.localeCompare(b.section.name);
   return { classTeacher: classTeacher.sort(byOrder), subjects: subjects.sort((a, b) => byOrder(a, b) || a.subject.code.localeCompare(b.subject.code)) };
+}
+
+// ── From a CSV file ────────────────────────────────────────────────────
+
+const loose = (a: string, b: string) => looseName(a) === looseName(b);
+
+/**
+ * What each line of a teachers CSV means here, and what it will do: fill an empty slot (new),
+ * replace who has it now (change), nothing (same), or why it can't (error). A slot is a
+ * section's class teacher or one subject (paper) of it, in one session.
+ */
+export async function planTeacherImport(sdb: SchoolDb, lines: TeacherLine[]) {
+  const [classes, sections, sessions, subjects, classSubjects, staff] = await Promise.all([
+    sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true, level: true, hasGroups: true } }),
+    sdb.section.findMany({ where: { isActive: true }, select: { id: true, classId: true, name: true, shift: true, version: true, groupId: true } }),
+    sdb.academicSession.findMany({ select: { id: true, name: true, type: true, isCurrent: true } }),
+    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
+    sdb.classSubject.findMany({ where: { subject: { isActive: true } }, select: { classId: true, groupId: true, subject: { select: { id: true } } } }),
+    sdb.staff.findMany({ select: { id: true, nameBn: true, nameEn: true, designation: true, phone: true, isActive: true, user: { select: { roles: { select: { role: true } } } } } }),
+  ]);
+  const byCode = new Map(subjects.map((s) => [s.code.toUpperCase(), s]));
+  const subjectById = new Map(subjects.map((s) => [s.id, s]));
+  const staffById = new Map(staff.map((s) => [s.id, s]));
+  const studies = (sec: (typeof sections)[number], cls: (typeof classes)[number]) =>
+    new Set(subjectsOfSection(classSubjects.filter((r) => r.classId === cls.id), sec, cls.hasGroups).map((r) => r.subject.id));
+
+  // who holds each slot now, in the sessions the file touches
+  const sessionIds = [...new Set(sessions.map((s) => s.id))];
+  const [cts, subs] = await Promise.all([
+    sdb.classTeacherAssignment.findMany({ where: { sessionId: { in: sessionIds } }, select: { sessionId: true, sectionId: true, staffId: true } }),
+    sdb.teacherSubjectAssignment.findMany({ where: { sessionId: { in: sessionIds } }, select: { sessionId: true, sectionId: true, subjectId: true, staffId: true } }),
+  ]);
+  const holder = new Map<string, number>();
+  for (const a of cts) holder.set(`${a.sessionId}:${a.sectionId}:ct`, a.staffId);
+  for (const a of subs) holder.set(`${a.sessionId}:${a.sectionId}:${a.subjectId}`, a.staffId);
+  const inFile = new Map<string, { line: number; staffId: number }>();
+
+  return lines.map((l) => {
+    const errors = [...l.errors];
+    const warnings: string[] = [];
+    const cls = l.className ? classes.find((c) => loose(c.nameBn, l.className) || loose(c.nameEn, l.className)) : undefined;
+    if (l.className && !cls) errors.push("classUnknown");
+
+    // the session: the one named, else the class's current one (school or college)
+    const type = cls ? sessionTypeOf(cls.level) : null;
+    const session = cls
+      ? l.session
+        ? sessions.find((s) => s.type === type && s.name.replace(/\s/g, "") === l.session.replace(/\s/g, ""))
+        : sessions.find((s) => s.type === type && s.isCurrent)
+      : undefined;
+    if (cls && !session) errors.push(l.session ? "sessionUnknown" : "noCurrentSession");
+
+    // the section: by name in the class; shift / version pick between two with the same name
+    const named = cls && l.section ? sections.filter((s) => s.classId === cls.id && loose(s.name, l.section) && (!l.shift || s.shift === l.shift) && (!l.version || s.version === l.version)) : [];
+    const section = named.length === 1 ? named[0] : undefined;
+    if (cls && l.section && named.length === 0) errors.push("sectionUnknown");
+    if (named.length > 1) errors.push("sectionAmbiguous");
+
+    // the subject: a paper's code, or a two-paper subject's combined code (both papers)
+    let subjectIds: number[] = [];
+    let subject: (typeof subjects)[number] | undefined;
+    if (!l.classTeacher && l.code) {
+      subject = byCode.get(l.code);
+      if (!subject) errors.push("subjectUnknown");
+      else if (!subject.isActive) errors.push("subjectOff");
+      else subjectIds = subject.isCombined ? subject.papers.map((p) => p.id) : [subject.id];
+      if (section && cls && subjectIds.length && subjectIds.some((id) => !studies(section, cls).has(id))) errors.push("notStudied");
+    }
+
+    // the teacher: by mobile number (sure), or by a name only one staff member has
+    let teacher: (typeof staff)[number] | undefined;
+    if (l.teacher && !l.errors.includes("phone")) {
+      const found = l.phone ? staff.filter((s) => s.phone === l.phone) : staff.filter((s) => loose(s.nameEn, l.teacher) || (s.nameBn !== null && loose(s.nameBn, l.teacher)));
+      const active = found.filter((s) => s.isActive);
+      if (found.length === 0) errors.push("teacherUnknown");
+      else if (active.length > 1 || (active.length === 0 && found.length > 1)) errors.push("teacherAmbiguous");
+      else teacher = active[0] ?? found[0];
+    }
+
+    const shown = {
+      ...l, warnings,
+      classLabel: cls ? { nameBn: cls.nameBn, nameEn: cls.nameEn } : null,
+      sectionLabel: section ? { name: section.name, shift: section.shift, version: section.version } : null,
+      sessionName: session?.name ?? null,
+      subjectLabel: subject ? { code: subject.code, nameBn: subject.nameBn, nameEn: subject.nameEn } : null,
+      teacherLabel: teacher ? { nameBn: teacher.nameBn, nameEn: teacher.nameEn, designation: teacher.designation } : null,
+      before: null as { nameBn: string | null; nameEn: string } | null,
+    };
+    if (errors.length || !cls || !session || !section || !teacher || (!l.classTeacher && subjectIds.length === 0)) {
+      return { ...shown, errors, status: "error" as const, slots: [] as string[], staffId: null };
+    }
+    const slots = l.classTeacher ? [`${session.id}:${section.id}:ct`] : subjectIds.map((id) => `${session.id}:${section.id}:${id}`);
+    // the same slot earlier in the file: the same teacher is fine, another is a clash
+    const clash = slots.map((k) => inFile.get(k)).find((x) => x !== undefined);
+    if (clash && clash.staffId !== teacher.id) return { ...shown, errors: [`dupInFile:${clash.line}`], status: "error" as const, slots: [] as string[], staffId: null };
+    const holders = slots.map((k) => holder.get(k));
+    const allSame = holders.every((h) => h === teacher.id);
+    if (clash || allSame) return { ...shown, errors, status: "same" as const, slots: [] as string[], staffId: teacher.id };
+    if (!teacher.isActive) return { ...shown, errors: ["staffOff"], status: "error" as const, slots: [] as string[], staffId: null };
+    if (!teacher.user?.roles.some((r) => r.role === "TEACHER" || r.role === "CLASS_TEACHER")) warnings.push("noTeachingRole");
+    for (const k of slots) inFile.set(k, { line: l.line, staffId: teacher.id });
+    const old = holders.find((h) => h !== undefined && h !== teacher.id);
+    const before = old !== undefined ? staffById.get(old) ?? null : null;
+    return {
+      ...shown, errors, before: before ? { nameBn: before.nameBn, nameEn: before.nameEn } : null,
+      status: old !== undefined ? ("change" as const) : ("new" as const),
+      slots, staffId: teacher.id,
+      // for the log
+      what: `${session.name} · ${cls.nameEn}-${section.name} · ${l.classTeacher ? "class teacher" : subjectById.get(subjectIds[0])!.code}`,
+    };
+  });
+}
+export type PlannedTeacherLine = Awaited<ReturnType<typeof planTeacherImport>>[number];
+
+/** Fill and change the slots of the good lines, all or nothing; one audit line with each change. */
+export async function importTeachers(sdb: SchoolDb, schoolId: number, lines: TeacherLine[], actorId: number) {
+  const plan = await planTeacherImport(sdb, lines);
+  const todo = plan.filter((l) => l.status === "new" || l.status === "change");
+  if (todo.length === 0) return { saved: 0, plan };
+  await sdb.$transaction(async (tx) => {
+    for (const l of todo) {
+      for (const slot of l.slots) {
+        const [sessionId, sectionId, what] = slot.split(":");
+        const ids = { sessionId: Number(sessionId), sectionId: Number(sectionId) };
+        if (what === "ct") {
+          const old = await tx.classTeacherAssignment.findFirst({ where: ids, select: { id: true } });
+          if (old) await tx.classTeacherAssignment.update({ where: { id: old.id }, data: { staffId: l.staffId! } });
+          else await tx.classTeacherAssignment.create({ data: { ...ids, staffId: l.staffId! } });
+        } else {
+          const subjectId = Number(what);
+          const old = await tx.teacherSubjectAssignment.findFirst({ where: { ...ids, subjectId }, select: { id: true } });
+          if (old) await tx.teacherSubjectAssignment.update({ where: { id: old.id }, data: { staffId: l.staffId! } });
+          else await tx.teacherSubjectAssignment.create({ data: { ...ids, subjectId, staffId: l.staffId! } });
+        }
+      }
+    }
+    await tx.auditLog.create({
+      data: {
+        schoolId, userId: actorId, action: "IMPORT", entity: "TeacherAssignment", entityId: "csv",
+        before: Object.fromEntries(todo.filter((l) => l.before).map((l) => [("what" in l ? l.what : "") as string, l.before!.nameEn])),
+        after: Object.fromEntries(todo.map((l) => [("what" in l ? l.what : "") as string, l.teacherLabel!.nameEn])),
+      },
+    });
+  }, { timeout: 60_000 });
+  return { saved: todo.length, plan };
 }

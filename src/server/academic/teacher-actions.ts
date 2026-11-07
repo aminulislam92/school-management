@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { RowActionState } from "./class-actions";
-import { copyTeachers, saveSectionTeachers } from "./teachers";
+import { parseTeacherCsv } from "./teacher-import-schema";
+import { copyTeachers, importTeachers, planTeacherImport, saveSectionTeachers, type PlannedTeacherLine } from "./teachers";
 
 const PATH = "/admin/academic/teachers";
 
@@ -65,4 +66,28 @@ export async function copyTeachersAction(_prev: RowActionState, formData: FormDa
   revalidatePath(PATH);
   revalidatePath("/admin/staff", "layout");
   return { at: Date.now() };
+}
+
+export type TeacherImportState = {
+  error?: string;
+  missing?: string[];
+  lines?: PlannedTeacherLine[];
+  saved?: boolean;
+  count?: number;
+  at?: number;
+};
+
+/** A teachers CSV: `intent=preview` shows what each line will do, `intent=save` does it. */
+export async function importTeachersAction(_prev: TeacherImportState, formData: FormData): Promise<TeacherImportState> {
+  const user = await assertPermission("academic.manage");
+  const { school, sdb } = await getSchoolDb();
+  const text = String(formData.get("csv") ?? "");
+  if (text.length > 300_000) return { error: "tooBig", at: Date.now() };
+  const parsed = parseTeacherCsv(text);
+  if (!parsed.ok) return { error: parsed.error, missing: parsed.missing, at: Date.now() };
+  if (formData.get("intent") !== "save") return { lines: await planTeacherImport(sdb, parsed.lines), at: Date.now() };
+  const r = await importTeachers(sdb, school.id, parsed.lines, user.id);
+  revalidatePath(PATH);
+  revalidatePath("/admin/staff", "layout");
+  return { lines: r.plan, count: r.saved, saved: true, at: Date.now() };
 }
