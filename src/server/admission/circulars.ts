@@ -5,22 +5,23 @@
 // can be deleted. Every change is in the AuditLog.
 import "server-only";
 import type { ApplicationStatus, Prisma } from "@prisma/client";
-import { toDhakaYmd } from "@/lib/dates";
+import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
-import { circularWindow, type CircularInput, type SeatInput } from "./admission-schema";
+import { circularWindow, formNeeds, type CircularInput, type SeatInput } from "./admission-schema";
 
 /** A class row as stored: its own dates become Dhaka-day moments. */
 const seatData = (s: SeatInput) => ({
   classId: s.classId, seats: s.seats, fee: s.fee, selection: s.selection, isOpen: s.isOpen,
   applyFrom: s.applyFrom ? circularWindow(s.applyFrom, s.applyFrom).applyFrom : null,
   applyTo: s.applyTo ? circularWindow(s.applyTo, s.applyTo).applyTo : null,
+  minAge: s.minAge, maxAge: s.maxAge,
 });
-type SeatLike = { classId: number; seats: number; fee: string | { toString(): string }; selection: string; isOpen: boolean; applyFrom: string | Date | null; applyTo: string | Date | null };
+type SeatLike = { classId: number; seats: number; fee: string | { toString(): string }; selection: string; isOpen: boolean; applyFrom: string | Date | null; applyTo: string | Date | null; minAge: number | null; maxAge: number | null };
 const ymd = (d: string | Date | null) => (d === null ? "" : typeof d === "string" ? d : toDhakaYmd(d));
-const seatText = (s: SeatLike) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}${s.isOpen ? "" : ":CLOSED"}${s.applyFrom || s.applyTo ? `:${ymd(s.applyFrom)}..${ymd(s.applyTo)}` : ""}`;
+const seatText = (s: SeatLike) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}${s.isOpen ? "" : ":CLOSED"}${s.applyFrom || s.applyTo ? `:${ymd(s.applyFrom)}..${ymd(s.applyTo)}` : ""}${s.minAge !== null || s.maxAge !== null ? `:age ${s.minAge ?? ""}-${s.maxAge ?? ""}` : ""}`;
 
-const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, class: { select: { nameBn: true, nameEn: true, order: true } } } as const;
+const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, class: { select: { nameBn: true, nameEn: true, order: true, level: true, hasGroups: true } } } as const;
 
 export async function listCirculars(sdb: SchoolDb) {
   const rows = await sdb.admissionCircular.findMany({
@@ -33,7 +34,7 @@ export async function listCirculars(sdb: SchoolDb) {
 export async function getCircular(sdb: SchoolDb, id: number) {
   const c = await sdb.admissionCircular.findUnique({
     where: { id },
-    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } },
+    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } },
   });
   if (!c) return null;
   const counts = await sdb.admissionApplication.groupBy({ by: ["seatId", "status"], where: { circularId: id }, _count: { _all: true } });
@@ -53,7 +54,7 @@ export type CircularDetail = NonNullable<Awaited<ReturnType<typeof getCircular>>
 export async function circularChoices(sdb: SchoolDb) {
   const [sessions, classes] = await Promise.all([
     sdb.academicSession.findMany({ orderBy: [{ startDate: "desc" }], take: 6, select: { id: true, name: true, isCurrent: true, type: true } }),
-    sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true } }),
+    sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, order: true, hasGroups: true } }),
   ]);
   return { sessions, classes };
 }
@@ -64,21 +65,25 @@ type Result = { ok: true; id: number } | { ok: false; errors: Record<string, str
 export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number | null, input: CircularInput, actorId: number): Promise<Result> {
   if (!(await sdb.academicSession.findUnique({ where: { id: input.sessionId }, select: { id: true } }))) return { ok: false, errors: { sessionId: "required" } };
   const classIds = input.seats.map((s) => s.classId);
-  const found = await sdb.schoolClass.count({ where: { id: { in: classIds }, isActive: true } });
-  if (found !== new Set(classIds).size) return { ok: false, errors: { seats: "noSeats" } };
-  const data = { sessionId: input.sessionId, title: input.title, notes: input.notes, ...circularWindow(input.applyFrom, input.applyTo) };
+  const found = await sdb.schoolClass.findMany({ where: { id: { in: classIds }, isActive: true }, select: { id: true, level: true, order: true, hasGroups: true } });
+  if (found.length !== new Set(classIds).size) return { ok: false, errors: { seats: "noSeats" } };
+  // choosing by SSC GPA only makes sense where the form asks the SSC result (class 11-12)
+  const kind = new Map(found.map((c) => [c.id, c]));
+  const merit = Object.fromEntries(input.seats.filter((s) => s.selection === "MERIT" && !formNeeds(kind.get(s.classId)!).ssc).map((s) => [`selection_${s.classId}`, "meritSsc"]));
+  if (Object.keys(merit).length) return { ok: false, errors: merit };
+  const data = { sessionId: input.sessionId, title: input.title, notes: input.notes, ageOn: input.ageOn ? dateOnly(input.ageOn) : null, ...circularWindow(input.applyFrom, input.applyTo) };
 
   if (id === null) {
     const c = await sdb.$transaction(async (tx) => {
       const c = await tx.admissionCircular.create({ data: { schoolId, ...data } });
       await tx.admissionSeat.createMany({ data: input.seats.map((s) => ({ schoolId, circularId: c.id, ...seatData(s) })) });
-      await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "AdmissionCircular", entityId: c.id, after: { title: data.title, from: input.applyFrom, to: input.applyTo, seats: input.seats.map(seatText).join(", ") } });
+      await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "AdmissionCircular", entityId: c.id, after: { title: data.title, from: input.applyFrom, to: input.applyTo, ageOn: input.ageOn, seats: input.seats.map(seatText).join(", ") } });
       return c;
     });
     return { ok: true, id: c.id };
   }
 
-  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, _count: { select: { applications: true } } } } } });
+  const before = await sdb.admissionCircular.findUnique({ where: { id }, select: { title: true, notes: true, sessionId: true, applyFrom: true, applyTo: true, ageOn: true, seats: { select: { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, _count: { select: { applications: true } } } } } });
   if (!before) return { ok: false, errors: { form: "notFound" } };
   const wanted = new Map(input.seats.map((s) => [s.classId, s]));
   const errors: Record<string, string> = {};
@@ -104,8 +109,8 @@ export async function saveCircular(sdb: SchoolDb, schoolId: number, id: number |
     }
     await audit(tx, {
       schoolId, userId: actorId, action: "UPDATE", entity: "AdmissionCircular", entityId: id,
-      before: { title: before.title, notes: before.notes, from: toDhakaYmd(before.applyFrom), to: toDhakaYmd(before.applyTo), seats: before.seats.map(seatText).join(", ") },
-      after: { title: data.title, notes: data.notes, from: input.applyFrom, to: input.applyTo, seats: input.seats.map(seatText).join(", ") },
+      before: { title: before.title, notes: before.notes, from: toDhakaYmd(before.applyFrom), to: toDhakaYmd(before.applyTo), ageOn: before.ageOn ? before.ageOn.toISOString().slice(0, 10) : null, seats: before.seats.map(seatText).join(", ") },
+      after: { title: data.title, notes: data.notes, from: input.applyFrom, to: input.applyTo, ageOn: input.ageOn, seats: input.seats.map(seatText).join(", ") },
     });
   });
   return { ok: true, id };
@@ -153,7 +158,7 @@ export async function deleteCircular(sdb: SchoolDb, schoolId: number, id: number
 
 // ── Public (the school's website) ──────────────────────────────────────
 
-const publicSelect = { id: true, title: true, notes: true, applyFrom: true, applyTo: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } } as const satisfies Prisma.AdmissionCircularSelect;
+const publicSelect = { id: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } } as const satisfies Prisma.AdmissionCircularSelect;
 type RawPublic = Prisma.AdmissionCircularGetPayload<{ select: typeof publicSelect }>;
 const sortSeats = ({ seats, ...c }: RawPublic) => ({ ...c, seats: [...seats].sort((a, b) => a.class.order - b.class.order).map((s) => ({ ...s, fee: s.fee.toString() })) });
 

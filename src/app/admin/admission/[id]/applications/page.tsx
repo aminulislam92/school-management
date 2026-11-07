@@ -101,7 +101,11 @@ async function Applications({ params, searchParams }: { params: Params; searchPa
                     </div>
                     <div className="font-mono text-xs text-muted-foreground">{a.birthRegNo}</div>
                   </TableCell>
-                  <TableCell className="text-sm">{bn ? a.seat.class.nameBn : a.seat.class.nameEn}</TableCell>
+                  <TableCell className="whitespace-normal text-sm">
+                    {bn ? a.seat.class.nameBn : a.seat.class.nameEn}
+                    {a.group && <div className="text-xs text-muted-foreground">{bn ? a.group.nameBn : a.group.nameEn}</div>}
+                    {a.sscGpa && <div className="text-xs text-muted-foreground">{t("sscGpaN", { gpa: a.sscGpa.toFixed(2) })}</div>}
+                  </TableCell>
                   <TableCell className="whitespace-normal text-sm">
                     <div>{a.fatherName}</div>
                     <div className="text-muted-foreground">{a.motherName}</div>

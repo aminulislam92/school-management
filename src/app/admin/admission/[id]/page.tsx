@@ -13,7 +13,7 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { deleteCircularAction, publishCircularAction, saveCircularAction, setSeatOpenAction } from "@/server/admission/admission-actions";
-import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
+import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
@@ -47,14 +47,15 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
   await connection();
   const now = new Date();
   const phase = overallPhase(c, c.seats, now);
+  const ageText = (min: number | null, max: number | null) => (min !== null && max !== null ? t("ageRange", { min, max }) : min !== null ? t("ageFrom", { min }) : t("ageUpTo", { max: max ?? 0 }));
   const day = (d: Date) => format.dateTime(d, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
   const saved = (await searchParams).saved === "new";
   const n = (x: number) => format.number(x);
   const taka = (s: string) => (Number(s) === 0 ? t("free") : format.number(Number(s), { style: "currency", currency: "BDT", maximumFractionDigits: 2 }));
   const seatOf = new Map(c.seats.map((s) => [s.classId, s]));
   const initial: Record<string, string> = {
-    title: c.title, sessionId: String(c.sessionId), applyFrom: toDhakaYmd(c.applyFrom), applyTo: toDhakaYmd(c.applyTo), notes: c.notes ?? "",
-    ...Object.fromEntries(c.seats.flatMap((s) => [[`seats_${s.classId}`, String(s.seats)], [`fee_${s.classId}`, Number(s.fee) ? String(Number(s.fee)) : ""], [`selection_${s.classId}`, s.selection], [`status_${s.classId}`, s.isOpen ? "OPEN" : "CLOSED"], [`from_${s.classId}`, s.applyFrom ? toDhakaYmd(s.applyFrom) : ""], [`to_${s.classId}`, s.applyTo ? toDhakaYmd(s.applyTo) : ""]])),
+    title: c.title, sessionId: String(c.sessionId), applyFrom: toDhakaYmd(c.applyFrom), applyTo: toDhakaYmd(c.applyTo), ageOn: c.ageOn ? c.ageOn.toISOString().slice(0, 10) : "", notes: c.notes ?? "",
+    ...Object.fromEntries(c.seats.flatMap((s) => [[`seats_${s.classId}`, String(s.seats)], [`fee_${s.classId}`, Number(s.fee) ? String(Number(s.fee)) : ""], [`selection_${s.classId}`, s.selection], [`status_${s.classId}`, s.isOpen ? "OPEN" : "CLOSED"], [`from_${s.classId}`, s.applyFrom ? toDhakaYmd(s.applyFrom) : ""], [`to_${s.classId}`, s.applyTo ? toDhakaYmd(s.applyTo) : ""], [`minAge_${s.classId}`, s.minAge === null ? "" : String(s.minAge)], [`maxAge_${s.classId}`, s.maxAge === null ? "" : String(s.maxAge)]])),
   };
 
   return (
@@ -96,6 +97,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
                   <span className="block text-muted-foreground">
                     {t("seatLine", { seats: s.seats, fee: taka(s.fee), how: t(`selections.${s.selection}`) })}
                     {(s.applyFrom || s.applyTo) && <> · {t("ownWindow", { from: day(s.applyFrom ?? c.applyFrom), to: day(s.applyTo ?? c.applyTo) })}</>}
+                    {(s.minAge !== null || s.maxAge !== null) && <> · {ageText(s.minAge, s.maxAge)}</>}
                   </span>
                 </span>
                 <span className="flex items-center gap-3">
@@ -121,7 +123,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
             key={JSON.stringify(initial)}
             action={saveCircularAction.bind(null, c.id)}
             sessions={sessions.map((s) => ({ id: s.id, name: s.name }))}
-            classes={classes.map((k) => ({ id: k.id, name: bn ? k.nameBn : k.nameEn, applied: seatOf.get(k.id)?.applied ?? 0 }))}
+            classes={classes.map((k) => ({ id: k.id, name: bn ? k.nameBn : k.nameEn, applied: seatOf.get(k.id)?.applied ?? 0, ssc: formNeeds(k).ssc }))}
             initial={initial}
           />
         </CardContent>

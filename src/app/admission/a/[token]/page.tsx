@@ -43,7 +43,15 @@ async function Copy({ params, searchParams }: Props) {
     [t("fields.birthRegNo"), a.birthRegNo],
     [t("fields.gender"), tf(`genders.${a.gender}`)],
     [t("fields.religion"), tf(`religions.${a.religion}`)],
-    [t("fields.prevSchool"), [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
+    [t("fields.prevSchoolRequired"), [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
+    ...(a.group ? [[t("fields.groupId"), bn ? a.group.nameBn : a.group.nameEn] as [string, string]] : []),
+    ...(a.sscRoll
+      ? ([
+          [t("sscTitle"), `${t(`boards.${a.sscBoard}`)}, ${a.sscYear}`],
+          [t("sscRollReg"), `${a.sscRoll} / ${a.sscRegNo}`],
+          [t("fields.sscGpa"), a.sscGpa],
+        ] as [string, string | null][])
+      : []),
     [t("fields.fatherName"), a.fatherName],
     [t("fields.motherName"), a.motherName],
     [t("fields.guardianRelation"), tf(`relations.${a.guardianRelation}`)],

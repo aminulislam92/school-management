@@ -13,7 +13,8 @@ import { dateOnly } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
-import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, normalizeAppNo, seatPhase, type ApplicationInput } from "./admission-schema";
+import { toDhakaYmd } from "@/lib/dates";
+import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, classRules, formNeeds, normalizeAppNo, seatPhase, type ApplicationInput, type RawExtras } from "./admission-schema";
 
 export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
 export const APPLICATION_PAGE_SIZE = 50;
@@ -29,16 +30,26 @@ export async function admissionOnline(schoolId: number, now: Date): Promise<bool
   return features.has("admission") && !sub.readOnly;
 }
 
-export type ApplyResult = { ok: true; token: string; appNo: string } | { ok: false; error: "closed" | "seatId" | "duplicate" | "tooMany" | "busy"; errors?: Record<string, string> };
+export type ApplyResult = { ok: true; token: string; appNo: string } | { ok: false; error: "closed" | "seatId" | "fields" | "duplicate" | "tooMany" | "busy"; errors?: Record<string, string> };
 
-export async function submitApplication(sdb: SchoolDb, schoolId: number, circularId: number, input: ApplicationInput, ip: string | null, now: Date): Promise<ApplyResult> {
+/** `extras` are the class-dependent fields as typed (group, SSC result); the class decides which count. */
+export async function submitApplication(sdb: SchoolDb, schoolId: number, circularId: number, input: ApplicationInput, extras: RawExtras, ip: string | null, now: Date): Promise<ApplyResult> {
   if (!(await admissionOnline(schoolId, now))) return { ok: false, error: "closed" };
   const seat = await sdb.admissionSeat.findFirst({
     where: { id: input.seatId, circularId },
-    select: { id: true, isOpen: true, applyFrom: true, applyTo: true, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } } },
+    select: { id: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, class: { select: { level: true, order: true, hasGroups: true } }, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, ageOn: true, session: { select: { name: true } } } } },
   });
   if (!seat) return { ok: false, error: "seatId", errors: { seatId: "seatId" } };
   if (seatPhase(seat.circular, seat, now) !== "open") return { ok: false, error: "closed" }; // the class's own dates and switch
+
+  // the class's own rules: age limits, previous school, group, SSC result
+  const needs = formNeeds(seat.class);
+  const groups = needs.group ? await sdb.group.findMany({ where: { isActive: true }, select: { id: true } }) : [];
+  const rules = classRules(extras, input, {
+    needs, minAge: seat.minAge, maxAge: seat.maxAge, groupIds: groups.map((g) => g.id), thisYear: Number(toDhakaYmd(now).slice(0, 4)),
+    day: seat.circular.ageOn ? seat.circular.ageOn.toISOString().slice(0, 10) : toDhakaYmd(seat.applyTo ?? seat.circular.applyTo),
+  });
+  if (!rules.ok) return { ok: false, error: "fields", errors: rules.errors };
 
   const hourAgo = new Date(now.getTime() - 3600_000);
   const [byIp, byPhone, same] = await Promise.all([
@@ -58,7 +69,7 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
         const taken = await tx.admissionApplication.count({ where: { appNo: { startsWith: prefix } } });
         const no = appNo(seat.circular.session.name, taken + 1 + attempt);
         const token = randomBytes(18).toString("base64url");
-        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, dateOfBirth: dateOnly(dateOfBirth), ip } });
+        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...rules.extras, dateOfBirth: dateOnly(dateOfBirth), ip } });
         return { ok: true as const, token, appNo: no };
       });
     } catch (e) {
@@ -74,6 +85,7 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
 const fullSelect = {
   id: true, appNo: true, token: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
+  groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } },
   seat: { select: { fee: true, selection: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -82,7 +94,7 @@ const fullSelect = {
 export async function applicationByToken(sdb: SchoolDb, token: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
   const a = await sdb.admissionApplication.findUnique({ where: { token }, select: fullSelect });
-  return a ? { ...a, seat: { ...a.seat, fee: a.seat.fee.toString() } } : null;
+  return a ? { ...a, sscGpa: a.sscGpa?.toFixed(2) ?? null, seat: { ...a.seat, fee: a.seat.fee.toString() } } : null;
 }
 export type ApplicationCopy = NonNullable<Awaited<ReturnType<typeof applicationByToken>>>;
 
@@ -128,6 +140,7 @@ function where(circularId: number, f: ApplicationFilter): Prisma.AdmissionApplic
 const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
   fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } },
+  group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
 } as const;
 
 export async function listApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter) {

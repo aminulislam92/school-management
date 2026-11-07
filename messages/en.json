@@ -4182,7 +4182,8 @@
     },
     "selections": {
       "LOTTERY": "Lottery",
-      "EXAM": "Admission test"
+      "EXAM": "Admission test",
+      "MERIT": "Merit by SSC GPA"
     },
     "statuses": {
       "SUBMITTED": "Submitted",
@@ -4227,7 +4228,10 @@
       "feeLocked": "The fee can't change once applications have come in.",
       "locked": "The session can't change once applications have come in.",
       "notFound": "The circular wasn't found.",
-      "outside": "Must be inside the circular's dates."
+      "outside": "Must be inside the circular's dates.",
+      "age": "Enter years from 0 to 25.",
+      "ageOrder": "The maximum age can't be below the minimum.",
+      "meritSsc": "Merit by SSC GPA is only for classes 11-12."
     },
     "classStatus": "State",
     "classOpen": "Open",
@@ -4238,7 +4242,25 @@
     "toFor": "{class}: last day",
     "ownWindow": "own dates {from} – {to}",
     "stopClass": "Stop applications",
-    "openClass": "Open applications"
+    "openClass": "Open applications",
+    "ageOn": "Age counted on",
+    "ageOnHint": "e.g. 1 January 2027: each class's age limit is counted on this day. Empty = the last day to apply.",
+    "ageLimit": "Age limit:",
+    "ageMin": "min",
+    "ageMax": "max",
+    "years": "years",
+    "minAgeFor": "{class}: minimum age",
+    "maxAgeFor": "{class}: maximum age",
+    "ageRange": "age {min, number}–{max, number}",
+    "ageFrom": "age {min, number}+",
+    "ageUpTo": "age up to {max, number}",
+    "sscGpaN": "SSC GPA {gpa}",
+    "group": "Group",
+    "sscBoard": "SSC board",
+    "sscRoll": "SSC roll",
+    "sscRegNo": "SSC reg.",
+    "sscYear": "SSC year",
+    "sscGpa": "SSC GPA"
   },
   "apply": {
     "backHome": "Home",
@@ -4264,7 +4286,8 @@
     "free": "Free",
     "selections": {
       "LOTTERY": "Lottery",
-      "EXAM": "Admission test"
+      "EXAM": "Admission test",
+      "MERIT": "Merit by SSC GPA"
     },
     "notesTitle": "What to know",
     "formTitle": "Online application form",
@@ -4297,7 +4320,8 @@
       "seatId": "Choose a class.",
       "duplicate": "This birth registration number has already applied in this circular. Use \"Find my application\" to see the copy.",
       "tooMany": "Too many applications at once. Try again later, or contact the school.",
-      "busy": "It didn't go through. Please try again."
+      "busy": "It didn't go through. Please try again.",
+      "fields": "Some details need fixing; see the red notes."
     },
     "fields": {
       "nameBn": "Child's name (Bangla)",
@@ -4312,7 +4336,15 @@
       "motherName": "Mother's name",
       "guardianRelation": "Guardian",
       "phone": "Guardian's mobile number",
-      "address": "Address"
+      "address": "Address",
+      "prevSchoolRequired": "Previous school",
+      "prevClassRequired": "Class studied last",
+      "groupId": "Group",
+      "sscRoll": "Roll number",
+      "sscRegNo": "Registration number",
+      "sscBoard": "Board",
+      "sscYear": "Year passed",
+      "sscGpa": "GPA"
     },
     "errors": {
       "seatId": "Choose a class.",
@@ -4331,7 +4363,15 @@
       "relation": "Choose one.",
       "phone": "Enter a valid mobile number (11 digits, starting 01).",
       "address": "Enter the address.",
-      "long": "Too long."
+      "long": "Too long.",
+      "required": "Required.",
+      "ageLimit": "The date of birth doesn't fit this class's age limit.",
+      "groupId": "Choose a group.",
+      "sscRoll": "Enter a valid roll number.",
+      "sscRegNo": "Enter a valid registration number.",
+      "sscBoard": "Choose the board.",
+      "sscYear": "Enter a year within the last 3 years.",
+      "sscGpa": "Enter a GPA from 1.00 to 5.00."
     },
     "doneTitle": "Application submitted",
     "doneHint": "Write down the application number or print this page. Keep this page's link to check the status later.",
@@ -4365,6 +4405,24 @@
     "classStatus": "State",
     "classesTitle": "Classes admitting",
     "seatsN": "{n, number} seats",
-    "ownWindow": "Apply {from} – {to}"
+    "ownWindow": "Apply {from} – {to}",
+    "sscTitle": "SSC (or equivalent) result",
+    "sscRollReg": "Roll / registration",
+    "boards": {
+      "DHAKA": "Dhaka",
+      "RAJSHAHI": "Rajshahi",
+      "CUMILLA": "Cumilla",
+      "JASHORE": "Jashore",
+      "CHATTOGRAM": "Chattogram",
+      "BARISHAL": "Barishal",
+      "SYLHET": "Sylhet",
+      "DINAJPUR": "Dinajpur",
+      "MYMENSINGH": "Mymensingh",
+      "MADRASAH": "Madrasah",
+      "TECHNICAL": "Technical"
+    },
+    "ageRange": "Must be {min, number} to {max, number} years old on {day}",
+    "ageFrom": "Must be at least {min, number} years old on {day}",
+    "ageUpTo": "At most {max, number} years old on {day}"
   }
 }

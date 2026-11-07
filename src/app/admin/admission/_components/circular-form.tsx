@@ -15,7 +15,7 @@ import { NOTES_MAX, SELECTIONS, TITLE_MAX } from "@/server/admission/admission-s
 
 const select = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export type CircularClass = { id: number; name: string; applied: number };
+export type CircularClass = { id: number; name: string; applied: number; ssc: boolean }; // ssc: the form asks the SSC result (11-12)
 export type CircularSession = { id: number; name: string };
 
 export function CircularForm({ action, sessions, classes, initial }: {
@@ -60,6 +60,12 @@ export function CircularForm({ action, sessions, classes, initial }: {
               {err("applyTo")}
             </div>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ageOn">{t("ageOn")}</Label>
+            <Input id="ageOn" name="ageOn" type="date" defaultValue={v.ageOn} className="sm:w-56" aria-invalid={!!state.errors?.ageOn} />
+            <p className="text-xs text-muted-foreground">{t("ageOnHint")}</p>
+            {err("ageOn")}
+          </div>
         </div>
 
         <fieldset className="space-y-2">
@@ -85,7 +91,7 @@ export function CircularForm({ action, sessions, classes, initial }: {
                     {err(`fee_${c.id}`)}
                   </div>
                   <select name={`selection_${c.id}`} defaultValue={v[`selection_${c.id}`] || "LOTTERY"} className={select} aria-label={t("selectionFor", { class: c.name })}>
-                    {SELECTIONS.map((s) => <option key={s} value={s}>{t(`selections.${s}`)}</option>)}
+                    {SELECTIONS.filter((s) => s !== "MERIT" || c.ssc).map((s) => <option key={s} value={s}>{t(`selections.${s}`)}</option>)}
                   </select>
                   <select name={`status_${c.id}`} defaultValue={v[`status_${c.id}`] || "OPEN"} className={select} aria-label={t("statusFor", { class: c.name })}>
                     <option value="OPEN">{t("classOpen")}</option>
@@ -99,6 +105,14 @@ export function CircularForm({ action, sessions, classes, initial }: {
                   <Input type="date" name={`to_${c.id}`} defaultValue={v[`to_${c.id}`]} className="h-7 w-36 text-xs" aria-label={t("toFor", { class: c.name })} aria-invalid={!!state.errors?.[`to_${c.id}`]} />
                   {err(`from_${c.id}`)}
                   {err(`to_${c.id}`)}
+                  <span className="ml-0 sm:ml-4">{t("ageLimit")}</span>
+                  <Input name={`minAge_${c.id}`} inputMode="numeric" defaultValue={v[`minAge_${c.id}`]} placeholder={t("ageMin")} className="h-7 w-16 text-xs" aria-label={t("minAgeFor", { class: c.name })} aria-invalid={!!state.errors?.[`minAge_${c.id}`]} />
+                  <span aria-hidden>–</span>
+                  <Input name={`maxAge_${c.id}`} inputMode="numeric" defaultValue={v[`maxAge_${c.id}`]} placeholder={t("ageMax")} className="h-7 w-16 text-xs" aria-label={t("maxAgeFor", { class: c.name })} aria-invalid={!!state.errors?.[`maxAge_${c.id}`]} />
+                  <span>{t("years")}</span>
+                  {err(`minAge_${c.id}`)}
+                  {err(`maxAge_${c.id}`)}
+                  {err(`selection_${c.id}`)}
                 </div>
               </div>
             ))}

@@ -354,6 +354,7 @@ model SchoolSetting {
 enum AdmissionSelection {
   LOTTERY
   EXAM
+  MERIT // by SSC GPA (class 11)
 }
 
 enum ApplicationStatus {
@@ -375,6 +376,7 @@ model AdmissionCircular {
   notes       String?   @db.Text // what parents must know: documents, age, exam date …
   applyFrom   DateTime // the start of a Dhaka day
   applyTo     DateTime // the end of a Dhaka day
+  ageOn       DateTime? @db.Date // the day the age limits are counted on ("4+ on 1 January"); null = applyTo
   publishedAt DateTime? // null = draft, not on the website
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -399,6 +401,8 @@ model AdmissionSeat {
   isOpen     Boolean            @default(true) // the school can stop one class early (seats full …)
   applyFrom  DateTime? // this class's own dates, inside the circular's; null = the circular's
   applyTo    DateTime?
+  minAge     Int? // completed years on the circular's ageOn; null = no limit
+  maxAge     Int?
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
@@ -430,6 +434,12 @@ model AdmissionApplication {
   guardianRelation GuardianRelation  @default(FATHER)
   phone            String // the parent's mobile: SMS and the status lookup
   address          String            @db.Text
+  groupId          Int? // class 9 / 11: the group asked for
+  sscRoll          String? // class 11: the SSC (or equivalent) result
+  sscRegNo         String?
+  sscBoard         String? // one of SSC_BOARDS (src/server/admission/admission-schema.ts)
+  sscYear          Int?
+  sscGpa           Decimal?          @db.Decimal(3, 2)
   ip               String? // for the per-hour limit
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -437,6 +447,7 @@ model AdmissionApplication {
   school   School            @relation(fields: [schoolId], references: [id])
   circular AdmissionCircular @relation(fields: [circularId], references: [id])
   seat     AdmissionSeat     @relation(fields: [seatId], references: [id])
+  group    Group?            @relation(fields: [groupId], references: [id])
 
   @@unique([circularId, birthRegNo])
   @@unique([schoolId, appNo])
@@ -671,11 +682,12 @@ model Group {
   nameEn   String // Science
   isActive Boolean @default(true) // a group the school doesn't offer is switched off, never deleted
 
-  school        School         @relation(fields: [schoolId], references: [id])
+  school        School                 @relation(fields: [schoolId], references: [id])
   sections      Section[]
   classSubjects ClassSubject[]
   enrollments   Enrollment[]
   feeStructures FeeStructure[]
+  applications  AdmissionApplication[]
 
   @@unique([schoolId, nameEn])
 }

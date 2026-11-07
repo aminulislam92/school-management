@@ -10,6 +10,7 @@ import { addDays, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { saveCircularAction } from "@/server/admission/admission-actions";
+import { formNeeds } from "@/server/admission/admission-schema";
 import { circularChoices } from "@/server/admission/circulars";
 import { CircularForm } from "../_components/circular-form";
 
@@ -43,8 +44,8 @@ async function NewForm() {
         <CircularForm
           action={saveCircularAction.bind(null, null)}
           sessions={sessions.map((s) => ({ id: s.id, name: s.name }))}
-          classes={classes.map((c) => ({ id: c.id, name: bn ? c.nameBn : c.nameEn, applied: 0 }))}
-          initial={{ title: "", sessionId: String(sessions[0].id), applyFrom: today, applyTo: addDays(today, 20), notes: "" }}
+          classes={classes.map((c) => ({ id: c.id, name: bn ? c.nameBn : c.nameEn, applied: 0, ssc: formNeeds(c).ssc }))}
+          initial={{ title: "", sessionId: String(sessions[0].id), applyFrom: today, applyTo: addDays(today, 20), ageOn: "", notes: "" }}
         />
       </CardContent>
     </Card>

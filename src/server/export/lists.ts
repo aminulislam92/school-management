@@ -277,6 +277,7 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
   const { t, name, made } = await common(now);
   const ta = await getTranslations("onlineAdmission");
   const tf = await getTranslations("admissionForm");
+  const tp = await getTranslations("apply");
   const circularId = Number(one(params.circular));
   if (!Number.isInteger(circularId) || circularId <= 0) return null;
   const c = await sdb.admissionCircular.findUnique({ where: { id: circularId }, select: { id: true, title: true, seats: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } } } });
@@ -307,12 +308,20 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
       { header: ta("phone"), width: 13, kind: "text" },
       { header: ta("address"), width: 34 },
       { header: ta("prevSchool"), width: 22 },
+      { header: ta("group"), width: 12 },
+      { header: ta("sscBoard"), width: 12 },
+      { header: ta("sscRoll"), width: 10, kind: "text" },
+      { header: ta("sscRegNo"), width: 13, kind: "text" },
+      { header: ta("sscYear"), width: 8, kind: "text" },
+      { header: ta("sscGpa"), width: 8, kind: "text" },
       { header: ta("status"), width: 12 },
       { header: ta("appliedOn"), width: 16, kind: "text" },
     ],
     rows: rows.map((a) => [
       a.appNo, a.nameBn, a.nameEn, name(a.seat.class), toDhakaYmd(a.dateOfBirth), tf(`genders.${a.gender}`), tf(`religions.${a.religion}`), a.birthRegNo,
-      a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "), ta(`statuses.${a.status}`), stamp(a.createdAt),
+      a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "),
+      a.group ? name(a.group) : "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
+      ta(`statuses.${a.status}`), stamp(a.createdAt),
     ]),
   };
   await audit(sdb, { schoolId: school.id, userId: user.id, action: "EXPORT", entity: "AdmissionApplication", entityId: c.id, after: { rows: rows.length, format: params.format === "pdf" ? "PDF" : "Excel" } });

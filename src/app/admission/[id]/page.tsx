@@ -9,7 +9,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
-import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
+import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { applyAction } from "@/server/admission/apply-actions";
 import { admissionOnline } from "@/server/admission/applications";
 import { publicCircular } from "@/server/admission/circulars";
@@ -32,7 +32,8 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
   if (!Number.isInteger(id) || id <= 0) notFound();
   await connection();
   const now = new Date();
-  const [online, c] = await Promise.all([admissionOnline(school.id, now), publicCircular(forSchool(school.id), id, now)]);
+  const sdb = forSchool(school.id);
+  const [online, c, groups] = await Promise.all([admissionOnline(school.id, now), publicCircular(sdb, id, now), sdb.group.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } })]);
   if (!online || !c) notFound();
   const t = await getTranslations("apply");
   const format = await getFormatter();
@@ -42,6 +43,11 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
   const day = (d: Date) => format.dateTime(d, { dateStyle: "long", timeZone: "Asia/Dhaka" });
   const taka = (s: string) => (Number(s) === 0 ? t("free") : format.number(Number(s), { style: "currency", currency: "BDT", maximumFractionDigits: 2 }));
   const className = (s: (typeof c.seats)[number]) => (bn ? s.class.nameBn : s.class.nameEn);
+  // "1 January 2027: 6 to 7 years" — counted on the circular's day (else its last day)
+  const ageDay = format.dateTime(c.ageOn ?? c.applyTo, { dateStyle: "long", timeZone: c.ageOn ? "UTC" : "Asia/Dhaka" });
+  const ageHint = (s: (typeof c.seats)[number]) =>
+    s.minAge === null && s.maxAge === null ? null
+      : t(s.minAge !== null && s.maxAge !== null ? "ageRange" : s.minAge !== null ? "ageFrom" : "ageUpTo", { day: ageDay, min: s.minAge ?? 0, max: s.maxAge ?? 0 });
 
   return (
     <SiteFrame schoolId={school.id} id="admission-circular">
@@ -64,7 +70,10 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
           <tbody>
             {c.seats.map((s) => (
               <tr key={s.id} className="border-b border-[#E2E6EA]">
-                <td className="py-2.5 pr-4 font-semibold">{className(s)}</td>
+                <td className="py-2.5 pr-4">
+                  <span className="font-semibold">{className(s)}</span>
+                  {ageHint(s) && <span className="block text-xs text-[#56616D]">{ageHint(s)}</span>}
+                </td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{format.number(s.seats)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{taka(s.fee)}</td>
                 <td className="py-2.5 pr-4">{t(`selections.${s.selection}`)}</td>
@@ -89,7 +98,8 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="apply-title" className="text-2xl font-bold">{t("formTitle")}</h2>
         {phase === "open" ? (
           <div className="mt-6">
-            <ApplyForm action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now) }))} />
+            <ApplyForm action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now), needs: formNeeds(s.class), ageHint: ageHint(s) }))}
+              groups={groups.map((g) => ({ id: g.id, name: bn ? g.nameBn : g.nameEn }))} />
           </div>
         ) : (
           <p className="mt-4 bg-[var(--site-tint)] p-4" id="apply-closed">{phase === "upcoming" ? t("opensOn", { day: day(c.applyFrom) }) : t("closedOn", { day: day(c.applyTo) })}</p>

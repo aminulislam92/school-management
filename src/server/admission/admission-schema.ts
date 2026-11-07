@@ -5,13 +5,16 @@
 // class it admits into: how many seats, the application fee (৳, 0 = free) and how children
 // are chosen (LOTTERY or an admission EXAM). It is a draft until published; parents can apply
 // from the first moment of applyFrom to the last moment of applyTo (Dhaka days).
-import type { AdmissionSelection } from "@prisma/client";
+import type { AdmissionSelection, Level } from "@prisma/client";
 import { z } from "zod";
 import { toEnglishDigits } from "@/lib/bangla";
 import { dhakaDayEnd, dhakaDayStart, isYmd, toDhakaYmd } from "@/lib/dates";
 import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 
-export const SELECTIONS = ["LOTTERY", "EXAM"] as const satisfies readonly AdmissionSelection[];
+export const SELECTIONS = ["LOTTERY", "EXAM", "MERIT"] as const satisfies readonly AdmissionSelection[];
+/** Education boards for the SSC (and equivalent) result asked in class 11 forms. */
+export const SSC_BOARDS = ["DHAKA", "RAJSHAHI", "CUMILLA", "JASHORE", "CHATTOGRAM", "BARISHAL", "SYLHET", "DINAJPUR", "MYMENSINGH", "MADRASAH", "TECHNICAL"] as const;
+export const AGE_MAX = 25;
 export const TITLE_MAX = 150;
 export const NOTES_MAX = 5000;
 export const SEATS_MAX = 5000;
@@ -30,8 +33,8 @@ const int = (v: FormDataEntryValue | null) => {
 // ── The circular ───────────────────────────────────────────────────────
 
 /** One class: its seats, fee and selection; `isOpen` false = stopped early; its own dates (inside the circular's) or null. */
-export type SeatInput = { classId: number; seats: number; fee: string; selection: AdmissionSelection; isOpen: boolean; applyFrom: string | null; applyTo: string | null };
-export type CircularInput = { sessionId: number; title: string; notes: string | null; applyFrom: string; applyTo: string; seats: SeatInput[] };
+export type SeatInput = { classId: number; seats: number; fee: string; selection: AdmissionSelection; isOpen: boolean; applyFrom: string | null; applyTo: string | null; minAge: number | null; maxAge: number | null };
+export type CircularInput = { sessionId: number; title: string; notes: string | null; applyFrom: string; applyTo: string; ageOn: string | null; seats: SeatInput[] };
 
 /** "500", "৫০০", "500.5" → "500.50"; empty → "0.00"; anything else → null. */
 export function parseFee(v: FormDataEntryValue | null): string | null {
@@ -47,7 +50,8 @@ export function parseFee(v: FormDataEntryValue | null): string | null {
  * The circular form. Seats come as one row per class the school has: `seats_<classId>`
  * (empty or 0 = not admitting into that class), `fee_<classId>`, `selection_<classId>`,
  * `status_<classId>` (OPEN / CLOSED) and the class's own dates `from_<classId>`, `to_<classId>`
- * (empty = the circular's; they must lie inside the circular's dates).
+ * (empty = the circular's; they must lie inside the circular's dates), and the age limits
+ * `minAge_<classId>`, `maxAge_<classId>` (completed years on `ageOn`, empty = no limit).
  * `classIds` is the list of classes the form showed (the caller loads them through `sdb`).
  */
 export function parseCircularForm(f: FormData, classIds: readonly number[]): { ok: true; data: CircularInput } | { ok: false; errors: Record<string, string> } {
@@ -64,6 +68,8 @@ export function parseCircularForm(f: FormData, classIds: readonly number[]): { o
   if (!isYmd(applyFrom)) errors.applyFrom = "date";
   if (!isYmd(applyTo)) errors.applyTo = "date";
   else if (isYmd(applyFrom) && applyTo < applyFrom) errors.applyTo = "beforeFrom";
+  const ageOn = clean(f.get("ageOn"));
+  if (ageOn !== "" && !isYmd(ageOn)) errors.ageOn = "date";
 
   const seats: SeatInput[] = [];
   for (const classId of classIds) {
@@ -92,10 +98,20 @@ export function parseCircularForm(f: FormData, classIds: readonly number[]): { o
     const to = own("to");
     if (from && to && to < from && !errors[`to_${classId}`]) errors[`to_${classId}`] = "beforeFrom";
     const isOpen = String(f.get(`status_${classId}`) ?? "OPEN") !== "CLOSED";
-    seats.push({ classId, seats: n, fee: fee ?? "0.00", selection, isOpen, applyFrom: from, applyTo: to });
+    const age = (k: "minAge" | "maxAge") => {
+      const raw = String(f.get(`${k}_${classId}`) ?? "").trim();
+      if (raw === "") return null;
+      const a = int(raw);
+      if (a === null || a > AGE_MAX) errors[`${k}_${classId}`] = "age";
+      return a;
+    };
+    const minAge = age("minAge");
+    const maxAge = age("maxAge");
+    if (minAge !== null && maxAge !== null && maxAge < minAge && !errors[`maxAge_${classId}`]) errors[`maxAge_${classId}`] = "ageOrder";
+    seats.push({ classId, seats: n, fee: fee ?? "0.00", selection, isOpen, applyFrom: from, applyTo: to, minAge, maxAge });
   }
   if (seats.length === 0 && !Object.keys(errors).some((k) => k.startsWith("seats_"))) errors.seats = "noSeats";
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { sessionId: sessionId!, title, notes: notes || null, applyFrom, applyTo, seats } };
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { sessionId: sessionId!, title, notes: notes || null, applyFrom, applyTo, ageOn: ageOn || null, seats } };
 }
 
 export const circularWindow = (applyFrom: string, applyTo: string) => ({ applyFrom: dhakaDayStart(applyFrom), applyTo: dhakaDayEnd(applyTo) });
@@ -183,6 +199,69 @@ export function parseApplicationForm(f: FormData, now: Date): { ok: true; data: 
     if (age < 2 || age >= 25) errors.dateOfBirth = "age";
   }
   return Object.keys(errors).length || !r.success ? { ok: false, errors } : { ok: true, data: r.data };
+}
+
+// ── What each class's form asks ────────────────────────────────────────
+
+/** What the form needs for a class (from its level, order and groups). */
+export type FormNeeds = { prevSchool: boolean; group: boolean; ssc: boolean };
+export function formNeeds(c: { level: Level; order: number; hasGroups: boolean }): FormNeeds {
+  return {
+    prevSchool: c.level !== "PRE_PRIMARY" && c.order > 4, // above class One the child comes from a school
+    group: c.hasGroups, // 9-12
+    ssc: c.level === "HIGHER_SECONDARY", // 11-12
+  };
+}
+
+/** Completed years on a day ("2020-05-14" on "2027-01-01" → 6). */
+export function ageOn(dob: string, day: string): number {
+  return Number(day.slice(0, 4)) - Number(dob.slice(0, 4)) - (day.slice(5) < dob.slice(5) ? 1 : 0);
+}
+
+export const EXTRA_KEYS = ["groupId", "sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa"] as const;
+export type RawExtras = Record<(typeof EXTRA_KEYS)[number], string>;
+/** The class-dependent fields as typed (classRules cleans them). */
+export const rawExtras = (f: FormData) => Object.fromEntries(EXTRA_KEYS.map((k) => [k, String(f.get(k) ?? "")])) as RawExtras;
+export type ClassExtras = { groupId: number | null; sscRoll: string | null; sscRegNo: string | null; sscBoard: string | null; sscYear: number | null; sscGpa: string | null };
+
+/**
+ * The class's own rules on a parsed application: the age limits on `day`, the previous school,
+ * the group (one of `groupIds`) and the SSC result. Fields the class doesn't ask are dropped.
+ */
+export function classRules(
+  typed: RawExtras,
+  input: ApplicationInput,
+  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[]; thisYear: number },
+): { ok: true; extras: ClassExtras } | { ok: false; errors: Record<string, string> } {
+  const errors: Record<string, string> = {};
+  const raw = Object.fromEntries(EXTRA_KEYS.map((k) => [k, toEnglishDigits(typed[k] ?? "").trim()])) as RawExtras;
+  const age = ageOn(input.dateOfBirth, rule.day);
+  if ((rule.minAge !== null && age < rule.minAge) || (rule.maxAge !== null && age > rule.maxAge)) errors.dateOfBirth = "ageLimit";
+  if (rule.needs.prevSchool) {
+    if (!input.prevSchool) errors.prevSchool = "required";
+    if (!input.prevClass) errors.prevClass = "required";
+  }
+  const extras: ClassExtras = { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null };
+  if (rule.needs.group) {
+    const g = Number(raw.groupId);
+    if (rule.groupIds.includes(g)) extras.groupId = g;
+    else errors.groupId = "groupId";
+  }
+  if (rule.needs.ssc) {
+    if (/^\d{4,10}$/.test(raw.sscRoll)) extras.sscRoll = raw.sscRoll;
+    else errors.sscRoll = "sscRoll";
+    if (/^\d{6,12}$/.test(raw.sscRegNo)) extras.sscRegNo = raw.sscRegNo;
+    else errors.sscRegNo = "sscRegNo";
+    if ((SSC_BOARDS as readonly string[]).includes(raw.sscBoard)) extras.sscBoard = raw.sscBoard;
+    else errors.sscBoard = "sscBoard";
+    const y = Number(raw.sscYear);
+    if (/^\d{4}$/.test(raw.sscYear) && y <= rule.thisYear && y >= rule.thisYear - 3) extras.sscYear = y;
+    else errors.sscYear = "sscYear";
+    const gpa = /^([1-5])(\.\d{1,2})?$/.exec(raw.sscGpa);
+    if (gpa && Number(raw.sscGpa) <= 5) extras.sscGpa = Number(raw.sscGpa).toFixed(2);
+    else errors.sscGpa = "sscGpa";
+  }
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, extras };
 }
 
 /** The honeypot: a field hidden from people. A bot fills it; then nothing is saved. */

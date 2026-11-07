@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { requireSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
-import { APPLICATION_KEYS, isBot, parseApplicationForm } from "./admission-schema";
+import { APPLICATION_KEYS, EXTRA_KEYS, isBot, parseApplicationForm, rawExtras } from "./admission-schema";
 import { findApplication, submitApplication } from "./applications";
 
 // Success returns the token and the form opens the copy itself: a redirect() from an action
@@ -30,12 +30,12 @@ async function clientIp(): Promise<string | null> {
 /** Bound with the circular id. Success opens the parent's own copy. */
 export async function applyAction(circularId: number, _prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const school = await requireSchool();
-  const values = Object.fromEntries(APPLICATION_KEYS.map((k) => [k, String(formData.get(k) ?? "")]));
+  const values = Object.fromEntries([...APPLICATION_KEYS, ...EXTRA_KEYS].map((k) => [k, String(formData.get(k) ?? "")]));
   const now = new Date();
   if (isBot(formData)) return { error: "closed", values, at: Date.now() }; // say nothing useful to a bot
   const p = parseApplicationForm(formData, now);
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };
-  const r = await submitApplication(forSchool(school.id), school.id, circularId, p.data, await clientIp(), now);
+  const r = await submitApplication(forSchool(school.id), school.id, circularId, p.data, rawExtras(formData), await clientIp(), now);
   if (!r.ok) return { error: r.error, errors: r.errors, values, at: Date.now() };
   return { token: r.token, values, at: Date.now() };
 }

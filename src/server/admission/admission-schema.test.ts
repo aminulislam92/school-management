@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appNo, circularPhase, circularWindow, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase } from "./admission-schema";
+import { ageOn, appNo, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -28,7 +28,7 @@ describe("circular form", () => {
     const r = parseCircularForm(form({ ...base, seats_1: "৪০", fee_1: "300", selection_1: "LOTTERY", seats_2: "", fee_2: "500", seats_3: "0", seats_4: "60", selection_4: "EXAM" }), [1, 2, 3, 4]);
     expect(r).toEqual({
       ok: true,
-      data: { sessionId: 4, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30", seats: [{ classId: 1, seats: 40, fee: "300.00", selection: "LOTTERY", isOpen: true, applyFrom: null, applyTo: null }, { classId: 4, seats: 60, fee: "0.00", selection: "EXAM", isOpen: true, applyFrom: null, applyTo: null }] },
+      data: { sessionId: 4, title: "২০২৭ ভর্তি", notes: "বয়স ৫+", applyFrom: "2026-11-10", applyTo: "2026-11-30", ageOn: null, seats: [{ classId: 1, seats: 40, fee: "300.00", selection: "LOTTERY", isOpen: true, applyFrom: null, applyTo: null, minAge: null, maxAge: null }, { classId: 4, seats: 60, fee: "0.00", selection: "EXAM", isOpen: true, applyFrom: null, applyTo: null, minAge: null, maxAge: null }] },
     });
   });
   it("ignores fields for classes the form didn't show", () => {
@@ -44,6 +44,12 @@ describe("circular form", () => {
     expect(r.ok && r.data.seats.map((s) => [s.isOpen, s.applyFrom, s.applyTo])).toEqual([[false, null, null], [true, "2026-11-15", "2026-11-20"]]);
     const bad = parseCircularForm(form({ ...base, seats_1: "10", from_1: "2026-11-01", to_1: "2026-12-05", seats_2: "10", from_2: "2026-11-20", to_2: "2026-11-15", seats_3: "5", to_3: "x" }), [1, 2, 3]);
     expect(bad).toEqual({ ok: false, errors: { from_1: "outside", to_1: "outside", to_2: "beforeFrom", to_3: "date" } });
+  });
+  it("age limits per class and the day they are counted on", () => {
+    const r = parseCircularForm(form({ ...base, ageOn: "2027-01-01", seats_1: "10", minAge_1: "৬", maxAge_1: "7", seats_2: "5", maxAge_2: "12" }), [1, 2]);
+    expect(r.ok && [r.data.ageOn, r.data.seats.map((s) => [s.minAge, s.maxAge])]).toEqual(["2027-01-01", [[6, 7], [null, 12]]]);
+    const bad = parseCircularForm(form({ ...base, ageOn: "x", seats_1: "10", minAge_1: "8", maxAge_1: "6", seats_2: "5", minAge_2: "40" }), [1, 2]);
+    expect(bad).toEqual({ ok: false, errors: { ageOn: "date", maxAge_1: "ageOrder", minAge_2: "age" } });
   });
   it("needs at least one class", () => {
     expect(parseCircularForm(form(base), [1, 2])).toEqual({ ok: false, errors: { seats: "noSeats" } });
@@ -68,7 +74,7 @@ describe("dates and phases", () => {
 
 describe("each class's phase", () => {
   const c = { ...circularWindow("2026-11-10", "2026-11-30"), publishedAt: new Date("2026-11-01") };
-  const plain = { isOpen: true, applyFrom: null, applyTo: null };
+  const plain = { isOpen: true, applyFrom: null, applyTo: null, minAge: null, maxAge: null };
   const early = { isOpen: true, ...circularWindow("2026-11-10", "2026-11-15") };
   const stopped = { isOpen: false, applyFrom: null, applyTo: null };
   const at = new Date("2026-11-20T06:00:00Z");
@@ -124,5 +130,38 @@ describe("application form", () => {
   it("the hidden field gives a bot away", () => {
     expect(isBot(form({ website: "http://spam" }))).toBe(true);
     expect(isBot(form({}))).toBe(false);
+  });
+});
+
+describe("each class's form", () => {
+  it("what a class asks, from its level", () => {
+    expect(formNeeds({ level: "PRE_PRIMARY", order: 2, hasGroups: false })).toEqual({ prevSchool: false, group: false, ssc: false });
+    expect(formNeeds({ level: "PRIMARY", order: 4, hasGroups: false })).toEqual({ prevSchool: false, group: false, ssc: false }); // class One
+    expect(formNeeds({ level: "PRIMARY", order: 6, hasGroups: false })).toEqual({ prevSchool: true, group: false, ssc: false });
+    expect(formNeeds({ level: "SECONDARY", order: 12, hasGroups: true })).toEqual({ prevSchool: true, group: true, ssc: false });
+    expect(formNeeds({ level: "HIGHER_SECONDARY", order: 14, hasGroups: true })).toEqual({ prevSchool: true, group: true, ssc: true });
+  });
+  it("completed years on a day", () => {
+    expect(ageOn("2020-05-14", "2027-01-01")).toBe(6);
+    expect(ageOn("2020-01-01", "2027-01-01")).toBe(7);
+    expect(ageOn("2020-01-02", "2027-01-01")).toBe(6);
+  });
+
+  const input = { dateOfBirth: "2010-03-01", prevSchool: "আলো স্কুল", prevClass: "দশম" } as Parameters<typeof classRules>[1];
+  const none: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "" };
+  const eleven = { needs: { prevSchool: true, group: true, ssc: true }, minAge: null, maxAge: null, day: "2027-01-01", groupIds: [3, 4], thisYear: 2026 };
+  it("class 11: group of the school and a sane SSC result, Bangla digits fine", () => {
+    expect(classRules({ groupId: "3", sscRoll: "১২৩৪৫৬", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: "২০২৬", sscGpa: "4.5" }, input, eleven)).toEqual({
+      ok: true, extras: { groupId: 3, sscRoll: "123456", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: 2026, sscGpa: "4.50" },
+    });
+    expect(classRules({ groupId: "9", sscRoll: "12", sscRegNo: "x", sscBoard: "", sscYear: "2022", sscGpa: "0.5" }, input, eleven)).toEqual({
+      ok: false, errors: { groupId: "groupId", sscRoll: "sscRoll", sscRegNo: "sscRegNo", sscBoard: "sscBoard", sscYear: "sscYear", sscGpa: "sscGpa" },
+    });
+  });
+  it("a class that doesn't ask keeps nothing extra; age limits checked", () => {
+    const play = { needs: { prevSchool: false, group: false, ssc: false }, minAge: 3, maxAge: 4, day: "2027-01-01", groupIds: [], thisYear: 2026 };
+    expect(classRules({ ...none, sscRoll: "123456" }, { ...input, dateOfBirth: "2023-01-01" }, play)).toEqual({ ok: true, extras: { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null } });
+    expect(classRules(none, { ...input, dateOfBirth: "2024-01-02" }, play)).toEqual({ ok: false, errors: { dateOfBirth: "ageLimit" } });
+    expect(classRules(none, { ...input, prevSchool: null, prevClass: null }, { ...play, minAge: null, maxAge: null, needs: { prevSchool: true, group: false, ssc: false } })).toEqual({ ok: false, errors: { prevSchool: "required", prevClass: "required" } });
   });
 });
