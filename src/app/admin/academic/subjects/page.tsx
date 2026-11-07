@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { FileUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,9 +19,14 @@ export default async function SubjectsPage() {
   const t = await getTranslations("subjectsPage");
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("hint")}</p>
+        </div>
+        <Link href="/admin/academic/subjects/import" className={buttonVariants({ variant: "outline" })} id="subject-import-link">
+          <FileUp className="size-4" />{t("importCsv")}
+        </Link>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-6xl" />}>
         <Subjects />

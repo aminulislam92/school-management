@@ -132,6 +132,7 @@ Actions: `updateSchoolProfile`, `updateGeneralSettings`, `saveGradeScale`, `save
 | `/admin/academic/groups` | A | গ্রুপ | 2.3 |
 | `/admin/academic/sections` | A | সেকশন (ক্লাস + নাম + ভার্সন + শিফট + গ্রুপ) | 2.3 |
 | `/admin/academic/subjects` | A | বিষয়, কোড, দুই-পত্রের বিষয় | 2.4 |
+| `/admin/academic/subjects/import` | A (`academic.manage`) | CSV ফাইল (বা পেস্ট) দিয়ে একসাথে অনেক বিষয়: কলাম code, name_bn, name_en, paper2_code, religion (বাংলা/ইংরেজি শিরোনাম); "যাচাই করুন" প্রতিটি লাইনের ফল দেখায় (নতুন / আগে থেকেই আছে / ভুল ও কারণ), তারপর নতুনগুলো এক transaction-এ যোগ (`importSubjectsAction`, সর্বোচ্চ ৩০০ লাইন), অডিট লগে IMPORT; নমুনা CSV | — |
 | `/admin/academic/class-subjects` | A | ক্লাস/গ্রুপ অনুযায়ী বিষয় ও নম্বর বণ্টন | 2.4 |
 | `/admin/academic/teachers` | A | বিষয় শিক্ষক ও শ্রেণি শিক্ষক অ্যাসাইন | 2.5 |
 | `/admin/academic/routine` | A | সেকশনের সাপ্তাহিক রুটিন গ্রিড, শিক্ষক ডাবল বুকিং চেক | 9.2 |

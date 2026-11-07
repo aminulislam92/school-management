@@ -1,6 +1,7 @@
 // Subjects of one school (ADMIN). Always called with `sdb`.
 import "server-only";
 import type { SchoolDb } from "@/server/db/school-db";
+import { codesOf, type ImportLine } from "./subject-import-schema";
 import { combinedCode, paperNames, type EditSubjectInput, type NewSubjectInput } from "./subject-schema";
 
 export * from "./subject-schema";
@@ -138,4 +139,44 @@ export async function deleteSubject(sdb: SchoolDb, schoolId: number, id: number,
     }),
   ]);
   return { ok: true };
+}
+
+// ── Many at once, from a CSV file ──────────────────────────────────────
+
+/** Each line of the file, as it will be saved: new, already here (skipped), or wrong (with why). */
+export async function planSubjectImport(sdb: SchoolDb, lines: ImportLine[]) {
+  const taken = new Set(await codesTaken(sdb, lines.flatMap((l) => (l.input ? codesOf(l.input) : []))));
+  return lines.map((l) => {
+    if (!l.input) return { ...l, status: "error" as const, here: [] as string[] };
+    const here = codesOf(l.input).filter((c) => taken.has(c));
+    // the same code with the same names is simply already here; another subject's code is a clash
+    return here.length ? { ...l, status: "exists" as const, here } : { ...l, status: "new" as const, here };
+  });
+}
+export type PlannedLine = Awaited<ReturnType<typeof planSubjectImport>>[number];
+
+/**
+ * Save the new lines, all or nothing (one transaction), each as the one-at-a-time form would.
+ * Lines already here and wrong lines are left out; the caller shows them.
+ */
+export async function importSubjects(sdb: SchoolDb, schoolId: number, lines: ImportLine[], actorId: number) {
+  const plan = await planSubjectImport(sdb, lines);
+  const fresh = plan.filter((l) => l.status === "new").map((l) => l.input!);
+  if (fresh.length === 0) return { added: 0, plan };
+  await sdb.$transaction(async (tx) => {
+    for (const input of fresh) {
+      if (input.kind === "SINGLE") {
+        await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: input.code, religion: input.religion } });
+        continue;
+      }
+      const codes = [input.code1, input.code2];
+      const parent = await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: combinedCode(codes), isCombined: true } });
+      const names = paperNames(input.nameBn, input.nameEn);
+      for (const [i, c] of codes.entries()) await tx.subject.create({ data: { schoolId, ...names[i], code: c, paperOfId: parent.id } });
+    }
+    await tx.auditLog.create({
+      data: { schoolId, userId: actorId, action: "IMPORT", entity: "Subject", entityId: "csv", after: { added: fresh.length, codes: fresh.map((i) => (i.kind === "SINGLE" ? i.code : combinedCode([i.code1, i.code2]))).join(", ") } },
+    });
+  }, { timeout: 30_000 });
+  return { added: fresh.length, plan };
 }

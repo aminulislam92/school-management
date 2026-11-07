@@ -6,7 +6,8 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "./class-actions";
 import { parseEditSubjectForm, parseNewSubjectForm, SUBJECT_FIELDS } from "./subject-schema";
-import { createSubject, deleteSubject, setSubjectActive, updateSubject } from "./subjects";
+import { parseSubjectCsv } from "./subject-import-schema";
+import { createSubject, deleteSubject, importSubjects, planSubjectImport, setSubjectActive, updateSubject, type PlannedLine } from "./subjects";
 
 const PATH = "/admin/academic/subjects";
 
@@ -61,4 +62,22 @@ export async function deleteSubjectAction(_prev: RowActionState, formData: FormD
   if (!result.ok) return { error: result.error, at: Date.now() };
   revalidatePath(PATH);
   return { at: Date.now() };
+}
+
+export type ImportState = {
+  error?: string; missing?: string[];
+  lines?: PlannedLine[]; added?: number; saved?: boolean; at?: number;
+};
+
+/** The CSV's text (read in the browser): `intent=preview` shows what would happen, `intent=save` saves the new lines. */
+export async function importSubjectsAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  const { user, schoolId, sdb } = await context();
+  const text = String(formData.get("csv") ?? "");
+  if (text.length > 200_000) return { error: "tooBig", at: Date.now() };
+  const parsed = parseSubjectCsv(text);
+  if (!parsed.ok) return { error: parsed.error, missing: parsed.missing, at: Date.now() };
+  if (formData.get("intent") !== "save") return { lines: await planSubjectImport(sdb, parsed.lines), at: Date.now() };
+  const r = await importSubjects(sdb, schoolId, parsed.lines, user.id);
+  revalidatePath(PATH);
+  return { lines: r.plan, added: r.added, saved: true, at: Date.now() };
 }

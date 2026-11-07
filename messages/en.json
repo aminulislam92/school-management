@@ -812,7 +812,8 @@
       "religion": "Pick a religion from the list.",
       "kind": "Pick a type.",
       "notFound": "Subject not found."
-    }
+    },
+    "importCsv": "Add many from CSV"
   },
   "classSubjects": {
     "title": "Class subjects and marks",
@@ -4597,6 +4598,48 @@
         "gateway": "The payment gateway isn't answering. Try again a little later.",
         "notFound": "The application wasn't found."
       }
+    }
+  },
+  "subjectImport": {
+    "title": "Add subjects from a CSV file",
+    "back": "Subjects",
+    "hint": "Add many subjects at once: make the list in Excel or Google Sheets, save it as CSV and give it here. You see what happens to each line before anything is added.",
+    "step1": "Download the sample file, open it in Excel/Google Sheets and write one subject per line.",
+    "sample": "Sample CSV file",
+    "step2": "For a two-paper subject (e.g. Bangla) put the 2nd paper's code in paper2_code; for a religion subject write the religion in the religion column (Islam, Hindu, Buddhist, Christian).",
+    "step3": "Save as \"CSV UTF-8\" and give the file (at most {max, number} lines at once). Codes already here are skipped; nothing is deleted.",
+    "choose": "Choose a CSV file",
+    "chooseHint": "or drop it here — .csv, UTF-8",
+    "orPaste": "Or paste the CSV text here",
+    "check": "Check",
+    "save": "Add {n, number} subjects",
+    "added": "{n, number} subjects added.",
+    "summary": "New {fresh, number} · already here {exists, number} · wrong {errors, number}",
+    "line": "Line",
+    "subject": "Subject",
+    "result": "Result",
+    "columns": {
+      "code": "Code",
+      "nameBn": "Bangla name (name_bn)",
+      "nameEn": "English name (name_en)",
+      "code2": "2nd paper code",
+      "religion": "Religion"
+    },
+    "status": {
+      "new": "New — will be added",
+      "exists": "Already here — skipped",
+      "error": "Wrong — skipped",
+      "added": "Added"
+    },
+    "errors": {
+      "empty": "The file needs a header line and at least one subject.",
+      "header": "These columns weren't found in the header line: {missing}. Follow the sample file.",
+      "tooMany": "At most {max, number} lines at once. Split the file.",
+      "tooBig": "The file is too big.",
+      "encoding": "The Bangla in the file can't be read. In Excel use \"Save As → CSV UTF-8 (Comma delimited)\" and save again.",
+      "religion": "Religion not understood (Islam, Hindu, Buddhist, Christian, Other).",
+      "religionTwoPaper": "A two-paper subject can't have a religion.",
+      "dupInFile": "Code {code} is already in this file (line {line, number})."
     }
   }
 }
