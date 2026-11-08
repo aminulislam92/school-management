@@ -8,6 +8,14 @@ import { addDays, addMonths, isYmd, periodEnd } from "@/lib/dates";
 
 export const SESSION_TYPES = ["SCHOOL", "COLLEGE"] as const satisfies readonly SessionType[];
 
+/**
+ * The session types a school's levels (set by the super admin) need: SCHOOL for any of Play–10,
+ * COLLEGE for 11–12. A college-only school has no school sessions, a school without
+ * higher secondary no college ones.
+ */
+export const sessionTypesFor = (levels: readonly string[]): SessionType[] =>
+  SESSION_TYPES.filter((type) => (type === "COLLEGE" ? levels.includes("HIGHER_SECONDARY") : levels.some((l) => l !== "HIGHER_SECONDARY")));
+
 const ymd = z.string().trim().refine(isYmd, { message: "date" });
 
 export const SessionInput = z
@@ -49,6 +57,17 @@ export function suggestSession(type: SessionType, lastEnd: string | null, firstS
   const y1 = startDate.slice(0, 4);
   const y2 = endDate.slice(0, 4);
   return { type, name: y1 === y2 ? y1 : `${y1}-${y2.slice(2)}`, startDate, endDate };
+}
+
+/**
+ * The session a school starts with (new school, or a level just switched on): school — this
+ * calendar year; college — July to June, the one running at `now`.
+ */
+export function defaultSession(type: SessionType, now: Date) {
+  const year = now.getFullYear();
+  if (type === "SCHOOL") return { name: String(year), startDate: `${year}-01-01`, endDate: `${year}-12-31` };
+  const from = now.getMonth() >= 6 ? year : year - 1; // July (month 6) starts a college year
+  return { name: `${from}-${String(from + 1).slice(2)}`, startDate: `${from}-07-01`, endDate: `${from + 1}-06-30` };
 }
 
 /** Two date ranges (inclusive) share at least one day. */

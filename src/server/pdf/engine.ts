@@ -69,6 +69,18 @@ function browser(): Promise<Browser> {
   return g.__pdfBrowser;
 }
 
+/**
+ * Close the shared browser (tests, shutdown). A busy Windows machine can take a long time to
+ * close Chrome — or never answer: after `waitMs` its process is ended instead.
+ */
+export async function closePdfBrowser(waitMs = 5_000) {
+  const b = await g.__pdfBrowser?.catch(() => undefined);
+  g.__pdfBrowser = undefined;
+  if (!b) return;
+  const closed = await Promise.race([b.close().then(() => true, () => false), new Promise<false>((r) => setTimeout(() => r(false), waitMs))]);
+  if (!closed) b.process()?.kill("SIGKILL");
+}
+
 // A simple queue: at most 2 tabs at once, so 30 people clicking "print" don't eat the server's memory.
 let running = 0;
 const waiting: (() => void)[] = [];

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { ReceiptData } from "@/server/fees/receipts";
-import { findChrome, htmlToPdf, pdfFontCss } from "../engine";
+import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { receiptHtml, type ReceiptLabels } from "./receipt";
 
 const data = (over: Partial<ReceiptData["payment"]> = {}): ReceiptData => ({
@@ -52,10 +52,8 @@ try {
 }
 
 describe.skipIf(!hasChrome)("receipt PDF (real browser)", () => {
-  afterAll(async () => {
-    const g = globalThis as unknown as { __pdfBrowser?: Promise<{ close(): Promise<void> }> };
-    await (await g.__pdfBrowser)?.close();
-  });
+  // several test files close their browsers at once: give it time (and end it if it hangs)
+  afterAll(() => closePdfBrowser(), 30_000);
 
   it("A5 is one A5 page; thermal is 80 mm wide and only as long as the receipt", async () => {
     const font = await pdfFontCss();

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { AdmitCardData, SeatPlanData } from "@/server/exams/admit-cards";
 import { seatPlan } from "@/server/services/seat-plan";
-import { findChrome, htmlToPdf, pdfFontCss } from "../engine";
+import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { admitCardsHtml, type AdmitCardLabels } from "./admit-card";
 import { seatPlanHtml, type SeatPlanLabels } from "./seat-plan";
 
@@ -51,10 +51,8 @@ try {
 }
 
 describe.skipIf(!hasChrome)("admit card PDF (real browser)", () => {
-  afterAll(async () => {
-    const g = globalThis as unknown as { __pdfBrowser?: Promise<{ close(): Promise<void> }> };
-    await (await g.__pdfBrowser)?.close();
-  });
+  // several test files close their browsers at once: give it time (and end it if it hangs)
+  afterAll(() => closePdfBrowser(), 30_000);
   it("two cards per A4 page, even with 16 subjects", async () => {
     const pdf = (await htmlToPdf(make(data([card(1, 16), card(2, 16), card(3, 16), card(4, 16)]), await pdfFontCss()))).toString("latin1");
     expect(pdf.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(2);

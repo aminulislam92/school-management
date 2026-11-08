@@ -17,7 +17,7 @@ const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** New session (with `suggest`) or edit (with `id` + `initial`). */
-export function SessionForm(props: { types: readonly SessionType[]; suggest?: Suggest; id?: number; initial?: Values }) {
+export function SessionForm(props: { types: readonly SessionType[]; labels?: Partial<Record<SessionType, string>>; suggest?: Suggest; id?: number; initial?: Values }) {
   const t = useTranslations("sessions");
   const [state, formAction, pending] = useActionState<SessionFormState, FormData>(saveSessionAction, {});
 
@@ -47,6 +47,7 @@ export function SessionForm(props: { types: readonly SessionType[]; suggest?: Su
 
 function Fields({
   types,
+  labels,
   suggest,
   id,
   initial,
@@ -54,6 +55,7 @@ function Fields({
   errors,
 }: {
   types: readonly SessionType[];
+  labels?: Partial<Record<SessionType, string>>;
   suggest?: Suggest;
   id?: number;
   initial?: Values;
@@ -88,11 +90,11 @@ function Fields({
     <div key={fill.n} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="session-type">{t("fields.type")}</Label>
-        {id ? (
-          // The type of an existing session is fixed.
+        {id || types.length === 1 ? (
+          // The type of an existing session is fixed; a school with one kind has nothing to pick.
           <>
             <input type="hidden" name="type" value={fill.v.type} />
-            <p className="text-sm">{t(`types.${fill.v.type}`)}</p>
+            <p className="text-sm">{labels?.[fill.v.type as SessionType] ?? t(`types.${fill.v.type}`)}</p>
           </>
         ) : (
           <select
@@ -104,7 +106,7 @@ function Fields({
           >
             {types.map((type) => (
               <option key={type} value={type}>
-                {t(`types.${type}`)}
+                {labels?.[type] ?? t(`types.${type}`)}
               </option>
             ))}
           </select>

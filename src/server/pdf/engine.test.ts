@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { findChrome, htmlToPdf, PdfEngineError, pdfFontCss } from "./engine";
+import { closePdfBrowser, findChrome, htmlToPdf, PdfEngineError, pdfFontCss } from "./engine";
 
 describe("findChrome", () => {
   const only = (path: string) => (p: string) => p === path;
@@ -29,10 +29,8 @@ try {
 
 // Starts a real browser: skipped on a machine without Chrome/Edge/Chromium.
 describe.skipIf(!hasChrome)("htmlToPdf (real browser)", () => {
-  afterAll(async () => {
-    const g = globalThis as unknown as { __pdfBrowser?: Promise<{ close(): Promise<void> }> };
-    await (await g.__pdfBrowser)?.close();
-  });
+  // several test files close their browsers at once: give it time (and end it if it hangs)
+  afterAll(() => closePdfBrowser(), 30_000);
 
   it("makes an A4 PDF with the Bangla font inside", async () => {
     const pdf = await htmlToPdf(

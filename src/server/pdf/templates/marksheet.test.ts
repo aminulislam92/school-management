@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { MarksheetData } from "@/server/results/marksheet";
-import { findChrome, htmlToPdf, pdfFontCss } from "../engine";
+import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { marksheetHtml, type MarksheetLabels } from "./marksheet";
 
 type Student = MarksheetData["students"][number];
@@ -66,10 +66,8 @@ try {
 }
 
 describe.skipIf(!hasChrome)("marksheet PDF (real browser)", () => {
-  afterAll(async () => {
-    const g = globalThis as unknown as { __pdfBrowser?: Promise<{ close(): Promise<void> }> };
-    await (await g.__pdfBrowser)?.close();
-  });
+  // several test files close their browsers at once: give it time (and end it if it hangs)
+  afterAll(() => closePdfBrowser(), 30_000);
 
   it("one A4 page per student, even with many subjects", async () => {
     const many = Array.from({ length: 14 }, (_, i) => subject(String(101 + i)));

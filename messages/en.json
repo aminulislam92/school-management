@@ -595,8 +595,15 @@
       "overlap": "These dates overlap the \"{name}\" session.",
       "notFound": "Session not found.",
       "deleteCurrent": "The current session can't be deleted.",
-      "deleteInUse": "This session has data, so it can't be deleted."
-    }
+      "deleteInUse": "This session has data, so it can't be deleted.",
+      "noSchool": "This institution has no Play–Class Ten levels, so no school session can be made."
+    },
+    "typeNames": {
+      "SCHOOL": "School sessions",
+      "COLLEGE": "College sessions"
+    },
+    "typeRange": "{type} ({from} – {to})",
+    "typeOff": "This school no longer has these levels: old sessions stay visible, no new ones can be made."
   },
   "academicTabs": {
     "label": "Academic setup",

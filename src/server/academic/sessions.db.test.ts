@@ -79,6 +79,8 @@ describe("sessions", () => {
     expect((await createSession(sdb, A, input({ type: "COLLEGE", name: "2027-28", startDate: "2027-07-01", endDate: "2028-06-30" }), BOTH, actor)).ok).toBe(true);
     expect(await createSession(sdb, A, input({ startDate: "2030-01-01", endDate: "2030-12-31" }), BOTH, actor)).toEqual({ ok: false, errors: { name: "nameTaken" } });
     expect(await createSession(forSchool(B), B, input({ type: "COLLEGE", name: "2026-27" }), ["PRIMARY"], actor)).toEqual({ ok: false, errors: { type: "noCollege" } });
+    // a college-only institution has no school sessions
+    expect(await createSession(forSchool(B), B, input({ name: "2031", startDate: "2031-01-01", endDate: "2031-12-31" }), ["HIGHER_SECONDARY"], actor)).toEqual({ ok: false, errors: { type: "noSchool" } });
   });
 
   it("makes one session current per type", async () => {

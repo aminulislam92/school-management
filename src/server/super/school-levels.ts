@@ -9,6 +9,8 @@
 import "server-only";
 import type { Level } from "@prisma/client";
 import { db } from "@/lib/db";
+import { dateOnly } from "@/lib/dates";
+import { defaultSession, sessionTypesFor } from "@/server/academic/session-schema";
 import { LEVEL_ORDER } from "@/server/academic/class-schema";
 import { addLevel } from "@/server/academic/classes";
 import { forSchool } from "@/server/db/school-db";
@@ -59,6 +61,14 @@ export async function setSchoolLevels(schoolId: number, wanted: readonly string[
     }
   }
   if (removed.length) await sdb.schoolClass.updateMany({ where: { level: { in: removed } }, data: { isActive: false } });
+  // A level that needs a kind of session the school never had (higher secondary → college,
+  // or a college adding Play–10 → school) gets its current one, so its classes work at once.
+  const kinds = await sdb.academicSession.groupBy({ by: ["type"], _count: { _all: true } });
+  const now = new Date();
+  for (const type of sessionTypesFor(next).filter((t) => !kinds.some((k) => k.type === t))) {
+    const s = defaultSession(type, now);
+    await sdb.academicSession.create({ data: { schoolId, type, name: s.name, startDate: dateOnly(s.startDate), endDate: dateOnly(s.endDate), isCurrent: true } });
+  }
   await db.$transaction([
     db.school.update({ where: { id: schoolId }, data: { levels: next } }),
     db.auditLog.create({ data: { schoolId, userId: actorId, action: "LEVELS", entity: "School", entityId: String(schoolId), before: { levels: before }, after: { levels: next, added, removed } } }),

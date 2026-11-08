@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { BatchDetail } from "@/server/results/review";
 import type { SheetData } from "@/server/results/sheets-data";
 import { failedList, meritList, tabulation } from "@/server/results/sheets";
-import { findChrome, htmlToPdf, pdfFontCss } from "../engine";
+import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { resultSheetHtml, type ResultSheetLabels } from "./result-sheet";
 
 type Result = BatchDetail["results"][number];
@@ -53,10 +53,8 @@ try {
 }
 
 describe.skipIf(!hasChrome)("result sheet PDF (real browser)", () => {
-  afterAll(async () => {
-    const g = globalThis as unknown as { __pdfBrowser?: Promise<{ close(): Promise<void> }> };
-    await (await g.__pdfBrowser)?.close();
-  });
+  // several test files close their browsers at once: give it time (and end it if it hangs)
+  afterAll(() => closePdfBrowser(), 30_000);
   it("a long tabulation runs over landscape pages", async () => {
     const many = Array.from({ length: 60 }, (_, i) => result(i + 1, i % 3 !== 0));
     const pdf = (await htmlToPdf(make("tabulation", data(many), await pdfFontCss()))).toString("latin1");

@@ -7,7 +7,7 @@ import "server-only";
 import type { SessionType } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
-import { overlaps, type SessionInput } from "./session-schema";
+import { overlaps, sessionTypesFor, type SessionInput } from "./session-schema";
 
 export * from "./session-schema";
 
@@ -49,7 +49,8 @@ export async function getSession(sdb: SchoolDb, id: number) {
 
 /** Problems shared by create and update: college allowed, name free, no overlap. */
 async function check(sdb: SchoolDb, input: SessionInput, levels: string[], exceptId?: number): Promise<Errors | null> {
-  if (input.type === "COLLEGE" && !levels.includes("HIGHER_SECONDARY")) return { type: "noCollege" };
+  // only new ones: a session made before the levels changed can still be corrected
+  if (exceptId === undefined && !sessionTypesFor(levels).includes(input.type)) return { type: input.type === "COLLEGE" ? "noCollege" : "noSchool" };
   const sameType = (await listSessions(sdb)).filter((s) => s.type === input.type && s.id !== exceptId);
   if (sameType.some((s) => s.name.toLowerCase() === input.name.toLowerCase())) return { name: "nameTaken" };
   const clash = sameType.find((s) => overlaps(s, input));

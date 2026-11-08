@@ -58,8 +58,8 @@ beforeAll(async () => {
   S = await make(`list-${run}`);
   other = await make(`list2-${run}`);
   const cls = (order: number) => db.schoolClass.findFirstOrThrow({ where: { schoolId: S, order } }).then((c) => c.id);
-  id.session = (await db.academicSession.findFirstOrThrow({ where: { schoolId: S, isCurrent: true } })).id;
-  id.college = (await db.academicSession.create({ data: { schoolId: S, name: `${year}-${(year + 1) % 100}`, type: "COLLEGE", startDate: new Date(`${year}-07-01`), endDate: new Date(`${year + 1}-06-30`), isCurrent: true } })).id;
+  id.session = (await db.academicSession.findFirstOrThrow({ where: { schoolId: S, type: "SCHOOL", isCurrent: true } })).id;
+  id.college = (await db.academicSession.findFirstOrThrow({ where: { schoolId: S, type: "COLLEGE", isCurrent: true } })).id; // made with the school (it has 11–12)
   id.six = await cls(9);
   id.nine = await cls(12);
   id.eleven = await cls(14);

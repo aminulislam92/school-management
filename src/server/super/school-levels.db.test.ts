@@ -87,4 +87,14 @@ describe("school levels", () => {
     expect(await setSchoolLevels(S, ["NOT_A_LEVEL"], actor)).toEqual({ ok: false, error: "none" });
     expect(await setSchoolLevels(999_999_999, ["PRIMARY"], actor)).toEqual({ ok: false, error: "notFound" });
   });
+
+  it("higher secondary on: a current college session comes with it, once", async () => {
+    expect(await sdb().academicSession.count({ where: { type: "COLLEGE" } })).toBe(0);
+    expect((await setSchoolLevels(S, ["PRIMARY", "SECONDARY", "HIGHER_SECONDARY"], actor)).ok).toBe(true);
+    const college = await sdb().academicSession.findMany({ where: { type: "COLLEGE" } });
+    expect(college.map((c) => [c.isCurrent, c.name.length])).toEqual([[true, 7]]); // e.g. "2026-27"
+    await setSchoolLevels(S, ["PRIMARY", "SECONDARY"], actor);
+    await setSchoolLevels(S, ["PRIMARY", "SECONDARY", "HIGHER_SECONDARY"], actor);
+    expect(await sdb().academicSession.count({ where: { type: "COLLEGE" } })).toBe(1);
+  });
 });

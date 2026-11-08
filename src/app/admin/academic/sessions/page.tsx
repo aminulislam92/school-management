@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import type { SessionType } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,9 @@ import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { setCurrentSessionAction } from "@/server/academic/session-actions";
-import { listSessions, nextSessionSuggestions, SESSION_TYPES, type SessionRow } from "@/server/academic/sessions";
+import { listClasses } from "@/server/academic/classes";
+import { listSessions, nextSessionSuggestions, SESSION_TYPES, sessionTypesFor, type SessionRow } from "@/server/academic/sessions";
+import { sessionTypeOf } from "@/server/academic/teachers";
 import { DeleteSessionButton } from "./delete-session-button";
 import { SessionForm } from "./session-form";
 
@@ -37,13 +40,25 @@ async function Sessions() {
   const { school, sdb } = await getSchoolDb();
   const t = await getTranslations("sessions");
   const format = await getFormatter();
-  const [rows, levels, suggest] = await Promise.all([
+  const [rows, levels, suggest, classes] = await Promise.all([
     listSessions(sdb),
     db.school.findUniqueOrThrow({ where: { id: school.id }, select: { levels: true } }).then((s) => s.levels as string[]),
     nextSessionSuggestions(sdb, toDhakaYmd(new Date())),
+    listClasses(sdb),
   ]);
-  const hasCollege = levels.includes("HIGHER_SECONDARY");
-  const types = SESSION_TYPES.filter((type) => type === "SCHOOL" || hasCollege || rows.some((r) => r.type === type));
+  // What the school's levels (the super admin's choice) need; a kind it no longer has still
+  // shows its old sessions, but no new ones are made.
+  const allowed = sessionTypesFor(levels);
+  const types = SESSION_TYPES.filter((type) => allowed.includes(type) || rows.some((r) => r.type === type));
+  // "School sessions (Play – Class Five)": the school's own open classes of that kind
+  const bn = (await getLocale()) === "bn";
+  const label = (type: SessionType) => {
+    const own = classes.filter((c) => c.isActive && sessionTypeOf(c.level) === type).sort((a, b) => a.order - b.order);
+    if (!own.length) return t(`typeNames.${type}`);
+    const n = (c: (typeof own)[number]) => (bn ? c.nameBn : c.nameEn);
+    return t("typeRange", { type: t(`typeNames.${type}`), from: n(own[0]), to: n(own[own.length - 1]) });
+  };
+  const labels = Object.fromEntries(types.map((type) => [type, label(type)])) as Record<SessionType, string>;
   // Date-only values are UTC midnight; show them in UTC so the day never shifts.
   const day = (ymd: string) => format.dateTime(dateOnly(ymd), { dateStyle: "medium", timeZone: "UTC" });
 
@@ -100,8 +115,8 @@ async function Sessions() {
         {types.map((type) => (
           <Card key={type} id={`sessions-${type}`}>
             <CardHeader>
-              <CardTitle>{t(`types.${type}`)}</CardTitle>
-              <CardDescription>{t(`typeHints.${type}`)}</CardDescription>
+              <CardTitle>{labels[type]}</CardTitle>
+              <CardDescription>{allowed.includes(type) ? t(`typeHints.${type}`) : t("typeOff")}</CardDescription>
             </CardHeader>
             <CardContent>{table(rows.filter((r) => r.type === type))}</CardContent>
           </Card>
@@ -113,7 +128,7 @@ async function Sessions() {
           <CardTitle>{t("new")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <SessionForm types={types} suggest={suggest} />
+          <SessionForm types={allowed} labels={labels} suggest={suggest} />
         </CardContent>
       </Card>
     </div>

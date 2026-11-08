@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import type { SchoolStatus } from "@prisma/client";
 import { Prisma as P } from "@prisma/client";
 import { db } from "@/lib/db";
+import { defaultSession, sessionTypesFor } from "@/server/academic/session-schema";
 import { hashPassword } from "@/server/auth/password";
 import {
   BD_GRADE_SCALE,
@@ -52,7 +53,6 @@ export async function createSchool(
   const tempPassword = generateTempPassword();
   const passwordHash = await hashPassword(tempPassword);
   const hasGroups = input.levels.some((l) => l === "SECONDARY" || l === "HIGHER_SECONDARY");
-  const year = now.getFullYear();
 
   const school = await db.$transaction(async (tx) => {
     const school = await tx.school.create({
@@ -89,16 +89,12 @@ export async function createSchool(
     await tx.gradeScale.create({
       data: { schoolId, name: BD_GRADE_SCALE.name, isDefault: true, items: { create: BD_GRADE_SCALE.items } },
     });
-    await tx.academicSession.create({
-      data: {
-        schoolId,
-        name: String(year),
-        type: "SCHOOL",
-        startDate: new Date(`${year}-01-01`),
-        endDate: new Date(`${year}-12-31`),
-        isCurrent: true,
-      },
-    });
+    // The current session of each kind the school's levels need (a college-only school gets no
+    // school session): school — this calendar year; college — July to June, the one running now.
+    for (const type of sessionTypesFor(input.levels)) {
+      const s = defaultSession(type, now);
+      await tx.academicSession.create({ data: { schoolId, type, name: s.name, startDate: new Date(s.startDate), endDate: new Date(s.endDate), isCurrent: true } });
+    }
     await tx.subscription.create({
       data: {
         schoolId,
