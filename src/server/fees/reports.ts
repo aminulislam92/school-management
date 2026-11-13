@@ -11,7 +11,7 @@ import { dhakaDayEnd, dhakaDayStart, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { amountText } from "@/lib/money";
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
-import { PAYMENT_METHODS, invoiceDue } from "@/server/services/payments";
+import { ONLINE_METHODS, PAYMENT_METHODS, invoiceDue } from "@/server/services/payments";
 
 export type DayRange = { from: string; to: string };
 const USER = { select: { email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } } as const;
@@ -36,7 +36,8 @@ export async function collectionReport(sdb: SchoolDb, range: DayRange) {
   let count = 0;
   let voidCount = 0;
   let voidTotal = 0;
-  const byMethod = new Map<PaymentMethod, { count: number; total: number }>(PAYMENT_METHODS.map((m) => [m, { count: 0, total: 0 }]));
+  // the office's ways, then the guardians' online ones (portal)
+  const byMethod = new Map<PaymentMethod, { count: number; total: number }>([...PAYMENT_METHODS, ...ONLINE_METHODS].map((m) => [m, { count: 0, total: 0 }]));
   const byCollector = new Map<number, { name: { nameBn: string; nameEn: string }; count: number; total: number; cash: number }>();
   const byDay = new Map<string, { count: number; total: number }>();
   for (const p of payments) {
@@ -52,11 +53,14 @@ export async function collectionReport(sdb: SchoolDb, range: DayRange) {
     const m = byMethod.get(p.method)!;
     m.count++;
     m.total += amount;
-    const c = byCollector.get(p.collectedById) ?? { name: personName(p.collectedBy), count: 0, total: 0, cash: 0 };
-    c.count++;
-    c.total += amount;
-    if (p.method === "CASH") c.cash += amount;
-    byCollector.set(p.collectedById, c);
+    // a guardian paying online is not a cashier: no collector row for it
+    if (!(ONLINE_METHODS as readonly string[]).includes(p.method)) {
+      const c = byCollector.get(p.collectedById) ?? { name: personName(p.collectedBy), count: 0, total: 0, cash: 0 };
+      c.count++;
+      c.total += amount;
+      if (p.method === "CASH") c.cash += amount;
+      byCollector.set(p.collectedById, c);
+    }
     const day = toDhakaYmd(p.paidAt);
     const d = byDay.get(day) ?? { count: 0, total: 0 };
     d.count++;

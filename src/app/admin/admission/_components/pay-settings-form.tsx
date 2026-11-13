@@ -30,6 +30,14 @@ export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false 
       {err(name)}
     </div>
   );
+  /** "On for: [admission fee] [monthly and other fees]" for one way of paying. */
+  const uses = (admission: string, fees: string) => (
+    <div className="space-y-1.5 rounded-md border p-3" data-uses={admission}>
+      <p className="text-sm font-medium">{t("useFor")}</p>
+      {box(admission, "useAdmission")}
+      {box(fees, "useFees")}
+    </div>
+  );
   const box = (name: string, labelKey: string) => (
     <Label className="flex items-center gap-2 font-normal">
       <input type="checkbox" name={name} defaultChecked={v[name] === "on"} className="size-4 accent-primary" />{t(labelKey)}
@@ -40,10 +48,11 @@ export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false 
     <form action={action} className="space-y-8" id="pay-settings">
       <div key={state.at ?? 0} className="space-y-8">
         {err("ways")}
+        {err("feeWays")}
         <fieldset className="space-y-3">
           <legend className="text-base font-semibold">{t("gatewayTitle")}</legend>
           <p className="text-sm text-muted-foreground">{t("gatewayHint")}</p>
-          {box("sslEnabled", "sslEnabled")}
+          {uses("sslEnabled", "feeSslEnabled")}
           <div className="grid gap-3 sm:grid-cols-2">
             {text("sslStoreId", "storeId")}
             {text("sslStorePass", "storePass", { secret: true, kept: saved.sslPass })}
@@ -60,7 +69,7 @@ export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false 
           <legend className="text-base font-semibold">{t("bkashTitle")}</legend>
           <p className="text-sm text-muted-foreground">{t("bkashHint")}</p>
           {devDemo && <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200" id="bkash-demo-hint">{t("bkashDemoHint")}</p>}
-          {box("bkashEnabled", "bkashEnabled")}
+          {uses("bkashEnabled", "feeBkashEnabled")}
           <div className="grid gap-3 sm:grid-cols-2">
             {text("bkashAppKey", "bkashAppKey")}
             {text("bkashAppSecret", "bkashAppSecret", { secret: true, kept: saved.bkashSecret })}
@@ -77,11 +86,18 @@ export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false 
 
         <fieldset className="space-y-3 border-t pt-6">
           <legend className="text-base font-semibold">{t("cashTitle")}</legend>
-          {box("cashEnabled", "cashEnabled")}
-          <div className="space-y-1.5">
-            <Label htmlFor="instructions">{t("instructions")}</Label>
-            <Textarea id="instructions" name="instructions" rows={3} maxLength={1000} defaultValue={v.instructions} placeholder={t("instructionsPlaceholder")} />
-            {err("instructions")}
+          {uses("cashEnabled", "feeCashEnabled")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="instructions">{t("instructions")}</Label>
+              <Textarea id="instructions" name="instructions" rows={3} maxLength={1000} defaultValue={v.instructions} placeholder={t("instructionsPlaceholder")} />
+              {err("instructions")}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="feeInstructions">{t("feeInstructions")}</Label>
+              <Textarea id="feeInstructions" name="feeInstructions" rows={3} maxLength={1000} defaultValue={v.feeInstructions} placeholder={t("feeInstructionsPlaceholder")} />
+              {err("feeInstructions")}
+            </div>
           </div>
         </fieldset>
       </div>

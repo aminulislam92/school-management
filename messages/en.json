@@ -549,7 +549,8 @@
     "school": "School profile",
     "general": "General",
     "lateFees": "Late fees",
-    "website": "Website"
+    "website": "Website",
+    "payments": "Online payments"
   },
   "sessions": {
     "title": "Academic sessions",
@@ -2029,7 +2030,9 @@
       "NAGAD": "Nagad",
       "ROCKET": "Rocket",
       "BANK": "Bank",
-      "OTHER": "Other"
+      "OTHER": "Other",
+      "SSLCOMMERZ": "Online (SSLCommerz)",
+      "BKASH_PGW": "bKash (online)"
     },
     "trxId": "Transaction ID",
     "notForCash": "not needed for cash",
@@ -2051,7 +2054,8 @@
       "changed": "What is owed changed meanwhile (maybe someone else took a payment). The new figures are shown — please check again."
     },
     "printA5": "Print (A5)",
-    "printThermal": "Thermal"
+    "printThermal": "Thermal",
+    "onlineLink": "Fees paid online"
   },
   "feeDeskTabs": {
     "label": "Fee desk",
@@ -2079,7 +2083,9 @@
       "NAGAD": "Nagad",
       "ROCKET": "Rocket",
       "BANK": "Bank",
-      "OTHER": "Other"
+      "OTHER": "Other",
+      "SSLCOMMERZ": "Online (SSLCommerz)",
+      "BKASH_PGW": "bKash (online)"
     },
     "trxId": "TrxID",
     "collectedBy": "Received by",
@@ -3638,7 +3644,32 @@
     "void": "Void",
     "back": "Fees",
     "voidNote": "This receipt was cancelled. Reason: {reason}",
-    "pdf": "Download the receipt PDF"
+    "pdf": "Download the receipt PDF",
+    "online": {
+      "amount": "Amount to pay",
+      "dueNow": "Owed for this year: {amount}",
+      "bkash": "Pay with bKash",
+      "ssl": "Card / mobile banking",
+      "hint": "The money goes straight to the school's account. Once paid, the receipt shows here and an SMS is sent. Late fees first, then the oldest month.",
+      "result": {
+        "done": "Payment successful; the receipt is ready.",
+        "seeReceipt": "See the receipt",
+        "noReceipt": "The money arrived; the school's office will make the receipt (some fees were paid at the office meanwhile). Nothing to worry about.",
+        "cancel": "You cancelled the payment. No money was taken.",
+        "fail": "The payment didn't go through. If money was taken, check this page again in a few minutes, or contact the school.",
+        "unconfirmed": "The payment isn't confirmed yet. Check this page again in a few minutes.",
+        "nothingDue": "Nothing is owed now.",
+        "amount": "Enter a valid amount.",
+        "small": "Online payments start at ৳10.",
+        "tooMuch": "You can't pay more than is owed.",
+        "tries": "Too many tries today. Try tomorrow, or contact the school.",
+        "off": "Online fee payment isn't available now.",
+        "gateway": "Couldn't reach the payment gateway. Try again in a little while.",
+        "readOnly": "The school's subscription has ended; online fee payment is off. Please contact the school.",
+        "notGuardian": "Only a guardian can pay fees online."
+      }
+    },
+    "payAtSchoolToo": "Or pay in cash at the school's office; you'll get the receipt by SMS."
   },
   "routinePage": {
     "title": "Class routine",
@@ -4411,10 +4442,10 @@
       }
     },
     "paySettings": {
-      "title": "Fee payment settings",
+      "title": "How parents pay",
       "back": "Online admission",
-      "hint": "How parents pay the application fee: online to the school's own SSLCommerz store or bKash merchant account (the money goes straight to the school; the application is accepted once it is confirmed), or in cash at the office (the office records it on the application).",
-      "instructions": "Instructions for parents (optional)",
+      "hint": "How parents pay: online through the school's own SSLCommerz store or bKash merchant account (the money goes straight to the school; a receipt only once the gateway confirms), or in cash at the office. Switch each way on apart for the admission application fee and for monthly and other fees.",
+      "instructions": "Note for admission parents (optional)",
       "instructionsPlaceholder": "E.g. The office is open Saturday–Thursday, 9 am to 1 pm. Bring your copy of the application to pay in cash.",
       "gatewayTitle": "Online payment (SSLCommerz)",
       "gatewayHint": "If the school has its own SSLCommerz merchant account, enter the Store ID and Store Password. Parents can pay by card, mobile banking or internet banking. Fees under ৳10 don't show online payment.",
@@ -4433,7 +4464,8 @@
         "required": "Needed to switch it on.",
         "appKey": "App Key: letters, digits, - and _ only.",
         "username": "Enter a valid username.",
-        "noneOn": "Keep at least one way on (cash, SSLCommerz or bKash), or parents can't pay the fee."
+        "noneOn": "Keep at least one way on (cash, SSLCommerz or bKash), or parents can't pay the fee.",
+        "noneOnFee": "Keep at least one way on for monthly and other fees (cash, SSLCommerz or bKash)."
       },
       "bkashTitle": "bKash payment gateway (merchant)",
       "bkashHint": "Enter the Tokenized Checkout App Key, App Secret, Username and Password from bKash (ask bKash for them with a merchant account). Parents pay on bKash's page; the money goes straight to the school's merchant account.",
@@ -4447,7 +4479,12 @@
       "bkashCallbackHint": "Give it to bKash if they ask. Our server confirms every payment with bKash itself.",
       "cashTitle": "Cash at the office",
       "bkashDemoHint": "For testing in development: in sandbox mode, an App Key starting with \"demo\" (e.g. demoAppKey123456) opens a pretend bKash page instead of the real one; put anything in the other three. Never on the real server.",
-      "cashEnabled": "Take cash at the office"
+      "cashEnabled": "Take cash at the office",
+      "useFor": "On for:",
+      "useAdmission": "Admission application fee",
+      "useFees": "Monthly and other fees (guardian portal)",
+      "feeInstructions": "Note about fees, shown in the portal (optional)",
+      "feeInstructionsPlaceholder": "e.g. Pay the monthly fee by the 10th. The office is open 9am–1pm."
     },
     "choose": "Choose",
     "chosenDraft": "Draft lists",
@@ -5022,5 +5059,27 @@
     "cancel": "Cancel",
     "over": "This payment is over.",
     "how": "The buttons send the parent back to the school's site just as bKash does, and our server checks with \"bKash\". This page appears when the school's bKash settings are in sandbox mode with an App Key starting with \"demo\"."
+  },
+  "feeOnline": {
+    "back": "Collect fees",
+    "title": "Fees paid online",
+    "hint": "Fees guardians paid from the portal with bKash or SSLCommerz. A receipt is made (and its SMS sent) by itself once the gateway confirms.",
+    "none": "Nobody has paid online yet.",
+    "problems": "{n, number} payments arrived without a receipt (the office took the same months meanwhile). Check that student's dues on the fee collection page; refund the extra through the gateway if needed.",
+    "noReceipt": "Paid, no receipt",
+    "cols": {
+      "when": "When",
+      "student": "Student",
+      "method": "Method",
+      "amount": "Amount",
+      "status": "Status",
+      "receipt": "Receipt"
+    },
+    "statuses": {
+      "VERIFIED": "Paid",
+      "PENDING": "In progress",
+      "FAILED": "Not paid / cancelled",
+      "REJECTED": "Rejected"
+    }
   }
 }

@@ -26,7 +26,7 @@ export default async function AdmissionPage({ searchParams }: { searchParams: Se
           <p className="max-w-2xl text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/admission/payment" className={buttonVariants({ variant: "outline" })} id="pay-settings-link"><Wallet className="size-4" />{t("paySettings.title")}</Link>
+          <Link href="/admin/settings/payments" className={buttonVariants({ variant: "outline" })} id="pay-settings-link"><Wallet className="size-4" />{t("paySettings.title")}</Link>
           <Link href="/admission" target="_blank" className={buttonVariants({ variant: "outline" })}><ExternalLink className="size-4" />{t("seeOnSite")}</Link>
           <Link href="/admin/admission/new" className={buttonVariants()} id="new-circular"><Plus className="size-4" />{t("new")}</Link>
         </div>

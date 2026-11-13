@@ -62,7 +62,7 @@ async function apply(seatId: number) {
 }
 const settings = (o: Record<string, string>) => {
   const f = new FormData();
-  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  for (const [k, v] of Object.entries({ feeCashEnabled: "on", ...o })) f.set(k, v); // fees in the portal: cash, as by default
   const r = parsePaySettings(f, { sslPass: false, bkashSecret: false, bkashPassword: false });
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.data;

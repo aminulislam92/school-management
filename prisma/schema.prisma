@@ -180,6 +180,8 @@ enum PaymentMethod {
   ROCKET
   BANK
   OTHER
+  SSLCOMMERZ // paid online by a guardian through the school's SSLCommerz store (FeeOnlinePayment)
+  BKASH_PGW // paid online by a guardian through the school's bKash merchant account
 }
 
 enum PaymentStatus {
@@ -1177,6 +1179,7 @@ model Payment {
   collectedBy User                @relation("PaymentCollectedBy", fields: [collectedById], references: [id])
   voidedBy    User?               @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
   allocations PaymentAllocation[]
+  online      FeeOnlinePayment?
 
   @@unique([schoolId, receiptNo])
   @@index([schoolId, paidAt])
@@ -1672,21 +1675,26 @@ model AdmissionPayment {
  * Where a school takes the application fee: its Send Money numbers and its own SSLCommerz store.
  */
 model AdmissionPaySetting {
-  id             Int      @id @default(autoincrement())
-  schoolId       Int      @unique
-  instructions   String?  @db.Text // shown to parents next to the ways to pay (e.g. the office's hours for cash)
-  cashEnabled    Boolean  @default(true) // parents may pay in cash at the office (shown on their copy)
-  sslEnabled     Boolean  @default(false)
-  sslStoreId     String?
-  sslStorePass   String? // sealed (src/server/crypto/secret-box.ts), never shown again
-  sslSandbox     Boolean  @default(true)
-  bkashEnabled   Boolean  @default(false) // the school's bKash merchant account (Tokenized Checkout)
-  bkashAppKey    String?
-  bkashAppSecret String? // sealed, never shown again
-  bkashUsername  String?
-  bkashPassword  String? // sealed, never shown again
-  bkashSandbox   Boolean  @default(true)
-  updatedAt      DateTime @updatedAt
+  id              Int      @id @default(autoincrement())
+  schoolId        Int      @unique
+  instructions    String?  @db.Text // shown to parents next to the ways to pay (e.g. the office's hours for cash)
+  cashEnabled     Boolean  @default(true) // parents may pay in cash at the office (shown on their copy)
+  // The same gateways for monthly and other fees, from the guardian portal (switched apart)
+  feeSslEnabled   Boolean  @default(false)
+  feeBkashEnabled Boolean  @default(false)
+  feeCashEnabled  Boolean  @default(true) // the portal says "pay at the school's office"
+  feeInstructions String?  @db.Text // shown in the portal next to the ways to pay
+  sslEnabled      Boolean  @default(false)
+  sslStoreId      String?
+  sslStorePass    String? // sealed (src/server/crypto/secret-box.ts), never shown again
+  sslSandbox      Boolean  @default(true)
+  bkashEnabled    Boolean  @default(false) // the school's bKash merchant account (Tokenized Checkout)
+  bkashAppKey     String?
+  bkashAppSecret  String? // sealed, never shown again
+  bkashUsername   String?
+  bkashPassword   String? // sealed, never shown again
+  bkashSandbox    Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
 }
@@ -1766,4 +1774,32 @@ model ScanEvent {
 
   @@index([pairingId, id])
   @@index([phoneId, createdAt])
+}
+
+// A guardian paying fees online from the portal: one try at a gateway (SSLCommerz or bKash).
+// It becomes a normal receipt (Payment, split over the open invoices oldest first) only after
+// the gateway's own API confirms our tranId and the exact amount. `paymentId` empty on a VERIFIED
+// row = the money came but couldn't be put on the invoices (the office collected meanwhile): the
+// office makes the receipt by hand (shown on /admin/fees/online).
+model FeeOnlinePayment {
+  id           Int                @id @default(autoincrement())
+  schoolId     Int
+  enrollmentId Int
+  userId       Int // the guardian who paid
+  method       AdmissionPayMethod // SSLCOMMERZ or BKASH_PGW
+  amount       Decimal            @db.Decimal(10, 2)
+  tranId       String             @unique @db.VarChar(40) // ours: FEE<school>T<random>
+  gatewayRef   String?            @db.VarChar(80) // SSLCommerz val_id / bKash paymentID
+  trxId        String?            @db.VarChar(100) // the bank's / bKash's transaction id
+  status       AdmissionPayStatus @default(PENDING)
+  note         String?            @db.VarChar(200)
+  paymentId    Int?               @unique
+  createdAt    DateTime           @default(now())
+  verifiedAt   DateTime?
+
+  payment Payment? @relation(fields: [paymentId], references: [id])
+
+  @@index([schoolId, createdAt])
+  @@index([gatewayRef])
+  @@index([enrollmentId])
 }

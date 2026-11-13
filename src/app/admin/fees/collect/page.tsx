@@ -34,6 +34,7 @@ export default async function CollectPage({ searchParams }: { searchParams: Sear
       <div>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("hint")}</p>
+        <Link href="/admin/fees/online" className="text-sm text-primary hover:underline" id="online-fees-link">{t("onlineLink")}</Link>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-6xl" />}>
         <Collect searchParams={searchParams} />

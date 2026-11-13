@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { bkashPaid, gatewayPaid, parsePaySettings } from "./pay-schema";
 
+// fees in the portal: cash at the office unless a test says otherwise
 const form = (o: Record<string, string>) => {
   const f = new FormData();
-  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  for (const [k, v] of Object.entries({ feeCashEnabled: "on", ...o })) if (v !== "") f.set(k, v);
   return f;
 };
 const NONE = { sslPass: false, bkashSecret: false, bkashPassword: false };
@@ -17,7 +18,7 @@ describe("the school's settings", () => {
     expect(r).toEqual({
       ok: true,
       data: {
-        instructions: "অফিস খোলা সকাল ৯টা–১টা", cashEnabled: false, sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
+        instructions: "অফিস খোলা সকাল ৯টা–১টা", cashEnabled: false, feeCashEnabled: true, feeSslEnabled: false, feeBkashEnabled: false, feeInstructions: null, sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
         bkashEnabled: true, bkashAppKey: "4f6o0cjiki2rfm34kfdadl1eqq", bkashAppSecret: "secret", bkashUsername: "01770618567", bkashPassword: "pass", bkashSandbox: true,
       },
     });
@@ -32,6 +33,14 @@ describe("the school's settings", () => {
     const cashOnly = parsePaySettings(form({ cashEnabled: "on", instructions: "অফিসে" }), NONE);
     expect(cashOnly.ok && [cashOnly.data.cashEnabled, cashOnly.data.sslEnabled, cashOnly.data.bkashEnabled]).toEqual([true, false, false]);
     expect(parsePaySettings(form({ instructions: "x" }), NONE)).toEqual({ ok: false, errors: { ways: "noneOn" } });
+  });
+  it("fees in the portal: their own switches; a gateway on only for fees still needs its keys", () => {
+    expect(parsePaySettings(form({ cashEnabled: "on", feeCashEnabled: "" }), NONE)).toEqual({ ok: false, errors: { feeWays: "noneOnFee" } });
+    expect(parsePaySettings(form({ cashEnabled: "on", feeBkashEnabled: "on" }), NONE)).toEqual({
+      ok: false, errors: { bkashAppKey: "required", bkashUsername: "required", bkashAppSecret: "required", bkashPassword: "required" },
+    });
+    const r = parsePaySettings(form({ cashEnabled: "on", feeCashEnabled: "", feeSslEnabled: "on", sslStoreId: "abcschool0live", sslStorePass: "pw", feeInstructions: " ১০ তারিখের মধ্যে " }), NONE);
+    expect(r.ok && [r.data.sslEnabled, r.data.feeSslEnabled, r.data.feeCashEnabled, r.data.feeInstructions]).toEqual([false, true, false, "১০ তারিখের মধ্যে"]);
   });
   it("empty secrets keep the saved ones", () => {
     const r = parsePaySettings(form({ sslEnabled: "on", sslStoreId: "abcschool0live", bkashEnabled: "on", bkashAppKey: "appkey123", bkashUsername: "01770618567" }), { sslPass: true, bkashSecret: true, bkashPassword: true });

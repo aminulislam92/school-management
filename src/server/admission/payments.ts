@@ -15,9 +15,10 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { Prisma, type AdmissionPayMethod } from "@prisma/client";
 import { audit } from "@/server/audit";
-import { open as openSecret, seal } from "@/server/crypto/secret-box";
+import { seal } from "@/server/crypto/secret-box";
 import type { SchoolDb } from "@/server/db/school-db";
-import { createBkashPayment, executeBkashPayment, queryBkashPayment, type BkashAccount } from "./bkash";
+import { createBkashPayment, executeBkashPayment, queryBkashPayment } from "./bkash";
+import { bkashAccount, sslStore } from "./gateway-accounts";
 import { bkashPaid, GATEWAY_METHODS, GATEWAY_MIN, gatewayPaid, type GatewayMethod, type PaySettingsInput } from "./pay-schema";
 import { startSession, validatePayment, type Fetcher } from "./sslcommerz";
 
@@ -32,10 +33,10 @@ export async function paySettings(sdb: SchoolDb) {
 }
 export type PaySettings = NonNullable<Awaited<ReturnType<typeof paySettings>>>;
 
-/** The online ways this school has switched on and filled in. */
-export const gatewaysReady = (s: PaySettings | null): GatewayMethod[] => [
-  ...(s?.sslEnabled && s.sslStoreId && s.hasPass ? (["SSLCOMMERZ"] as const) : []),
-  ...(s?.bkashEnabled && s.bkashAppKey && s.bkashUsername && s.hasBkashSecret && s.hasBkashPassword ? (["BKASH_PGW"] as const) : []),
+/** The online ways this school has switched on and filled in (for the admission fee, or for fees in the portal). */
+export const gatewaysReady = (s: PaySettings | null, use: "admission" | "fees" = "admission"): GatewayMethod[] => [
+  ...((use === "admission" ? s?.sslEnabled : s?.feeSslEnabled) && s?.sslStoreId && s.hasPass ? (["SSLCOMMERZ"] as const) : []),
+  ...((use === "admission" ? s?.bkashEnabled : s?.feeBkashEnabled) && s?.bkashAppKey && s.bkashUsername && s.hasBkashSecret && s.hasBkashPassword ? (["BKASH_PGW"] as const) : []),
 ];
 
 export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: PaySettingsInput, actorId: number) {
@@ -48,7 +49,7 @@ export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: Pa
     ...(bkashPassword ? { bkashPassword: seal(bkashPassword) } : {}),
   };
   const shown = (x: Partial<PaySettingsInput> | null) =>
-    x ? { cash: x.cashEnabled, sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox } : undefined;
+    x ? { cash: x.cashEnabled, feeCash: x.feeCashEnabled, feeSslcommerz: x.feeSslEnabled, feeBkash: x.feeBkashEnabled, sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox } : undefined;
   await sdb.$transaction(async (tx) => {
     if (before) await tx.admissionPaySetting.update({ where: { id: before.id }, data: row });
     else await tx.admissionPaySetting.create({ data: { schoolId, ...row } });
@@ -188,18 +189,6 @@ export async function reopenApplication(sdb: SchoolDb, schoolId: number, applica
 
 // ── The online gateways ────────────────────────────────────────────────
 
-async function sslStore(sdb: SchoolDb) {
-  const s = await sdb.admissionPaySetting.findFirst({ select: { sslEnabled: true, sslStoreId: true, sslStorePass: true, sslSandbox: true } });
-  if (!s?.sslEnabled || !s.sslStoreId || !s.sslStorePass) return null;
-  return { storeId: s.sslStoreId, storePass: openSecret(s.sslStorePass), sandbox: s.sslSandbox };
-}
-
-async function bkashAccount(sdb: SchoolDb): Promise<BkashAccount | null> {
-  const s = await sdb.admissionPaySetting.findFirst({ select: { bkashEnabled: true, bkashAppKey: true, bkashAppSecret: true, bkashUsername: true, bkashPassword: true, bkashSandbox: true } });
-  if (!s?.bkashEnabled || !s.bkashAppKey || !s.bkashAppSecret || !s.bkashUsername || !s.bkashPassword) return null;
-  return { appKey: s.bkashAppKey, appSecret: openSecret(s.bkashAppSecret), username: s.bkashUsername, password: openSecret(s.bkashPassword), sandbox: s.bkashSandbox };
-}
-
 type StartRefusal = "notFound" | "notOwed" | "waiting" | "off" | "small" | "tries" | "gateway";
 
 /**
@@ -217,8 +206,8 @@ export async function startGatewayPayment(
   if (!st.canPay) return { ok: false, error: "notOwed" };
   if (Number(st.fee) < GATEWAY_MIN) return { ok: false, error: "small" };
   if (a.payments.filter((p) => p.method === via).length >= GATEWAY_TRIES) return { ok: false, error: "tries" };
-  const ssl = via === "SSLCOMMERZ" ? await sslStore(sdb) : null;
-  const bkash = via === "BKASH_PGW" ? await bkashAccount(sdb) : null;
+  const ssl = via === "SSLCOMMERZ" ? await sslStore(sdb, "admission") : null;
+  const bkash = via === "BKASH_PGW" ? await bkashAccount(sdb, "admission") : null;
   if (!ssl && !bkash) return { ok: false, error: "off" };
   const tranId = `ADM${schoolId}T${randomBytes(9).toString("hex").toUpperCase()}`;
   const p = await sdb.admissionPayment.create({ data: { schoolId, applicationId: a.id, method: via, amount: st.fee, tranId } });
@@ -271,7 +260,7 @@ export async function finishGatewayPayment(sdb: SchoolDb, schoolId: number, tran
   const token = p.application.token;
   if (p.status === "VERIFIED") return { token, paid: true };
   if (!valId) return { token, paid: false };
-  const s = await sslStore(sdb);
+  const s = await sslStore(sdb, "admission");
   if (!s) return { token, paid: false };
   const answer = await validatePayment(s, valId, fetcher);
   if (!answer) return { token, paid: false }; // couldn't ask: stays as it was, the notification may try again
@@ -297,7 +286,7 @@ export async function finishBkashPayment(sdb: SchoolDb, schoolId: number, paymen
     await sdb.admissionPayment.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "FAILED", note: status === "cancel" ? "cancelled" : "failed" } });
     return { token, paid: false };
   }
-  const account = await bkashAccount(sdb);
+  const account = await bkashAccount(sdb, "admission");
   if (!account) return { token, paid: false };
   const expect = { tranId: p.tranId, amount: p.amount.toFixed(2) };
   let answer = await executeBkashPayment(account, paymentID, fetcher);

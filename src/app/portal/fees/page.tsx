@@ -12,20 +12,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { dateOnly } from "@/lib/dates";
 import { studentFees } from "@/server/fees/student-fees";
 import { requirePortal } from "@/server/portal/children";
+import { feePayOptions } from "@/server/fees/online";
 import { portalFeesAllowed } from "@/server/portal/fees";
+import { PayOnline, PayResult } from "./pay-online";
 import { NoChild } from "../_components/no-child";
 
-export default function PortalFeesPage() {
+export default function PortalFeesPage({ searchParams }: { searchParams: Promise<{ pay?: string; receipt?: string }> }) {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <Fees />
+      <Fees searchParams={searchParams} />
     </Suspense>
   );
 }
 
 const STATUS_STYLE: Record<string, string> = { PAID: "text-emerald-700 dark:text-emerald-400", PARTIAL: "text-amber-700 dark:text-amber-400", UNPAID: "text-destructive", CANCELLED: "text-muted-foreground line-through" };
 
-async function Fees() {
+async function Fees({ searchParams }: { searchParams: Promise<{ pay?: string; receipt?: string }> }) {
   const p = await requirePortal("fees");
   if (!(await portalFeesAllowed(p.sdb, p.user.roles))) notFound();
   if (!p.child) return <NoChild />;
@@ -35,10 +37,14 @@ async function Fees() {
   const bn = (await getLocale()) === "bn";
   const taka = (x: string) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const day = (d: Date | string) => format.dateTime(typeof d === "string" ? dateOnly(d) : d, { dateStyle: "medium", timeZone: typeof d === "string" ? "UTC" : "Asia/Dhaka" });
-  const f = await studentFees(p.sdb, p.child.studentId);
+  const [f, ways, sp] = await Promise.all([studentFees(p.sdb, p.child.studentId), feePayOptions(p.sdb), searchParams]);
+  // only a guardian pays (a student may only look, when the school allows)
+  const canPay = p.user.roles.includes("GUARDIAN") && ways.gateways.length > 0;
+  const yearDue = (y: (typeof f.years)[number]) => y.invoices.reduce((s, i) => s + Math.round(Number(i.due) * 100), 0) / 100;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{t("title")}</h1>
+      {sp.pay && <PayResult pay={sp.pay} receipt={Number(sp.receipt) || null} />}
       <div className="grid grid-cols-2 gap-3" id="fee-tiles">
         <div className="rounded-lg border p-3">
           <div className="text-xs text-muted-foreground">{t("due")}</div>
@@ -49,7 +55,12 @@ async function Fees() {
           <div className="text-xl font-semibold tabular-nums">{taka(f.paid)}</div>
         </div>
       </div>
-      {Number(f.due) > 0 && <p className="text-sm text-muted-foreground">{t("payAtSchool")}</p>}
+      {Number(f.due) > 0 && ways.cash && (
+        <div className="text-sm text-muted-foreground" id="fees-cash-note">
+          <p>{canPay ? t("payAtSchoolToo") : t("payAtSchool")}</p>
+          {ways.instructions && <p className="mt-1 whitespace-pre-line">{ways.instructions}</p>}
+        </div>
+      )}
       {f.years.length === 0 && <p className="rounded-md border p-6 text-center text-sm text-muted-foreground" id="fees-none">{t("none")}</p>}
       {f.years.map((y) => (
         <Card key={y.enrollmentId} data-session={y.session}>
@@ -57,6 +68,7 @@ async function Fees() {
             <CardTitle className="text-base">{t("year", { session: y.session, cls: bn ? y.class.nameBn : y.class.nameEn, section: y.section })}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {canPay && yearDue(y) > 0 && <PayOnline enrollmentId={y.enrollmentId} due={yearDue(y).toFixed(2)} gateways={ways.gateways} taka={taka(yearDue(y).toFixed(2))} />}
             {y.invoices.length > 0 && (
               <ul className="divide-y text-sm" data-list="invoices">
                 {[...y.invoices].reverse().map((i) => (

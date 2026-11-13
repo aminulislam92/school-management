@@ -18,6 +18,8 @@ const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, 
 export type PaySettingsInput = {
   instructions: string | null;
   cashEnabled: boolean;
+  /** the same ways for monthly and other fees, from the guardian portal */
+  feeCashEnabled: boolean; feeSslEnabled: boolean; feeBkashEnabled: boolean; feeInstructions: string | null;
   sslEnabled: boolean; sslStoreId: string | null; sslStorePass: string | null; sslSandbox: boolean;
   bkashEnabled: boolean; bkashAppKey: string | null; bkashAppSecret: string | null; bkashUsername: string | null; bkashPassword: string | null; bkashSandbox: boolean;
 };
@@ -35,6 +37,11 @@ export function parsePaySettings(
   if ([...instructions].length > 1000) errors.instructions = "long";
   const secret = (k: string) => String(f.get(k) ?? "").trim() || null;
   const cashEnabled = f.get("cashEnabled") === "on";
+  const feeCashEnabled = f.get("feeCashEnabled") === "on";
+  const feeSslEnabled = f.get("feeSslEnabled") === "on";
+  const feeBkashEnabled = f.get("feeBkashEnabled") === "on";
+  const feeInstructions = String(f.get("feeInstructions") ?? "").replace(/\r\n/g, "\n").trim();
+  if ([...feeInstructions].length > 1000) errors.feeInstructions = "long";
 
   const sslEnabled = f.get("sslEnabled") === "on";
   const sslStoreId = clean(f.get("sslStoreId")) || null;
@@ -42,8 +49,10 @@ export function parsePaySettings(
   const sslSandbox = f.get("sslSandbox") === "on";
   if (sslStoreId && !/^[A-Za-z0-9_-]{3,30}$/.test(sslStoreId)) errors.sslStoreId = "storeId";
   if (sslStorePass && sslStorePass.length > 60) errors.sslStorePass = "long";
-  if (sslEnabled && !sslStoreId) errors.sslStoreId = "required";
-  if (sslEnabled && !sslStorePass && !has.sslPass) errors.sslStorePass = "required";
+  // the store's keys are needed when it is on for either
+  const sslUsed = sslEnabled || feeSslEnabled;
+  if (sslUsed && !sslStoreId) errors.sslStoreId = "required";
+  if (sslUsed && !sslStorePass && !has.sslPass) errors.sslStorePass = "required";
 
   const bkashEnabled = f.get("bkashEnabled") === "on";
   const bkashAppKey = clean(f.get("bkashAppKey")) || null;
@@ -55,7 +64,7 @@ export function parsePaySettings(
   if (bkashUsername && !/^[A-Za-z0-9_.@+-]{3,60}$/.test(bkashUsername)) errors.bkashUsername = "username";
   if (bkashAppSecret && bkashAppSecret.length > 100) errors.bkashAppSecret = "long";
   if (bkashPassword && bkashPassword.length > 100) errors.bkashPassword = "long";
-  if (bkashEnabled) {
+  if (bkashEnabled || feeBkashEnabled) {
     if (!bkashAppKey) errors.bkashAppKey = "required";
     if (!bkashUsername) errors.bkashUsername = "required";
     if (!bkashAppSecret && !has.bkashSecret) errors.bkashAppSecret = "required";
@@ -63,9 +72,10 @@ export function parsePaySettings(
   }
   // a parent must have some way to pay
   if (!cashEnabled && !sslEnabled && !bkashEnabled) errors.ways = "noneOn";
+  if (!feeCashEnabled && !feeSslEnabled && !feeBkashEnabled) errors.feeWays = "noneOnFee";
   return Object.keys(errors).length
     ? { ok: false, errors }
-    : { ok: true, data: { instructions: instructions || null, cashEnabled, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
+    : { ok: true, data: { instructions: instructions || null, cashEnabled, feeCashEnabled, feeSslEnabled, feeBkashEnabled, feeInstructions: feeInstructions || null, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
 }
 
 // ── The gateway's answers ──────────────────────────────────────────────

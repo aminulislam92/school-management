@@ -14,7 +14,7 @@ import { audit } from "@/server/audit";
 import { nextNumber } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
-import { PAYMENT_METHODS, allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey } from "@/server/services/payments";
+import { ONLINE_METHODS, PAYMENT_METHODS, allocatePayment, formatReceiptNo, invoiceDue, invoiceStatus, receiptCounterKey } from "@/server/services/payments";
 
 export { PAYMENT_METHODS };
 
@@ -47,10 +47,15 @@ export type CollectResult =
 
 class Changed extends Error {}
 
-export async function collectPayment(sdb: SchoolDb, schoolId: number, input: CollectInput, actorId: number, today: string): Promise<CollectResult> {
+/**
+ * @param opts.online a guardian's verified online payment (fees/online.ts): its gateway method is
+ *   allowed (the office can't choose those), and the audit row says so.
+ */
+export async function collectPayment(sdb: SchoolDb, schoolId: number, input: CollectInput, actorId: number, today: string, opts: { online?: boolean } = {}): Promise<CollectResult> {
   const amount = parseAmount(input.amount);
   if (!amount || toPaisa(amount) <= 0) return { ok: false, error: "amount" };
-  if (!(PAYMENT_METHODS as readonly string[]).includes(input.method)) return { ok: false, error: "method" };
+  const methods: readonly string[] = opts.online ? ONLINE_METHODS : PAYMENT_METHODS;
+  if (!methods.includes(input.method)) return { ok: false, error: "method" };
   const method = input.method as PaymentMethod;
   const trxId = input.trxId.trim().slice(0, 50);
   if (method !== "CASH" && !trxId) return { ok: false, error: "trxId" };
@@ -91,7 +96,7 @@ export async function collectPayment(sdb: SchoolDb, schoolId: number, input: Col
       await audit(tx, {
         schoolId, userId: actorId, action: "CREATE", entity: "Payment", entityId: receiptNo,
         after: {
-          student: `${enrollment.student.nameEn} (${enrollment.student.studentCode})`, amount, method, trxId: trxId || null,
+          student: `${enrollment.student.nameEn} (${enrollment.student.studentCode})`, amount, method, trxId: trxId || null, ...(opts.online ? { online: true } : {}),
           invoices: plan.allocations.map((a) => `${open.find((i) => i.id === a.invoiceId)!.title}: ${a.amount}`).join("; "),
         },
       });
