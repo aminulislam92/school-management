@@ -4362,14 +4362,11 @@
     "paySettings": {
       "title": "Fee payment settings",
       "back": "Online admission",
-      "hint": "Where parents pay the application fee: Send Money to the school's bKash/Nagad/Rocket numbers (the office checks the TrxID), and optionally online through the school's own SSLCommerz store. The money goes straight to the school.",
-      "walletsTitle": "Send Money numbers",
-      "walletsHint": "The numbers you give show on the parent's copy. Leave one empty to hide it.",
-      "kindFor": "{method}: account type",
-      "instructions": "Extra instructions for parents (optional)",
-      "instructionsPlaceholder": "e.g. Write the application number as the reference. Don't add cash-out charges.",
+      "hint": "How parents pay the application fee: online to the school's own SSLCommerz store or bKash merchant account (the money goes straight to the school; the application is accepted once it is confirmed), or in cash at the office (the office records it on the application).",
+      "instructions": "Instructions for parents (optional)",
+      "instructionsPlaceholder": "E.g. The office is open Saturday–Thursday, 9 am to 1 pm. Bring your copy of the application to pay in cash.",
       "gatewayTitle": "Online payment (SSLCommerz)",
-      "gatewayHint": "If the school has its own SSLCommerz merchant account, give its Store ID and Store Password. Parents can pay by card, bKash, Nagad, Rocket or bank, and the application is accepted as soon as the payment is confirmed. Not shown for fees under ৳10.",
+      "gatewayHint": "If the school has its own SSLCommerz merchant account, enter the Store ID and Store Password. Parents can pay by card, mobile banking or internet banking. Fees under ৳10 don't show online payment.",
       "sslEnabled": "Online payment on",
       "storeId": "Store ID",
       "storePass": "Store Password",
@@ -4380,12 +4377,23 @@
       "save": "Save",
       "saved": "Saved",
       "errors": {
-        "number": "Enter a valid number (bKash/Nagad 11 digits, Rocket 12).",
-        "kind": "Choose a type.",
         "long": "Too long.",
         "storeId": "Store ID: letters, digits, - and _ only.",
-        "required": "Needed to turn online payment on."
-      }
+        "required": "Needed to switch it on.",
+        "appKey": "App Key: letters, digits, - and _ only.",
+        "username": "Enter a valid username."
+      },
+      "bkashTitle": "bKash payment gateway (merchant)",
+      "bkashHint": "Enter the Tokenized Checkout App Key, App Secret, Username and Password from bKash (ask bKash for them with a merchant account). Parents pay on bKash's page; the money goes straight to the school's merchant account.",
+      "bkashEnabled": "bKash payment on",
+      "bkashAppKey": "App Key",
+      "bkashAppSecret": "App Secret",
+      "bkashUsername": "Username",
+      "bkashPassword": "Password",
+      "bkashSandbox": "Test (sandbox) — no real money",
+      "bkashCallbackTitle": "bKash sends the parent back to:",
+      "bkashCallbackHint": "Give it to bKash if they ask. Our server confirms every payment with bKash itself.",
+      "cashTitle": "Cash at the office"
     },
     "choose": "Choose",
     "chosenDraft": "Draft lists",
@@ -4576,69 +4584,37 @@
     "pay": {
       "title": "Pay the application fee: {amount}",
       "due": "Not paid yet — pay below.",
-      "waiting": "The school is checking TrxID {trxId} sent by {method}.",
+      "waiting": "The school is checking the TrxID {trxId} ({method}) you sent earlier.",
       "paidBy": "Paid ({method}), {when}",
-      "refused": "The school couldn't find the earlier TrxID {trxId}: {reason}. Send it again with the right details.",
-      "noTries": "Too many tries. Please contact the school.",
-      "none": "The school hasn't given payment numbers yet. Contact the school or pay in cash at the office.",
-      "onlineTitle": "Pay online",
-      "onlineHint": "By card, bKash, Nagad, Rocket or bank — the application is accepted as soon as it is paid.",
+      "onlineTitle": "Pay online by card or other ways",
+      "onlineHint": "Card, Nagad, Rocket, bKash or internet banking — the application is accepted once the payment is confirmed.",
       "payOnline": "Pay {amount} online",
-      "manualTitle": "Pay by Send Money",
-      "step1": "Open your mobile wallet app and send exactly {amount}.",
-      "step2": "Send it to one of these numbers:",
-      "step3": "Write the application number {appNo} as the reference.",
-      "step4": "Then enter the TrxID from the SMS and the number you sent from below.",
       "methods": {
-        "BKASH": "bKash",
-        "NAGAD": "Nagad",
-        "ROCKET": "Rocket",
+        "BKASH": "bKash (Send Money)",
+        "NAGAD": "Nagad (Send Money)",
+        "ROCKET": "Rocket (Send Money)",
         "SSLCOMMERZ": "Online (SSLCommerz)",
-        "CASH": "Cash (at the office)"
-      },
-      "kinds": {
-        "PERSONAL": "Personal",
-        "AGENT": "Agent",
-        "MERCHANT": "Merchant"
-      },
-      "howTo": {
-        "PERSONAL": "Send Money",
-        "AGENT": "Cash In / through an agent",
-        "MERCHANT": "Payment / Merchant Pay"
-      },
-      "method": "Sent to",
-      "pick": "Choose",
-      "trxId": "TrxID (transaction ID)",
-      "senderPhone": "Number you sent from",
-      "submitTrx": "Submit TrxID",
-      "sending": "Submitting…",
-      "errors": {
-        "method": "Choose where you sent it.",
-        "trxId": "Enter a valid TrxID (6–20 letters/digits).",
-        "phone": "Enter a valid mobile number."
-      },
-      "refusals": {
-        "off": "Fees can't be taken right now. Contact the school.",
-        "notFound": "The application wasn't found.",
-        "notOwed": "No fee is due on this application now.",
-        "method": "The school doesn't take fees this way.",
-        "waiting": "The earlier TrxID is still being checked.",
-        "tries": "Too many tries. Contact the school.",
-        "trxUsed": "This TrxID was already used."
+        "CASH": "Cash (at the office)",
+        "BKASH_PGW": "bKash (online)"
       },
       "landed": {
         "done": "Payment successful; the application is accepted.",
         "unconfirmed": "The payment isn't confirmed yet. Open this page again in a little while; if money was taken it will be put right by itself.",
-        "fail": "The payment didn't go through. Try again or pay another way.",
+        "fail": "The payment didn't go through. Try again, or pay in cash at the office.",
         "cancel": "You cancelled the payment.",
         "off": "Online payment isn't on now.",
         "notOwed": "No fee is due on this application now.",
         "waiting": "The earlier TrxID is still being checked.",
         "small": "This fee can't be paid online.",
         "tries": "Too many tries. Contact the school.",
-        "gateway": "The payment gateway isn't answering. Try again a little later.",
+        "gateway": "The payment gateway isn't answering. Try again a little later, or pay in cash at the office.",
         "notFound": "The application wasn't found."
-      }
+      },
+      "bkashTitle": "Pay with bKash",
+      "bkashHint": "Enter your number, OTP and PIN on bKash's own page — the application is accepted once the payment is confirmed.",
+      "payBkash": "Pay {amount} with bKash",
+      "cashTitle": "Pay in cash at the office",
+      "cashHint": "Bring {amount} to the school office and quote application {appNo}. The application is accepted when the office takes it."
     },
     "seeResult": "See the result",
     "waitingPlace": "Your place on the waiting list: {n, number}"

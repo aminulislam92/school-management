@@ -1622,11 +1622,12 @@ model ResultAdjustment {
  * How a parent paid: Send Money to the school's number (TrxID checked by the school), the online gateway, or cash at the office.
  */
 enum AdmissionPayMethod {
-  BKASH
-  NAGAD
-  ROCKET
-  SSLCOMMERZ
-  CASH
+  BKASH // Send Money with a TrxID — no longer offered; old rows stay
+  NAGAD // (the same)
+  ROCKET // (the same)
+  SSLCOMMERZ // the school's SSLCommerz store
+  BKASH_PGW // the school's bKash merchant account (Tokenized Checkout)
+  CASH // at the office
 }
 
 enum AdmissionPayStatus {
@@ -1646,7 +1647,7 @@ model AdmissionPayment {
   trxId         String? // the TrxID the parent typed, or the gateway's bank transaction id
   senderPhone   String? // the number the money came from (Send Money)
   tranId        String?            @unique // our id for a gateway payment
-  valId         String? // the gateway's validation id
+  valId         String? // SSLCommerz: its validation id; bKash: its paymentID
   note          String?            @db.Text // why it was rejected / a cash note
   verifiedById  Int?
   verifiedAt    DateTime?
@@ -1659,6 +1660,7 @@ model AdmissionPayment {
 
   @@unique([schoolId, method, trxId]) // one TrxID can't pay two applications
   @@index([applicationId])
+  @@index([valId])
   @@index([schoolId, status])
 }
 
@@ -1666,20 +1668,20 @@ model AdmissionPayment {
  * Where a school takes the application fee: its Send Money numbers and its own SSLCommerz store.
  */
 model AdmissionPaySetting {
-  id           Int      @id @default(autoincrement())
-  schoolId     Int      @unique
-  bkashNumber  String?
-  bkashKind    String? // PERSONAL / AGENT / MERCHANT (what the parent chooses in the app)
-  nagadNumber  String?
-  nagadKind    String?
-  rocketNumber String?
-  rocketKind   String?
-  instructions String?  @db.Text
-  sslEnabled   Boolean  @default(false)
-  sslStoreId   String?
-  sslStorePass String? // sealed (src/server/crypto/secret-box.ts), never shown again
-  sslSandbox   Boolean  @default(true)
-  updatedAt    DateTime @updatedAt
+  id             Int      @id @default(autoincrement())
+  schoolId       Int      @unique
+  instructions   String?  @db.Text // shown to parents next to the ways to pay (e.g. the office's hours for cash)
+  sslEnabled     Boolean  @default(false)
+  sslStoreId     String?
+  sslStorePass   String? // sealed (src/server/crypto/secret-box.ts), never shown again
+  sslSandbox     Boolean  @default(true)
+  bkashEnabled   Boolean  @default(false) // the school's bKash merchant account (Tokenized Checkout)
+  bkashAppKey    String?
+  bkashAppSecret String? // sealed, never shown again
+  bkashUsername  String?
+  bkashPassword  String? // sealed, never shown again
+  bkashSandbox   Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
 }

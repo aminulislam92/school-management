@@ -35,16 +35,15 @@ async function Settings() {
   const h = await headers();
   const proto = h.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
   const initial = {
-    bkashNumber: s?.bkashNumber ?? "", bkashKind: s?.bkashKind ?? "PERSONAL",
-    nagadNumber: s?.nagadNumber ?? "", nagadKind: s?.nagadKind ?? "PERSONAL",
-    rocketNumber: s?.rocketNumber ?? "", rocketKind: s?.rocketKind ?? "PERSONAL",
     instructions: s?.instructions ?? "", sslStoreId: s?.sslStoreId ?? "",
     sslEnabled: s?.sslEnabled ? "on" : "", sslSandbox: s ? (s.sslSandbox ? "on" : "") : "on",
+    bkashAppKey: s?.bkashAppKey ?? "", bkashUsername: s?.bkashUsername ?? "",
+    bkashEnabled: s?.bkashEnabled ? "on" : "", bkashSandbox: s ? (s.bkashSandbox ? "on" : "") : "on",
   };
   return (
     <Card>
       <CardContent>
-        <PaySettingsForm initial={initial} hasPass={!!s?.hasPass} callbackBase={`${proto}://${h.get("host") ?? ""}`} />
+        <PaySettingsForm initial={initial} saved={{ sslPass: !!s?.hasPass, bkashSecret: !!s?.hasBkashSecret, bkashPassword: !!s?.hasBkashPassword }} callbackBase={`${proto}://${h.get("host") ?? ""}`} />
       </CardContent>
     </Card>
   );

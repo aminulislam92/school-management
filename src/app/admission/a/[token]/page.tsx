@@ -11,9 +11,8 @@ import { PrintButton } from "@/components/print-button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
 import { applicationByToken } from "@/server/admission/applications";
-import { manualPayAction } from "@/server/admission/pay-actions";
 import { GATEWAY_MIN } from "@/server/admission/pay-schema";
-import { applicationPayments, feeState, gatewayReady, offeredWallets, paySettings } from "@/server/admission/payments";
+import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
 
@@ -40,9 +39,7 @@ async function Copy({ params, searchParams }: Props) {
   const fresh = sp.new === "1";
   const landed = typeof sp.pay === "string" ? sp.pay : null; // back from the gateway
   const st = feeState(pays);
-  const wallets = offeredWallets(settings);
-  const gateway = gatewayReady(settings) && Number(st.fee) >= GATEWAY_MIN;
-  const lastRefused = pays.payments.find((p) => p.status === "REJECTED" && p.method !== "SSLCOMMERZ" && p.note !== "cash");
+  const gateways = Number(st.fee) >= GATEWAY_MIN ? gatewaysReady(settings) : [];
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
@@ -151,16 +148,9 @@ async function Copy({ params, searchParams }: Props) {
       {st.canPay && (
         <section aria-labelledby="pay-title" className="mt-8 print:hidden" id="pay-section">
           <h2 id="pay-title" className="text-2xl font-bold">{t("pay.title", { amount: taka(st.fee) })}</h2>
-          {lastRefused && <p role="alert" className="mt-3 border-l-4 border-[#B42318] bg-[#FEF3F2] p-3 text-sm text-[#7A271A]" id="pay-refused">{t("pay.refused", { trxId: lastRefused.trxId ?? "", reason: lastRefused.note ?? "" })}</p>}
-          {!st.triesLeft ? (
-            <p className="mt-3 bg-[var(--site-tint)] p-4" id="pay-tries">{t("pay.noTries")}</p>
-          ) : wallets.length === 0 && !gateway ? (
-            <p className="mt-3 bg-[var(--site-tint)] p-4" id="pay-none">{t("pay.none")}</p>
-          ) : (
-            <div className="mt-4">
-              <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} wallets={wallets} gateway={gateway} instructions={settings?.instructions ?? null} action={manualPayAction.bind(null, token)} />
-            </div>
-          )}
+          <div className="mt-4">
+            <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} instructions={settings?.instructions ?? null} />
+          </div>
         </section>
       )}
 

@@ -1,49 +1,31 @@
 "use server";
 
-// The application fee and the office's decision (T6.10).
-//   manualPayAction   the parent's TrxID, from their copy (no login: an open action, listed in
-//                     auth/write-guard.test.ts; the service checks the rest)
-//   the others        the office (admission.manage; the settings: settings.manage)
+// The application fee and the office's decision (T6.10): the office (admission.manage; the
+// payment settings: settings.manage). Parents pay online through route handlers
+// (/api/admission/pay, /api/admission/sslcommerz, /api/admission/bkash), or in cash at the office.
 // After a decision the parent gets one SMS (accepted / rejected); an SMS problem never undoes it.
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { getSchoolDb, requireSchool } from "@/lib/tenant";
+import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { forSchool, type SchoolDb } from "@/server/db/school-db";
+import type { SchoolDb } from "@/server/db/school-db";
 import { admissionSms, tryAutoSms } from "@/server/sms/auto";
-import { admissionOnline } from "./applications";
-import { parseManualPayment, parsePaySettings } from "./pay-schema";
-import {
-  acceptApplication, offeredWallets, paySettings, recordCash, rejectApplication, rejectPayment, reopenApplication, savePaySettings, submitManualPayment, verifyPayment, type Decided,
-} from "./payments";
+import { parsePaySettings } from "./pay-schema";
+import { acceptApplication, paySettings, recordCash, rejectApplication, rejectPayment, reopenApplication, savePaySettings, verifyPayment, type Decided } from "./payments";
 
 export type PayState = { errors?: Record<string, string>; error?: string; values?: Record<string, string>; done?: boolean; at?: number };
-
-// ── The parent ─────────────────────────────────────────────────────────
-
-/** Bound with the application's token. */
-export async function manualPayAction(token: string, _prev: PayState, formData: FormData): Promise<PayState> {
-  const school = await requireSchool();
-  const sdb = forSchool(school.id);
-  const values = { method: String(formData.get("method") ?? ""), trxId: String(formData.get("trxId") ?? ""), senderPhone: String(formData.get("senderPhone") ?? "") };
-  if (!(await admissionOnline(school.id, new Date()))) return { error: "off", values, at: Date.now() };
-  const p = parseManualPayment(formData, offeredWallets(await paySettings(sdb)).map((w) => w.method));
-  if (!p.ok) return { errors: p.errors, values, at: Date.now() };
-  const r = await submitManualPayment(sdb, school.id, token, p.data);
-  if (!r.ok) return { error: r.error, values, at: Date.now() };
-  revalidatePath(`/admission/a/${token}`);
-  return { done: true, at: Date.now() };
-}
 
 // ── The office ─────────────────────────────────────────────────────────
 
 export async function savePaySettingsAction(_prev: PayState, formData: FormData): Promise<PayState> {
   const user = await assertPermission("settings.manage");
   const { school, sdb } = await getSchoolDb();
-  const keep = ["bkashNumber", "bkashKind", "nagadNumber", "nagadKind", "rocketNumber", "rocketKind", "instructions", "sslStoreId"];
-  const values = { ...Object.fromEntries(keep.map((k) => [k, String(formData.get(k) ?? "")])), sslEnabled: formData.get("sslEnabled") === "on" ? "on" : "", sslSandbox: formData.get("sslSandbox") === "on" ? "on" : "" };
+  // typed secrets are never sent back to the form
+  const keep = ["instructions", "sslStoreId", "bkashAppKey", "bkashUsername"];
+  const box = (k: string) => (formData.get(k) === "on" ? "on" : "");
+  const values = { ...Object.fromEntries(keep.map((k) => [k, String(formData.get(k) ?? "")])), sslEnabled: box("sslEnabled"), sslSandbox: box("sslSandbox"), bkashEnabled: box("bkashEnabled"), bkashSandbox: box("bkashSandbox") };
   const before = await paySettings(sdb);
-  const p = parsePaySettings(formData, !!before?.hasPass);
+  const p = parsePaySettings(formData, { sslPass: !!before?.hasPass, bkashSecret: !!before?.hasBkashSecret, bkashPassword: !!before?.hasBkashPassword });
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };
   await savePaySettings(sdb, school.id, p.data, user.id);
   revalidatePath("/admin/admission/payment");

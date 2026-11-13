@@ -1,16 +1,14 @@
-// The application fee (T6.10), with no database: the school's payment settings, what a parent
-// sends after a Send Money (TrxID and the number it came from), and the checks on what the
-// online gateway (SSLCommerz) answers. Forms import this; the rules have unit tests.
-import type { AdmissionPayMethod } from "@prisma/client";
-import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
+// The application fee (T6.10), with no database: the school's payment settings and the checks
+// on what the online gateways (SSLCommerz, bKash) answer. Forms import this; the rules have
+// unit tests. A parent pays online through the school's own SSLCommerz store or bKash merchant
+// account, or in cash at the office — there is no Send Money / TrxID any more (old TrxIDs still
+// waiting can be checked by the office).
+import { toEnglishDigits } from "@/lib/bangla";
 
-/** The wallets a parent can Send Money to (the school sets its numbers). */
-export const MANUAL_METHODS = ["BKASH", "NAGAD", "ROCKET"] as const satisfies readonly AdmissionPayMethod[];
-export type ManualMethod = (typeof MANUAL_METHODS)[number];
-export const WALLET_KINDS = ["PERSONAL", "AGENT", "MERCHANT"] as const;
-/** Payment tries per application (a typo, a wrong number …) before the parent must call the school. */
-export const MAX_PAY_TRIES = 5;
-/** SSLCommerz takes from ৳10. */
+/** The online ways (their payment rows carry our own id: tranId). */
+export const GATEWAY_METHODS = ["SSLCOMMERZ", "BKASH_PGW"] as const;
+export type GatewayMethod = (typeof GATEWAY_METHODS)[number];
+/** Gateways take from ৳10. */
 export const GATEWAY_MIN = 10;
 
 const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -18,63 +16,52 @@ const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, 
 // ── The school's settings ──────────────────────────────────────────────
 
 export type PaySettingsInput = {
-  bkashNumber: string | null; bkashKind: string | null;
-  nagadNumber: string | null; nagadKind: string | null;
-  rocketNumber: string | null; rocketKind: string | null;
   instructions: string | null;
   sslEnabled: boolean; sslStoreId: string | null; sslStorePass: string | null; sslSandbox: boolean;
+  bkashEnabled: boolean; bkashAppKey: string | null; bkashAppSecret: string | null; bkashUsername: string | null; bkashPassword: string | null; bkashSandbox: boolean;
 };
 
 /**
- * The settings form. A wallet number is a Bangladeshi mobile (Rocket numbers have one more
- * digit: 01XXXXXXXXXX). The store password is only sent when changed: empty keeps the old one
- * (`hasPass` says whether one is saved).
+ * The settings form. Secrets (the SSLCommerz store password, bKash's app secret and password)
+ * are only sent when changed: empty keeps the saved one (`has` says which are saved).
  */
-export function parsePaySettings(f: FormData, hasPass: boolean): { ok: true; data: PaySettingsInput } | { ok: false; errors: Record<string, string> } {
+export function parsePaySettings(
+  f: FormData,
+  has: { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean },
+): { ok: true; data: PaySettingsInput } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
-  const wallet = (m: "bkash" | "nagad" | "rocket") => {
-    const raw = toEnglishDigits(clean(f.get(`${m}Number`))).replace(/[\s-]/g, "");
-    const kind = clean(f.get(`${m}Kind`)) || "PERSONAL";
-    if (raw === "") return { number: null, kind: null };
-    const number = m === "rocket" ? (/^01\d{10}$/.test(raw) ? raw : null) : normalizeBdPhone(raw);
-    if (!number) errors[`${m}Number`] = "number";
-    if (!(WALLET_KINDS as readonly string[]).includes(kind)) errors[`${m}Kind`] = "kind";
-    return { number, kind };
-  };
-  const b = wallet("bkash");
-  const n = wallet("nagad");
-  const r = wallet("rocket");
   const instructions = String(f.get("instructions") ?? "").replace(/\r\n/g, "\n").trim();
   if ([...instructions].length > 1000) errors.instructions = "long";
+  const secret = (k: string) => String(f.get(k) ?? "").trim() || null;
+
   const sslEnabled = f.get("sslEnabled") === "on";
   const sslStoreId = clean(f.get("sslStoreId")) || null;
-  const sslStorePass = String(f.get("sslStorePass") ?? "").trim() || null;
+  const sslStorePass = secret("sslStorePass");
   const sslSandbox = f.get("sslSandbox") === "on";
   if (sslStoreId && !/^[A-Za-z0-9_-]{3,30}$/.test(sslStoreId)) errors.sslStoreId = "storeId";
   if (sslStorePass && sslStorePass.length > 60) errors.sslStorePass = "long";
   if (sslEnabled && !sslStoreId) errors.sslStoreId = "required";
-  if (sslEnabled && !sslStorePass && !hasPass) errors.sslStorePass = "required";
+  if (sslEnabled && !sslStorePass && !has.sslPass) errors.sslStorePass = "required";
+
+  const bkashEnabled = f.get("bkashEnabled") === "on";
+  const bkashAppKey = clean(f.get("bkashAppKey")) || null;
+  const bkashUsername = toEnglishDigits(clean(f.get("bkashUsername"))) || null;
+  const bkashAppSecret = secret("bkashAppSecret");
+  const bkashPassword = secret("bkashPassword");
+  const bkashSandbox = f.get("bkashSandbox") === "on";
+  if (bkashAppKey && !/^[A-Za-z0-9_-]{6,80}$/.test(bkashAppKey)) errors.bkashAppKey = "appKey";
+  if (bkashUsername && !/^[A-Za-z0-9_.@+-]{3,60}$/.test(bkashUsername)) errors.bkashUsername = "username";
+  if (bkashAppSecret && bkashAppSecret.length > 100) errors.bkashAppSecret = "long";
+  if (bkashPassword && bkashPassword.length > 100) errors.bkashPassword = "long";
+  if (bkashEnabled) {
+    if (!bkashAppKey) errors.bkashAppKey = "required";
+    if (!bkashUsername) errors.bkashUsername = "required";
+    if (!bkashAppSecret && !has.bkashSecret) errors.bkashAppSecret = "required";
+    if (!bkashPassword && !has.bkashPassword) errors.bkashPassword = "required";
+  }
   return Object.keys(errors).length
     ? { ok: false, errors }
-    : { ok: true, data: { bkashNumber: b.number, bkashKind: b.kind, nagadNumber: n.number, nagadKind: n.kind, rocketNumber: r.number, rocketKind: r.kind, instructions: instructions || null, sslEnabled, sslStoreId, sslStorePass, sslSandbox } };
-}
-
-// ── A parent's Send Money ──────────────────────────────────────────────
-
-/** "8n4k 2l9a p1" → "8N4K2L9AP1": TrxIDs are letters and digits (bKash 10, Nagad 8, Rocket 10 …). */
-export const normalizeTrxId = (v: string) => toEnglishDigits(v).replace(/[\s-]/g, "").toUpperCase();
-
-export type ManualPayInput = { method: ManualMethod; trxId: string; senderPhone: string };
-export function parseManualPayment(f: FormData, offered: readonly ManualMethod[]): { ok: true; data: ManualPayInput } | { ok: false; errors: Record<string, string> } {
-  const errors: Record<string, string> = {};
-  const method = clean(f.get("method")) as ManualMethod;
-  if (!offered.includes(method)) errors.method = "method";
-  const trxId = normalizeTrxId(String(f.get("trxId") ?? ""));
-  if (!/^[A-Z0-9]{6,20}$/.test(trxId)) errors.trxId = "trxId";
-  const raw = toEnglishDigits(clean(f.get("senderPhone"))).replace(/[\s-]/g, "");
-  const senderPhone = method === "ROCKET" && /^01\d{10}$/.test(raw) ? raw : normalizeBdPhone(raw);
-  if (!senderPhone) errors.senderPhone = "phone";
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { method, trxId, senderPhone: senderPhone! } };
+    : { ok: true, data: { instructions: instructions || null, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
 }
 
 // ── The gateway's answers ──────────────────────────────────────────────
@@ -87,10 +74,24 @@ export function gatewayPaid(answer: Record<string, unknown>, expect: { tranId: s
   if (status !== "VALID" && status !== "VALIDATED") return false;
   if (String(answer.tran_id ?? "") !== expect.tranId) return false;
   if (String(answer.currency_type ?? answer.currency ?? "BDT") !== "BDT") return false;
-  // amounts as paisa, so "500" and "500.00" match and floats never decide
-  const paisa = (x: unknown) => {
-    const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(x ?? "").trim());
-    return m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : NaN;
-  };
   return paisa(answer.currency_amount ?? answer.amount) === paisa(expect.amount);
+}
+
+/** Amounts as paisa, so "500", "500.0" and "500.00" match and floats never decide. */
+const paisa = (x: unknown) => {
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(x ?? "").trim());
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : NaN;
+};
+
+/**
+ * bKash's execute (or status) answer for a payment we created: completed, ours (the invoice
+ * number is our tranId), in taka, for exactly the amount we asked.
+ */
+export function bkashPaid(answer: Record<string, unknown>, expect: { tranId: string; amount: string }): boolean {
+  if (String(answer.transactionStatus ?? "") !== "Completed") return false;
+  if (answer.statusCode !== undefined && String(answer.statusCode) !== "0000") return false;
+  if (String(answer.merchantInvoiceNumber ?? "") !== expect.tranId) return false;
+  if (String(answer.currency ?? "BDT") !== "BDT") return false;
+  if (typeof answer.trxID !== "string" || !answer.trxID) return false;
+  return paisa(answer.amount) === paisa(expect.amount);
 }
