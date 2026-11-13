@@ -86,6 +86,7 @@ src/
 | `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
 | `/super/settings` | প্ল্যাটফর্ম সেটিংস: সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই) | — |
+| `/scan/<token>` | মোবাইল স্ক্যানার (পাবলিক, QR-এর টোকেনই প্রমাণ): ক্যামেরায় বারকোড/QR পড়ে কম্পিউটারে পাঠায়, হাতে কোডও লেখা যায় | — |
 | `/super/sms/report` | ক্রেডিটের দাম ও প্যাকেজ; স্কুলভিত্তিক মাসিক ব্যবহার, আয়, খরচ, লাভ (Excel/PDF); ক্রেডিট কম এমন স্কুলের তালিকা (বিক্রির লিংক) | 0.4, 8.3 |
 
 **Actions — `server/actions/super.ts`**
@@ -100,6 +101,8 @@ src/
 | `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
 | `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice`, `removeDeviceAction`, `removeSimAction` (শুধু যে ফোন/সিম দিয়ে কোনো SMS যায়নি; ইতিহাস থাকলে বন্ধ করুন) | `/super/sms/devices` |
 | `savePdfCreditAction` | `/super/settings` |
+| `startScannerAction`, `endScannerAction`, `removeScannerPhoneAction` (student.read) | স্কুল প্যানেলের হেডার: মোবাইল স্ক্যানার |
+| API: `POST /api/scan/join`, `POST /api/scan/send` (ফোন, টোকেন/কী দিয়ে), `GET /api/scan/stream` (কম্পিউটার, SSE) | মোবাইল স্ক্যানার |
 
 ---
 

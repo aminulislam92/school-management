@@ -7,7 +7,7 @@
 import "server-only";
 import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
-import { code128Svg, qrSvg } from "@/server/pdf/barcode";
+import { barcodeText, code128Svg, qrSvg } from "@/server/pdf/barcode";
 import { fileDataUri as dataUri } from "@/server/storage/data-uri";
 import { listSessions } from "./list";
 
@@ -75,7 +75,7 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
       address: s.presentAddress?.trim() || s.permanentAddress?.trim() || null,
       photo: await dataUri(s.photoUrl),
       // the student code as a barcode (front): a scanner types it into the student / fee search
-      barcodeSvg: code128Svg(s.studentCode, { heightMm: 7, maxWidthMm: 30 })?.svg ?? null,
+      barcodeSvg: code128Svg(barcodeText(s.studentCode), { heightMm: 7, maxWidthMm: 30 })?.svg ?? null,
       // to the profile (staff who scan it land on the student; anyone else sees the login page)
       qrSvg: qrSvg(profileUrl(s.id)),
     });

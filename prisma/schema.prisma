@@ -310,6 +310,7 @@ model School {
   subjects              Subject[]
   holidays              Holiday[]
   students              Student[]
+  scanPairings          ScanPairing[]
   guardians             Guardian[]
   enrollments           Enrollment[]
   enrollmentSubjects    EnrollmentSubject[]
@@ -597,6 +598,7 @@ model User {
   resultAdjustments ResultAdjustment[]     @relation("ResultAdjustedBy")
   admissionDecided  AdmissionApplication[] @relation("AdmissionDecidedBy")
   admissionVerified AdmissionPayment[]     @relation("AdmissionPaymentVerifiedBy")
+  scanPairings      ScanPairing[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -1709,4 +1711,58 @@ model ElectiveRule {
 
   @@unique([classId, groupId])
   @@index([schoolId])
+}
+
+// ── Mobile scanner ──────────────────────────────────────────────────────
+// A phone as a wireless barcode scanner for one computer. The computer (a logged-in staff member)
+// shows a QR with a secret token; a phone that opens it joins as a ScanPhone (its own secret key,
+// kept in its browser) and sends what its camera reads; the computer hears the codes through
+// /api/scan/stream. Only hashes (sha256) of the secrets are stored. Rows are short-lived.
+model ScanPairing {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  userId    Int
+  tokenHash String    @unique @db.Char(64)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  endedAt   DateTime?
+
+  school School      @relation(fields: [schoolId], references: [id])
+  user   User        @relation(fields: [userId], references: [id])
+  phones ScanPhone[]
+  scans  ScanEvent[]
+
+  @@index([schoolId, userId])
+  @@index([expiresAt])
+}
+
+model ScanPhone {
+  id         Int       @id @default(autoincrement())
+  schoolId   Int
+  pairingId  Int
+  keyHash    String    @unique @db.Char(64)
+  name       String    @db.VarChar(60)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  removedAt  DateTime?
+
+  pairing ScanPairing @relation(fields: [pairingId], references: [id], onDelete: Cascade)
+  scans   ScanEvent[]
+
+  @@index([pairingId])
+}
+
+model ScanEvent {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  pairingId Int
+  phoneId   Int
+  code      String   @db.VarChar(200)
+  createdAt DateTime @default(now())
+
+  pairing ScanPairing @relation(fields: [pairingId], references: [id], onDelete: Cascade)
+  phone   ScanPhone   @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+
+  @@index([pairingId, id])
+  @@index([phoneId, createdAt])
 }

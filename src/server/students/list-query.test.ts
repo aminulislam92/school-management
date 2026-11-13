@@ -31,6 +31,9 @@ describe("interpretSearch", () => {
     ["", { kind: "none" }],
     ["2026-0007", { kind: "code", value: "2026-0007" }],
     ["২০২৬-৭", { kind: "code", value: "2026-0007" }],
+    ["20260903", { kind: "code", value: "2026-0903" }], // the ID card's barcode (no dash)
+    ["2026123456", { kind: "code", value: "2026-123456" }],
+    ["12345678", { kind: "number", value: "12345678" }],
     ["01711-111111", { kind: "phone", value: "01711111111" }],
     ["+880 1711 111111", { kind: "phone", value: "01711111111" }],
     ["১২", { kind: "number", value: "12" }],

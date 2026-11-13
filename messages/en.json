@@ -4966,5 +4966,45 @@
         "html": "< and > can't be used."
       }
     }
+  },
+  "scanner": {
+    "button": "Mobile scanner",
+    "title": "Use a phone as a scanner",
+    "intro": "Scan ID card barcodes or QR codes with a phone's camera; they arrive on this computer at once. No app needed.",
+    "start": "Show QR",
+    "starting": "Starting...",
+    "startError": "That didn't work. Refresh the page and try again.",
+    "scanThis": "Scan this QR with a phone's camera. Several phones can join.",
+    "phones": "Phones ({n, number})",
+    "noPhones": "No phone has joined yet.",
+    "online": "on",
+    "away": "not heard",
+    "remove": "Remove {name}",
+    "howItWorks": "On a scan: if a text box has the cursor, the code goes there and is searched. Otherwise the fee collection page opens the student's dues, any other page their profile. The QR works for 12 hours.",
+    "stop": "Stop the scanner",
+    "notFound": "No such student",
+    "phone": {
+      "title": "Mobile scanner",
+      "joining": "Joining...",
+      "connected": "Connected to {school}'s computer · this phone: {name}",
+      "tapToStart": "Tap the button below to start the camera, then hold the barcode on the red line.",
+      "starting": "Starting the camera...",
+      "denied": "The camera couldn't start. Allow the browser to use it, then tap again.",
+      "insecure": "The camera can't work on this address: browsers give it only to https addresses. You can still type a code below.",
+      "startCamera": "Start camera",
+      "stopCamera": "Stop camera",
+      "typePlaceholder": "or type a code, e.g. 2026-0001",
+      "typeLabel": "Code",
+      "send": "Send",
+      "sentTitle": "Sent",
+      "noneYet": "Nothing scanned yet.",
+      "expiredTitle": "This QR has expired",
+      "expired": "Open \"Mobile scanner\" on the computer and scan the new QR.",
+      "fullTitle": "No more phones",
+      "full": "Up to 10 phones can join one computer. Remove one on the computer and try again.",
+      "goneTitle": "The scanner was stopped",
+      "gone": "This phone was removed or the scanner was stopped on the computer. Scan a new QR if you need it again.",
+      "hold": "Bring the whole barcode onto the red line, 10–15 cm away, and hold it until it's sharp. If it's too small, scan the QR on the card's back. ({readers})"
+    }
   }
 }

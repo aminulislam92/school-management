@@ -69,6 +69,9 @@ export function interpretSearch(raw: string): SearchTerm {
   if (!q) return { kind: "none" };
   const code = /^(\d{4})-(\d{1,6})$/.exec(q);
   if (code) return { kind: "code", value: `${code[1]}-${code[2].padStart(4, "0")}` };
+  // the ID card's barcode: the same code without its dash ("20260903")
+  const scanned = /^((?:19|20)\d{2})(\d{4,6})$/.exec(q);
+  if (scanned) return { kind: "code", value: `${scanned[1]}-${scanned[2]}` };
   if (/^\+?[\d\s-]+$/.test(q)) {
     const phone = normalizeBdPhone(q);
     if (phone) return { kind: "phone", value: phone };

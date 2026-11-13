@@ -20,6 +20,7 @@ export function AppShell({
   icon,
   Brand,
   banner,
+  tools,
   children,
 }: {
   nav: NavGroup[];
@@ -28,6 +29,8 @@ export function AppShell({
   Brand: (props: BrandProps) => React.ReactNode | Promise<React.ReactNode>;
   /** A notice above every page of the panel (the school's subscription state). Put it in its own Suspense. */
   banner?: React.ReactNode;
+  /** Extra buttons in the header, before the language switch (the school panel's mobile scanner). */
+  tools?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -55,6 +58,7 @@ export function AppShell({
             <Brand className="truncate font-semibold md:hidden" />
           </Suspense>
           <div className="ml-auto flex items-center gap-1">
+            {tools}
             <LocaleSwitcher />
             <Suspense fallback={<Skeleton className="h-8 w-24" />}>
               <HeaderUser />

@@ -11,6 +11,20 @@ import { CODE128 } from "jsbarcode/bin/barcodes/CODE128";
 
 /** Light space a scanner needs on each side, in modules (the standard asks for 10). */
 const QUIET = 10;
+/**
+ * Each bar is drawn this much (in modules) thinner than the code says: ink spreads on paper,
+ * so printed bars grow and the white gaps between them shrink until a scanner can't tell them
+ * apart ("bar width reduction", usual in barcode printing).
+ */
+const INK_SPREAD = 0.35; // ~0.1 mm at 0.3 mm bars: still read when the printer spreads 0.1 mm a side (tested)
+
+/**
+ * What the ID card's barcode holds: the student code without its dash ("2026-0903" → "20260903").
+ * Digits only fit Code 128's compact digit set (two digits per symbol): about a third fewer bars,
+ * so each bar is wider on the same small card and easier to read. The student search reads
+ * "20260903" as the student code again (`interpretSearch`).
+ */
+export const barcodeText = (studentCode: string) => (/^\d{4}-\d+$/.test(studentCode) ? studentCode.replace("-", "") : studentCode);
 
 /**
  * @param maxWidthMm the room on the card; the bars are made as wide as fits, but never thinner
@@ -33,7 +47,7 @@ export function code128Svg(text: string, { heightMm, maxWidthMm }: { heightMm: n
     }
     let j = i;
     while (bits[j] === "1") j++;
-    rects.push(`<rect x="${i + QUIET}" y="0" width="${j - i}" height="1"/>`);
+    rects.push(`<rect x="${+(i + QUIET + INK_SPREAD / 2).toFixed(3)}" y="0" width="${+(j - i - INK_SPREAD).toFixed(3)}" height="1"/>`);
     i = j;
   }
   const svg =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { code128Bits, code128Svg } from "./barcode";
+import { barcodeText, code128Bits, code128Svg } from "./barcode";
 
 describe("Code 128 barcode", () => {
   it("the standard start/stop patterns and checksum (a reference value)", () => {
@@ -18,6 +18,15 @@ describe("Code 128 barcode", () => {
     expect(wide.widthMm).toBeCloseTo(132 * 0.33, 1);
     const tight = code128Svg("2026-0001", { heightMm: 7, maxWidthMm: 10 })!;
     expect(tight.widthMm).toBeCloseTo(132 * 0.19, 1);
+  });
+
+  it("the ID card holds the code without its dash: a third fewer bars, so wider ones", () => {
+    expect(barcodeText("2026-0903")).toBe("20260903");
+    expect(barcodeText("ABC-1")).toBe("ABC-1");
+    expect(code128Bits("20260903")).toHaveLength(79); // start C, 4 digit pairs, check, stop
+    const svg = code128Svg("20260903", { heightMm: 7, maxWidthMm: 30 })!;
+    expect(svg.widthMm).toBeCloseTo(30, 0); // 99 modules of 0.30 mm (was 0.23 with the dash)
+    expect(svg.svg).toContain('<rect x="10.175" y="0" width="1.65" height="1"/>'); // bars drawn thinner for ink spread
   });
 
   it("no barcode for text Code 128 can't hold", () => {

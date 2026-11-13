@@ -14,6 +14,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 - Vitest for unit tests
 
 ## Commands
+- Mobile scanner on a phone needs https: run an HTTPS tunnel to `npm run dev` (e.g. `cloudflared tunnel --url http://localhost:3000`) and put its address in `SCANNER_BASE_URL` in `.env`
 - Dev: `npm run dev` (school apps on `http://demo.localhost:3000`)
 - Forgot-password codes and guardian login codes go by SMS (T5.11). With the dev-log provider the SMS is printed in the `npm run dev` terminal (`[DEV] SMS to ...`); a user without a phone gets `[DEV] Password reset code ...` in development only, never in production
 - Lint / types / tests: `npm run lint`, `npm run typecheck`, `npm test` (no DB), `npm run test:db` (uses local MySQL)
