@@ -102,6 +102,8 @@ let simId: number;
 let n = 0;
 const phoneOk = async () => ({ ok: true as const, status: "HANDED_TO_DEVICE" as const, externalId: `g${++n}` });
 const ext = `phone-${run}`;
+/** This test's school and phone only: the developer's database may hold other queued SMS and real phones. */
+const here = () => ({ schoolIds: [S, other], deviceIds: [deviceId] });
 
 describe("SMS queue runner and gateway phones", () => {
   beforeAll(async () => {
@@ -128,7 +130,7 @@ describe("SMS queue runner and gateway phones", () => {
       phone.push({ to: m.to, ...p });
       return phoneOk();
     };
-    const r = await runSmsQueue(now, { send, sendToPhone });
+    const r = await runSmsQueue(now, { send, sendToPhone, scope: here() });
     expect(r).toMatchObject({ toPhones: 2, sent: 1, waiting: 1, retry: 1, failed: 0 });
     expect(phone).toEqual([{ to: "01711111111", slot: 2, externalId: ext }, { to: "01722222222", slot: 2, externalId: ext }]);
     expect(calls.sort()).toEqual(["01733333333", "01755555555"]);
@@ -164,7 +166,7 @@ describe("SMS queue runner and gateway phones", () => {
     const b = await msg("01722222222");
     expect([b.status, b.driver, b.simId, b.error]).toEqual(["QUEUED", null, null, "RESULT_ERROR_GENERIC_FAILURE"]);
     // the SIM has sent 1 part today, room 2: the 2-part message goes to the phone again
-    const r = await runSmsQueue(later(4), { send: async () => ok(), sendToPhone: phoneOk });
+    const r = await runSmsQueue(later(4), { send: async () => ok(), sendToPhone: phoneOk, scope: here() });
     expect(r.toPhones).toBe(1);
     for (const id of ["g3", "x", "y"]) {
       const m = await db.smsMessage.findFirst({ where: { schoolId: S, externalId: id } });
@@ -174,7 +176,7 @@ describe("SMS queue runner and gateway phones", () => {
     expect(sim.failStreak).toBe(2); // two failures so far (g2, g3)
     // a new urgent message while the SIM is full again: the provider
     await enqueueSms(sdb(), S, [{ to: "01777777777", body: "x" }], "RECEIPT");
-    await runSmsQueue(later(6), { send: async () => ok(), sendToPhone: phoneOk });
+    await runSmsQueue(later(6), { send: async () => ok(), sendToPhone: phoneOk, scope: here() });
     const again = await msg("01722222222"); // re-queued after g3 failed → handed to the phone again (g4)
     expect([again.status, again.externalId, (await msg("01777777777")).driver]).toEqual(["SENDING", "g4", "PROVIDER_API"]);
     // third failure in a row → the SIM rests an hour
@@ -186,7 +188,7 @@ describe("SMS queue runner and gateway phones", () => {
     expect([dead.status, dead.credits]).toEqual(["FAILED", 0]);
     // SIM resting → a new urgent message goes by the provider
     await enqueueSms(sdb(), S, [{ to: "01712121212", body: "w" }], "ABSENT");
-    const r2 = await runSmsQueue(later(7), { send: async () => ok(), sendToPhone: phoneOk });
+    const r2 = await runSmsQueue(later(7), { send: async () => ok(), sendToPhone: phoneOk, scope: here() });
     expect([r2.toPhones, (await msg("01712121212")).driver]).toEqual([0, "PROVIDER_API"]);
   });
 
@@ -195,11 +197,11 @@ describe("SMS queue runner and gateway phones", () => {
     await db.smsGatewayDevice.update({ where: { id: deviceId }, data: { lastSeenAt: later(8) } });
     await enqueueSms(sdb(), S, [{ to: "01788888888", body: "y" }], "ABSENT");
     const down = async () => ({ ok: false as const, error: "gateway HTTP 502", retry: true });
-    expect(await runSmsQueue(later(8), { send: async () => ok(), sendToPhone: down })).toMatchObject({ toPhones: 0, sent: 1 });
+    expect(await runSmsQueue(later(8), { send: async () => ok(), sendToPhone: down, scope: here() })).toMatchObject({ toPhones: 0, sent: 1 });
     await enqueueSms(sdb(), S, [{ to: "01799999999", body: "z" }], "ABSENT");
-    await runSmsQueue(later(9), { send: async () => ok(), sendToPhone: phoneOk });
+    await runSmsQueue(later(9), { send: async () => ok(), sendToPhone: phoneOk, scope: here() });
     expect((await msg("01799999999")).status).toBe("SENDING");
-    const r = await runSmsQueue(later(30), { send: async () => ok(), sendToPhone: phoneOk }); // 21 min, no "sent" report
+    const r = await runSmsQueue(later(30), { send: async () => ok(), sendToPhone: phoneOk, scope: here() }); // 21 min, no "sent" report
     expect(r.tidied).toBeGreaterThanOrEqual(1);
     expect((await msg("01799999999")).driver).toBe("PROVIDER_API"); // phone offline by now → provider
   });
@@ -208,7 +210,7 @@ describe("SMS queue runner and gateway phones", () => {
     const e = await msg("01755555555");
     if (e.status === "QUEUED") {
       const before = await balance();
-      await runSmsQueue(later(31), { send: async () => ({ ok: false as const, error: "HTTP 401", retry: false, providerConfigId: null, costPaisa: null }), sendToPhone: phoneOk });
+      await runSmsQueue(later(31), { send: async () => ({ ok: false as const, error: "HTTP 401", retry: false, providerConfigId: null, costPaisa: null }), sendToPhone: phoneOk, scope: here() });
       const e2 = await msg("01755555555");
       expect([e2.status, e2.credits, await balance()]).toEqual(["FAILED", 0, before + 1]);
     }
@@ -219,7 +221,7 @@ describe("SMS queue runner and gateway phones", () => {
       await new Promise((r) => setTimeout(r, 50));
       return ok();
     };
-    await Promise.all([runSmsQueue(later(40), { send: slow, sendToPhone: phoneOk }), runSmsQueue(later(40), { send: slow, sendToPhone: phoneOk })]);
+    await Promise.all([runSmsQueue(later(40), { send: slow, sendToPhone: phoneOk, scope: here() }), runSmsQueue(later(40), { send: slow, sendToPhone: phoneOk, scope: here() })]);
     expect(calls).toBe(1);
   });
 });
