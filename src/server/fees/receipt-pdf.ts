@@ -21,6 +21,7 @@ import { amountInWords } from "@/server/services/amount-words";
 import { barcodeText, code128Svg, qrSvg } from "@/server/pdf/barcode";
 import { getPdfCredit } from "@/server/pdf/credit";
 import { receiptCode } from "./receipt-verify";
+import { receiptBarcodeText } from "@/server/scanner/scan-rules";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -74,7 +75,7 @@ export async function receiptPdf(request: Request, rawId: string, mode: "staff" 
         extras: paper
           ? {
               qrSvg: qrSvg(verifyUrl),
-              barcodeSvg: code128Svg(data.payment.receiptNo, { heightMm: 5.5, maxWidthMm: 32 })?.svg ?? null,
+              barcodeSvg: code128Svg(receiptBarcodeText(data.payment.receiptNo), { heightMm: 6.5, maxWidthMm: 32 })?.svg ?? null,
               studentBarcodeSvg: code128Svg(barcodeText(s.studentCode), { heightMm: 7, maxWidthMm: 30 })?.svg ?? null,
               verifyUrl,
               printedAt: when(new Date()),

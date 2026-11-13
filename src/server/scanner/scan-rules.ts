@@ -29,14 +29,37 @@ export function phoneName(userAgent: string | null | undefined, given?: string |
   return `${device} · ${browser}`;
 }
 
-export type ScanTarget = { kind: "studentCode"; code: string } | { kind: "studentId"; id: number } | { kind: "text"; text: string };
+export type ScanTarget =
+  | { kind: "studentCode"; code: string }
+  | { kind: "studentId"; id: number }
+  | { kind: "receiptNo"; receiptNo: string }
+  | { kind: "receiptCheck"; code: string }
+  | { kind: "text"; text: string };
+
+/**
+ * A receipt number as its barcode: digits only, so Code 128 packs two in a bar (a third of the
+ * width of "R-2026-00012", wider bars that a phone camera and a cheap printer manage), with a "9"
+ * in front so it is never read as a student code: R-2026-00012 → "9202600012".
+ */
+export function receiptBarcodeText(receiptNo: string): string {
+  const m = /^R-(\d{4})-(\d+)$/.exec(receiptNo);
+  return m ? `9${m[1]}${m[2]}` : receiptNo;
+}
 
 /**
  * What a scanned text points to: the ID card's barcode is the student code ("2026-0001"),
- * (printed without the dash: "20260001"), the QR on its back is the profile address (".../admin/students/123"). Anything else is text.
+ * (printed without the dash: "20260001"), the QR on its back is the profile address (".../admin/students/123").
+ * A receipt's barcode is its number ("9202600012", or typed "R-2026-00012"); its QR is the check page (".../r/12-abc…").
+ * Anything else is text.
  */
 export function readScan(code: string): ScanTarget {
   const v = code.trim();
+  const rb = /^9((?:19|20)\d{2})(\d{5,6})$/.exec(v);
+  if (rb) return { kind: "receiptNo", receiptNo: `R-${rb[1]}-${rb[2]}` };
+  const rn = /^R-(\d{4})-(\d{1,6})$/i.exec(v);
+  if (rn) return { kind: "receiptNo", receiptNo: `R-${rn[1]}-${rn[2].padStart(5, "0")}` };
+  const check = /^https?:\/\/[^/\s]+\/r\/([1-9]\d{0,9}-[A-Za-z0-9_-]{12})\/?(?:[?#].*)?$/.exec(v);
+  if (check) return { kind: "receiptCheck", code: check[1] };
   const sc = /^(\d{4})-(\d{1,6})$/.exec(v);
   if (sc) return { kind: "studentCode", code: `${sc[1]}-${sc[2].padStart(4, "0")}` };
   const digits = /^((?:19|20)\d{2})(\d{4,6})$/.exec(v); // the card's barcode: the code without its dash
@@ -54,10 +77,13 @@ export type ScanMessage = {
   at: string;
   /** the student it points to in this school (and that this user may open), if any */
   student: { id: number; code: string; name: string } | null;
+  /** the receipt it points to in this school (for users who take fees), if any */
+  receipt?: { id: number; receiptNo: string; name: string } | null;
 };
 
 /** Where the computer goes for a scan, by the page it is on; null = stay (type it into the focused box). */
 export function scanHref(pathname: string, s: ScanMessage, can: { fees: boolean }): string | null {
+  if (s.receipt && can.fees) return `/admin/fees/payments/${s.receipt.id}`; // a receipt opens itself, on any page
   if (!s.student) return null;
   if (can.fees && (pathname === "/admin/fees/collect" || pathname.startsWith("/admin/fees/collect/"))) {
     return `/admin/fees/collect?q=${encodeURIComponent(s.student.code)}`;

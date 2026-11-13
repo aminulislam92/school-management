@@ -8,6 +8,8 @@ import { createSchool } from "@/server/super/schools";
 import { collectPayment } from "./payments";
 import { listReceipts, receiptData } from "./receipts";
 import { paymentIdFromCode, receiptCode, verifyReceipt } from "./receipt-verify";
+import { receiptFor } from "@/server/scanner/scanner";
+import { receiptBarcodeText } from "@/server/scanner/scan-rules";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -138,6 +140,17 @@ describe("receipts", () => {
     expect(await verifyReceipt(sdb(), S, `${id.p1}-${sig.slice(0, -1)}${sig.endsWith("A") ? "B" : "A"}`)).toBeNull();
     expect(await verifyReceipt(forSchool(other), other, code)).toBeNull(); // another school's site
     expect(await verifyReceipt(sdb(), S, "garbage")).toBeNull();
+  });
+
+  it("scanning a receipt: its barcode (9 + year + number) or its QR finds it — in this school only", async () => {
+    const want = { id: id.p1, receiptNo: "R-2026-00001", name: "2026-0001" };
+    expect(await receiptFor(sdb(), S, receiptBarcodeText("R-2026-00001"))).toEqual(want);
+    expect(await receiptFor(sdb(), S, `http://x.test/r/${receiptCode(S, id.p1)}`)).toEqual(want);
+    expect(await receiptFor(forSchool(other), other, receiptBarcodeText("R-2026-00001"))).toBeNull();
+    expect(await receiptFor(forSchool(other), other, `http://x.test/r/${receiptCode(S, id.p1)}`)).toBeNull();
+    expect(await receiptFor(sdb(), S, "2026-0001")).toBeNull(); // a student card isn't a receipt
+    // a hand scanner typing into the receipt list's search box
+    expect((await listReceipts(sdb(), { day: "2026-01-01", q: "9202600001" })).rows.map((x) => x.id)).toEqual([id.p1]);
   });
 
   it("the list: one Dhaka day by default; a receipt number or Student ID finds any day; void ones don't count", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCode, phoneName, readScan, scanHref, type ScanMessage } from "./scan-rules";
+import { cleanCode, phoneName, readScan, receiptBarcodeText, scanHref, type ScanMessage } from "./scan-rules";
 
 describe("mobile scanner rules", () => {
   it("cleans a scanned text", () => {
@@ -23,6 +23,22 @@ describe("mobile scanner rules", () => {
     expect(readScan("http://demo.localhost:3000/admin/students/7/")).toEqual({ kind: "studentId", id: 7 });
     expect(readScan("8901234567890")).toEqual({ kind: "text", text: "8901234567890" });
     expect(readScan("https://evil.test/admin/students/1/edit")).toEqual({ kind: "text", text: "https://evil.test/admin/students/1/edit" });
+  });
+
+  it("reads a receipt's barcode (9 + year + number), its typed number and its QR (the check page)", () => {
+    expect(receiptBarcodeText("R-2026-00012")).toBe("9202600012");
+    expect(receiptBarcodeText("R-2026-123456")).toBe("92026123456");
+    expect(readScan("9202600012")).toEqual({ kind: "receiptNo", receiptNo: "R-2026-00012" });
+    expect(readScan("92026123456")).toEqual({ kind: "receiptNo", receiptNo: "R-2026-123456" });
+    expect(readScan("r-2026-12")).toEqual({ kind: "receiptNo", receiptNo: "R-2026-00012" });
+    expect(readScan("http://demo.localhost:3000/r/2096-jyJ9MA36x6QV")).toEqual({ kind: "receiptCheck", code: "2096-jyJ9MA36x6QV" });
+    expect(readScan("20260012")).toEqual({ kind: "studentCode", code: "2026-0012" }); // still a student card, not a receipt
+  });
+
+  it("a receipt opens itself for those who take fees", () => {
+    const r: ScanMessage = { id: 2, code: "9202600012", phone: "p", at: "", student: null, receipt: { id: 44, receiptNo: "R-2026-00012", name: "রহিম" } };
+    expect(scanHref("/admin/students", r, { fees: true })).toBe("/admin/fees/payments/44");
+    expect(scanHref("/admin/students", r, { fees: false })).toBeNull();
   });
 
   it("where the computer goes: dues on the fee page, else the profile; nowhere when unknown", () => {

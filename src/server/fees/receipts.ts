@@ -131,7 +131,10 @@ export async function listReceipts(sdb: SchoolDb, { day, q }: { day: string; q: 
   const term = toEnglishDigits(q).trim().toUpperCase();
   let where: Prisma.PaymentWhereInput;
   const code = /^(\d{4})-(\d{1,6})$/.exec(term);
-  if (/^\d{1,6}$/.test(term)) {
+  const scanned = /^9((?:19|20)\d{2})(\d{5,6})$/.exec(term); // a receipt's barcode: 9 + year + number
+  if (scanned) {
+    where = { receiptNo: `R-${scanned[1]}-${scanned[2]}` };
+  } else if (/^\d{1,6}$/.test(term)) {
     where = { receiptNo: { endsWith: `-${term.padStart(5, "0")}` } }; // "12" → R-YYYY-00012, any year
   } else if (code) {
     where = { enrollment: { student: { studentCode: `${code[1]}-${code[2].padStart(4, "0")}` } } }; // a Student ID

@@ -79,7 +79,8 @@ export function MobileScanner({ canFees }: { canFees: boolean }) {
         /* fine */
       }
       setLast({ s, at: Date.now() });
-      if (typeIntoFocused(s.student?.code ?? s.code)) return;
+      // a receipt opens itself; anything else goes into the focused search box first
+      if (!(s.receipt && canFees) && typeIntoFocused(s.student?.code ?? s.code)) return;
       const href = scanHref(path.current, s, { fees: canFees });
       if (href) router.push(href);
     },
@@ -171,10 +172,10 @@ export function MobileScanner({ canFees }: { canFees: boolean }) {
         <div role="status" data-scanner-ui id="scanner-last" className="fixed bottom-4 right-4 z-50 max-w-xs rounded-lg border bg-background p-3 text-sm shadow-lg">
           <div className="flex items-center gap-2 font-medium">
             <ScanLine className="size-4 text-emerald-600" />
-            <span className="font-mono">{last.s.student?.code ?? last.s.code}</span>
+            <span className="font-mono">{last.s.receipt?.receiptNo ?? last.s.student?.code ?? last.s.code}</span>
           </div>
           <div className="text-xs text-muted-foreground">
-            {last.s.student ? last.s.student.name : t("notFound")} · {last.s.phone}
+            {last.s.receipt ? last.s.receipt.name : last.s.student ? last.s.student.name : t("notFound")} · {last.s.phone}
           </div>
         </div>
       )}

@@ -22,8 +22,9 @@ export async function GET(request: Request) {
   if (!Number.isInteger(pairingId) || pairingId <= 0) return new Response("Bad request", { status: 400 });
   const sdb = forSchool(school.id);
   const canOpen = (id: number) => canSeeStudent(sdb, user, id);
+  const canFees = can(user.roles, "fee.collect"); // a scanned receipt opens only for those who take fees
   // first look: the pairing must be this user's
-  const first = await pairingUpdates(sdb, pairingId, user.id, 2 ** 31 - 1, canOpen);
+  const first = await pairingUpdates(sdb, pairingId, user.id, 2 ** 31 - 1, canOpen, new Date(), canFees);
   if (!first) return new Response("Gone", { status: 410 });
   if (new URL(request.url).searchParams.has("check")) return new Response(null, { status: 204 }); // "is my QR still on?"
   // Where to continue: after the last scan this browser got (Last-Event-ID on a reconnect, ?after=
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
       phones = JSON.stringify(first.phones);
       try {
         while (!gone && Date.now() - started < LIFE_MS) {
-          const u = await pairingUpdates(sdb, pairingId, user.id, after, canOpen);
+          const u = await pairingUpdates(sdb, pairingId, user.id, after, canOpen, new Date(), canFees);
           if (!u) {
             send("end", {});
             break;

@@ -10,6 +10,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
+import { paymentIdFromCode } from "@/server/fees/receipt-verify";
 import { cleanCode, MAX_PHONES, MAX_SCANS_PER_MINUTE, PAIRING_HOURS, readScan, SAME_CODE_MS, type ScanMessage } from "./scan-rules";
 
 const hash = (secret: string) => createHash("sha256").update(secret).digest("hex");
@@ -68,7 +69,9 @@ export const PHONE_ONLINE_MS = 60_000;
  * user may open) and the phones. null = not this user's pairing, or it has ended.
  * @param canOpen whether this user may open a student (a teacher only their own sections)
  */
-export async function pairingUpdates(sdb: SchoolDb, pairingId: number, userId: number, afterId: number, canOpen: (studentId: number) => Promise<boolean>, now = new Date()) {
+export async function pairingUpdates(
+  sdb: SchoolDb, pairingId: number, userId: number, afterId: number, canOpen: (studentId: number) => Promise<boolean>, now = new Date(), canFees = false,
+) {
   const p = await ownPairing(sdb, pairingId, userId, now);
   if (!p) return null;
   const [events, phones] = await Promise.all([
@@ -76,7 +79,10 @@ export async function pairingUpdates(sdb: SchoolDb, pairingId: number, userId: n
     sdb.scanPhone.findMany({ where: { pairingId: p.id, removedAt: null }, orderBy: { id: "asc" }, select: { id: true, name: true, lastSeenAt: true } }),
   ]);
   const scans: ScanMessage[] = [];
-  for (const e of events) scans.push({ id: e.id, code: e.code, phone: e.phone.name, at: e.createdAt.toISOString(), student: await studentFor(sdb, e.code, canOpen) });
+  for (const e of events) {
+    const receipt = canFees ? await receiptFor(sdb, p.schoolId, e.code) : null;
+    scans.push({ id: e.id, code: e.code, phone: e.phone.name, at: e.createdAt.toISOString(), student: receipt ? null : await studentFor(sdb, e.code, canOpen), receipt });
+  }
   return {
     scans,
     phones: phones.map((x) => ({ id: x.id, name: x.name, online: now.getTime() - x.lastSeenAt.getTime() < PHONE_ONLINE_MS })),
@@ -84,10 +90,24 @@ export async function pairingUpdates(sdb: SchoolDb, pairingId: number, userId: n
   };
 }
 
+/** The receipt a scanned text points to in this school: its barcode (number) or its QR (check page). */
+export async function receiptFor(sdb: SchoolDb, schoolId: number, code: string) {
+  const t = readScan(code);
+  let where: { receiptNo: string } | { id: number } | null = null;
+  if (t.kind === "receiptNo") where = { receiptNo: t.receiptNo };
+  else if (t.kind === "receiptCheck") {
+    const id = paymentIdFromCode(schoolId, t.code); // another school's (or a forged) code finds nothing
+    if (id) where = { id };
+  }
+  if (!where) return null;
+  const p = await sdb.payment.findFirst({ where, select: { id: true, receiptNo: true, enrollment: { select: { student: { select: { nameBn: true, nameEn: true } } } } } });
+  return p ? { id: p.id, receiptNo: p.receiptNo, name: p.enrollment.student.nameBn || p.enrollment.student.nameEn } : null;
+}
+
 /** The student a scanned text points to in this school, if the user may open them. */
 export async function studentFor(sdb: SchoolDb, code: string, canOpen: (studentId: number) => Promise<boolean>) {
   const t = readScan(code);
-  if (t.kind === "text") return null;
+  if (t.kind !== "studentCode" && t.kind !== "studentId") return null;
   const s = await sdb.student.findFirst({
     where: t.kind === "studentCode" ? { studentCode: t.code } : { id: t.id },
     select: { id: true, studentCode: true, nameBn: true, nameEn: true },
