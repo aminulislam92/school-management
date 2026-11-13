@@ -33,10 +33,11 @@ const when = (v: unknown, now: Date) => {
 
 export type WebhookOutcome = "sent" | "delivered" | "failed" | "ping" | "ignored";
 
-export async function handleGatewayEvent(e: Envelope, now = new Date()): Promise<WebhookOutcome> {
+/** `alive: false` when we asked the service ourselves (gateway-poll.ts): not a sign of life now. */
+export async function handleGatewayEvent(e: Envelope, now = new Date(), { alive = true } = {}): Promise<WebhookOutcome> {
   const device = e.deviceId ? await db.smsGatewayDevice.findUnique({ where: { externalId: e.deviceId }, select: { id: true } }) : null;
   if (!device) return "ignored"; // a phone we don't know
-  await db.smsGatewayDevice.update({ where: { id: device.id }, data: { lastSeenAt: now } });
+  if (alive) await db.smsGatewayDevice.update({ where: { id: device.id }, data: { lastSeenAt: now } });
   if (e.event === "system:ping") return "ping";
 
   const messageId = str(e.payload?.messageId);

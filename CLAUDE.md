@@ -19,6 +19,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 - Lint / types / tests: `npm run lint`, `npm run typecheck`, `npm test` (no DB), `npm run test:db` (uses local MySQL)
 - DB: `npm run db:migrate -- --name <name>`, `npm run db:seed`, `npm run db:studio`
 - Build: `npm run build`
+- Scheduled jobs on your own computer: `npm run cron:dev` next to `npm run dev` (calls /api/cron/sms-queue every minute and gateway-health every 5; needs CRON_SECRET in .env). The SMS gateway's webhook can't reach localhost: the queue job also asks the gateway service itself (`src/server/sms/gateway-poll.ts`).
 
 ## Docs (read before a task)
 - Requirements: `docs/01-PRD.md`

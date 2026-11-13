@@ -1,7 +1,9 @@
 // The platform's gateway phones and their SIMs (SUPER_ADMIN, /super/sms/devices, T5.7).
 // Plain `db`: these rows belong to no school. A phone is added with the deviceId the gateway
 // app shows; each SIM slot (1, 2) gets its number, operator, daily limit (190 parts by
-// default), per-minute limit and cost. Nothing is deleted: phones and SIMs are switched off.
+// default), per-minute limit and cost. A phone or SIM that never carried an SMS can be removed
+// (a typo, a phone added twice); one with SMS history is only switched off, so the history keeps
+// which SIM sent what and what it cost.
 import "server-only";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { dhakaDayStart, toDhakaYmd } from "@/lib/dates";
@@ -79,6 +81,35 @@ export async function setDeviceActive(id: number, isActive: boolean, actorId: nu
     await tx.smsGatewayDevice.update({ where: { id }, data: { isActive } });
     await audit(tx, { schoolId: null, userId: actorId, action: isActive ? "ENABLE" : "DISABLE", entity: "SmsGatewayDevice", entityId: id, before: { isActive: d.isActive }, after: { isActive, name: d.name } });
   });
+}
+
+export type RemoveResult = { ok: true } | { ok: false; error: "notFound" | "history" };
+
+/** Remove a phone (and its SIMs) that never carried an SMS. */
+export async function removeDevice(id: number, actorId: number): Promise<RemoveResult> {
+  const d = await db.smsGatewayDevice.findUnique({ where: { id }, select: { name: true, externalId: true, sims: { select: { id: true, slot: true, phone: true } } } });
+  if (!d) return { ok: false, error: "notFound" };
+  const simIds = d.sims.map((s) => s.id);
+  const used = await db.smsMessage.count({ where: { OR: [{ deviceId: id }, ...(simIds.length ? [{ simId: { in: simIds } }] : [])] } });
+  if (used) return { ok: false, error: "history" };
+  await db.$transaction(async (tx) => {
+    await tx.smsGatewaySim.deleteMany({ where: { deviceId: id } });
+    await tx.smsGatewayDevice.delete({ where: { id } });
+    await audit(tx, { schoolId: null, userId: actorId, action: "DELETE", entity: "SmsGatewayDevice", entityId: id, before: { name: d.name, externalId: d.externalId, sims: d.sims.map((s) => `${s.slot}: ${s.phone}`).join(", ") }, after: {} });
+  });
+  return { ok: true };
+}
+
+/** Remove a SIM that never carried an SMS (its slot can then be given another SIM). */
+export async function removeSim(id: number, actorId: number): Promise<RemoveResult> {
+  const s = await db.smsGatewaySim.findUnique({ where: { id }, select: { slot: true, phone: true, device: { select: { name: true } } } });
+  if (!s) return { ok: false, error: "notFound" };
+  if (await db.smsMessage.count({ where: { simId: id } })) return { ok: false, error: "history" };
+  await db.$transaction(async (tx) => {
+    await tx.smsGatewaySim.delete({ where: { id } });
+    await audit(tx, { schoolId: null, userId: actorId, action: "DELETE", entity: "SmsGatewaySim", entityId: id, before: { phone: s.phone, slot: s.slot, device: s.device.name }, after: {} });
+  });
+  return { ok: true };
 }
 
 /** Add or change the SIM in one slot of a phone. */

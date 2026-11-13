@@ -97,7 +97,7 @@ src/
 | `createSubscription(schoolId, planId, dates)` / `recordSubscriptionPayment(...)` | সাবস্ক্রিপশন ও পেমেন্ট এন্ট্রি |
 | `addSmsCredits(schoolId, credits, amount)` | SMS ক্রেডিট যোগ |
 | `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
-| `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice` | `/super/sms/devices` |
+| `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice`, `removeDeviceAction`, `removeSimAction` (শুধু যে ফোন/সিম দিয়ে কোনো SMS যায়নি; ইতিহাস থাকলে বন্ধ করুন) | `/super/sms/devices` |
 
 ---
 

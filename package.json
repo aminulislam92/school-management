@@ -14,7 +14,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
-    "test:db": "vitest run --project db"
+    "test:db": "vitest run --project db",
+    "cron:dev": "node --env-file=.env scripts/dev-cron.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

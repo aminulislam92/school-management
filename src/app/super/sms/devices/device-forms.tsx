@@ -2,13 +2,14 @@
 
 // Forms of /super/sms/devices: a phone (name + the deviceId the gateway app shows), a SIM in
 // one slot, and the alert number. Uncontrolled fields; a failed save gives the values back.
-import { useActionState } from "react";
-import { useTranslations } from "next-intl";
-import { CheckCircle2, Save } from "lucide-react";
+import { useActionState, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { CheckCircle2, RefreshCw, Save, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SmsFormState } from "@/server/super/sms-actions";
+import type { GatewayCheckState, RemoveState } from "@/server/super/sms-device-actions";
 import { OPERATORS } from "@/server/super/sms-device-schema";
 
 type Action = (prev: SmsFormState, formData: FormData) => Promise<SmsFormState>;
@@ -119,6 +120,102 @@ export function AlertPhoneForm({ action, saved }: { action: Action; saved: strin
       </Button>
       {done}
       {err("alertPhone")}
+    </form>
+  );
+}
+
+// ── Checking the phones, running the queue, a test through one SIM ─────
+
+type CheckAction = () => Promise<GatewayCheckState>;
+
+/** "Check the phones" (ask the service) and "Send queued SMS now" (the every-minute job, by hand). */
+export function GatewayCheck({ check, runNow, knownIds }: { check: CheckAction; runNow: CheckAction; knownIds: string[] }) {
+  const t = useTranslations("smsDevices.check");
+  const format = useFormatter();
+  const [c, checkAction, checking] = useActionState<GatewayCheckState>(() => check(), {});
+  const [r, runAction, running] = useActionState<GatewayCheckState>(() => runNow(), {});
+  const missing = knownIds.filter((id) => c.phones && !c.phones.some((p) => p.id === id));
+  return (
+    <div className="space-y-4" id="gateway-check">
+      <div className="flex flex-wrap gap-2">
+        <form action={checkAction}>
+          <Button type="submit" variant="outline" disabled={checking} id="check-phones"><RefreshCw className="size-4" />{checking ? t("checking") : t("check")}</Button>
+        </form>
+        <form action={runAction}>
+          <Button type="submit" variant="outline" disabled={running} id="run-queue"><Send className="size-4" />{running ? t("running") : t("runNow")}</Button>
+        </form>
+      </div>
+      {c.error && (
+        <p role="alert" className="text-sm text-destructive" id="check-error">
+          {t(`errors.${c.error}`)}
+          {c.detail && <span className="block font-mono text-xs">{c.detail}</span>}
+        </p>
+      )}
+      {c.phones && (
+        <div className="space-y-1 text-sm" id="check-result">
+          <p className="font-medium">{c.phones.length ? t("phonesFound", { n: c.phones.length }) : t("noPhones")}</p>
+          <ul className="space-y-1">
+            {c.phones.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5" data-phone={p.id}>
+                <span className="font-mono">{p.id}</span>
+                <span>{p.name}</span>
+                <span className="text-muted-foreground">{p.lastSeen ? t("seen", { when: format.relativeTime(new Date(p.lastSeen), new Date()) }) : t("neverSeen")}</span>
+                {p.known ? <span className="text-emerald-700 dark:text-emerald-400">{t("known")}</span> : <span className="text-amber-700 dark:text-amber-400">{t("unknown")}</span>}
+              </li>
+            ))}
+          </ul>
+          {missing.map((id) => <p key={id} className="text-destructive" data-missing={id}>{t("missing", { id })}</p>)}
+        </div>
+      )}
+      {r.report && (
+        <p role="status" className="text-sm" id="run-result">
+          {t("ran", { sent: r.report.sent ?? 0, toPhones: r.report.toPhones ?? 0, waiting: r.report.waiting ?? 0, retry: r.report.retry ?? 0, failed: r.report.failed ?? 0, changed: r.report.statusChanged ?? 0 })}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">{t("hint")}</p>
+    </div>
+  );
+}
+
+/** A test SMS through this SIM only. */
+export function SimTest({ action, id }: { action: (prev: GatewayCheckState, f: FormData) => Promise<GatewayCheckState>; id: string }) {
+  const t = useTranslations("smsDevices.check");
+  const [s, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="flex flex-wrap items-end gap-2" id={id}>
+      <div className="space-y-1">
+        <Label htmlFor={`${id}-to`} className="text-xs">{t("testTo")}</Label>
+        <Input key={s.at ?? 0} id={`${id}-to`} name="to" inputMode="tel" placeholder="01XXXXXXXXX" className="h-8 w-40" />
+      </div>
+      <Button type="submit" size="sm" variant="outline" disabled={pending}><Send className="size-3.5" />{pending ? t("sending") : t("testSend")}</Button>
+      {s.sent !== undefined && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-400">{t("handed", { id: s.sent })}</span>}
+      {s.error && (
+        <span role="alert" className="text-xs text-destructive">
+          {t(`errors.${s.error}`)}
+          {s.detail && <span className="block font-mono">{s.detail}</span>}
+        </span>
+      )}
+    </form>
+  );
+}
+
+/** "Remove" with a second click to be sure. A phone/SIM with SMS history is refused (switch it off). */
+export function RemoveButton({ action, what, id }: { action: () => Promise<RemoveState>; what: "phone" | "sim"; id: string }) {
+  const t = useTranslations("smsDevices.remove");
+  const [sure, setSure] = useState(false);
+  const [s, formAction, pending] = useActionState<RemoveState>(() => action(), {});
+  return (
+    <form action={formAction} className="inline-flex flex-wrap items-center gap-1" id={id}>
+      {sure ? (
+        <>
+          <span className="text-xs text-destructive">{t(`${what}Sure`)}</span>
+          <Button type="submit" size="sm" variant="destructive" disabled={pending}><Trash2 className="size-3.5" />{t("yes")}</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSure(false)}>{t("cancel")}</Button>
+        </>
+      ) : (
+        <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => setSure(true)}><Trash2 className="size-3.5" />{t("button")}</Button>
+      )}
+      {s.error && <span role="alert" className="basis-full text-xs text-destructive">{t(`errors.${s.error}`)}</span>}
     </form>
   );
 }

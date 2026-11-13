@@ -8,6 +8,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { open } from "@/server/crypto/secret-box";
+import { gatewayBase } from "@/server/super/sms-schema";
 import type { OutgoingSms, SendResult } from "../adapter";
 
 export const TTL_SECONDS = 15 * 60;
@@ -17,7 +18,7 @@ export async function gatewayAccount() {
   const s = await db.platformSetting.findUnique({ where: { id: 1 }, select: { gatewayUrl: true, gatewayUser: true, gatewayPassEnc: true } });
   if (!s?.gatewayUser || !s.gatewayPassEnc) return null;
   try {
-    return { url: s.gatewayUrl.replace(/\/+$/, ""), user: s.gatewayUser, pass: open(s.gatewayPassEnc) };
+    return { url: gatewayBase(s.gatewayUrl), user: s.gatewayUser, pass: open(s.gatewayPassEnc) };
   } catch {
     return null; // SECRET_BOX_KEY changed: the password has to be saved again
   }

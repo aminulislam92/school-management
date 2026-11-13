@@ -14,6 +14,9 @@ export type ProviderInput = {
   costPaisa: number;
 };
 
+/** The gateway service's base address: people paste it with or without the API path ("…/3rdparty/v1"). */
+export const gatewayBase = (url: string) => url.trim().replace(/\/+$/, "").replace(/\/3rdparty\/v1$/i, "").replace(/\/+$/, "");
+
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s === "" ? null : s);
 
@@ -55,7 +58,8 @@ export type GatewayInput = { url: string; user: string | null; password: string 
 
 /** The gateway service account. Empty password / signing key = keep the saved ones. */
 export function parseGatewayForm(f: FormData): { ok: true; data: GatewayInput } | { ok: false; errors: Record<string, string> } {
-  const url = text(f, "gatewayUrl").replace(/\/+$/, "") || "https://api.sms-gate.app";
+  // "https://api.sms-gate.app/3rdparty/v1" (as the app shows it) is saved as its base address
+  const url = gatewayBase(text(f, "gatewayUrl")) || "https://api.sms-gate.app";
   const errors: Record<string, string> = {};
   try {
     const u = new URL(url);

@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/server/auth/dal";
-import { resumeSimAction, saveAlertPhoneAction, saveDeviceAction, saveSimAction, setDeviceActiveAction, setSimActiveAction } from "@/server/super/sms-device-actions";
+import { checkGatewayAction, removeDeviceAction, removeSimAction, resumeSimAction, runQueueNowAction, saveAlertPhoneAction, saveDeviceAction, saveSimAction, setDeviceActiveAction, setSimActiveAction, testSimAction } from "@/server/super/sms-device-actions";
 import { devicesOverview } from "@/server/super/sms-devices";
-import { AlertPhoneForm, DeviceForm, SimForm } from "./device-forms";
+import { AlertPhoneForm, DeviceForm, GatewayCheck, RemoveButton, SimForm, SimTest } from "./device-forms";
 
 export default async function DevicesPage() {
   const t = await getTranslations("smsDevices");
@@ -63,6 +63,16 @@ async function Devices() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">{t("check.title")}</CardTitle>
+          <p className="text-sm text-muted-foreground">{t("check.intro")}</p>
+        </CardHeader>
+        <CardContent>
+          <GatewayCheck check={checkGatewayAction} runNow={runQueueNowAction} knownIds={o.devices.filter((d) => d.isActive).map((d) => d.externalId)} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">{t("alertsTitle")}</CardTitle>
           <p className="text-sm text-muted-foreground">{t("alertsHint")}</p>
         </CardHeader>
@@ -80,12 +90,15 @@ async function Devices() {
                 {d.name}
                 {!d.isActive ? <Badge variant="secondary">{t("off")}</Badge> : d.online ? <Badge>{t("online")}</Badge> : d.lastSeenAt ? <Badge variant="destructive">{t("offline")}</Badge> : <Badge variant="outline">{t("notYet")}</Badge>}
               </CardTitle>
-              <form action={setDeviceActiveAction.bind(null, d.id, !d.isActive)}>
-                <Button type="submit" size="sm" variant="ghost">
-                  <Power className="size-3.5" />
-                  {d.isActive ? t("turnOff") : t("turnOn")}
-                </Button>
-              </form>
+              <div className="flex flex-wrap items-center gap-1">
+                <form action={setDeviceActiveAction.bind(null, d.id, !d.isActive)}>
+                  <Button type="submit" size="sm" variant="ghost">
+                    <Power className="size-3.5" />
+                    {d.isActive ? t("turnOff") : t("turnOn")}
+                  </Button>
+                </form>
+                <RemoveButton action={removeDeviceAction.bind(null, d.id)} what="phone" id={`remove-device-${d.id}`} />
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">
               <span className="font-mono">{d.externalId}</span> · {t("lastSeen", { when: when(d.lastSeenAt) })}
@@ -122,8 +135,10 @@ async function Devices() {
                               {s.isActive ? t("turnOff") : t("turnOn")}
                             </Button>
                           </form>
+                          <RemoveButton action={removeSimAction.bind(null, s.id)} what="sim" id={`remove-sim-${d.id}-${slot}`} />
                         </span>
                       </div>
+                      {s.isActive && d.isActive && <SimTest action={testSimAction.bind(null, s.id)} id={`test-${d.id}-${slot}`} />}
                       <details>
                         <summary className="cursor-pointer text-xs text-muted-foreground">{t("editSim")}</summary>
                         <div className="pt-3">

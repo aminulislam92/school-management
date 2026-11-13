@@ -3096,7 +3096,45 @@
       "cost": "Write it in taka, e.g. 0.10",
       "notFound": "Not found."
     },
-    "notYet": "Not connected yet"
+    "notYet": "Not connected yet",
+    "check": {
+      "title": "Check the phones and send",
+      "intro": "Asks the gateway service directly which phones are alive and what happened to the SMS they hold. Works without the webhook (e.g. on localhost).",
+      "check": "Check the phones",
+      "checking": "Checking…",
+      "runNow": "Send queued SMS now",
+      "running": "Sending…",
+      "phonesFound": "This account has {n, number} phones:",
+      "noPhones": "This account has no phones — turn on Cloud server in the phone's app and sign in with the same username.",
+      "seen": "last seen {when}",
+      "neverSeen": "never seen",
+      "known": "added here",
+      "unknown": "not added here — add this Device ID under \"Add a phone\" below",
+      "missing": "Device ID {id} you added isn't in this account — compare it with the ID the phone's app shows.",
+      "ran": "Sent {sent, number} · to phones {toPhones, number} · waiting {waiting, number} · retry {retry, number} · failed {failed, number} · states from phones {changed, number}",
+      "hint": "With /api/cron/sms-queue scheduled every minute on the server this happens by itself. On your own computer keep \"npm run cron:dev\" running, or press this button.",
+      "testTo": "Test number",
+      "testSend": "Test SMS through this SIM",
+      "sending": "Sending…",
+      "handed": "Handed to the phone (id {id}) — the SMS should go out shortly.",
+      "errors": {
+        "account": "The gateway account (username/password) isn't saved — set it on the SMS page.",
+        "service": "The gateway service didn't take it:",
+        "phone": "Enter a valid mobile number.",
+        "notFound": "SIM not found."
+      }
+    },
+    "remove": {
+      "button": "Remove",
+      "phoneSure": "Remove this phone and its SIMs?",
+      "simSure": "Remove this SIM?",
+      "yes": "Yes, remove",
+      "cancel": "Cancel",
+      "errors": {
+        "history": "It has sent SMS: the history keeps it. Switch it off instead.",
+        "notFound": "Already removed."
+      }
+    }
   },
   "smsMoney": {
     "back": "SMS settings",

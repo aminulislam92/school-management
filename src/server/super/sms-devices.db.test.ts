@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { runGatewayHealth } from "@/server/sms/gateway-health";
 import { parseDeviceForm, parseSimForm } from "./sms-device-schema";
-import { devicesOverview, resumeSim, saveAlertPhone, saveDevice, saveSim } from "./sms-devices";
+import { devicesOverview, removeDevice, removeSim, resumeSim, saveAlertPhone, saveDevice, saveSim } from "./sms-devices";
 
 const run = Date.now().toString(36);
 let actor: number;
@@ -24,8 +24,13 @@ beforeAll(async () => {
   await db.smsGatewayDevice.updateMany({ where: { NOT: { externalId: { startsWith: `t-${run}` } } }, data: { alertedAt: now } });
 });
 
+let school: number | null = null;
 afterAll(async () => {
   const ids = (await mine()).map((d) => d.id);
+  if (school) {
+    await db.smsMessage.deleteMany({ where: { schoolId: school } });
+    await db.school.delete({ where: { id: school } });
+  }
   await db.smsGatewaySim.deleteMany({ where: { deviceId: { in: ids } } });
   await db.smsGatewayDevice.deleteMany({ where: { id: { in: ids } } });
   await db.auditLog.deleteMany({ where: { userId: actor } });
@@ -93,5 +98,30 @@ describe("gateway phones and SIMs", () => {
     const r = await runGatewayHealth(now, { send });
     expect(r.cleared).toBeGreaterThanOrEqual(1);
     expect((await mine())[0].alertedAt).toBeNull();
+  });
+
+  it("remove: a phone or SIM without SMS history goes; one with history is only switched off", async () => {
+    const add = async (externalId: string, phone: string) => {
+      expect(await saveDevice(null, { name: externalId, externalId }, actor)).toEqual({ ok: true });
+      const d = await db.smsGatewayDevice.findUniqueOrThrow({ where: { externalId } });
+      const p = parseSimForm(form({ slot: "1", phone, operator: "", dailyLimit: "190", perMinute: "10", cost: "0.10" }));
+      if (!p.ok) throw new Error("sim");
+      expect(await saveSim(d.id, p.data, actor)).toEqual({ ok: true });
+      return db.smsGatewayDevice.findUniqueOrThrow({ where: { id: d.id }, include: { sims: true } });
+    };
+    const typo = await add(`t-${run}-typo`, "01799000901");
+    const used = await add(`t-${run}-used`, "01799000902");
+    school = (await db.school.create({ data: { code: `dev-${run}`, nameBn: "D", nameEn: "D", levels: ["SECONDARY"] } })).id;
+    await db.smsMessage.create({ data: { schoolId: school, to: "01700000000", body: "x", purpose: "NOTICE", driver: "MOBILE_GATEWAY", deviceId: used.id, simId: used.sims[0].id, status: "SENT" } });
+
+    expect(await removeSim(typo.sims[0].id, actor)).toEqual({ ok: true });
+    expect(await removeDevice(typo.id, actor)).toEqual({ ok: true });
+    expect(await db.smsGatewayDevice.findUnique({ where: { id: typo.id } })).toBeNull();
+    expect(await removeDevice(typo.id, actor)).toEqual({ ok: false, error: "notFound" });
+    expect(await removeSim(used.sims[0].id, actor)).toEqual({ ok: false, error: "history" });
+    expect(await removeDevice(used.id, actor)).toEqual({ ok: false, error: "history" });
+    expect(await db.smsGatewaySim.count({ where: { deviceId: used.id } })).toBe(1);
+    const log = await db.auditLog.findFirstOrThrow({ where: { userId: actor, action: "DELETE", entity: "SmsGatewayDevice", entityId: String(typo.id) } });
+    expect(log.before).toMatchObject({ externalId: `t-${run}-typo` });
   });
 });
