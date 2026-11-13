@@ -4432,7 +4432,8 @@
         "storeId": "Store ID: letters, digits, - and _ only.",
         "required": "Needed to switch it on.",
         "appKey": "App Key: letters, digits, - and _ only.",
-        "username": "Enter a valid username."
+        "username": "Enter a valid username.",
+        "noneOn": "Keep at least one way on (cash, SSLCommerz or bKash), or parents can't pay the fee."
       },
       "bkashTitle": "bKash payment gateway (merchant)",
       "bkashHint": "Enter the Tokenized Checkout App Key, App Secret, Username and Password from bKash (ask bKash for them with a merchant account). Parents pay on bKash's page; the money goes straight to the school's merchant account.",
@@ -4444,7 +4445,9 @@
       "bkashSandbox": "Test (sandbox) — no real money",
       "bkashCallbackTitle": "bKash sends the parent back to:",
       "bkashCallbackHint": "Give it to bKash if they ask. Our server confirms every payment with bKash itself.",
-      "cashTitle": "Cash at the office"
+      "cashTitle": "Cash at the office",
+      "bkashDemoHint": "For testing in development: in sandbox mode, an App Key starting with \"demo\" (e.g. demoAppKey123456) opens a pretend bKash page instead of the real one; put anything in the other three. Never on the real server.",
+      "cashEnabled": "Take cash at the office"
     },
     "choose": "Choose",
     "chosenDraft": "Draft lists",
@@ -4665,7 +4668,8 @@
       "bkashHint": "Enter your number, OTP and PIN on bKash's own page — the application is accepted once the payment is confirmed.",
       "payBkash": "Pay {amount} with bKash",
       "cashTitle": "Pay in cash at the office",
-      "cashHint": "Bring {amount} to the school office and quote application {appNo}. The application is accepted when the office takes it."
+      "cashHint": "Bring {amount} to the school office and quote application {appNo}. The application is accepted when the office takes it.",
+      "noWay": "There's no way to pay online right now. Please contact the school's office."
     },
     "seeResult": "See the result",
     "waitingPlace": "Your place on the waiting list: {n, number}"
@@ -5006,5 +5010,17 @@
       "gone": "This phone was removed or the scanner was stopped on the computer. Scan a new QR if you need it again.",
       "hold": "Bring the whole barcode onto the red line, 10–15 cm away, and hold it until it's sharp. If it's too small, scan the QR on the card's back. ({readers})"
     }
+  },
+  "bkashDemo": {
+    "demo": "pretend payment page",
+    "notReal": "Development only. No real money, not the real bKash.",
+    "amount": "Amount",
+    "invoice": "Invoice",
+    "payer": "Parent's number",
+    "success": "Payment successful",
+    "failure": "Payment failed",
+    "cancel": "Cancel",
+    "over": "This payment is over.",
+    "how": "The buttons send the parent back to the school's site just as bKash does, and our server checks with \"bKash\". This page appears when the school's bKash settings are in sandbox mode with an App Key starting with \"demo\"."
   }
 }

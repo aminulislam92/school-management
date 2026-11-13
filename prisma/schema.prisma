@@ -1675,6 +1675,7 @@ model AdmissionPaySetting {
   id             Int      @id @default(autoincrement())
   schoolId       Int      @unique
   instructions   String?  @db.Text // shown to parents next to the ways to pay (e.g. the office's hours for cash)
+  cashEnabled    Boolean  @default(true) // parents may pay in cash at the office (shown on their copy)
   sslEnabled     Boolean  @default(false)
   sslStoreId     String?
   sslStorePass   String? // sealed (src/server/crypto/secret-box.ts), never shown again

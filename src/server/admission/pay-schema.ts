@@ -17,6 +17,7 @@ const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, 
 
 export type PaySettingsInput = {
   instructions: string | null;
+  cashEnabled: boolean;
   sslEnabled: boolean; sslStoreId: string | null; sslStorePass: string | null; sslSandbox: boolean;
   bkashEnabled: boolean; bkashAppKey: string | null; bkashAppSecret: string | null; bkashUsername: string | null; bkashPassword: string | null; bkashSandbox: boolean;
 };
@@ -33,6 +34,7 @@ export function parsePaySettings(
   const instructions = String(f.get("instructions") ?? "").replace(/\r\n/g, "\n").trim();
   if ([...instructions].length > 1000) errors.instructions = "long";
   const secret = (k: string) => String(f.get(k) ?? "").trim() || null;
+  const cashEnabled = f.get("cashEnabled") === "on";
 
   const sslEnabled = f.get("sslEnabled") === "on";
   const sslStoreId = clean(f.get("sslStoreId")) || null;
@@ -59,9 +61,11 @@ export function parsePaySettings(
     if (!bkashAppSecret && !has.bkashSecret) errors.bkashAppSecret = "required";
     if (!bkashPassword && !has.bkashPassword) errors.bkashPassword = "required";
   }
+  // a parent must have some way to pay
+  if (!cashEnabled && !sslEnabled && !bkashEnabled) errors.ways = "noneOn";
   return Object.keys(errors).length
     ? { ok: false, errors }
-    : { ok: true, data: { instructions: instructions || null, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
+    : { ok: true, data: { instructions: instructions || null, cashEnabled, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
 }
 
 // ── The gateway's answers ──────────────────────────────────────────────

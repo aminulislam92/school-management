@@ -14,7 +14,7 @@ import { savePaySettingsAction, type PayState } from "@/server/admission/pay-act
 
 type Saved = { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean };
 
-export function PaySettingsForm({ initial, saved, callbackBase }: { initial: Record<string, string>; saved: Saved; callbackBase: string }) {
+export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false }: { initial: Record<string, string>; saved: Saved; callbackBase: string; devDemo?: boolean }) {
   const t = useTranslations("onlineAdmission.paySettings");
   const [state, action, pending] = useActionState<PayState, FormData>(savePaySettingsAction, {});
   const v = state.values ?? initial;
@@ -39,6 +39,7 @@ export function PaySettingsForm({ initial, saved, callbackBase }: { initial: Rec
   return (
     <form action={action} className="space-y-8" id="pay-settings">
       <div key={state.at ?? 0} className="space-y-8">
+        {err("ways")}
         <fieldset className="space-y-3">
           <legend className="text-base font-semibold">{t("gatewayTitle")}</legend>
           <p className="text-sm text-muted-foreground">{t("gatewayHint")}</p>
@@ -58,6 +59,7 @@ export function PaySettingsForm({ initial, saved, callbackBase }: { initial: Rec
         <fieldset className="space-y-3 border-t pt-6" id="bkash-settings">
           <legend className="text-base font-semibold">{t("bkashTitle")}</legend>
           <p className="text-sm text-muted-foreground">{t("bkashHint")}</p>
+          {devDemo && <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200" id="bkash-demo-hint">{t("bkashDemoHint")}</p>}
           {box("bkashEnabled", "bkashEnabled")}
           <div className="grid gap-3 sm:grid-cols-2">
             {text("bkashAppKey", "bkashAppKey")}
@@ -75,6 +77,7 @@ export function PaySettingsForm({ initial, saved, callbackBase }: { initial: Rec
 
         <fieldset className="space-y-3 border-t pt-6">
           <legend className="text-base font-semibold">{t("cashTitle")}</legend>
+          {box("cashEnabled", "cashEnabled")}
           <div className="space-y-1.5">
             <Label htmlFor="instructions">{t("instructions")}</Label>
             <Textarea id="instructions" name="instructions" rows={3} maxLength={1000} defaultValue={v.instructions} placeholder={t("instructionsPlaceholder")} />

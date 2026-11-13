@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Building2, CreditCard, Smartphone } from "lucide-react";
 import type { GatewayMethod } from "@/server/admission/pay-schema";
 
-export function FeePay({ token, appNo, amount, gateways, instructions }: { token: string; appNo: string; amount: string; gateways: GatewayMethod[]; instructions: string | null }) {
+export function FeePay({ token, appNo, amount, gateways, cash, instructions }: { token: string; appNo: string; amount: string; gateways: GatewayMethod[]; cash: boolean; instructions: string | null }) {
   const t = useTranslations("apply.pay");
   const button = "inline-flex h-12 items-center gap-2 px-6 text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2";
   return (
@@ -30,11 +30,15 @@ export function FeePay({ token, appNo, amount, gateways, instructions }: { token
           </form>
         </div>
       )}
-      <div className="border border-[#AEB7C0] p-4 sm:p-5" id="pay-cash-box">
-        <h3 className="flex items-center gap-2 text-lg font-bold"><Building2 className="size-5 text-[var(--site-main)]" />{t("cashTitle")}</h3>
-        <p className="mt-1 text-sm text-[#2E3A46]">{t("cashHint", { amount, appNo })}</p>
-        {instructions && <p className="mt-2 whitespace-pre-line text-sm text-[#2E3A46]" id="pay-instructions">{instructions}</p>}
-      </div>
+      {cash && (
+        <div className="border border-[#AEB7C0] p-4 sm:p-5" id="pay-cash-box">
+          <h3 className="flex items-center gap-2 text-lg font-bold"><Building2 className="size-5 text-[var(--site-main)]" />{t("cashTitle")}</h3>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("cashHint", { amount, appNo })}</p>
+          {instructions && <p className="mt-2 whitespace-pre-line text-sm text-[#2E3A46]" id="pay-instructions">{instructions}</p>}
+        </div>
+      )}
+      {/* nothing switched on (only before the school saves its settings with a gateway half-filled): say so */}
+      {!cash && gateways.length === 0 && <p className="text-sm text-[#2E3A46]" id="pay-none">{t("noWay")}</p>}
     </div>
   );
 }

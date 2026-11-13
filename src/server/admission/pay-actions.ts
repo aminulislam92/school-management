@@ -23,7 +23,7 @@ export async function savePaySettingsAction(_prev: PayState, formData: FormData)
   // typed secrets are never sent back to the form
   const keep = ["instructions", "sslStoreId", "bkashAppKey", "bkashUsername"];
   const box = (k: string) => (formData.get(k) === "on" ? "on" : "");
-  const values = { ...Object.fromEntries(keep.map((k) => [k, String(formData.get(k) ?? "")])), sslEnabled: box("sslEnabled"), sslSandbox: box("sslSandbox"), bkashEnabled: box("bkashEnabled"), bkashSandbox: box("bkashSandbox") };
+  const values = { ...Object.fromEntries(keep.map((k) => [k, String(formData.get(k) ?? "")])), cashEnabled: box("cashEnabled"), sslEnabled: box("sslEnabled"), sslSandbox: box("sslSandbox"), bkashEnabled: box("bkashEnabled"), bkashSandbox: box("bkashSandbox") };
   const before = await paySettings(sdb);
   const p = parsePaySettings(formData, { sslPass: !!before?.hasPass, bkashSecret: !!before?.hasBkashSecret, bkashPassword: !!before?.hasBkashPassword });
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };

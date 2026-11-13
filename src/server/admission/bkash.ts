@@ -4,6 +4,7 @@
 // to the school's merchant account; we never hold it. `fetcher` is swapped in tests.
 // Docs: https://developer.bka.sh (Tokenized Checkout v1.2.0-beta).
 import "server-only";
+import { demoFetcher, isBkashDemo } from "./bkash-demo";
 import type { Fetcher } from "./sslcommerz";
 
 export type BkashAccount = { appKey: string; appSecret: string; username: string; password: string; sandbox: boolean };
@@ -30,6 +31,9 @@ async function call(url: string, headers: Record<string, string>, body: Json, fe
 // One token per account for (a little less than) the hour bKash gives it.
 const tokens = new Map<string, { token: string; until: number }>();
 
+/** On a developer's computer, a "demo…" App Key in sandbox mode talks to the pretend bKash (bkash-demo.ts). */
+const via = (a: BkashAccount, fetcher: Fetcher) => (isBkashDemo(a) && fetcher === fetch ? demoFetcher : fetcher);
+
 async function grant(a: BkashAccount, fetcher: Fetcher): Promise<string | null> {
   const key = `${a.sandbox}:${a.username}:${a.appKey}`;
   const cached = tokens.get(key);
@@ -50,12 +54,14 @@ export async function createBkashPayment(
   p: { invoice: string; amount: string; payer: string; callbackURL: string },
   fetcher: Fetcher = fetch,
 ): Promise<{ ok: true; paymentID: string; url: string } | { ok: false; reason: string }> {
+  fetcher = via(a, fetcher);
   const token = await grant(a, fetcher);
   if (!token) return { ok: false, reason: "token" };
   const r = await call(`${bkashBase(a.sandbox)}/create`, auth(a, token), {
     mode: "0011", payerReference: p.payer, callbackURL: p.callbackURL, amount: p.amount, currency: "BDT", intent: "sale", merchantInvoiceNumber: p.invoice,
   }, fetcher);
-  if (r && r.statusCode === "0000" && typeof r.paymentID === "string" && typeof r.bkashURL === "string" && r.bkashURL.startsWith("https://")) {
+  const pageOk = (u: string) => u.startsWith("https://") || (isBkashDemo(a) && /^http:\/\/[^/]*localhost[:/]/.test(u));
+  if (r && r.statusCode === "0000" && typeof r.paymentID === "string" && typeof r.bkashURL === "string" && pageOk(r.bkashURL)) {
     return { ok: true, paymentID: r.paymentID, url: r.bkashURL };
   }
   return { ok: false, reason: String(r?.statusMessage ?? r?.errorMessage ?? "no answer").slice(0, 200) };
@@ -63,12 +69,14 @@ export async function createBkashPayment(
 
 /** Execute (finish) a payment the parent approved; null when bKash couldn't be asked. */
 export async function executeBkashPayment(a: BkashAccount, paymentID: string, fetcher: Fetcher = fetch): Promise<Json | null> {
+  fetcher = via(a, fetcher);
   const token = await grant(a, fetcher);
   return token ? call(`${bkashBase(a.sandbox)}/execute`, auth(a, token), { paymentID }, fetcher) : null;
 }
 
 /** A payment's status (when execute timed out or was already done). */
 export async function queryBkashPayment(a: BkashAccount, paymentID: string, fetcher: Fetcher = fetch): Promise<Json | null> {
+  fetcher = via(a, fetcher);
   const token = await grant(a, fetcher);
   return token ? call(`${bkashBase(a.sandbox)}/payment/status`, auth(a, token), { paymentID }, fetcher) : null;
 }

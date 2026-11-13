@@ -149,7 +149,7 @@ async function Copy({ params, searchParams }: Props) {
         <section aria-labelledby="pay-title" className="mt-8 print:hidden" id="pay-section">
           <h2 id="pay-title" className="text-2xl font-bold">{t("pay.title", { amount: taka(st.fee) })}</h2>
           <div className="mt-4">
-            <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} instructions={settings?.instructions ?? null} />
+            <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} />
           </div>
         </section>
       )}

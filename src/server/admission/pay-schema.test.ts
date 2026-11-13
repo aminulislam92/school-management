@@ -17,7 +17,7 @@ describe("the school's settings", () => {
     expect(r).toEqual({
       ok: true,
       data: {
-        instructions: "অফিস খোলা সকাল ৯টা–১টা", sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
+        instructions: "অফিস খোলা সকাল ৯টা–১টা", cashEnabled: false, sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
         bkashEnabled: true, bkashAppKey: "4f6o0cjiki2rfm34kfdadl1eqq", bkashAppSecret: "secret", bkashUsername: "01770618567", bkashPassword: "pass", bkashSandbox: true,
       },
     });
@@ -27,6 +27,11 @@ describe("the school's settings", () => {
       ok: false,
       errors: { sslStoreId: "storeId", sslStorePass: "required", bkashAppKey: "appKey", bkashUsername: "required", bkashAppSecret: "required", bkashPassword: "required" },
     });
+  });
+  it("cash on or off; at least one way must be on", () => {
+    const cashOnly = parsePaySettings(form({ cashEnabled: "on", instructions: "অফিসে" }), NONE);
+    expect(cashOnly.ok && [cashOnly.data.cashEnabled, cashOnly.data.sslEnabled, cashOnly.data.bkashEnabled]).toEqual([true, false, false]);
+    expect(parsePaySettings(form({ instructions: "x" }), NONE)).toEqual({ ok: false, errors: { ways: "noneOn" } });
   });
   it("empty secrets keep the saved ones", () => {
     const r = parsePaySettings(form({ sslEnabled: "on", sslStoreId: "abcschool0live", bkashEnabled: "on", bkashAppKey: "appkey123", bkashUsername: "01770618567" }), { sslPass: true, bkashSecret: true, bkashPassword: true });

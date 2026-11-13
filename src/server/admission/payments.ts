@@ -48,7 +48,7 @@ export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: Pa
     ...(bkashPassword ? { bkashPassword: seal(bkashPassword) } : {}),
   };
   const shown = (x: Partial<PaySettingsInput> | null) =>
-    x ? { sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox } : undefined;
+    x ? { cash: x.cashEnabled, sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox } : undefined;
   await sdb.$transaction(async (tx) => {
     if (before) await tx.admissionPaySetting.update({ where: { id: before.id }, data: row });
     else await tx.admissionPaySetting.create({ data: { schoolId, ...row } });
