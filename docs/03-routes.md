@@ -197,7 +197,7 @@ Actions: `saveAttendance(sectionId, date, entries)` → সেভের পর �
 | `/admin/fees/discounts` | A | শিক্ষার্থীভিত্তিক ছাড় | 6.3 |
 | `/admin/fees/invoices` | A, C | ইনভয়েস তালিকা ও ফিল্টার | 6.4 |
 | `/admin/fees/invoices/generate` | A | হাতে ইনভয়েস তৈরি (পরীক্ষা ফি ইত্যাদি) | 6.4 |
-| `/admin/fees/collect` | A, C | শিক্ষার্থী খুঁজে বকেয়া দেখা ও টাকা নেওয়া | 6.6 |
+| `/admin/fees/collect` | A, C | শিক্ষার্থী খুঁজে বকেয়া দেখা ও টাকা নেওয়া; "অগ্রিম মাস যোগ করুন": এই সেশনের আগামী মাসগুলো (মাসিক ফি) টাকা নেওয়ার সময়েই বিল হয়ে শোধ হয়, শুধু পুরো টাকায়। আগামী মাসের বিল কোথাও বকেয়া ধরা হয় না, মাস এলে ধরা হয় (`src/server/fees/upcoming.ts`) | 6.6 |
 | `/admin/fees/payments` | A, C | রিসিট তালিকা | 6.6 |
 | `/admin/fees/payments/[id]` | A, C | রিসিট দেখা, প্রিন্ট, VOID | 6.6, 6.7 |
 | `/admin/fees/reports` | A, C | দৈনিক, তারিখ পরিসর, বকেয়া, কালেক্টর, জরিমানা রিপোর্ট | 6.8 |
@@ -246,6 +246,7 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/admin/settings/website` | A (`settings.manage`) | হোমপেজের রং, এক লাইনের পরিচয়, স্থাপিত সাল, পরিচিতি, প্রধানের বাণী, ব্যানার ও প্রধানের ছবি (`/api/files/upload` kind `siteBanner`, `siteHead`), সংখ্যা/শিক্ষক দেখানো | — |
 | `/` (স্কুলের সাইট) | সবার জন্য | স্কুলের পাবলিক হোমপেজ | — |
 | `/notices/[id]` (স্কুলের সাইট) | সবার জন্য | ওয়েবসাইটে দেওয়া একটি নোটিশ ও তার PDF | — |
+| `/r/[code]` (স্কুলের সাইট) | সবার জন্য (লগইন নেই) | রসিদ যাচাই: রসিদের QR এখানে খোলে; code = `<paymentId>-<HMAC>` (AUTH_SECRET, `src/server/fees/receipt-verify.ts`)। দেখায় শুধু রসিদ নং, টাকা, তারিখ, পদ্ধতি, বৈধ/বাতিল, শিক্ষার্থীর নাম ও শ্রেণি — অভিভাবকের ফোন নয় | 6.6 |
 | `/admin/admission` | A, O (`admission.manage`, মডিউল `admission`) | ভর্তি বিজ্ঞপ্তির তালিকা: খসড়া / শীঘ্রই / চলছে / শেষ, আসন ও আবেদন সংখ্যা | — |
 | `/admin/admission/new`, `/admin/admission/[id]` | A, O | শিরোনাম, শিক্ষাবর্ষ, আবেদনের তারিখ, নির্দেশনা; শ্রেণিভিত্তিক আসন, আবেদন ফি, লটারি/ভর্তি পরীক্ষা, শ্রেণির অবস্থা (চালু/বন্ধ), নিজস্ব তারিখ (বিজ্ঞপ্তির তারিখের ভেতরে), বয়সসীমা (একটি নির্দিষ্ট তারিখে গোনা), একাদশ-দ্বাদশে SSC GPA মেধা (`saveCircularAction`); প্রতি শ্রেণির আবেদন আলাদা করে বন্ধ/চালু (`setSeatOpenAction`); আবেদন আসার পর সেই শ্রেণি বাদ বা ফি/শিক্ষাবর্ষ বদল হয় না; প্রকাশ / খসড়ায় ফেরা (`publishCircularAction`); আবেদনহীন খসড়া মোছা; অডিট লগ | — |
 | `/admin/admission/[id]/applications` | A, O | আবেদনের তালিকা: শ্রেণি, অবস্থা, খোঁজ (নাম, আবেদন নম্বর, মোবাইল, জন্ম নিবন্ধন); Excel/PDF | — |
@@ -288,7 +289,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | --- | --- | --- | --- | --- |
 | `/api/files/upload` | POST | ব্রাউজার | লগইন + রোল | ছবি/সংযুক্তি আপলোড |
 | `/api/files/[...key]` | GET | ব্রাউজার | লগইন + signed URL | ফাইল দেখা |
-| `/api/pdf/receipt/[paymentId]` | GET | ব্রাউজার | লগইন + মালিকানা | রিসিট PDF |
+| `/api/pdf/receipt/[paymentId]` | GET | ব্রাউজার | লগইন + মালিকানা | রিসিট PDF: default A4 দুই কপি (শিক্ষার্থী + অফিস), `?size=a5`, `?size=thermal`; A4/A5-এ যাচাইয়ের QR, রসিদ নম্বরের বারকোড, প্রিন্টের সময়ের বকেয়া, পরিশোধিত সিল |
 | `/api/pdf/marksheet/[resultId]` | GET | ব্রাউজার | লগইন + মালিকানা | মার্কশিট PDF |
 | `/api/pdf/marksheets/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | একটা রেজাল্ট ব্যাচের সবার মার্কশিট, `?section=` দিলে এক শাখা |
 | `/api/pdf/result-sheet/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | `?list=tabulation\|merit\|failed&section=`: ট্যাবুলেশন (A4 আড়াআড়ি), মেধাতালিকা, অকৃতকার্য তালিকা |

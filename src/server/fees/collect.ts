@@ -7,16 +7,18 @@ import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { amountText } from "@/lib/money";
 import { interpretSearch, searchWhere } from "@/server/students/list-query";
 import { openInvoices } from "./payments";
+import { billedBy, currentMonth } from "./upcoming";
+import { advanceMonths } from "./invoices";
 
 const OPEN = { in: ["UNPAID", "PARTIAL"] as ("UNPAID" | "PARTIAL")[] };
 export const SEARCH_LIMIT = 20;
 
-/** Open invoices per enrollment: what is still owed and on how many invoices. */
-async function duesOf(sdb: SchoolDb, enrollmentIds: number[]) {
+/** Open invoices per enrollment: what is still owed and on how many invoices (months to come: not owed). */
+async function duesOf(sdb: SchoolDb, enrollmentIds: number[], month = currentMonth()) {
   if (enrollmentIds.length === 0) return new Map<number, { due: string; count: number }>();
   const rows = await sdb.invoice.groupBy({
     by: ["enrollmentId"],
-    where: { enrollmentId: { in: enrollmentIds }, status: OPEN },
+    where: { enrollmentId: { in: enrollmentIds }, status: OPEN, AND: [billedBy(month)] },
     _sum: { totalAmount: true, paidAmount: true },
     _count: { _all: true },
   });
@@ -63,8 +65,11 @@ export async function searchToCollect(sdb: SchoolDb, raw: string) {
 }
 export type CollectSearchRow = Awaited<ReturnType<typeof searchToCollect>>["rows"][number];
 
-/** Everything the cashier needs for one enrollment, or null when it isn't this school's. */
-export async function collectPanel(sdb: SchoolDb, enrollmentId: number) {
+/**
+ * Everything the cashier needs for one enrollment, or null when it isn't this school's.
+ * `advance`: the months to come that can be billed and paid now (this year's session only).
+ */
+export async function collectPanel(sdb: SchoolDb, enrollmentId: number, month = currentMonth()) {
   const e = await sdb.enrollment.findUnique({
     where: { id: enrollmentId },
     select: {
@@ -84,8 +89,8 @@ export async function collectPanel(sdb: SchoolDb, enrollmentId: number) {
     },
   });
   if (!e) return null;
-  const [invoices, others, payments] = await Promise.all([
-    openInvoices(sdb, e.id),
+  const [invoices, others, payments, advance] = await Promise.all([
+    openInvoices(sdb, e.id, month),
     // The same student's other years with something unpaid: paid on their own receipt.
     sdb.enrollment.findMany({
       where: { studentId: e.student.id, id: { not: e.id }, invoices: { some: { status: OPEN } } },
@@ -98,9 +103,10 @@ export async function collectPanel(sdb: SchoolDb, enrollmentId: number) {
       take: 5,
       select: { id: true, receiptNo: true, amount: true, method: true, paidAt: true, status: true },
     }),
+    e.session.isCurrent ? advanceMonths(sdb, e.id, month) : Promise.resolve([]),
   ]);
   const otherDues = await duesOf(sdb, others.map((o) => o.id));
-  const due = fromPaisa(invoices.reduce((s, i) => s + toPaisa(i.due), 0));
+  const due = fromPaisa(invoices.filter((i) => !i.upcoming).reduce((s, i) => s + toPaisa(i.due), 0));
   return {
     enrollment: e,
     guardian: e.student.guardians[0] ?? null,
@@ -108,6 +114,7 @@ export async function collectPanel(sdb: SchoolDb, enrollmentId: number) {
     due,
     others: others.map((o) => ({ ...o, due: otherDues.get(o.id)?.due ?? "0.00" })),
     payments: payments.map((p) => ({ ...p, amount: amountText(p.amount) })),
+    advance,
   };
 }
 export type CollectPanel = NonNullable<Awaited<ReturnType<typeof collectPanel>>>;

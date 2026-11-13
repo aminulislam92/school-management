@@ -2051,11 +2051,16 @@
       "trxId": "Methods other than cash need the transaction ID.",
       "paidOn": "The date isn't valid (it can't be in the future).",
       "student": "Student not found.",
-      "changed": "What is owed changed meanwhile (maybe someone else took a payment). The new figures are shown — please check again."
+      "changed": "What is owed changed meanwhile (maybe someone else took a payment). The new figures are shown — please check again.",
+      "advanceFull": "With months in advance, the full amount must be paid: {due}."
     },
+    "printA4": "Print (A4 · two copies)",
     "printA5": "Print (A5)",
     "printThermal": "Thermal",
-    "onlineLink": "Fees paid online"
+    "onlineLink": "Fees paid online",
+    "advanceBadge": "Advance",
+    "showAdvance": "Add months in advance ({n, number} left this session)",
+    "advanceNote": "With months in advance, the full amount must be paid."
   },
   "feeDeskTabs": {
     "label": "Fee desk",
@@ -2097,9 +2102,36 @@
     "notFound": "Receipt not found.",
     "noEngine": "No Chrome/Edge/Chromium was found on the server to make PDFs.",
     "backToList": "Receipts",
+    "pdfA4": "PDF (A4 · two copies)",
     "pdfA5": "PDF (A5)",
     "pdfThermal": "Thermal (80 mm)",
-    "collectMore": "Collect more"
+    "collectMore": "Collect more",
+    "studentCopy": "Student copy",
+    "officeCopy": "Office copy",
+    "paid": "PAID",
+    "verify": "Check this receipt:",
+    "printed": "Printed",
+    "payerSign": "Guardian / student signature",
+    "cutHere": "Cut here",
+    "totalPaid": "Paid on this receipt",
+    "preparedBy": "Prepared by",
+    "sealReceived": "FEE RECEIVED",
+    "sealDue": "DUE",
+    "paidBefore": "Paid before",
+    "remaining": "Total due",
+    "lateFee": "Late fee",
+    "lateWaiver": "Late fee waived"
+  },
+  "receiptCheck": {
+    "title": "Receipt check",
+    "validTitle": "This receipt is genuine",
+    "valid": "This receipt is in the school's accounts and is valid.",
+    "voidTitle": "This receipt was cancelled",
+    "void": "This receipt was voided on {date}. Its amount does not count.",
+    "unknownTitle": "Receipt not found",
+    "unknown": "This school has no receipt for this link. The receipt may be fake — please contact the school office.",
+    "class": "Class",
+    "note": "Compare with the paper: the receipt number, amount and date here must match it."
   },
   "receiptList": {
     "title": "Receipts",

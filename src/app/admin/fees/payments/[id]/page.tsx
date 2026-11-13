@@ -53,8 +53,11 @@ async function ReceiptView({ params }: { params: Params }) {
           {t("backToList")}
         </Link>
         <div className="ml-auto flex flex-wrap gap-2">
-          <a id="pdf-a5" href={`/api/pdf/receipt/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
+          <a id="pdf-a4" href={`/api/pdf/receipt/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
             <FileText className="size-4" />
+            {t("pdfA4")}
+          </a>
+          <a id="pdf-a5" href={`/api/pdf/receipt/${p.id}?size=a5`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>
             {t("pdfA5")}
           </a>
           <a id="pdf-thermal" href={`/api/pdf/receipt/${p.id}?size=thermal`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>

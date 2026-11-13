@@ -132,7 +132,7 @@ async function Panel({
   const tm = await getTranslations("feeCollect.methods");
   const format = await getFormatter();
   const today = toDhakaYmd(new Date());
-  const { enrollment: e, guardian, invoices, due, others, payments } = panel;
+  const { enrollment: e, guardian, invoices, due, others, payments, advance } = panel;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_18rem]" id="collect-panel" data-enrollment={e.id}>
@@ -177,7 +177,13 @@ async function Panel({
               })}
             />
           )}
-          <CollectForm action={collectPaymentAction.bind(null, e.id)} invoices={invoices.map((i) => ({ id: i.id, title: i.title, dueDate: i.dueDate, lateDue: i.lateDue, feeDue: i.feeDue, due: i.due }))} today={today} />
+          <CollectForm
+            action={collectPaymentAction.bind(null, e.id)}
+            invoices={invoices.map((i) => ({ id: i.id, title: i.title, dueDate: i.dueDate, lateDue: i.lateDue, feeDue: i.feeDue, due: i.due, upcoming: i.upcoming }))}
+            // months to come, billed only if ticked (negative ids: on screen only)
+            advance={advance.flatMap((f) => f.months).map((m, n) => ({ id: -(n + 1), advanceKey: m.key, title: m.invoice.title, dueDate: m.invoice.dueDate, lateDue: "0.00", feeDue: m.invoice.total, due: m.invoice.total, upcoming: true }))}
+            today={today}
+          />
         </CardContent>
       </Card>
 

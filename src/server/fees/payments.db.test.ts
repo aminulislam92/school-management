@@ -129,7 +129,7 @@ describe("taking a payment", () => {
     const r = await pay({ invoiceIds: [id.feb, id.mar], amount: "970", method: "BKASH", trxId: "8N7A6B5C" });
     expect(r.ok && [r.receiptNo, r.allocations]).toEqual(["R-2026-00002", [{ invoiceId: id.feb, amount: "470.00" }, { invoiceId: id.mar, amount: "500.00" }]]);
     expect(await state()).toEqual(["1:550.00/550.00:PAID", "2:520.00/520.00:PAID", "3:500.00/500.00:PAID"]);
-    const p = await db.payment.findFirstOrThrow({ where: { receiptNo: "R-2026-00002" } });
+    const p = await db.payment.findFirstOrThrow({ where: { schoolId: S, receiptNo: "R-2026-00002" } });
     expect([p.method, p.trxId, p.amount.toFixed(2), p.collectedById === id.admin]).toEqual(["BKASH", "8N7A6B5C", "970.00", true]);
     expect(await pay({ invoiceIds: [id.jan], amount: "1" })).toEqual({ ok: false, error: "changed" });
     expect(await openInvoices(sdb(), id.e1)).toEqual([]);

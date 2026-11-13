@@ -6,14 +6,15 @@ import { amountText } from "@/lib/money";
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { invoiceDue } from "@/server/services/payments";
+import { billedBy, currentMonth, isUpcoming } from "./upcoming";
 
 const OPEN = { in: ["UNPAID", "PARTIAL"] as ("UNPAID" | "PARTIAL")[] };
 const plainLines = (lines: { type: string; amount: { toFixed(n: number): string } }[]) => lines.map((l) => ({ type: l.type, amount: amountText(l.amount) }));
 
-/** What the student still owes, on every year's open invoices, oldest first. */
-export async function studentDues(sdb: SchoolDb, studentId: number) {
+/** What the student still owes, on every year's open invoices, oldest first (months to come: not yet). */
+export async function studentDues(sdb: SchoolDb, studentId: number, month = currentMonth()) {
   const invoices = await sdb.invoice.findMany({
-    where: { status: OPEN, enrollment: { studentId } },
+    where: { status: OPEN, enrollment: { studentId }, AND: [billedBy(month)] },
     orderBy: [{ dueDate: "asc" }, { id: "asc" }],
     select: { title: true, paidAmount: true, lines: { select: { type: true, amount: true } }, enrollment: { select: { id: true, session: { select: { isCurrent: true, startDate: true } } } } },
   });
@@ -33,8 +34,11 @@ export async function studentDues(sdb: SchoolDb, studentId: number) {
 }
 export type StudentDues = Awaited<ReturnType<typeof studentDues>>;
 
-/** Every invoice (with its lines split up) and every receipt, year by year, newest year first. */
-export async function studentFees(sdb: SchoolDb, studentId: number) {
+/**
+ * Every invoice (with its lines split up) and every receipt, year by year, newest year first.
+ * `upcoming`: a month to come (billed in advance) — its due isn't counted in `due`.
+ */
+export async function studentFees(sdb: SchoolDb, studentId: number, month = currentMonth()) {
   const enrollments = await sdb.enrollment.findMany({
     where: { studentId },
     orderBy: { session: { startDate: "desc" } },
@@ -45,7 +49,7 @@ export async function studentFees(sdb: SchoolDb, studentId: number) {
       section: { select: { name: true } },
       invoices: {
         orderBy: [{ dueDate: "asc" }, { id: "asc" }],
-        select: { id: true, title: true, dueDate: true, totalAmount: true, paidAmount: true, status: true, lines: { select: { type: true, amount: true } } },
+        select: { id: true, title: true, dueDate: true, totalAmount: true, paidAmount: true, status: true, periodYear: true, periodMonth: true, lines: { select: { type: true, amount: true } } },
       },
       payments: { orderBy: [{ paidAt: "desc" }, { id: "desc" }], select: { id: true, receiptNo: true, amount: true, method: true, paidAt: true, status: true } },
     },
@@ -56,11 +60,12 @@ export async function studentFees(sdb: SchoolDb, studentId: number) {
     const invoices = e.invoices.map((i) => {
       const sum = (types: string[]) => fromPaisa(i.lines.filter((l) => types.includes(l.type)).reduce((s, l) => s + toPaisa(amountText(l.amount)), 0));
       const d = i.status === "CANCELLED" ? "0.00" : invoiceDue(plainLines(i.lines), amountText(i.paidAmount)).due;
-      due += toPaisa(d);
+      const upcoming = isUpcoming(i, month);
+      if (!upcoming) due += toPaisa(d);
       return {
         id: i.id, title: i.title, dueDate: ymdOf(i.dueDate), status: i.status,
         fee: sum(["FEE"]), discount: sum(["DISCOUNT"]), late: sum(["LATE_FEE", "LATE_FEE_WAIVER"]), waived: sum(["LATE_FEE_WAIVER"]),
-        total: amountText(i.totalAmount), paid: amountText(i.paidAmount), due: d,
+        total: amountText(i.totalAmount), paid: amountText(i.paidAmount), due: d, upcoming,
       };
     });
     const payments = e.payments.map((p) => ({ ...p, amount: amountText(p.amount) }));

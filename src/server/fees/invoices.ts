@@ -207,3 +207,47 @@ export async function runMonthlyInvoices(today: string) {
   }
   return report;
 }
+
+// ── Months in advance (paid at the office before they come) ────────────
+
+export type AdvanceMonth = { key: string; month: string; invoice: PlannedInvoice };
+export type AdvanceFee = { feeTypeId: number; nameBn: string; nameEn: string; months: AdvanceMonth[] };
+
+const nextYm = (ym: string) => {
+  const [y, m] = [Number(ym.slice(0, 4)), Number(ym.slice(5, 7))];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};
+
+/**
+ * What the office could bill this enrollment in advance: every active monthly fee's months after
+ * `month` up to the end of its session, not billed yet, at the class's amount less the student's
+ * discount (the same plan as the monthly job). Nothing for a session already over.
+ * The key "feeTypeId:YYYY-MM" is what the collection form sends back.
+ */
+export async function advanceMonths(sdb: SchoolDb, enrollmentId: number, month: string): Promise<AdvanceFee[]> {
+  const e = await sdb.enrollment.findUnique({
+    where: { id: enrollmentId },
+    select: { id: true, status: true, classId: true, session: { select: { id: true, startDate: true, endDate: true } }, student: { select: { status: true } } },
+  });
+  if (!e || e.status !== "ACTIVE" || e.student.status !== "ACTIVE") return [];
+  const start = ymdOf(e.session.startDate).slice(0, 7);
+  const end = ymdOf(e.session.endDate).slice(0, 7);
+  const from = nextYm(month) > start ? nextYm(month) : start;
+  if (from > end) return [];
+  const feeTypes = await sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY" }, orderBy: { id: "asc" }, select: { id: true } });
+  const out: AdvanceFee[] = [];
+  for (const f of feeTypes) {
+    const period = { kind: "MONTHLY" as const, from, to: end };
+    const d = await load(sdb, { sessionId: e.session.id, feeTypeId: f.id, classIds: [e.classId], period });
+    if (!d) continue;
+    const mine = plan({ ...d, enrollments: d.enrollments.filter((x) => x.id === e.id) }, period).invoices;
+    const months = mine
+      .filter((i) => i.periodYear != null && i.periodMonth != null && toPaisa(i.total) > 0)
+      .map((i) => {
+        const ym = `${i.periodYear}-${String(i.periodMonth).padStart(2, "0")}`;
+        return { key: `${f.id}:${ym}`, month: ym, invoice: i };
+      });
+    if (months.length) out.push({ feeTypeId: f.id, nameBn: d.feeType.nameBn, nameEn: d.feeType.nameEn, months });
+  }
+  return out;
+}

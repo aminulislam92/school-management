@@ -7,6 +7,7 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { collectPayment } from "./payments";
 import { listReceipts, receiptData } from "./receipts";
+import { paymentIdFromCode, receiptCode, verifyReceipt } from "./receipt-verify";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -108,12 +109,45 @@ describe("receipts", () => {
     expect([d?.student.studentCode, d?.student.section, d?.student.roll, d?.payment.collectedBy.nameEn, d?.school.nameEn, d?.school.logo]).toEqual(["2026-0001", "A", 1, "Admin", "Pay School", null]);
     expect(await receiptData(forSchool(other), r.paymentId)).toBeNull();
     expect(await receiptData(sdb(), 999_999_999)).toBeNull();
+    // the PDF's statement: all fees owed step by step — Jan 500 + 50 late, Feb 500 + 20 late, Mar 500;
+    // 600 paid now, 970 left in all
+    const withDue = await receiptData(sdb(), r.paymentId, { withDue: true });
+    // monthly fees come together: tuition Jan–Mar 3 × 500, late fee Jan–Feb 50 + 20
+    expect(withDue?.statement?.items.map((i) => (i.kind === "monthly" ? [i.type, i.feeType.nameEn, i.from.month, i.to.month, i.count, i.each, i.amount] : i))).toEqual([
+      ["FEE", "Monthly Tuition", 1, 3, 3, "500.00", "1500.00"],
+      ["LATE_FEE", "Monthly Tuition", 1, 2, 2, null, "70.00"],
+    ]);
+    expect(withDue?.statement && { ...withDue.statement, items: undefined }).toEqual({ items: undefined, total: "1570.00", paidBefore: "0.00", paidNow: "600.00", remaining: "970.00" });
+    // a month billed after the receipt doesn't change it when printed again
+    await new Promise((ok) => setTimeout(ok, 20));
+    const apr = await invoice(id.e1, 4, "500.00");
+    expect((await receiptData(sdb(), r.paymentId, { withDue: true }))?.statement?.remaining).toBe("970.00");
+    await db.invoice.delete({ where: { id: apr } });
+    expect(d?.statement).toBeNull();
+    expect(d?.payment.collectedBy.role).toBe("ADMIN");
+  });
+
+  it("the public check (/r/…): the signed code finds the receipt; a changed, guessed or other school's code doesn't", async () => {
+    const code = receiptCode(S, id.p1);
+    expect(paymentIdFromCode(S, code)).toBe(id.p1);
+    const v = await verifyReceipt(sdb(), S, code);
+    expect([v?.receiptNo, v?.amount, v?.status, v?.student.nameEn, v?.student.roll]).toEqual(["R-2026-00001", "600.00", "VALID", "S2026-0001", 1]);
+    expect(JSON.stringify(v)).not.toContain("guardian");
+    const sig = code.slice(code.indexOf("-") + 1);
+    expect(await verifyReceipt(sdb(), S, `${id.p1 + 1}-${sig}`)).toBeNull(); // counting to the next id
+    expect(await verifyReceipt(sdb(), S, `${id.p1}-${sig.slice(0, -1)}${sig.endsWith("A") ? "B" : "A"}`)).toBeNull();
+    expect(await verifyReceipt(forSchool(other), other, code)).toBeNull(); // another school's site
+    expect(await verifyReceipt(sdb(), S, "garbage")).toBeNull();
   });
 
   it("the list: one Dhaka day by default; a receipt number or Student ID finds any day; void ones don't count", async () => {
     const r2 = await take(id.e2, [id.e2jan], "200", "2026-03-19");
     const r3 = await take(id.e1, [id.feb], "100");
     if (!r2.ok || !r3.ok) throw new Error("setup");
+    // a later receipt on Feb counts what the first one paid on it
+    const st = (await receiptData(sdb(), r3.paymentId, { withDue: true }))?.statement;
+    // Jan was paid off by the first one (left out); Feb 520 with 50 paid before, Mar 500
+    expect([st?.items.length, st?.total, st?.paidBefore, st?.paidNow, st?.remaining]).toEqual([2, "1020.00", "50.00", "100.00", "870.00"]); // tuition Feb–Mar, late fee Feb
     await db.payment.update({ where: { id: r3.paymentId }, data: { status: "VOID", voidReason: "test" } });
     // A receipt taken "today" keeps the real moment it was taken.
     const today = await listReceipts(sdb(), { day: toDhakaYmd(new Date()), q: "" });

@@ -6,6 +6,7 @@
 //   lateFeeReport    — late fee collected and waived in a date range, and what is still owed
 // Days are Dhaka days. Only VALID receipts count as money taken.
 import "server-only";
+import { billedBy, currentMonth } from "./upcoming";
 import type { PaymentMethod, Prisma } from "@prisma/client";
 import { dhakaDayEnd, dhakaDayStart, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { amountText } from "@/lib/money";
@@ -87,9 +88,10 @@ export type CollectionReport = Awaited<ReturnType<typeof collectionReport>>;
 
 export type DuesFilter = { sessionIds: number[]; classId?: number; sectionId?: number };
 
-export async function duesReport(sdb: SchoolDb, f: DuesFilter) {
+export async function duesReport(sdb: SchoolDb, f: DuesFilter, month = currentMonth()) {
   const where: Prisma.InvoiceWhereInput = {
     status: OPEN,
+    AND: [billedBy(month)], // months to come (billed in advance) aren't owed yet
     sessionId: { in: f.sessionIds },
     enrollment: { ...(f.classId ? { classId: f.classId } : {}), ...(f.sectionId ? { sectionId: f.sectionId } : {}) },
   };

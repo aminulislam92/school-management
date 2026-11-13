@@ -4,10 +4,12 @@
 // part payment), pick how it was paid. The table shows, while typing, where the money will go:
 // late fees first, then the oldest month — the same function the server uses
 // (src/server/services/payments.ts), so the screen and the receipt always agree.
+// "Months in advance" shows the months to come of this session: ticked ones are billed and paid
+// now, and only in full (the amount is then fixed).
 import { useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { CheckCircle2, HandCoins, Printer } from "lucide-react";
+import { CalendarPlus, CheckCircle2, HandCoins, Printer } from "lucide-react";
 import { AutoSmsNote } from "@/components/auto-sms-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,19 +20,20 @@ import type { CollectFormValues, CollectState } from "@/server/fees/collect-acti
 import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { PAYMENT_METHODS, allocatePayment } from "@/server/services/payments";
 
-export type CollectInvoice = { id: number; title: string; dueDate: string; lateDue: string; feeDue: string; due: string };
+/** `advanceKey`: a month to come, not billed yet ("feeTypeId:YYYY-MM"); its id is negative (screen only). */
+export type CollectInvoice = { id: number; title: string; dueDate: string; lateDue: string; feeDue: string; due: string; upcoming?: boolean; advanceKey?: string };
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
-export function CollectForm({ action, invoices, today }: { action: (prev: CollectState, formData: FormData) => Promise<CollectState>; invoices: CollectInvoice[]; today: string }) {
+export function CollectForm({ action, invoices, advance = [], today }: { action: (prev: CollectState, formData: FormData) => Promise<CollectState>; invoices: CollectInvoice[]; advance?: CollectInvoice[]; today: string }) {
   const t = useTranslations("feeCollect");
   const format = useFormatter();
   const [state, formAction, pending] = useActionState(action, {});
   const money = (m: string) => `৳${format.number(Number(m), { maximumFractionDigits: 2 })}`;
   // New numbers after a payment (or someone else's) give fresh fields; after "changed" they
   // start from the new figures instead of what was typed.
-  const sig = invoices.map((i) => `${i.id}:${i.due}`).join(",");
+  const sig = [...invoices.map((i) => `${i.id}:${i.due}`), ...advance.map((a) => a.advanceKey)].join(",");
 
   return (
     <form action={formAction} noValidate id="collect-form" className="space-y-4">
@@ -43,6 +46,9 @@ export function CollectForm({ action, invoices, today }: { action: (prev: Collec
           </Link>
           <a href={`/api/pdf/receipt/${state.receipt.paymentId}`} target="_blank" rel="noopener" className="ml-auto inline-flex items-center gap-1 font-medium underline" id="receipt-pdf">
             <Printer className="size-4" />
+            {t("printA4")}
+          </a>
+          <a href={`/api/pdf/receipt/${state.receipt.paymentId}?size=a5`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-medium underline">
             {t("printA5")}
           </a>
           <a href={`/api/pdf/receipt/${state.receipt.paymentId}?size=thermal`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-medium underline">
@@ -51,12 +57,12 @@ export function CollectForm({ action, invoices, today }: { action: (prev: Collec
         </p>
       )}
       {state.receipt && <AutoSmsNote sms={state.sms} kind="receipt" />}
-      {invoices.length === 0 ? (
+      {invoices.length === 0 && advance.length === 0 ? (
         <p id="nothing-due" className="rounded-md border p-6 text-center text-sm text-muted-foreground">
           {t("nothingDue")}
         </p>
       ) : (
-        <Fields key={`${state.at ?? 0}|${sig}`} invoices={invoices} values={state.error === "changed" ? undefined : state.values} today={today} pending={pending} error={state.error} />
+        <Fields key={`${state.at ?? 0}|${sig}`} invoices={invoices} advance={advance} values={state.error === "changed" ? undefined : state.values} today={today} pending={pending} error={state.error} />
       )}
       {state.error && (
         <p role="alert" id="collect-error" className="text-sm text-destructive">
@@ -67,18 +73,23 @@ export function CollectForm({ action, invoices, today }: { action: (prev: Collec
   );
 }
 
-function Fields({ invoices, values, today, pending, error }: { invoices: CollectInvoice[]; values?: CollectFormValues; today: string; pending: boolean; error?: string }) {
+function Fields({ invoices, advance, values, today, pending, error }: { invoices: CollectInvoice[]; advance: CollectInvoice[]; values?: CollectFormValues; today: string; pending: boolean; error?: string }) {
   const t = useTranslations("feeCollect");
   const format = useFormatter();
   const money = (m: string) => `৳${format.number(Number(m), { maximumFractionDigits: 2 })}`;
-  const sumOf = (ids: number[]) => fromPaisa(invoices.filter((i) => ids.includes(i.id)).reduce((s, i) => s + toPaisa(i.due), 0));
+  const rows = [...invoices, ...advance];
+  const sumOf = (ids: number[]) => fromPaisa(rows.filter((i) => ids.includes(i.id)).reduce((s, i) => s + toPaisa(i.due), 0));
   const typeable = (m: string) => m.replace(/\.00$/, ""); // "2400", not "2400.00"
 
   const [chosen, setChosen] = useState<number[]>(() => {
-    const ids = invoices.map((i) => i.id);
-    const kept = values?.invoiceIds.filter((id) => ids.includes(id));
-    return kept && values ? kept : ids;
+    if (values) {
+      const ids = invoices.map((i) => i.id);
+      return [...values.invoiceIds.filter((id) => ids.includes(id)), ...advance.filter((a) => values.advance.includes(a.advanceKey!)).map((a) => a.id)];
+    }
+    return invoices.filter((i) => !i.upcoming).map((i) => i.id); // a month to come: only when ticked
   });
+  const [showAdvance, setShowAdvance] = useState(() => invoices.length === 0 || chosen.some((id) => id < 0));
+  const anyAdvance = chosen.some((id) => id < 0);
   const [amount, setAmount] = useState(() => values?.amount ?? typeable(sumOf(chosen)));
   const [method, setMethod] = useState(values?.method ?? "CASH");
 
@@ -89,8 +100,8 @@ function Fields({ invoices, values, today, pending, error }: { invoices: Collect
   };
 
   const chosenTotal = sumOf(chosen);
-  const typed = parseAmount(amount);
-  const plan = typed ? allocatePayment(invoices.filter((i) => chosen.includes(i.id)), typed) : null;
+  const typed = parseAmount(anyAdvance ? chosenTotal : amount); // in advance: always the full amount
+  const plan = typed ? allocatePayment(rows.filter((i) => chosen.includes(i.id)), typed) : null;
   const goes = new Map(plan?.ok ? plan.allocations.map((a) => [a.invoiceId, a.amount]) : []);
   const left = typed && plan?.ok ? fromPaisa(toPaisa(chosenTotal) - toPaisa(typed)) : null;
 
@@ -112,22 +123,25 @@ function Fields({ invoices, values, today, pending, error }: { invoices: Collect
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices.map((i) => {
+            {[...invoices, ...(showAdvance ? advance : [])].map((i) => {
               const late = i.dueDate < today;
               return (
-                <TableRow key={i.id} data-invoice={i.id}>
+                <TableRow key={i.id} data-invoice={i.advanceKey ? undefined : i.id} data-advance={i.advanceKey} className={i.upcoming ? "bg-sky-50/60 dark:bg-sky-950/20" : undefined}>
                   <TableCell>
                     <input
                       type="checkbox"
-                      name="invoice"
-                      value={i.id}
+                      name={i.advanceKey ? "advance" : "invoice"}
+                      value={i.advanceKey ?? i.id}
                       defaultChecked={chosen.includes(i.id)}
                       onChange={(e) => toggle(i.id, e.target.checked)}
                       aria-label={i.title}
                       className="size-4 accent-primary"
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{i.title}</TableCell>
+                  <TableCell className="font-medium">
+                    {i.title}
+                    {i.upcoming && <span className="ml-2 rounded bg-sky-100 px-1.5 py-0.5 text-xs font-normal text-sky-800 dark:bg-sky-900 dark:text-sky-200">{t("advanceBadge")}</span>}
+                  </TableCell>
                   <TableCell className={late ? "text-amber-700 dark:text-amber-400" : undefined}>
                     {format.dateTime(new Date(`${i.dueDate}T00:00:00Z`), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
                   </TableCell>
@@ -140,6 +154,17 @@ function Fields({ invoices, values, today, pending, error }: { invoices: Collect
                 </TableRow>
               );
             })}
+            {advance.length > 0 && !showAdvance && (
+              <TableRow>
+                <TableCell />
+                <TableCell colSpan={6}>
+                  <button type="button" onClick={() => setShowAdvance(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline" id="show-advance">
+                    <CalendarPlus className="size-4" />
+                    {t("showAdvance", { n: advance.length })}
+                  </button>
+                </TableCell>
+              </TableRow>
+            )}
             <TableRow className="font-medium">
               <TableCell />
               <TableCell colSpan={4}>{t("chosenTotal", { n: chosen.length })}</TableCell>
@@ -160,11 +185,17 @@ function Fields({ invoices, values, today, pending, error }: { invoices: Collect
             name="amount"
             inputMode="decimal"
             autoComplete="off"
-            value={amount}
+            value={anyAdvance ? typeable(chosenTotal) : amount}
+            readOnly={anyAdvance}
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={error === "amount" || error === "tooMuch"}
             className="text-right text-base font-semibold tabular-nums"
           />
+          {anyAdvance && (
+            <p className="text-xs text-sky-800 dark:text-sky-300" id="advance-note">
+              {t("advanceNote")}
+            </p>
+          )}
           {left && toPaisa(left) > 0 && (
             <p className="text-xs text-amber-700 dark:text-amber-400" id="part-note">
               {t("partNote", { left: money(left) })}

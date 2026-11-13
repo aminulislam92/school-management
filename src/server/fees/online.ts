@@ -38,7 +38,7 @@ export async function feePayOptions(sdb: SchoolDb) {
 
 /** What one enrollment still owes (all its open invoices). */
 export async function enrollmentDue(sdb: SchoolDb, enrollmentId: number) {
-  const open = await openInvoices(sdb, enrollmentId);
+  const open = (await openInvoices(sdb, enrollmentId)).filter((i) => !i.upcoming); // months to come: paid at the office
   return { open, due: fromPaisa(open.reduce((s, i) => s + toPaisa(i.due), 0)) };
 }
 
