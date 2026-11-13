@@ -99,10 +99,23 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
  * `rollWidth`: a receipt-printer roll ("80mm"): one page exactly as long as the content,
  * so the printer doesn't feed blank paper. Without it, the page size and margins come from
  * the HTML's own @page rule.
+ * `credit`: the small line printed on every page ("Developed by …"); left out = the super
+ * admin's setting (credit.ts), null = none. It goes in the page's bottom margin; pages
+ * without a margin (ID cards, admit cards) say `creditInside` and get it in their bottom
+ * edge instead; a roll gets it after the content.
  */
-export type PdfOptions = { landscape?: boolean; rollWidth?: string };
+export type PdfOptions = { landscape?: boolean; rollWidth?: string; credit?: string | null; creditInside?: boolean };
 
-export function htmlToPdf(html: string, { landscape = false, rollWidth }: PdfOptions = {}): Promise<Buffer> {
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+async function creditFor(given: string | null | undefined) {
+  if (given !== undefined) return given?.trim() || null;
+  if (process.env.VITEST) return null; // unit tests: no database
+  return (await import("./credit")).getPdfCredit();
+}
+
+export async function htmlToPdf(html: string, { landscape = false, rollWidth, credit, creditInside = false }: PdfOptions = {}): Promise<Buffer> {
+  const line = await creditFor(credit);
   return slot(async () => {
     const page = await (await browser()).newPage();
     try {
@@ -111,12 +124,40 @@ export function htmlToPdf(html: string, { landscape = false, rollWidth }: PdfOpt
       page.on("request", (req) => (req.url().startsWith("data:") ? req.continue() : req.abort()));
       await page.setContent(html, { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready); // wait for the Bangla font before printing
+      if (line && (rollWidth || creditInside)) {
+        await page.evaluate(
+          (text, roll) => {
+            const d = document.createElement("div");
+            d.textContent = text;
+            d.setAttribute("data-pdf-credit", "");
+            d.style.cssText = roll
+              ? "text-align:center;font:6.5pt sans-serif;color:#777;padding:1.5mm 0 0"
+              : "position:fixed;right:4mm;bottom:2mm;font:6pt sans-serif;color:#888";
+            document.body.appendChild(d);
+          },
+          line,
+          !!rollWidth,
+        );
+      }
       if (rollWidth) {
         // The HTML sets its body to the roll's width; cut the page right after the content.
         const height = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));
         return Buffer.from(await page.pdf({ printBackground: true, width: rollWidth, height: `${height + 4}px`, margin: { top: 0, right: 0, bottom: 0, left: 0 } }));
       }
-      const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true, landscape });
+      const footer = line && !creditInside;
+      const pdf = await page.pdf({
+        printBackground: true,
+        preferCSSPageSize: true,
+        landscape,
+        // the footer is drawn in the bottom margin of each page, never over the content
+        ...(footer
+          ? {
+              displayHeaderFooter: true,
+              headerTemplate: "<span></span>",
+              footerTemplate: `<div style="width:100%;font-size:6pt;font-family:sans-serif;color:#888;text-align:right;padding:0 6mm 1.5mm">${escapeHtml(line)}</div>`,
+            }
+          : {}),
+      });
       return Buffer.from(pdf);
     } finally {
       await page.close().catch(() => {});

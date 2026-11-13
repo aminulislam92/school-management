@@ -54,6 +54,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ exam
           rules: [t("rules.one"), t("rules.two"), t("rules.three")], classTeacher: t("classTeacher"), headTeacher: t("headTeacher"), eiin: "EIIN",
         },
       }),
+      { creditInside: true }, // the sheet has no margin: the credit goes in the card's bottom edge
     );
     await audit(sdb, {
       schoolId: school.id, userId: user.id, action: "PRINT", entity: "AdmitCard",

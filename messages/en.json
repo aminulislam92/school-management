@@ -95,7 +95,8 @@
       "guardians": "Guardians",
       "superSms": "SMS",
       "reports": "Reports",
-      "admission": "Online admission"
+      "admission": "Online admission",
+      "superSettings": "Platform settings"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -1114,7 +1115,7 @@
         "DROPOUT": "Dropped out"
       },
       "search": "Search",
-      "searchHint": "Name, Student ID, roll or guardian's phone",
+      "searchHint": "Name, Student ID (scan the ID card's barcode), roll or guardian's phone",
       "apply": "Search",
       "clear": "Clear"
     },
@@ -1395,12 +1396,24 @@
     "roll": "Roll",
     "group": "Group",
     "blood": "Blood",
-    "guardianPhone": "Guardian",
     "session": "Session",
     "validUntil": "Valid till",
     "headTeacher": "Head Teacher",
     "none": "No studying students for this choice.",
-    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in .env."
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in .env.",
+    "untilClass": "till {class}",
+    "info": "INFORMATION",
+    "dateOfBirth": "Date of Birth",
+    "guardian": "Guardian",
+    "mobile": "Mobile",
+    "address": "Address",
+    "relations": {
+      "FATHER": "Father",
+      "MOTHER": "Mother",
+      "OTHER": "Guardian"
+    },
+    "ifFound": "If found, please return this card to the address below.",
+    "phone": "Phone"
   },
   "idCardsPage": {
     "back": "Student list",
@@ -1410,7 +1423,7 @@
     "count": "{n, number} students",
     "make": "Make PDF",
     "empty": "No section has students in the current session.",
-    "printTip": "When printing choose “Actual size / 100%” (not Fit to page). {perPage} cards per A4 page; cut along the grey lines."
+    "printTip": "When printing choose “Actual size / 100%” (not Fit to page). {perPage} cards per A4 page (landscape), each with its front on top and its back right below. Cut both parts along the grey lines, put them back to back and laminate."
   },
   "staffPage": {
     "title": "Teachers & staff",
@@ -4935,6 +4948,23 @@
       "dupPhone": "This mobile number is on line {line, number} too.",
       "dupEmail": "This e-mail is on line {line, number} too.",
       "loginTaken": "Another login in the school uses this mobile/e-mail (e.g. a guardian): leave roles empty or use another number."
+    }
+  },
+  "superSettings": {
+    "title": "Platform settings",
+    "pdfCredit": {
+      "title": "Line at the bottom of PDFs",
+      "hint": "Printed small in the bottom right corner of every page of every school's PDFs (ID cards, admit cards, marksheets, receipts, reports).",
+      "label": "Text",
+      "placeholder": "Developed by diverceit.com",
+      "empty": "Leave it empty for no line. Up to 120 characters.",
+      "none": "(no line)",
+      "save": "Save",
+      "saved": "Saved. New PDFs carry it from now on.",
+      "errors": {
+        "long": "More than 120 characters.",
+        "html": "< and > can't be used."
+      }
     }
   }
 }

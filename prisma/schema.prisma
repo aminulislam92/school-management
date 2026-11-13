@@ -1519,6 +1519,8 @@ model PlatformSetting {
   webhookToken     String?   @unique // the secret part of our webhook address
   alertPhone       String?   @db.VarChar(20) // the super admin\'s mobile: offline phones, resting SIMs
   creditPricePaisa Int       @default(40) // what one credit is worth (the price a school pays per SMS part), for the profit report
+  // the small line at the bottom of every PDF the app makes, e.g. "Developed by …"; empty = none
+  pdfCredit        String?   @default("Developed by diverceit.com") @db.VarChar(120)
   updatedAt        DateTime  @updatedAt
 }
 

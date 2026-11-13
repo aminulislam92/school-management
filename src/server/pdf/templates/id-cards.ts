@@ -1,5 +1,9 @@
-// Student ID cards: the standard card size (CR80, 54 × 85.6 mm, portrait),
-// 9 on an A4 page with thin grey lines to cut along. Print at 100% ("actual size").
+// Student ID cards: the standard card size (CR80, 54 × 85.6 mm, portrait), two parts.
+// Each card's front sits right above its own back, so the two are cut out together and put back
+// to back (in a laminating pouch or PVC holder). A4 landscape: 5 cards side by side per page.
+// Front: the student code as a barcode (a scanner types it into the website's search); back: the
+// QR to the profile, the school's website under its phone, the platform's credit in the bottom border.
+// Thin grey lines to cut along. Print at 100% ("actual size").
 import "server-only";
 import type { IdCardData } from "@/server/students/id-cards";
 import { html, trusted, type SafeHtml } from "../html";
@@ -12,11 +16,21 @@ export type IdCardLabels = {
   roll: string;
   group: string;
   blood: string;
-  guardianPhone: string;
   session: string;
   validUntil: string;
+  /** "{class} পর্যন্ত" — the card is good while the student is in this class */
+  untilClass: (className: string) => string;
   headTeacher: string;
   eiin: string;
+  // the back
+  info: string;
+  dateOfBirth: string;
+  guardian: string;
+  mobile: string;
+  address: string;
+  relations: Record<"FATHER" | "MOTHER" | "OTHER", string>;
+  ifFound: string;
+  phone: string;
 };
 
 type Options = {
@@ -26,14 +40,19 @@ type Options = {
   fontCss: string;
   formatDate: (ymd: string) => string;
   formatNumber: (n: number) => string;
+  /** the platform's line ("Software developed by …") for the back's bottom border; null = none */
+  credit?: string | null;
 };
+
+type Card = IdCardData["cards"][number];
 
 const CSS = `
 /* No letter-spacing anywhere: it pulls Bangla conjuncts and vowel signs apart. */
-@page { size: A4; margin: 0; }
+@page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Hind Siliguri", sans-serif; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet { width: 210mm; height: 297mm; padding: 14.6mm 20mm; display: grid; grid-template-columns: repeat(3, 54mm); grid-auto-rows: 85.6mm; gap: 4mm; page-break-after: always; }
+.sheet { width: 297mm; height: 210mm; padding: 18mm 7.5mm 0; display: flex; gap: 3mm; page-break-after: always; }
+.pair { display: flex; flex-direction: column; gap: 2mm; }
 .sheet:last-child { page-break-after: auto; }
 .card { width: 54mm; height: 85.6mm; border: 0.2mm solid #bbb; border-radius: 2.5mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
 .head { background: #1e3a8a; color: #fff; padding: 1.6mm 2mm; display: flex; gap: 1.6mm; align-items: center; min-height: 13mm; }
@@ -51,21 +70,39 @@ body { font-family: "Hind Siliguri", sans-serif; color: #111; -webkit-print-colo
 .info td:first-child { color: #555; width: 1%; white-space: nowrap; padding-right: 1.2mm; }
 .info td:last-child { font-weight: 600; }
 .foot { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2.2mm 1.4mm; }
-.qr { width: 14mm; height: 14mm; margin-left: -0.8mm; }
-.qr svg { width: 100%; height: 100%; }
-.sign { text-align: center; font-size: 5.2pt; color: #333; width: 22mm; }
-.sign img { height: 6.5mm; max-width: 22mm; object-fit: contain; display: block; margin: 0 auto; }
+.barcode { line-height: 0; }
+.barcode svg { display: block; }
+.sign { text-align: center; font-size: 5.2pt; color: #333; width: 18mm; flex: none; }
+.sign img { height: 6.5mm; max-width: 18mm; object-fit: contain; display: block; margin: 0 auto; }
 .sign .line { border-top: 0.2mm solid #555; padding-top: 0.3mm; margin-top: 0.3mm; }
-.valid { background: #1e3a8a; color: #fff; text-align: center; font-size: 5.4pt; padding: 0.6mm 0; }
+.valid { background: #1e3a8a; color: #fff; text-align: center; font-size: 5.6pt; padding: 0.7mm 1mm; line-height: 1.25; }
+
+/* the back */
+.back .band { background: #1e3a8a; color: #fff; text-align: center; font-weight: 600; font-size: 7pt; padding: 1.4mm 0; }
+.back .facts { padding: 2.2mm 2.6mm 0; }
+.back .facts .info { margin-top: 0; font-size: 6.8pt; line-height: 1.35; }
+.back .facts .info td { padding-bottom: 0.9mm; }
+.back .facts .info td:last-child { overflow-wrap: anywhere; }
+.back .addr { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.back .qr { width: 13mm; height: 13mm; margin: auto auto 1.2mm; }
+.back .qr svg { width: 100%; height: 100%; display: block; }
+.back .return { margin: 0 2.6mm; border-top: 0.2mm dashed #94a3b8; padding: 1.4mm 0 1.6mm; text-align: center; }
+.back .return .ask { font-size: 6pt; color: #333; line-height: 1.3; }
+.back .return .school { margin-top: 1.2mm; font-weight: 700; font-size: 7.4pt; color: #1e3a8a; line-height: 1.2; }
+.back .return .line { font-size: 5.8pt; color: #333; line-height: 1.3; }
+.back .return .web { font-size: 5.8pt; color: #1e3a8a; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.back .credit { background: #1e3a8a; color: #fff; text-align: center; font-size: 5.4pt; padding: 0.8mm 1mm; min-height: 2.4mm; overflow-wrap: anywhere; }
 `;
 
-function card(c: IdCardData["cards"][number], o: Options): SafeHtml {
+const row = (label: string, value: SafeHtml | string | null) => (value ? html`<tr><td>${label}</td><td>: ${value}</td></tr>` : null);
+const className = (c: Card, bn: boolean) => (bn ? c.class.nameBn : c.class.nameEn);
+
+function front(c: Card, o: Options): SafeHtml {
   const { labels: l, data, bn } = o;
   const name = bn ? c.nameBn : c.nameEn;
   const other = bn ? c.nameEn : c.nameBn;
-  const row = (label: string, value: string | null) => (value ? html`<tr><td>${label}</td><td>: ${value}</td></tr>` : null);
   return html`
-<div class="card">
+<div class="card front">
   <div class="head">
     ${data.school.logo ? html`<img src="${data.school.logo}" alt="">` : null}
     <div>
@@ -80,28 +117,58 @@ function card(c: IdCardData["cards"][number], o: Options): SafeHtml {
     <div class="name2">${other}</div>
     <table class="info">
       ${row(l.studentId, c.studentCode)}
-      ${row(l.class, `${bn ? c.class.nameBn : c.class.nameEn} · ${l.section} ${c.section}`)}
+      ${row(l.class, `${className(c, bn)} · ${l.section} ${c.section}`)}
       ${row(l.roll, o.formatNumber(c.roll))}
       ${c.group ? row(l.group, bn ? c.group.nameBn : c.group.nameEn) : null}
       ${row(l.blood, c.bloodGroup)}
-      ${row(l.guardianPhone, c.guardianPhone)}
     </table>
   </div>
   <div class="foot">
-    <div class="qr">${trusted(c.qrSvg)}</div>
+    <div class="barcode">${c.barcodeSvg ? trusted(c.barcodeSvg) : null}</div>
     <div class="sign">
       ${data.school.signature ? html`<img src="${data.school.signature}" alt="">` : html`<div style="height:6.5mm"></div>`}
       <div class="line">${l.headTeacher}</div>
     </div>
   </div>
-  <div class="valid">${l.session}: ${c.session} · ${l.validUntil}: ${o.formatDate(c.validUntil)}</div>
+  <div class="valid">${l.validUntil}: ${l.untilClass(className(c, bn))} (${o.formatDate(c.validUntil)})</div>
 </div>`;
 }
 
+function back(c: Card, o: Options): SafeHtml {
+  const { labels: l, data, bn } = o;
+  const g = c.guardian;
+  return html`
+<div class="card back">
+  <div class="band">${l.info}</div>
+  <div class="facts">
+    <table class="info">
+      ${row(l.dateOfBirth, o.formatDate(c.dateOfBirth))}
+      ${g ? row(l.guardian, `${g.name} (${l.relations[g.relation]})`) : null}
+      ${row(l.mobile, g?.phone ?? null)}
+      ${c.address ? html`<tr><td>${l.address}</td><td><span class="addr">: ${c.address}</span></td></tr>` : null}
+      ${row(l.session, c.session)}
+    </table>
+  </div>
+  <div class="qr">${trusted(c.qrSvg)}</div>
+  <div class="return">
+    <div class="ask">${l.ifFound}</div>
+    <div class="school">${bn ? data.school.nameBn : data.school.nameEn}</div>
+    ${data.school.address ? html`<div class="line">${data.school.address}</div>` : null}
+    ${data.school.phone ? html`<div class="line">${l.phone}: ${data.school.phone}</div>` : null}
+    <div class="web">${data.school.website}</div>
+  </div>
+  <div class="credit">${o.credit ?? ""}</div>
+</div>`;
+}
+
+/** Cards on one A4 landscape page: front above back. */
+export const ID_CARDS_PER_PAGE = 5;
+
 export function idCardsHtml(o: Options): string {
   const pages: SafeHtml[] = [];
-  for (let i = 0; i < o.data.cards.length; i += 9) {
-    pages.push(html`<div class="sheet">${o.data.cards.slice(i, i + 9).map((c) => card(c, o))}</div>`);
+  for (let i = 0; i < o.data.cards.length; i += ID_CARDS_PER_PAGE) {
+    const batch = o.data.cards.slice(i, i + ID_CARDS_PER_PAGE);
+    pages.push(html`<div class="sheet">${batch.map((c) => html`<div class="pair">${front(c, o)}${back(c, o)}</div>`)}</div>`);
   }
   return String(html`<!doctype html>
 <html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(CSS)}</style></head>

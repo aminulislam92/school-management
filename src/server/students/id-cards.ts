@@ -1,10 +1,13 @@
-// What goes on ID cards (US-3.5): one student, or a whole section, this session.
+// What goes on ID cards (US-3.5): one student, or a whole section, this session. Front: photo,
+// name, class, roll, blood group, the student code as a barcode; back: date of birth, guardian,
+// mobile, address, session, a QR to the profile, and where to return a found card (the school's
+// name, address, phone, website).
 // Pictures (photo, logo, head teacher's signature) are read from storage and put into
 // the card as data: URLs — the PDF browser is not allowed to fetch anything.
 import "server-only";
-import QRCode from "qrcode";
 import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
+import { code128Svg, qrSvg } from "@/server/pdf/barcode";
 import { fileDataUri as dataUri } from "@/server/storage/data-uri";
 import { listSessions } from "./list";
 
@@ -16,8 +19,10 @@ export type IdCardWhich = { studentId: number } | { sectionId: number };
 /**
  * @param profileUrl turns a student id into the address the QR code opens
  *   (their profile: staff who scan it land on the student; anyone else sees the login page).
+ * @param host the school's address as the browser used it ("demo.example.com"); the back shows the
+ *   school's own domain when it has one, else this
  */
-export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: (studentId: number) => string) {
+export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: (studentId: number) => string, host: string) {
   const { viewingIds } = await listSessions(sdb);
   const enrollments = await sdb.enrollment.findMany({
     where: {
@@ -36,8 +41,9 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
       group: { select: { nameBn: true, nameEn: true } },
       student: {
         select: {
-          id: true, studentCode: true, nameBn: true, nameEn: true, bloodGroup: true, photoUrl: true,
-          guardians: { where: { isPrimary: true }, take: 1, select: { guardian: { select: { phone: true } } } },
+          id: true, studentCode: true, nameBn: true, nameEn: true, bloodGroup: true, photoUrl: true, dateOfBirth: true, presentAddress: true, permanentAddress: true,
+          // the primary guardian (gets the SMS) first
+          guardians: { orderBy: [{ isPrimary: "desc" }, { id: "asc" }], take: 1, select: { relation: true, guardian: { select: { name: true, phone: true } } } },
         },
       },
     },
@@ -45,13 +51,14 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
 
   // sdb limits School to this school's own row.
   const school = await sdb.school.findFirstOrThrow({
-    select: { code: true, nameBn: true, nameEn: true, eiin: true, phone: true, addressLine: true, upazila: true, district: true, logoUrl: true, signatureUrl: true },
+    select: { code: true, nameBn: true, nameEn: true, eiin: true, phone: true, addressLine: true, upazila: true, district: true, logoUrl: true, signatureUrl: true, customDomain: true },
   });
   const [logo, signature] = await Promise.all([dataUri(school.logoUrl), dataUri(school.signatureUrl)]);
 
   const cards = [];
   for (const e of enrollments) {
     const s = e.student;
+    const g = s.guardians[0];
     cards.push({
       studentCode: s.studentCode,
       nameBn: s.nameBn,
@@ -63,15 +70,19 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
       session: e.session.name,
       validUntil: ymdOf(e.session.endDate),
       bloodGroup: s.bloodGroup ? s.bloodGroup.replace("_POS", "+").replace("_NEG", "−") : null,
-      guardianPhone: s.guardians[0]?.guardian.phone ?? null,
+      dateOfBirth: ymdOf(s.dateOfBirth),
+      guardian: g ? { name: g.guardian.name, phone: g.guardian.phone, relation: g.relation } : null,
+      address: s.presentAddress?.trim() || s.permanentAddress?.trim() || null,
       photo: await dataUri(s.photoUrl),
-      // margin 2: the white "quiet zone" a phone camera needs to find the code
-      qrSvg: await QRCode.toString(profileUrl(s.id), { type: "svg", margin: 2, errorCorrectionLevel: "M" }),
+      // the student code as a barcode (front): a scanner types it into the student / fee search
+      barcodeSvg: code128Svg(s.studentCode, { heightMm: 7, maxWidthMm: 30 })?.svg ?? null,
+      // to the profile (staff who scan it land on the student; anyone else sees the login page)
+      qrSvg: qrSvg(profileUrl(s.id)),
     });
   }
 
   return {
-    school: { ...school, logo, signature, address: [school.addressLine, school.upazila, school.district].filter(Boolean).join(", ") },
+    school: { ...school, logo, signature, website: school.customDomain || host.replace(/:\d+$/, ""), address: [school.addressLine, school.upazila, school.district].filter(Boolean).join(", ") },
     cards,
   };
 }

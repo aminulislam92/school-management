@@ -1,5 +1,6 @@
 // GET /api/pdf/id-cards?studentId=7   — one student's card
 // GET /api/pdf/id-cards?sectionId=12  — the whole section (this session, studying students)
+// Each card's front right above its back, 5 cards on an A4 landscape page.
 // Opens in the browser's PDF viewer, ready to print at 100%.
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
@@ -8,6 +9,7 @@ import { audit } from "@/server/audit";
 import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
+import { getPdfCredit } from "@/server/pdf/credit";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { idCardsHtml } from "@/server/pdf/templates/id-cards";
 import { idCardData, type IdCardWhich } from "@/server/students/id-cards";
@@ -40,7 +42,7 @@ export async function GET(request: Request) {
   // internal address). The proxy already matched this host to this school.
   const host = request.headers.get("host") ?? url.host;
   const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-  const data = await idCardData(sdb, which, (id) => `${proto}://${host}/admin/students/${id}`);
+  const data = await idCardData(sdb, which, (id) => `${proto}://${host}/admin/students/${id}`, host);
   if (data.cards.length === 0) return plain(t("none"), 404);
 
   const format = await getFormatter();
@@ -53,11 +55,15 @@ export async function GET(request: Request) {
         fontCss: await pdfFontCss(),
         formatDate: (ymd) => format.dateTime(dateOnly(ymd), { dateStyle: "medium", timeZone: "UTC" }),
         formatNumber: (n) => format.number(n),
+        credit: await getPdfCredit(), // in the back's bottom border, so not again in the page corner
         labels: {
           title: t("title"), studentId: t("studentId"), class: t("class"), section: t("section"), roll: t("roll"), group: t("group"),
-          blood: t("blood"), guardianPhone: t("guardianPhone"), session: t("session"), validUntil: t("validUntil"), headTeacher: t("headTeacher"), eiin: "EIIN",
+          blood: t("blood"), session: t("session"), validUntil: t("validUntil"), untilClass: (c) => t("untilClass", { class: c }), headTeacher: t("headTeacher"), eiin: "EIIN",
+          info: t("info"), dateOfBirth: t("dateOfBirth"), guardian: t("guardian"), mobile: t("mobile"), address: t("address"), ifFound: t("ifFound"), phone: t("phone"),
+          relations: { FATHER: t("relations.FATHER"), MOTHER: t("relations.MOTHER"), OTHER: t("relations.OTHER") },
         },
       }),
+      { landscape: true, credit: null },
     );
     await audit(sdb, {
       schoolId: school.id, userId: user.id, action: "PRINT", entity: "IdCard",

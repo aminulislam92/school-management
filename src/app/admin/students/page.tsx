@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
@@ -13,7 +14,7 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { listFilterOptions, listSessions, listStudents, studentScope } from "@/server/students/list";
-import { isEmptyScope, listHref, PAGE_SIZE, parseStudentListParams } from "@/server/students/list-query";
+import { interpretSearch, isEmptyScope, listHref, PAGE_SIZE, parseStudentListParams } from "@/server/students/list-query";
 import { StudentPhoto } from "./_components/student-photo";
 import { StudentFilters } from "./student-filters";
 
@@ -43,6 +44,8 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
   // Teachers: only their own classes/sections. Checked here, next to the data, not just by hiding menus.
   const scope = await studentScope(sdb, user, viewingIds);
   const [options, list] = await Promise.all([listFilterOptions(sdb, scope), listStudents(sdb, query, scope, viewingIds)]);
+  // A scanned ID card (its barcode types the student code + Enter): straight to that student.
+  if (list.total === 1 && interpretSearch(query.q).kind === "code") redirect(`/admin/students/${list.rows[0].student.id}`);
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2">

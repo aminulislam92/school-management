@@ -86,7 +86,7 @@ async function IdCards() {
                 <IdCard className="size-4" />
                 {t("make")}
               </Button>
-              <p className="text-xs text-muted-foreground">{t("printTip", { perPage: format.number(9) })}</p>
+              <p className="text-xs text-muted-foreground">{t("printTip", { perPage: format.number(5) })}</p>
             </form>
           </CardContent>
         </Card>
