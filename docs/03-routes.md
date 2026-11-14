@@ -162,6 +162,7 @@ Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSect
 | `/admin/students/[id]/edit` | A, O | এডিট (অডিট লগসহ) | 3.4 |
 | `/admin/students/[id]/tc` | A, O | চলে যাওয়া: ধরন (TC / পড়া ছেড়ে দিয়েছে / অন্য; ড্রপআউট TC পায় না), "চলে গেছে" স্ট্যাটাস, বকেয়া সতর্কতা | 3.7 |
 | `/admin/students/id-cards` | A, O | একজন বা পুরো সেকশনের আইডি কার্ড | 3.5 |
+| `/admin/students/subjects?class=&section=&group=&q=` | A, O, T (নিজের শ্রেণি/শাখা) | বিষয় তালিকা: শ্রেণি (আবশ্যিক), শাখা, বিভাগ, শিক্ষার্থী (নাম/আইডি/রোল) দিয়ে ফিল্টার; কে কোন বিষয় (✓/৪র্থ/ধর্ম), প্রতি বিষয়ে কতজন, যাদের হিসাব মেলে না; Excel, PDF; `&edit=1` (student.write): অনেকের গ্রুপ/ঐচ্ছিক/৪র্থ একসাথে সংশোধন (`saveSubjectsAction`) | — |
 | `/admin/students/promotion` | A | session শেষে প্রমোশন উইজার্ড | 3.6 |
 | `/admin/guardians` | A, O | অভিভাবক তালিকা, ফোন দিয়ে খোঁজা, পোর্টাল লগইন চালু | 3.2 |
 | `/admin/students/logins` | A | সেকশন ধরে একসাথে শিক্ষার্থী লগইন তৈরি ও স্লিপ প্রিন্ট | 1.3 |
@@ -308,6 +309,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/geo/[upazilaId]` | GET | ব্রাউজার | সবাই (লগইন ছাড়া) | এক উপজেলার ইউনিয়ন ও ডাকঘরের তালিকা (অনলাইন ভর্তির ঠিকানা; দেশের পাবলিক তালিকা) |
 | `/api/pdf/admission-cards/[seatId]` | GET | ব্রাউজার | A, OS (admission.manage) | ভর্তি পরীক্ষার প্রবেশপত্র: এক শ্রেণির রোল পাওয়া সবাই, রোলের ক্রমে, A4-এ ২টি |
 | `/admission/a/[token]/admit-card` | GET | ব্রাউজার | অভিভাবক (লগইন ছাড়া, আবেদনের গোপন লিংক) | নিজের সন্তানের ভর্তি পরীক্ষার প্রবেশপত্র (তারিখ ও রোল দেওয়ার পরে) |
+| `/api/students/subjects?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা Excel (পাতার একই ফিল্টার): কে কোন বিষয়, মোট, সমস্যা |
+| `/api/pdf/subject-list?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা PDF (A4 আড়াআড়ি, একই ফিল্টার) |
 | `/api/templates/students?format=xlsx\|csv` | GET | ব্রাউজার | A, O | শিক্ষার্থী তালিকার খালি টেমপ্লেট (ড্রপডাউন, টেক্সট কলাম, নির্দেশনা শিট) |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |

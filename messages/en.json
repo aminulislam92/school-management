@@ -898,7 +898,8 @@
       "alreadyInClass": "This subject is already in this class (or group).",
       "notFound": "Not found.",
       "sameClass": "Can't copy a class onto itself.",
-      "nothingToCopy": "Nothing new to copy."
+      "nothingToCopy": "Nothing new to copy.",
+      "fourthNeeds": "Pick an elective of this class (same group) that can be a main subject."
     },
     "importCsv": "Add many from CSV",
     "fourthOnly": "Can only be taken as the 4th subject",
@@ -916,7 +917,11 @@
         "pick": "Enter a number from 1 to 6."
       },
       "saved": "Rule saved."
-    }
+    },
+    "fourthNeeds": "When it is the 4th, this stays a main subject",
+    "fourthNeedsNone": "— none —",
+    "fourthNeedsHint": "e.g. Biology for Agriculture: whoever takes Agriculture as the 4th must take Biology as a main subject. With a pick-2 rule, Higher Math then drops out.",
+    "fourthNeedsShort": "As 4th, with: {name}"
   },
   "holidays": {
     "title": "Holidays",
@@ -997,7 +1002,8 @@
       "fourthOnly": "A \"4th only\" subject (like Agriculture, Home Science) that is taken must be the 4th subject.",
       "applicationTaken": "This application was admitted already, or is no longer selected.",
       "relationLabel": "Write the relation in 40 characters or fewer.",
-      "parentName": "Write the parent's name in 100 characters or fewer."
+      "parentName": "Write the parent's name in 100 characters or fewer.",
+      "fourthNeeds": "With this 4th subject, subject {code} must be taken as a main subject."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1092,7 +1098,8 @@
     "fatherTitle": "Father",
     "motherTitle": "Mother",
     "dead": "Deceased",
-    "parentNameEn": "Name (English)"
+    "parentNameEn": "Name (English)",
+    "fourthNeeds": "As 4th, needs: {name}"
   },
   "studentsPage": {
     "title": "Students",
@@ -1137,7 +1144,8 @@
     "idCards": "ID cards",
     "logins": "Student logins",
     "promotion": "Promotion",
-    "import": "Add from a list"
+    "import": "Add from a list",
+    "subjectList": "Subjects"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1222,6 +1230,12 @@
       "TC": "with a TC",
       "DROPOUT": "dropout",
       "OTHER": "other"
+    },
+    "allSubjects": "This year's subjects",
+    "subjectKinds": {
+      "RELIGION": "religion",
+      "OPTIONAL": "elective",
+      "FOURTH": "4th"
     }
   },
   "studentEdit": {
@@ -3976,6 +3990,10 @@
         "title": "Teachers and staff",
         "text": "Designation, mobile, joining date, login and roles."
       },
+      "subjectList": {
+        "title": "Subjects by section",
+        "text": "Who takes which subject, how many take each, whose subjects don't add up."
+      },
       "idCards": {
         "title": "ID cards",
         "text": "Student ID cards, ready to print."
@@ -5343,6 +5361,59 @@
       "devices": "No mobile phone or other electronic device."
     },
     "headTeacher": "Head teacher",
+    "noEngine": "PDFs can't be made on this server yet."
+  },
+  "subjectList": {
+    "back": "Students",
+    "title": "Subjects by section",
+    "hint": "Which student takes which subject, how many take each, and whose subjects don't add up (fix them before the result).",
+    "section": "Section",
+    "pick": "— pick a section —",
+    "show": "Show",
+    "excel": "Excel",
+    "noSections": "No section has students this session.",
+    "noSubjects": "No subjects are set up for this class.",
+    "setUp": "Set them up",
+    "summary": "{n, number} students.",
+    "withProblems": "{n, number} with a problem (red rows).",
+    "roll": "Roll",
+    "studentId": "ID",
+    "student": "Student",
+    "group": "Group",
+    "religion": "Religion",
+    "problemsTitle": "Problem",
+    "fourth": "4th",
+    "fourthN": "4th: {n, number}",
+    "total": "Total",
+    "sheet": "Subjects",
+    "legend": "✓ = main subject, 4th = the 4th subject, empty = not taken. Blue columns = electives. To change a student's subjects, edit them from their profile.",
+    "problems": {
+      "electiveCount": "should take {n, number} electives",
+      "fourthRequired": "no 4th subject",
+      "fourthOnly": "4th-only subject ({subject}) taken as a main one",
+      "fourthNotTaken": "the 4th isn't among the subjects taken",
+      "fourthNeeds": "with this 4th, {subject} must be a main subject",
+      "noReligionSubject": "no religion subject for their religion",
+      "noGroup": "no group"
+    },
+    "edit": "Fix subjects",
+    "doneEditing": "Done",
+    "editHint": "Fix each student's group, elective ticks and 4th subject here. Changed rows turn yellow, rows that break the rule red. Press Save once at the end; each change goes into the student's history.",
+    "fourthCol": "4th subject",
+    "fourthOnlyShort": "4th only",
+    "saving": "Saving…",
+    "saveN": "Save ({n, number} changed)",
+    "savedN": "Saved {n, number} students.",
+    "refusedN": "{n, number} not saved (reason in the red rows).",
+    "class": "Class",
+    "pickClass": "— pick a class —",
+    "allSections": "All sections",
+    "allGroups": "All groups",
+    "studentSearch": "Student",
+    "studentSearchHint": "Name, ID or roll",
+    "noMatch": "No students match these filters.",
+    "legendPdf": "✓ = main subject, 4th = the 4th subject, empty = not taken. Blue columns = electives. Red rows = subjects don't add up.",
+    "made": "Made: {when}",
     "noEngine": "PDFs can't be made on this server yet."
   }
 }
