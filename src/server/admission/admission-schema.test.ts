@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ageOn, applySteps, appNo, checkStep, stepOf, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
+import { APPLICATION_FILLER } from "./application-fixture";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -111,7 +112,7 @@ describe("application form", () => {
   const NOW = new Date("2026-11-07T06:00:00Z");
   const good = {
     seatId: "7", nameBn: "রাহিম উদ্দিন", nameEn: "  Rahim   Uddin ", dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: "২০২০ ১২৩৪ ৫৬৭৮ ৯০১২ ৩",
-    prevSchool: "", prevClass: "", fatherName: "করিম উদ্দিন", motherName: "সালমা বেগম", guardianRelation: "FATHER", phone: "০১৭১১-২২৩৩৪৪", address: "গ্রাম: চরপাড়া, ময়মনসিংহ",
+    prevSchool: "", prevClass: "", fatherName: "করিম উদ্দিন", motherName: "সালমা বেগম", guardianRelation: "FATHER", phone: "০১৭১১-২২৩৩৪৪", ...APPLICATION_FILLER,
   };
   it("cleans what a parent typed", () => {
     const r = parseApplicationForm(form(good), NOW);
@@ -126,6 +127,37 @@ describe("application form", () => {
   it("a Bangla name in Bangla letters, the class picked", () => {
     const r = parseApplicationForm(form({ ...good, nameBn: "Rahim", seatId: "" }), NOW);
     expect(!r.ok && r.errors).toMatchObject({ nameBn: "nameBnScript", seatId: "seatId" });
+  });
+  it("the parents in full: what doesn't apply is dropped", () => {
+    const r = parseApplicationForm(form({
+      ...good, fatherNameEn: " md.  karim uddin ", fatherPhone: "01811000000", fatherNid: "১২৩৪ ৫৬৭ ৮৯০", fatherOccupation: "কৃষক",
+      motherDead: "on", motherPhone: "01911000000", motherNid: "1234567890", motherOccupation: "গৃহিণী",
+    }), NOW);
+    expect(r.ok && r.data).toMatchObject({
+      fatherNameEn: "md. karim uddin", fatherPhone: null /* the guardian: his number is `phone` */, fatherNid: "1234567890", fatherOccupation: "কৃষক", fatherDead: false,
+      motherDead: true, motherPhone: null, motherNid: null, motherOccupation: null, guardianName: null, guardianLabel: null,
+    });
+  });
+  it("a parent who died can't be the guardian; someone else needs a name and who they are", () => {
+    const dead = parseApplicationForm(form({ ...good, fatherDead: "on" }), NOW);
+    expect(!dead.ok && dead.errors).toEqual({ guardianRelation: "deadGuardian" });
+    const other = parseApplicationForm(form({ ...good, guardianRelation: "OTHER", fatherNameEn: "করিম" }), NOW);
+    expect(!other.ok && other.errors).toEqual({ fatherNameEn: "nameEnScript", guardianName: "personName", guardianLabel: "guardianLabel" });
+    const uncle = parseApplicationForm(form({ ...good, guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", fatherPhone: "01811000000" }), NOW);
+    expect(uncle.ok && uncle.data).toMatchObject({ guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", fatherPhone: "01811000000" });
+  });
+  it("the address: areas inside each other, the permanent one unless the same", () => {
+    const ok = parseApplicationForm(form(good), NOW);
+    expect(ok.ok && ok.data).toMatchObject({ present: { division: 8, district: 63, upazila: 475, union: 4400, village: "চরপাড়া", postOffice: "Jamalpur", postCode: "2000" }, permanent: null });
+    // Dhaka division with Jamalpur district; a 3-digit post code
+    const wrong = parseApplicationForm(form({ ...good, "present.division": "6", "present.postCode": "200" }), NOW);
+    expect(!wrong.ok && wrong.errors).toEqual({ "present.district": "district", "present.postCode": "postCode" });
+    const apart = parseApplicationForm(form({ ...good, sameAddress: "", "permanent.division": "8", "permanent.district": "63", "permanent.upazila": "9063", "permanent.union": "0", "permanent.village": "Holding 4, Station Road", "permanent.postOffice": "Jamalpur" }), NOW);
+    expect(apart.ok && apart.data.permanent).toEqual({ division: 8, district: 63, upazila: 9063, union: 0, village: "Holding 4, Station Road", postOffice: "Jamalpur", postCode: null });
+  });
+  it("the photo: a JPEG the browser made", () => {
+    const bad = parseApplicationForm(form({ ...good, photo: "data:image/png;base64,AAAA" }), NOW);
+    expect(!bad.ok && bad.errors).toEqual({ photo: "photo" });
   });
   it("the hidden field gives a bot away", () => {
     expect(isBot(form({ website: "http://spam" }))).toBe(true);
@@ -169,8 +201,8 @@ describe("each class's form", () => {
 describe("the form in steps", () => {
   const eleven = { prevSchool: true, group: true, ssc: true };
   it("the SSC step only for a class that asks it", () => {
-    expect(applySteps(null)).toEqual(["class", "child", "parents", "review"]);
-    expect(applySteps(eleven)).toEqual(["class", "child", "ssc", "parents", "review"]);
+    expect(applySteps(null)).toEqual(["class", "child", "parents", "address", "review"]);
+    expect(applySteps(eleven)).toEqual(["class", "child", "ssc", "parents", "address", "review"]);
   });
   it("a failed save goes back to the first step with an error", () => {
     expect(stepOf({ phone: "phone", birthRegNo: "duplicate" }, applySteps(null))).toBe("child");
@@ -182,9 +214,25 @@ describe("the form in steps", () => {
     const rule = { needs: eleven, minAge: null, maxAge: null, day: "2027-01-01", groupIds: [1, 2] };
     const now = new Date("2026-11-07T06:00:00Z");
     expect(checkStep(f, "class", rule, now)).toEqual({});
-    expect(checkStep(f, "child", rule, now)).toEqual({ prevSchool: "required", prevClass: "required", groupId: "groupId" });
+    expect(checkStep(f, "child", rule, now)).toEqual({ photo: "photo", prevSchool: "required", prevClass: "required", groupId: "groupId" });
     expect(checkStep(f, "ssc", rule, now)).toEqual({ sscRoll: "sscRoll", sscRegNo: "sscRegNo", sscBoard: "sscBoard", sscYear: "sscYear", sscGpa: "sscGpa" });
-    expect(Object.keys(checkStep(f, "parents", rule, now)).sort()).toEqual(["address", "fatherName", "guardianRelation", "motherName", "phone"]);
+    expect(Object.keys(checkStep(f, "parents", rule, now)).sort()).toEqual(["fatherName", "guardianRelation", "motherName", "phone"]);
+    expect(Object.keys(checkStep(f, "address", rule, now)).sort()).toEqual([
+      "permanent.district", "permanent.division", "permanent.postOffice", "permanent.union", "permanent.upazila", "permanent.village",
+      "present.district", "present.division", "present.postOffice", "present.union", "present.upazila", "present.village",
+    ]);
     expect(checkStep(form({}), "class", null, now)).toEqual({ seatId: "seatId" });
   });
 });
+
+describe("the admission test's date and place", () => {
+  it("Dhaka time from the datetime box; place required; rules one a line", async () => {
+    const { ExamScheduleInput, dhakaLocalInput } = await import("./admission-schema");
+    const ok = ExamScheduleInput.safeParse({ examAt: "2026-12-05T10:00", examPlace: "  মূল   ভবন ", examNote: " কলম আনবে \n\n পেন্সিল " });
+    expect(ok.success && ok.data).toEqual({ examAt: new Date("2026-12-05T04:00:00Z"), examPlace: "মূল ভবন", examNote: "কলম আনবে\nপেন্সিল" });
+    expect(dhakaLocalInput(new Date("2026-12-05T04:00:00Z"))).toBe("2026-12-05T10:00");
+    const bad = ExamScheduleInput.safeParse({ examAt: "2026-02-30T10:00", examPlace: "x", examNote: "" });
+    expect(bad.success ? [] : bad.error.issues.map((i) => i.message)).toEqual(["examAt", "examPlace"]);
+  });
+});
+

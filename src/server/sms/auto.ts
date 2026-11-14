@@ -17,13 +17,15 @@
 //   result    each student's GPA and merit position; a scheduled result's SMS waits for the
 //             publish time (moved with it, taken back if it is unpublished)
 import "server-only";
+import { createHash } from "node:crypto";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
-import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
 import { absenceStreaks, streakLimit } from "@/server/attendance/streaks";
 import { streakSms } from "@/server/services/absence-streak";
+import { kickSms } from "./kick";
 import { cancelSms, enqueueSms, type SmsItem } from "./queue";
 import { fillTemplate } from "./parts";
 
@@ -72,6 +74,11 @@ async function send(sdb: SchoolDb, schoolId: number, purpose: SmsPurpose, items:
   const fresh = items.filter((i) => !seen.has(i.refKey!));
   if (fresh.length === 0) return { status: "nothing" };
   const r = await enqueueSms(sdb, schoolId, fresh, purpose, { sendAfter: sendAfter ?? undefined });
+  if (r.ok && !sendAfter) {
+    // now, not at the next minute's cron run (a receipt, an absence: the guardian expects it at once)
+    const ids = await sdb.smsMessage.findMany({ where: { refKey: { in: fresh.map((i) => i.refKey!) }, status: "QUEUED" }, select: { id: true } });
+    kickSms(ids.map((m) => m.id));
+  }
   if (r.ok) return { status: "queued", queued: r.queued, noPhone: noPhone + r.skipped.filter((s) => s.reason === "phone").length, sendAfter };
   if (r.error === "credits") return { status: "credits", needed: r.needed, balance: r.balance };
   return { status: "nothing" };
@@ -124,16 +131,36 @@ export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date
   return r.status === "nothing" ? { status: "queued", queued: 0, noPhone, sendAfter: null, stopped } : r;
 }
 
-/** After a payment: the receipt by SMS. */
+/** After a payment: the receipt by SMS — to the guardian who paid online, else to the primary guardian. */
 export async function receiptSms(sdb: SchoolDb, school: SmsSchool, paymentId: number): Promise<AutoSms> {
+  const r = await receiptSmsWork(sdb, school, paymentId);
+  if (process.env.NODE_ENV !== "production") {
+    const why =
+      r.status === "off" ? "off — School settings → General: \"when fees are paid\" is not ticked" :
+      r.status === "queued" && r.queued === 0 ? "no guardian mobile number on the student" :
+      r.status === "nothing" ? "nothing sent (SMS isn't in the school's plan, or this receipt's SMS went already)" :
+      r.status === "credits" ? `no SMS credits (needs ${r.needed}, has ${r.balance})` : r.status;
+    const to = r.status === "queued" ? (await sdb.smsMessage.findFirst({ where: { refKey: receiptKey(paymentId) }, orderBy: { id: "desc" }, select: { to: true } }))?.to : null;
+    console.log(`[DEV] Receipt SMS for payment #${paymentId}: ${why}${to ? ` → ${to}` : ""}`);
+  }
+  return r;
+}
+
+async function receiptSmsWork(sdb: SchoolDb, school: SmsSchool, paymentId: number): Promise<AutoSms> {
   const p = await prepare(sdb, "smsOnPayment", "RECEIPT");
   if (!p) return { status: "off" };
   const pay = await sdb.payment.findUnique({
     where: { id: paymentId },
-    select: { id: true, receiptNo: true, amount: true, status: true, paidAt: true, enrollment: { select: { class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } } } },
+    select: {
+      id: true, receiptNo: true, amount: true, status: true, paidAt: true,
+      enrollment: { select: { class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } } },
+      online: { select: { userId: true } }, // paid by a guardian from the portal
+    },
   });
   if (!pay || pay.status !== "VALID") return { status: "nothing" };
-  const to = guardianPhone(pay.enrollment.student);
+  // paid online: to the guardian who paid (their login's number); at the office: the primary guardian
+  const payer = pay.online ? await sdb.user.findUnique({ where: { id: pay.online.userId }, select: { phone: true } }) : null;
+  const to = payer?.phone || guardianPhone(pay.enrollment.student);
   if (!to) return { status: "queued", queued: 0, noPhone: 1, sendAfter: null };
   const e = pay.enrollment;
   const vars = {
@@ -240,4 +267,29 @@ export async function admissionResultSms(
     return `${name}: application ${i.appNo} was not selected for ${cls} this time.`;
   };
   return send(sdb, school.id, "ADMISSION", items.map((i) => ({ to: i.to, body: body(i), refKey: i.refKey })), 0, null);
+}
+
+/**
+ * The admission test (after T6.11): each child with a roll gets when, where and their roll, and
+ * where the admit card is (their copy). The refKey holds the time and place, so "send again"
+ * after a change of date tells everyone the new one, and otherwise only fills the gaps.
+ */
+export async function admissionExamSms(
+  sdb: SchoolDb,
+  school: SmsSchool & { phone: string | null },
+  className: { nameBn: string; nameEn: string },
+  exam: { at: Date; place: string },
+  items: { to: string; applicationId: number; roll: number }[],
+): Promise<AutoSms> {
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true } });
+  const locale = smsLocale(setting?.defaultLocale ?? "bn");
+  const name = nameIn(school, locale);
+  const cls = nameIn(className, locale);
+  const when = smsDateTime(exam.at, locale);
+  const stamp = `${exam.at.getTime()}:${createHash("sha1").update(exam.place).digest("hex").slice(0, 8)}`;
+  const body = (roll: number) =>
+    locale === "bn"
+      ? `${name}: ${cls} ভর্তি পরীক্ষা ${when}, ${exam.place}। রোল ${smsInt(roll, locale)}। প্রবেশপত্র আবেদনের কপিতে।`
+      : `${name}: ${cls} admission test ${when}, ${exam.place}. Roll ${roll}. Admit card: on your application copy.`;
+  return send(sdb, school.id, "ADMISSION", items.map((i) => ({ to: i.to, body: body(i.roll), refKey: `adm-exam-${i.applicationId}:${stamp}` })), 0, null);
 }

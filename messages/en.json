@@ -995,11 +995,14 @@
       "electiveCount": "Take exactly {n, number} electives in this class/group.",
       "fourthRequired": "Pick one of the electives taken as the 4th subject.",
       "fourthOnly": "A \"4th only\" subject (like Agriculture, Home Science) that is taken must be the 4th subject.",
-      "applicationTaken": "This application was admitted already, or is no longer selected."
+      "applicationTaken": "This application was admitted already, or is no longer selected.",
+      "relationLabel": "Write the relation in 40 characters or fewer.",
+      "parentName": "Write the parent's name in 100 characters or fewer."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
-      "birthRegYear": "The birth registration number's first four digits don't match the birth year. Please check."
+      "birthRegYear": "The birth registration number's first four digits don't match the birth year. Please check.",
+      "noReligionSubject": "This class has no religion subject for the student's religion: they will sit no religion subject and their result will have one subject fewer. Add it under Academic → Class subjects."
     }
   },
   "admissionForm": {
@@ -1080,7 +1083,16 @@
     "fourthOnly": "4th only",
     "fromApplication": "Admitting from online application {appNo}: filled from the application, please check. Once admitted the application shows \"admitted\".",
     "backToSelection": "Back to the lists",
-    "applicationGone": "This application can't be admitted: it isn't selected, its result isn't published, or it was admitted already."
+    "applicationGone": "This application can't be admitted: it isn't selected, its result isn't published, or it was admitted already.",
+    "relationLabel": "Relation",
+    "relationLabelHint": "Relation, e.g. uncle / grandfather / elder brother",
+    "fatherName": "Father's name",
+    "motherName": "Mother's name",
+    "parentNameHint": "printed on the marksheet",
+    "fatherTitle": "Father",
+    "motherTitle": "Mother",
+    "dead": "Deceased",
+    "parentNameEn": "Name (English)"
   },
   "studentsPage": {
     "title": "Students",
@@ -1124,7 +1136,8 @@
     "excelHint": "Download every student in this filter as an Excel file",
     "idCards": "ID cards",
     "logins": "Student logins",
-    "promotion": "Promotion"
+    "promotion": "Promotion",
+    "import": "Add from a list"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -2526,6 +2539,19 @@
         "notAllowed": "You can't enter marks for this section and subject.",
         "locked": "Marks are locked."
       }
+    },
+    "section": {
+      "title": "All subjects of a section at once (Excel)",
+      "hint": "Like a tabulation sheet: one file for a section's subjects, each subject's written/MCQ/practical in its own column. \"—\" where the student doesn't take the subject. Download, fill in, upload; checked first, then saved.",
+      "section": "Section",
+      "download": "Download the section's Excel",
+      "allSubjects": "all subjects",
+      "howTo": "Type the marks (decimals are fine). Absent in a subject: A in any of that subject's cells. Grey \"—\": the student doesn't take that subject, leave it. An empty cell leaves that subject's marks as they are. Don't change the code at the top, row 3 or the Student IDs.",
+      "perSubject": "{changes, number} change · {unchanged, number} same",
+      "notSitting": "This student doesn't take this subject (religion/group/elective); leave the cell empty.",
+      "wrongSheet": "This file is for another exam or section. Download this section's Excel and fill that in.",
+      "save": "Save {n, number} marks",
+      "saved": "{n, number} marks saved in {subjects, number} subjects."
     }
   },
   "resultConfig": {
@@ -2630,7 +2656,10 @@
       "class": "Class not found.",
       "noStudents": "No students in this class."
     },
-    "toReview": "review page"
+    "toReview": "review page",
+    "noReligionTitle": "{n, number} students have no religion subject of their religion in this class",
+    "noReligionHint": "Their result would have no religion subject — one subject fewer. Add their religion's subject under Academic → Class subjects, enter the marks, then process.",
+    "roll": "roll {n, number}"
   },
   "resultReview": {
     "title": "Results",
@@ -4604,7 +4633,10 @@
       "sscRegNo": "Registration number",
       "sscBoard": "Board",
       "sscYear": "Year passed",
-      "sscGpa": "GPA"
+      "sscGpa": "GPA",
+      "photo": "Student's photo",
+      "guardianName": "Guardian's name",
+      "guardianLabel": "Relation to the child"
     },
     "errors": {
       "seatId": "Choose a class.",
@@ -4631,7 +4663,20 @@
       "sscRegNo": "Enter a valid registration number.",
       "sscBoard": "Choose the board.",
       "sscYear": "Enter a year within the last 3 years.",
-      "sscGpa": "Enter a GPA from 1.00 to 5.00."
+      "sscGpa": "Enter a GPA from 1.00 to 5.00.",
+      "photo": "Add a photo of the child.",
+      "photoType": "That isn't a picture; pick a JPG or PNG photo.",
+      "photoRead": "That photo couldn't be opened; pick another or use the camera.",
+      "deadGuardian": "A parent who has died can't be the guardian; pick someone else.",
+      "guardianLabel": "Write how they are related (e.g. uncle).",
+      "nid": "An NID has 10, 13 or 17 digits.",
+      "division": "Pick the division.",
+      "district": "Pick the district.",
+      "upazila": "Pick the upazila / thana.",
+      "union": "Pick the union / pourashava.",
+      "village": "Write the village / area and house.",
+      "postOffice": "Write the post office.",
+      "postCode": "A post code has 4 digits."
     },
     "doneTitle": "Application submitted",
     "doneHint": "Write down the application number or print this page. Keep this page's link to check the status later.",
@@ -4689,7 +4734,8 @@
       "child": "Child",
       "ssc": "SSC result",
       "parents": "Parents",
-      "review": "Review & submit"
+      "review": "Review & submit",
+      "address": "Address"
     },
     "stepsLabel": "Application steps",
     "saveNext": "Save and continue",
@@ -4741,7 +4787,70 @@
       "noWay": "There's no way to pay online right now. Please contact the school's office."
     },
     "seeResult": "See the result",
-    "waitingPlace": "Your place on the waiting list: {n, number}"
+    "waitingPlace": "Your place on the waiting list: {n, number}",
+    "addressTitle": "Address",
+    "photoAlt": "The child's photo",
+    "noPhoto": "No photo",
+    "photoPick": "Choose photo",
+    "photoChange": "Change photo",
+    "photoCamera": "Camera",
+    "photoTip": "A recent photo, face straight, in front of a light-coloured wall. No cap or sunglasses.",
+    "parent": {
+      "father": "Father",
+      "mother": "Mother",
+      "dead": "Deceased",
+      "alive": "Living",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English, optional)",
+      "phone": "Mobile (optional)",
+      "nid": "NID number (optional)",
+      "nidHint": "10, 13 or 17 digits",
+      "occupation": "Occupation (optional)",
+      "fatherWork": "e.g. farmer, business",
+      "motherWork": "e.g. homemaker, teacher",
+      "someoneElse": "Someone else",
+      "labelHint": "e.g. uncle, grandfather",
+      "review": {
+        "fatherName": "Father's name",
+        "fatherNameEn": "Father's name (English)",
+        "fatherPhone": "Father's mobile",
+        "fatherNid": "Father's NID",
+        "fatherOccupation": "Father's occupation",
+        "fatherDead": "Father",
+        "motherName": "Mother's name",
+        "motherNameEn": "Mother's name (English)",
+        "motherPhone": "Mother's mobile",
+        "motherNid": "Mother's NID",
+        "motherOccupation": "Mother's occupation",
+        "motherDead": "Mother"
+      }
+    },
+    "place": {
+      "present": "Present address",
+      "permanent": "Permanent address",
+      "same": "Same as present address",
+      "division": "Division",
+      "district": "District",
+      "upazila": "Upazila / thana",
+      "union": "Union / pourashava",
+      "ward": "Pourashava / city ward",
+      "village": "Village / area, house",
+      "villageHint": "e.g. Charpara, holding 12",
+      "postOffice": "Post office",
+      "postCode": "Post code (optional)",
+      "divisionFirst": "Division first",
+      "districtFirst": "District first",
+      "upazilaFirst": "Upazila first",
+      "loading": "Loading…"
+    },
+    "exam": {
+      "title": "Admission test",
+      "roll": "Roll",
+      "when": "Date and time",
+      "where": "Venue",
+      "download": "Download admit card (PDF)",
+      "bring": "Print the admit card and bring it on the day of the test."
+    }
   },
   "subjectImport": {
     "title": "Add subjects from a CSV file",
@@ -4915,7 +5024,34 @@
       "nobodyWaiting": "Nobody is waiting.",
       "section": "Pick a section of this class.",
       "nobodyToAdmit": "No chosen children left to admit.",
-      "guardianForm": "the guardian isn't a parent; their name goes in the form"
+      "guardianForm": "the guardian isn't a parent; their name goes in the form",
+      "noSchedule": "Save the test's date, time and venue first.",
+      "noRolls": "Give the rolls first.",
+      "noneToRoll": "Every accepted application already has a roll."
+    },
+    "exam": {
+      "title": "Admission test and admit cards",
+      "hint": "Save the date, time and venue, then give the accepted applications their rolls. Rolls follow the application order from 1; those accepted later get the next ones, earlier rolls never change.",
+      "at": "Date and time",
+      "place": "Venue",
+      "placeHint": "e.g. main building, ground floor",
+      "note": "Instructions (optional)",
+      "noteHint": "e.g. bring a pen and a pencil",
+      "noteHelp": "One per line; printed on the admit card before the usual rules.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "errors": {
+        "examAt": "Enter the date and time.",
+        "examPlace": "Enter the venue.",
+        "examNote": "Keep the instructions under 1000 characters."
+      },
+      "roll": "Roll",
+      "giveRolls": "Give rolls to {n, number}",
+      "rollsGiven": "Rolls {from, number} to {to, number} given.",
+      "cardsPdf": "All admit cards ({n, number}, PDF)",
+      "sms": "Send the test SMS",
+      "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out."
     }
   },
   "admissionResult": {
@@ -5113,5 +5249,100 @@
       "FAILED": "Not paid / cancelled",
       "REJECTED": "Rejected"
     }
+  },
+  "studentImport": {
+    "title": "Add students from a list (Excel / CSV)",
+    "hint": "Bring all of a school's students in at once. The whole list is checked first and nothing is saved; only when every row is right are they all admitted.",
+    "back": "Student list",
+    "step1": "1. Download the template and fill it in",
+    "step1Hint": "Take the Excel template: it has drop-downs for class, group, gender and religion, and the mobile and birth registration columns are already text (Excel won't spoil the numbers). The second sheet says how to fill it in.",
+    "templateXlsx": "Excel template",
+    "templateCsv": "CSV template",
+    "session": "Session",
+    "current": "current",
+    "file": "The filled-in file (.xlsx or .csv)",
+    "check": "Check the list",
+    "run": "Admit {n, number} students",
+    "working": "Working…",
+    "summary": "{all, number} rows: {ok, number} right, {bad, number} wrong",
+    "allGood": "All {n, number} rows are right. Now press \"Admit students\".",
+    "fixHint": "Fix these in the file, choose the same file again and press \"Check the list\". Row numbers are Excel's.",
+    "line": "Row",
+    "student": "Student",
+    "problems": "What to fix",
+    "wholeRow": "Row",
+    "done": "{n, number} students admitted.",
+    "failedTitle": "{n, number} rows were not admitted at the last moment:",
+    "lineName": "Row {line} ({name})",
+    "toList": "See the student list",
+    "another": "Another file",
+    "fileErrors": {
+      "noFile": "Choose a file.",
+      "session": "Choose a session.",
+      "tooBig": "The file is over 2 MB.",
+      "notReadable": "The file can't be read. Send the Excel file (.xlsx), or save a CSV in Excel as \"CSV UTF-8 (Comma delimited)\" (plain CSV loses Bangla).",
+      "empty": "There are no students in the file.",
+      "noHeader": "Column names not found in the first row: {missing}. Don't change the template's column names.",
+      "tooMany": "At most 1000 at a time. Split the file."
+    },
+    "errors": {
+      "required": "The cell is empty.",
+      "classUnknown": "No class by this name (e.g. \"Class Nine\").",
+      "sectionUnknown": "This class has no section by this name. Make it first under Academic → Sections.",
+      "sectionTwice": "Two sections have this name (different shift/version). Give them different names.",
+      "groupUnknown": "No group by this name (Science / Business Studies / Humanities).",
+      "subjectUnknown": "This class/group has no such subject. Give the subject code (e.g. 126) or name.",
+      "electivesNeeded": "Write the other elective subject next to the 4th in \"Elective subjects\" (codes, with commas).",
+      "fourthNeeded": "Give the 4th subject.",
+      "date": "Date not understood. Write day/month/year, e.g. 15/03/2011.",
+      "gender": "Write Male / Female / Other.",
+      "religion": "Write Islam / Hindu / Buddhist / Christian / Other.",
+      "relation": "Write Father / Mother / Other.",
+      "bloodGroup": "Write it like A+, B-, O+.",
+      "excelNumber": "Excel spoiled the number (like 2.01E+16): its last digits are lost. Make the column Text and type the real number again.",
+      "rollTwice": "This roll is already in the file for this section (row {line}).",
+      "birthRegTwice": "This birth registration number is already in the file (row {line}).",
+      "planLimit": "The plan allows {n} more students. Give fewer or upgrade the plan."
+    },
+    "howTo": [
+      "How to fill it in",
+      "One student per row. Don't change the column names in the first row. Cells marked * must be filled in.",
+      "Class: the name in the app (pick from the drop-down), e.g. Class Nine.",
+      "Section: a section made in the app, e.g. A. Make sections first under Academic → Sections.",
+      "Group: needed for classes 9-10 and 11-12 (Science / Business Studies / Humanities).",
+      "4th subject: the board subject code (e.g. 126 Higher Math, 134 Agriculture) or the name. In Science, Higher Math as the 4th makes Biology the main one by itself.",
+      "Elective subjects: only when the 4th doesn't tell the other one (e.g. Science with Agriculture as 4th: 138, 134). Codes with commas.",
+      "Date of birth and admission date: day/month/year, e.g. 15/03/2011. An empty admission date means the session's first day.",
+      "Gender: Male / Female.  Religion: Islam / Hindu / Buddhist / Christian / Other.",
+      "Guardian's mobile: the number SMS goes to. \"Whose mobile\": Father / Mother / Other. For Other, fill in \"Other guardian's name\" and \"Other guardian's relation\" (e.g. uncle, grandfather, elder brother).",
+      "Brothers and sisters with the same mobile are linked to the same guardian.",
+      "Birth registration no.: 17 digits. This template keeps the column as text; when pasting from another file check it didn't become 2.01E+16.",
+      "Blood group: A+, A-, B+, B-, AB+, AB-, O+, O-.",
+      "The app gives each student their Student ID (like 2026-0001).",
+      "Save the file as .xlsx and upload it."
+    ],
+    "warningsTitle": "These rows are right, but have a look (they will be admitted anyway):"
+  },
+  "admissionCard": {
+    "title": "Admit card",
+    "test": "Admission test",
+    "session": "Session",
+    "roll": "Roll",
+    "name": "Candidate",
+    "father": "Father's name",
+    "mother": "Mother's name",
+    "class": "Class",
+    "appNo": "Application no.",
+    "when": "Date and time",
+    "where": "Venue",
+    "photo": "Photo",
+    "rulesTitle": "Instructions",
+    "rules": {
+      "bring": "Bring this admit card; without it the candidate can't sit the test.",
+      "early": "Arrive at the venue at least 30 minutes before the start.",
+      "devices": "No mobile phone or other electronic device."
+    },
+    "headTeacher": "Head teacher",
+    "noEngine": "PDFs can't be made on this server yet."
   }
 }

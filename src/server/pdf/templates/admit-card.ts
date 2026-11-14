@@ -25,8 +25,9 @@ const CSS = `
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Hind Siliguri", sans-serif; color: #111; font-size: 8.5pt; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet { width: 210mm; height: 297mm; display: flex; flex-direction: column; page-break-after: always; }
-.sheet:last-child { page-break-after: auto; }
+.sheet { width: 210mm; height: 297mm; display: flex; flex-direction: column; }
+/* a page before every sheet but the first (not "after each but the last": the PDF credit is added after the sheets) */
+.sheet + .sheet { break-before: page; }
 .card { height: 148.5mm; padding: 8mm 10mm; display: flex; flex-direction: column; }
 .card + .card { border-top: 0.3mm dashed #999; }
 .head { display: flex; gap: 3mm; align-items: center; border-bottom: 0.4mm solid #1e3a8a; padding-bottom: 1.6mm; }

@@ -7,9 +7,10 @@
 // from the first moment of applyFrom to the last moment of applyTo (Dhaka days).
 import type { AdmissionSelection, Level } from "@prisma/client";
 import { z } from "zod";
-import { toEnglishDigits } from "@/lib/bangla";
+import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 import { dhakaDayEnd, dhakaDayStart, isYmd, toDhakaYmd } from "@/lib/dates";
-import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
+import { areasOf, checkChain } from "@/lib/geo/areas";
+import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, nid, optionalNameEn, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 
 export const SELECTIONS = ["LOTTERY", "EXAM", "MERIT"] as const satisfies readonly AdmissionSelection[];
 /** Education boards for the SSC (and equivalent) result asked in class 11 forms. */
@@ -164,34 +165,113 @@ export function normalizeAppNo(v: string): string | null {
 
 const optional = (max: number) => z.string().trim().max(max, { message: "long" }).transform((s) => s || null);
 const person = z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(2, { message: "personName" }).max(100, { message: "personName" }));
-
-export const ApplicationInput = z.object({
-  seatId: z.coerce.number({ message: "seatId" }).int({ message: "seatId" }).positive({ message: "seatId" }),
-  nameBn,
-  nameEn,
-  dateOfBirth: z.string().trim().refine(isYmd, { message: "dateOfBirth" }),
-  gender: z.enum(GENDERS, { message: "gender" }),
-  religion: z.enum(RELIGIONS, { message: "religion" }),
-  // required here: it is how the school tells one child from another
-  birthRegNo: birthRegNo.refine((s) => s !== null, { message: "birthRegNoRequired" }).transform((s) => s!),
-  prevSchool: optional(150),
-  prevClass: optional(50),
-  fatherName: person,
-  motherName: person,
-  guardianRelation: z.enum(RELATIONS, { message: "relation" }),
-  phone: bdPhone,
-  address: z.string().trim().min(5, { message: "address" }).max(300, { message: "address" }),
+const yes = z.string().transform((v) => v === "on" || v === "1" || v === "true");
+const optionalPhone = z.string().transform((s, ctx) => {
+  if (!s.trim()) return null;
+  const phone = normalizeBdPhone(s);
+  if (!phone) {
+    ctx.addIssue({ code: "custom", message: "phone" });
+    return z.NEVER;
+  }
+  return phone;
 });
+
+/** The child's photo as the form sends it: a JPEG the browser made smaller (src/app/admission/_components/photo-pick.tsx). */
+export const PHOTO_PREFIX = "data:image/jpeg;base64,";
+export const PHOTO_MAX_CHARS = 700_000; // ≈ 500 KB of JPEG; the browser sends ~60 KB
+const photo = z.string().refine((s) => s.startsWith(PHOTO_PREFIX) && s.length <= PHOTO_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(s.slice(PHOTO_PREFIX.length)), { message: "photo" });
+
+// One address: picked from the country's list down to the union (src/lib/geo/areas.ts), then
+// the village / road and the post office written by the family. Whether the union is one of
+// that upazila's is checked on the server (src/server/geo/local.ts), which has the list.
+const areaId = (message: string) => z.string().transform((s) => toEnglishDigits(s).trim()).refine((s) => /^\d{1,5}$/.test(s), { message }).transform(Number);
+const words = (min: number, max: number, message: string) => z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(min, { message }).max(max, { message }));
+export const PlaceInput = z
+  .object({
+    division: areaId("division"),
+    district: areaId("district"),
+    upazila: areaId("upazila"),
+    union: areaId("union"),
+    village: words(2, 120, "village"),
+    postOffice: words(2, 60, "postOffice"),
+    postCode: z.string().transform((s) => toEnglishDigits(s).replace(/\s/g, "")).refine((s) => s === "" || /^\d{4}$/.test(s), { message: "postCode" }).transform((s) => s || null),
+  })
+  .superRefine((p, ctx) => {
+    const a = areasOf(p);
+    if (a.district && a.district.parentId !== p.division) ctx.addIssue({ code: "custom", message: "district", path: ["district"] });
+    else if (a.upazila && a.upazila.parentId !== p.district) ctx.addIssue({ code: "custom", message: "upazila", path: ["upazila"] });
+    else if (!checkChain(p)) ctx.addIssue({ code: "custom", message: "upazila", path: ["upazila"] });
+  });
+export type PlaceInput = z.infer<typeof PlaceInput>;
+export const PLACE_PARTS = ["division", "district", "upazila", "union", "village", "postOffice", "postCode"] as const;
+
+export const ApplicationInput = z
+  .object({
+    seatId: z.coerce.number({ message: "seatId" }).int({ message: "seatId" }).positive({ message: "seatId" }),
+    nameBn,
+    nameEn,
+    dateOfBirth: z.string().trim().refine(isYmd, { message: "dateOfBirth" }),
+    gender: z.enum(GENDERS, { message: "gender" }),
+    religion: z.enum(RELIGIONS, { message: "religion" }),
+    // required here: it is how the school tells one child from another
+    birthRegNo: birthRegNo.refine((s) => s !== null, { message: "birthRegNoRequired" }).transform((s) => s!),
+    prevSchool: optional(150),
+    prevClass: optional(50),
+    photo,
+    fatherName: person,
+    fatherNameEn: optionalNameEn,
+    fatherPhone: optionalPhone,
+    fatherNid: nid,
+    fatherOccupation: optional(80),
+    fatherDead: yes,
+    motherName: person,
+    motherNameEn: optionalNameEn,
+    motherPhone: optionalPhone,
+    motherNid: nid,
+    motherOccupation: optional(80),
+    motherDead: yes,
+    guardianRelation: z.enum(RELATIONS, { message: "relation" }),
+    guardianName: optional(100),
+    guardianLabel: optional(40),
+    phone: bdPhone,
+    present: PlaceInput,
+    sameAddress: yes,
+    permanent: PlaceInput.nullable(),
+  })
+  .superRefine((a, ctx) => {
+    const add = (path: string, message: string) => ctx.addIssue({ code: "custom", message, path: [path] });
+    if ((a.guardianRelation === "FATHER" && a.fatherDead) || (a.guardianRelation === "MOTHER" && a.motherDead)) add("guardianRelation", "deadGuardian");
+    if (a.guardianRelation === "OTHER") {
+      if (!a.guardianName || [...a.guardianName].length < 2) add("guardianName", "personName");
+      if (!a.guardianLabel) add("guardianLabel", "guardianLabel");
+    }
+    if (!a.sameAddress && !a.permanent) add("permanent.division", "division");
+  })
+  // what doesn't apply is dropped: the guardian parent's phone is `phone`; a parent who has died has no phone, NID or work
+  .transform(({ sameAddress, ...a }) => {
+    const father = a.fatherDead ? { fatherPhone: null, fatherNid: null, fatherOccupation: null } : a.guardianRelation === "FATHER" ? { fatherPhone: null } : {};
+    const mother = a.motherDead ? { motherPhone: null, motherNid: null, motherOccupation: null } : a.guardianRelation === "MOTHER" ? { motherPhone: null } : {};
+    const other = a.guardianRelation === "OTHER" ? {} : { guardianName: null, guardianLabel: null };
+    return { ...a, ...father, ...mother, ...other, permanent: sameAddress ? null : a.permanent };
+  });
 export type ApplicationInput = z.infer<typeof ApplicationInput>;
 
-export const APPLICATION_KEYS = ["seatId", "nameBn", "nameEn", "dateOfBirth", "gender", "religion", "birthRegNo", "prevSchool", "prevClass", "fatherName", "motherName", "guardianRelation", "phone", "address"] as const;
+export const PARENT_KEYS = [
+  "fatherName", "fatherNameEn", "fatherPhone", "fatherNid", "fatherOccupation", "fatherDead",
+  "motherName", "motherNameEn", "motherPhone", "motherNid", "motherOccupation", "motherDead",
+  "guardianRelation", "guardianName", "guardianLabel", "phone",
+] as const;
+export const ADDRESS_KEYS = [...PLACE_PARTS.map((k) => `present.${k}`), "sameAddress", ...PLACE_PARTS.map((k) => `permanent.${k}`)] as const;
+export const APPLICATION_KEYS = ["seatId", "nameBn", "nameEn", "dateOfBirth", "gender", "religion", "birthRegNo", "prevSchool", "prevClass", "photo", ...PARENT_KEYS, ...ADDRESS_KEYS] as const;
 
-/** The form, plus the date of birth checked against today (a child is at least 2 and under 25). */
+/** The form, plus the date of birth checked against today (a child is at least 2 and under 25). Error keys are field names ("present.union"). */
 export function parseApplicationForm(f: FormData, now: Date): { ok: true; data: ApplicationInput } | { ok: false; errors: Record<string, string> } {
-  const raw = Object.fromEntries(APPLICATION_KEYS.map((k) => [k, String(f.get(k) ?? "")]));
-  const r = ApplicationInput.safeParse(raw);
+  const raw: Record<string, string> = Object.fromEntries(APPLICATION_KEYS.map((k) => [k, String(f.get(k) ?? "")]));
+  const place = (side: "present" | "permanent") => Object.fromEntries(PLACE_PARTS.map((k) => [k, raw[`${side}.${k}`]]));
+  const same = raw.sameAddress === "on";
+  const r = ApplicationInput.safeParse({ ...raw, present: place("present"), permanent: same ? null : place("permanent") });
   const errors: Record<string, string> = {};
-  if (!r.success) for (const i of r.error.issues) errors[String(i.path[0] ?? "form")] ??= i.message;
+  if (!r.success) for (const i of r.error.issues) errors[i.path.length ? i.path.map(String).join(".") : "form"] ??= i.message;
   const dob = raw.dateOfBirth.trim();
   if (!errors.dateOfBirth && isYmd(dob)) {
     const today = toDhakaYmd(now);
@@ -271,13 +351,14 @@ export const isBot = (f: FormData) => String(f.get(HONEYPOT) ?? "") !== "";
 // ── The form in steps ──────────────────────────────────────────────────
 
 /** The steps a parent goes through: the SSC step only for a class that asks it; review last. */
-export type ApplyStep = "class" | "child" | "ssc" | "parents" | "review";
-export const applySteps = (needs: FormNeeds | null): ApplyStep[] => ["class", "child", ...(needs?.ssc ? (["ssc"] as const) : []), "parents", "review"];
+export type ApplyStep = "class" | "child" | "ssc" | "parents" | "address" | "review";
+export const applySteps = (needs: FormNeeds | null): ApplyStep[] => ["class", "child", ...(needs?.ssc ? (["ssc"] as const) : []), "parents", "address", "review"];
 export const STEP_FIELDS: Record<Exclude<ApplyStep, "review">, readonly string[]> = {
   class: ["seatId"],
-  child: ["nameBn", "nameEn", "dateOfBirth", "birthRegNo", "gender", "religion", "prevSchool", "prevClass", "groupId"],
+  child: ["photo", "nameBn", "nameEn", "dateOfBirth", "birthRegNo", "gender", "religion", "prevSchool", "prevClass", "groupId"],
   ssc: ["sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa"],
-  parents: ["fatherName", "motherName", "guardianRelation", "phone", "address"],
+  parents: PARENT_KEYS,
+  address: ADDRESS_KEYS,
 };
 /** The first step that holds one of these errors (where a failed save sends the parent back). */
 export const stepOf = (errors: Record<string, string>, steps: readonly ApplyStep[]): ApplyStep | null =>
@@ -304,3 +385,23 @@ export function checkStep(
   }
   return Object.fromEntries(Object.entries(errors).filter(([k]) => STEP_FIELDS[step].includes(k)));
 }
+
+// ── The admission test (EXAM classes) ─────────────────────────────────
+
+/**
+ * When and where the test is, as the office types it: date and time from the browser's
+ * datetime-local box ("2026-12-05T10:00", Dhaka time), the place, and what to bring (one rule a line).
+ */
+export const ExamScheduleInput = z.object({
+  examAt: z
+    .string()
+    .trim()
+    .refine((s) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) && isYmd(s.slice(0, 10)) && Number(s.slice(11, 13)) < 24 && Number(s.slice(14)) < 60, { message: "examAt" })
+    .transform((s) => new Date(`${s}:00.000+06:00`)),
+  examPlace: z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(2, { message: "examPlace" }).max(200, { message: "examPlace" })),
+  examNote: z.string().transform((s) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n")).pipe(z.string().max(1000, { message: "examNote" })).transform((s) => s || null),
+});
+export type ExamScheduleInput = z.infer<typeof ExamScheduleInput>;
+
+/** "2026-12-05T10:00" for the datetime-local box, in Dhaka time. */
+export const dhakaLocalInput = (d: Date) => new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 16);

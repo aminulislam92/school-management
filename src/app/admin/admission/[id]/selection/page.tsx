@@ -17,9 +17,11 @@ import { requirePermission } from "@/server/auth/dal";
 import { getCircular } from "@/server/admission/circulars";
 import { closedFor, selectionBoard } from "@/server/admission/selection";
 import {
-  admitSelectedAction, callNextAction, cancelSelectedAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction, undoSelectionAction,
+  admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
+  saveExamScheduleAction, undoSelectionAction,
 } from "@/server/admission/selection-actions";
-import { AdmitAllForm, CallNextForm, CancelForm, MarksForm, OneClick, PublishForm, RunForm } from "../../_components/selection-forms";
+import { dhakaLocalInput } from "@/server/admission/admission-schema";
+import { AdmitAllForm, CallNextForm, CancelForm, ExamScheduleForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -107,11 +109,45 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
         </CardContent>
       </Card>
 
+      {seat.selection === "EXAM" && !published && (
+        <Card id="exam-card">
+          <CardHeader>
+            <CardTitle className="text-base">{t("exam.title")}</CardTitle>
+            <CardDescription>{t("exam.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ExamScheduleForm
+              action={saveExamScheduleAction.bind(null, seat.id)}
+              values={{ examAt: seat.examAt ? dhakaLocalInput(seat.examAt) : "", examPlace: seat.examPlace ?? "", examNote: seat.examNote ?? "" }}
+            />
+            {seat.examAt && (
+              <div className="flex flex-wrap items-start gap-3 border-t pt-4">
+                <RollsButton action={giveExamRollsAction.bind(null, seat.id)} waiting={accepted.filter((r) => r.examRoll === null).length} />
+                {accepted.some((r) => r.examRoll !== null) && (
+                  <>
+                    <a href={`/api/pdf/admission-cards/${seat.id}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="exam-cards-pdf">
+                      <ExternalLink className="size-4" />{t("exam.cardsPdf", { n: accepted.filter((r) => r.examRoll !== null).length })}
+                    </a>
+                    <OneClick action={examSmsAction.bind(null, seat.id)} label={t("exam.sms")} id="exam-sms" />
+                  </>
+                )}
+              </div>
+            )}
+            {seat.examAt && <p className="text-xs text-muted-foreground">{t("exam.parentsHint")}</p>}
+          </CardContent>
+        </Card>
+      )}
+
       {seat.selection === "EXAM" && !published && accepted.length > 0 && (
         <Card>
           <CardHeader><CardTitle className="text-base">{t("marksTitle")}</CardTitle></CardHeader>
           <CardContent>
-            <MarksForm action={saveExamMarksAction.bind(null, seat.id)} rows={accepted.map((r) => ({ id: r.id, appNo: r.appNo, name: name(r), marks: r.examMarks, absent: r.examAbsent }))} />
+            <MarksForm
+              action={saveExamMarksAction.bind(null, seat.id)}
+              rows={[...accepted]
+                .sort((a, b) => (a.examRoll ?? 1e9) - (b.examRoll ?? 1e9) || a.appNo.localeCompare(b.appNo))
+                .map((r) => ({ id: r.id, appNo: r.appNo, roll: r.examRoll === null ? null : format.number(r.examRoll), name: name(r), marks: r.examMarks, absent: r.examAbsent }))}
+            />
           </CardContent>
         </Card>
       )}

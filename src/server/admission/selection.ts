@@ -29,7 +29,7 @@ const IN_RUN: ApplicationStatus[] = ["PAID", ...CHOSEN];
 
 const seatSelect = {
   id: true, circularId: true, classId: true, seats: true, selection: true, isOpen: true, applyFrom: true, applyTo: true,
-  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true,
+  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true,
   class: { select: { id: true, nameBn: true, nameEn: true, hasGroups: true } },
   circular: { select: { id: true, title: true, sessionId: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -54,7 +54,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       where: { seatId, status: { in: [...IN_RUN, "ADMITTED"] } },
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
-        id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true,
+        id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -231,7 +231,9 @@ export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: n
 
 const admitSelect = {
   id: true, appNo: true, circularId: true, seatId: true, status: true, studentId: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
-  prevSchool: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, groupId: true,
+  prevSchool: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, permanentAddress: true, groupId: true,
+  fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
+  motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true, guardianName: true, guardianLabel: true,
   seat: { select: { classId: true, resultAt: true, circular: { select: { sessionId: true } } } },
 } as const;
 type ForAdmit = NonNullable<Awaited<ReturnType<typeof applicationForAdmit>>>;
@@ -242,22 +244,66 @@ export async function applicationForAdmit(sdb: SchoolDb, applicationId: number) 
   return a && a.status === "SELECTED" && a.seat.resultAt && a.studentId === null ? a : null;
 }
 
-/** The guardian the application names: the father or mother with the given phone; anyone else needs the form. */
-const parentOf = (a: ForAdmit) => (a.guardianRelation === "FATHER" ? a.fatherName : a.guardianRelation === "MOTHER" ? a.motherName : null);
+/** The guardian the application names: the father, the mother, or (newer forms) someone else by name; an older OTHER needs the form. */
+const parentOf = (a: ForAdmit) => (a.guardianRelation === "FATHER" ? a.fatherName : a.guardianRelation === "MOTHER" ? a.motherName : a.guardianName);
+
+type GuardianRow = { relation: "FATHER" | "MOTHER" | "OTHER"; relationLabel: string; name: string; phone: string; nid: string; occupation: string; isPrimary: boolean };
+
+/**
+ * The guardians an application gives: the guardian first (gets SMS), then a living parent who
+ * isn't the guardian and wrote their own mobile. A parent's NID and work go with their row.
+ */
+export function applicationGuardians(a: ForAdmit): GuardianRow[] {
+  const name = parentOf(a);
+  if (!name) return [];
+  const parent = (rel: "FATHER" | "MOTHER") =>
+    rel === "FATHER" ? { nid: a.fatherNid ?? "", occupation: a.fatherOccupation ?? "" } : { nid: a.motherNid ?? "", occupation: a.motherOccupation ?? "" };
+  const rel = a.guardianRelation;
+  const rows: GuardianRow[] = [
+    { relation: rel, relationLabel: rel === "OTHER" ? (a.guardianLabel ?? "") : "", name, phone: a.phone, ...(rel === "OTHER" ? { nid: "", occupation: "" } : parent(rel)), isPrimary: true },
+  ];
+  for (const r of ["FATHER", "MOTHER"] as const) {
+    const phone = r === "FATHER" ? a.fatherPhone : a.motherPhone;
+    const dead = r === "FATHER" ? a.fatherDead : a.motherDead;
+    if (r === rel || dead || !phone || rows.some((x) => x.phone === phone)) continue;
+    rows.push({ relation: r, relationLabel: "", name: r === "FATHER" ? a.fatherName : a.motherName, phone, ...parent(r), isPrimary: false });
+  }
+  return rows;
+}
+
+/** The parents as the student keeps them (StudentInput's parent fields). */
+const studentParents = (a: ForAdmit) => ({
+  fatherName: a.fatherName, motherName: a.motherName, fatherNameEn: a.fatherNameEn ?? "", motherNameEn: a.motherNameEn ?? "",
+  fatherNid: a.fatherNid ?? "", motherNid: a.motherNid ?? "", fatherOccupation: a.fatherOccupation ?? "", motherOccupation: a.motherOccupation ?? "",
+  fatherDead: a.fatherDead, motherDead: a.motherDead,
+});
 
 /** The admission form's starting values from an application (`values` keys of student-fields.tsx). */
 export function admitFormValues(a: ForAdmit, sectionId: number | null, today: string): Record<string, string> {
-  const parent = parentOf(a);
-  return {
+  const guardians = applicationGuardians(a);
+  const p = studentParents(a);
+  const values: Record<string, string> = {
     "student.nameBn": a.nameBn, "student.nameEn": a.nameEn, "student.dateOfBirth": a.dateOfBirth.toISOString().slice(0, 10),
     "student.gender": a.gender, "student.religion": a.religion, "student.birthRegNo": a.birthRegNo,
-    "student.presentAddress": a.address, "student.previousSchool": a.prevSchool ?? "", "student.admissionDate": today,
+    "student.presentAddress": a.address, "student.permanentAddress": a.permanentAddress ?? "", "student.sameAddress": a.permanentAddress ? "" : "on",
+    "student.previousSchool": a.prevSchool ?? "", "student.admissionDate": today,
+    "student.fatherName": p.fatherName, "student.motherName": p.motherName, "student.fatherNameEn": p.fatherNameEn, "student.motherNameEn": p.motherNameEn,
+    "student.fatherNid": p.fatherNid, "student.motherNid": p.motherNid, "student.fatherOccupation": p.fatherOccupation, "student.motherOccupation": p.motherOccupation,
+    "student.fatherDead": p.fatherDead ? "on" : "", "student.motherDead": p.motherDead ? "on" : "",
     "enrollment.sessionId": String(a.seat.circular.sessionId), "enrollment.sectionId": sectionId ? String(sectionId) : "", "enrollment.groupId": a.groupId ? String(a.groupId) : "",
     primaryGuardian: "0",
-    "guardians.0.relation": a.guardianRelation, "guardians.0.name": parent ?? "", "guardians.0.phone": a.phone,
-    // the other parent by name only (no phone in the application): the clerk adds it if they have it
-    "guardians.1.relation": a.guardianRelation === "MOTHER" ? "FATHER" : "MOTHER",
   };
+  if (guardians.length === 0) {
+    // an older application with "someone else": the clerk writes who
+    Object.assign(values, { "guardians.0.relation": a.guardianRelation, "guardians.0.phone": a.phone });
+  }
+  guardians.forEach((g, i) => {
+    Object.assign(values, {
+      [`guardians.${i}.relation`]: g.relation, [`guardians.${i}.relationLabel`]: g.relationLabel, [`guardians.${i}.name`]: g.name,
+      [`guardians.${i}.phone`]: g.phone, [`guardians.${i}.nid`]: g.nid, [`guardians.${i}.occupation`]: g.occupation,
+    });
+  });
+  return values;
 }
 
 export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; studentCode: string } | { applicationId: number; appNo: string; ok: false; error: string };
@@ -278,8 +324,8 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
   const today = toDhakaYmd(now);
   const outcomes: AdmitOutcome[] = [];
   for (const a of apps) {
-    const parent = parentOf(a);
-    if (!parent) {
+    const guardians = applicationGuardians(a);
+    if (guardians.length === 0) {
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: "guardianForm" });
       continue;
     }
@@ -287,9 +333,10 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
     const input = AdmissionInput.safeParse({
       student: {
         nameBn: a.nameBn, nameEn: a.nameEn, dateOfBirth: a.dateOfBirth.toISOString().slice(0, 10), gender: a.gender, religion: a.religion, bloodGroup: "",
-        birthRegNo: a.birthRegNo, presentAddress: a.address, permanentAddress: "", sameAddress: false, previousSchool: a.prevSchool ?? "", admissionDate: today,
+        birthRegNo: a.birthRegNo, presentAddress: a.address, permanentAddress: a.permanentAddress ?? "", sameAddress: !a.permanentAddress, previousSchool: a.prevSchool ?? "", admissionDate: today,
+        ...studentParents(a),
       },
-      guardians: [{ relation: a.guardianRelation, name: parent, phone: a.phone, nid: "", occupation: "", isPrimary: true }],
+      guardians,
       enrollment: { sessionId: seat.circular.sessionId, sectionId, roll: (last._max.roll ?? 0) + 1, groupId: a.groupId ?? "", electiveSubjectIds: [], optionalSubjectId: "" },
     });
     if (!input.success) {

@@ -9,9 +9,12 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2 } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
 import { getCurrentSchool } from "@/lib/tenant";
+import { dhakaWhen } from "@/lib/dates";
 import { forSchool } from "@/server/db/school-db";
+import { fileDataUri } from "@/server/storage/data-uri";
 import { applicationByToken } from "@/server/admission/applications";
 import { GATEWAY_MIN } from "@/server/admission/pay-schema";
+import { examReady } from "@/server/admission/admission-exam";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
@@ -35,6 +38,8 @@ async function Copy({ params, searchParams }: Props) {
   const token = (await params).token;
   const [a, pays, settings] = await Promise.all([applicationByToken(sdb, token), applicationPayments(sdb, token), paySettings(sdb)]);
   if (!a || !pays) notFound();
+  // inside the page: the parent isn't logged in, so a private file's link wouldn't open for them
+  const photo = await fileDataUri(a.photoKey);
   const sp = await searchParams;
   const fresh = sp.new === "1";
   const landed = typeof sp.pay === "string" ? sp.pay : null; // back from the gateway
@@ -63,11 +68,18 @@ async function Copy({ params, searchParams }: Props) {
           [t("fields.sscGpa"), a.sscGpa],
         ] as [string, string | null][])
       : []),
-    [t("fields.fatherName"), a.fatherName],
-    [t("fields.motherName"), a.motherName],
-    [t("fields.guardianRelation"), tf(`relations.${a.guardianRelation}`)],
+    // the parents: "করিম উদ্দিন (MD. KARIM UDDIN)", then what else the family gave
+    ...(["father", "mother"] as const).flatMap((who) => {
+      const x = who === "father"
+        ? { name: a.fatherName, en: a.fatherNameEn, dead: a.fatherDead, phone: a.fatherPhone, nid: a.fatherNid, work: a.fatherOccupation }
+        : { name: a.motherName, en: a.motherNameEn, dead: a.motherDead, phone: a.motherPhone, nid: a.motherNid, work: a.motherOccupation };
+      const more: [string, string | null][] = [[t(`parent.review.${who}Phone`), x.phone], [t(`parent.review.${who}Nid`), x.nid], [t(`parent.review.${who}Occupation`), x.work]];
+      return [[t(`parent.review.${who}Name`), [x.name, x.en && `(${x.en})`, x.dead && `· ${t("parent.dead")}`].filter(Boolean).join(" ")] as [string, string | null], ...more.filter(([, v]) => v)];
+    }),
+    [t("fields.guardianRelation"), a.guardianRelation === "OTHER" && a.guardianName ? `${a.guardianName} (${a.guardianLabel ?? tf("relations.OTHER")})` : tf(`relations.${a.guardianRelation}`)],
     [t("fields.phone"), a.phone],
-    [t("fields.address"), a.address],
+    [t("place.present"), a.address],
+    ...(a.permanentAddress || a.photoKey ? [[t("place.permanent"), a.permanentAddress ?? t("place.same")] as [string, string | null]] : []),
   ];
 
   return (
@@ -96,7 +108,11 @@ async function Copy({ params, searchParams }: Props) {
         </header>
 
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
+          {photo && (
+            // eslint-disable-next-line @next/next/no-img-element -- the photo itself, inside the page
+            <img src={photo} alt={t("photoAlt")} className="h-32 w-24 border border-[#AEB7C0] object-cover" id="copy-photo" />
+          )}
+          <div className="mr-auto">
             <p className="text-sm text-[#56616D]">{t("appNo")}</p>
             <p className="font-mono text-3xl font-bold tracking-wide text-[var(--site-main)]" id="copy-appno">{a.appNo}</p>
           </div>
@@ -115,6 +131,22 @@ async function Copy({ params, searchParams }: Props) {
             </div>
           ))}
         </dl>
+
+        {/* the admission test: once the office has set it and given a roll, until the result */}
+        {!a.seat.resultAt && examReady(a.seat, a) && (
+          <div className="mt-6 border-2 border-[var(--site-main)] p-4" id="copy-exam">
+            <p className="font-bold">{t("exam.title")}</p>
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+              <div><dt className="text-[#56616D]">{t("exam.roll")}</dt><dd className="text-2xl font-bold" id="copy-exam-roll">{format.number(a.examRoll!)}</dd></div>
+              <div><dt className="text-[#56616D]">{t("exam.when")}</dt><dd className="font-semibold">{dhakaWhen(a.seat.examAt!, bn)}</dd></div>
+              <div><dt className="text-[#56616D]">{t("exam.where")}</dt><dd className="font-semibold">{a.seat.examPlace}</dd></div>
+            </dl>
+            <a href={`/admission/a/${a.token}/admit-card`} target="_blank" rel="noopener" className="mt-3 inline-flex h-10 items-center gap-1.5 bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)] print:hidden" id="copy-admit-card">
+              {t("exam.download")}
+            </a>
+            <p className="mt-2 text-sm text-[#2E3A46]">{t("exam.bring")}</p>
+          </div>
+        )}
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="border border-[#E2E6EA] p-4">

@@ -22,7 +22,7 @@ function ErrorLine({ state }: { state: SelectState }) {
 }
 
 /** The admission test's marks, one row per accepted child. */
-export function MarksForm({ action, rows }: { action: Action; rows: { id: number; appNo: string; name: string; marks: string | null; absent: boolean }[] }) {
+export function MarksForm({ action, rows }: { action: Action; rows: { id: number; appNo: string; roll: string | null; name: string; marks: string | null; absent: boolean }[] }) {
   const t = useTranslations("admissionSelect");
   const [state, formAction, pending] = useActionState(action, {});
   const v = (id: number, k: "marks" | "absent") => state.values?.[`${k}_${id}`];
@@ -32,11 +32,12 @@ export function MarksForm({ action, rows }: { action: Action; rows: { id: number
       <div key={state.at ?? 0} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
-            <tr><th className="px-3 py-2 font-medium">{t("appNo")}</th><th className="px-3 py-2 font-medium">{t("child")}</th><th className="px-3 py-2 font-medium">{t("marks")}</th><th className="px-3 py-2 font-medium">{t("absent")}</th></tr>
+            <tr><th className="px-3 py-2 text-right font-medium">{t("exam.roll")}</th><th className="px-3 py-2 font-medium">{t("appNo")}</th><th className="px-3 py-2 font-medium">{t("child")}</th><th className="px-3 py-2 font-medium">{t("marks")}</th><th className="px-3 py-2 font-medium">{t("absent")}</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t" data-marks={r.appNo}>
+                <td className="px-3 py-1.5 text-right tabular-nums">{r.roll ?? "—"}</td>
                 <td className="px-3 py-1.5 font-mono">{r.appNo}</td>
                 <td className="px-3 py-1.5">{r.name}</td>
                 <td className="px-3 py-1.5">
@@ -189,6 +190,54 @@ export function AdmitAllForm({ action, sections }: { action: Action; sections: {
           )}
         </div>
       )}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** The admission test's date and time, place and rules (EXAM classes, before the result). */
+export function ExamScheduleForm({ action, values }: { action: Action; values: { examAt: string; examPlace: string; examNote: string } }) {
+  const t = useTranslations("admissionSelect.exam");
+  const [state, formAction, pending] = useActionState(action, {});
+  const v = { ...values, ...state.values };
+  const err = (k: string) => state.errors?.[k] && <p role="alert" className="text-sm text-destructive" data-error={k}>{t(`errors.${state.errors[k]}`)}</p>;
+  return (
+    <form action={formAction} className="space-y-3" id="exam-form">
+      <div key={state.at ?? 0} className="grid gap-3 sm:grid-cols-[14rem_1fr]">
+        <div className="space-y-1">
+          <Label htmlFor="examAt">{t("at")}</Label>
+          <Input id="examAt" name="examAt" type="datetime-local" defaultValue={v.examAt} aria-invalid={!!state.errors?.examAt} />
+          {err("examAt")}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="examPlace">{t("place")}</Label>
+          <Input id="examPlace" name="examPlace" defaultValue={v.examPlace} maxLength={200} placeholder={t("placeHint")} aria-invalid={!!state.errors?.examPlace} />
+          {err("examPlace")}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label htmlFor="examNote">{t("note")}</Label>
+          <Textarea id="examNote" name="examNote" defaultValue={v.examNote} rows={3} maxLength={1000} placeholder={t("noteHint")} />
+          <p className="text-xs text-muted-foreground">{t("noteHelp")}</p>
+          {err("examNote")}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending} id="exam-save">{pending ? t("saving") : t("save")}</Button>
+        {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("saved")}</span>}
+      </div>
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** Give test rolls to the accepted children who have none yet. */
+export function RollsButton({ action, waiting }: { action: () => Promise<SelectState>; waiting: number }) {
+  const t = useTranslations("admissionSelect.exam");
+  const [state, formAction, pending] = useActionState<SelectState>(() => action(), {});
+  return (
+    <form action={formAction} className="inline-flex flex-col gap-1">
+      <Button type="submit" size="sm" variant={waiting > 0 ? "default" : "outline"} disabled={pending || waiting === 0} id="give-rolls">{t("giveRolls", { n: waiting })}</Button>
+      {state.done && state.counts && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400" id="rolls-done">{t("rollsGiven", { from: state.counts.from, to: state.counts.to })}</span>}
       <ErrorLine state={state} />
     </form>
   );

@@ -8,8 +8,10 @@ import { db } from "@/lib/db";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { SchoolDb } from "@/server/db/school-db";
-import { admissionResultSms, tryAutoSms } from "@/server/sms/auto";
+import { admissionExamSms, admissionResultSms, tryAutoSms } from "@/server/sms/auto";
 import type { AutoSms } from "@/server/sms/auto-text";
+import { giveExamRolls, saveExamSchedule } from "./admission-exam";
+import { dhakaLocalInput, ExamScheduleInput } from "./admission-schema";
 import { admitSelected, callNextWaiting, cancelSelected, publishResult, runSelection, saveExamMarks, undoSelection, type AdmitOutcome, type MarkEntry } from "./selection";
 
 export type SelectState = {
@@ -139,4 +141,46 @@ export async function admitSelectedAction(seatId: number, _prev: SelectState, fo
   refresh();
   revalidatePath("/admin/students");
   return { done: true, outcomes: r.outcomes, at: now() };
+}
+
+// ── The admission test (EXAM classes) ─────────────────────────────────
+
+export async function saveExamScheduleAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const raw = { examAt: String(formData.get("examAt") ?? ""), examPlace: String(formData.get("examPlace") ?? ""), examNote: String(formData.get("examNote") ?? "") };
+  const parsed = ExamScheduleInput.safeParse(raw);
+  if (!parsed.success) return { errors: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])), values: raw, at: now() };
+  const r = await saveExamSchedule(sdb, school.id, seatId, parsed.data, user.id);
+  if (!r.ok) return { error: r.error, values: raw, at: now() };
+  refresh();
+  return { done: true, values: { ...raw, examAt: dhakaLocalInput(parsed.data.examAt) }, at: now() };
+}
+
+export async function giveExamRollsAction(seatId: number): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const r = await giveExamRolls(sdb, school.id, seatId, user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  refresh();
+  return { done: true, counts: { given: r.given ?? 0, from: r.from ?? 0, to: r.to ?? 0 }, at: now() };
+}
+
+/** Every child with a roll: when, where, their roll (a changed date or place goes again to all). */
+export async function examSmsAction(seatId: number): Promise<SelectState> {
+  const { school, sdb } = await office();
+  const seat = await sdb.admissionSeat.findUnique({ where: { id: seatId }, select: { selection: true, examAt: true, examPlace: true, resultAt: true, class: { select: { nameBn: true, nameEn: true } } } });
+  if (!seat || seat.selection !== "EXAM") return { error: "notExam", at: now() };
+  if (!seat.examAt || !seat.examPlace) return { error: "noSchedule", at: now() };
+  if (seat.resultAt) return { error: "published", at: now() };
+  const apps = await sdb.admissionApplication.findMany({
+    where: { seatId, examRoll: { not: null }, status: { in: ["PAID", "SELECTED", "WAITING", "NOT_SELECTED"] } },
+    orderBy: { examRoll: "asc" },
+    select: { id: true, phone: true, examRoll: true },
+  });
+  if (apps.length === 0) return { error: "noRolls", at: now() };
+  const s = await schoolForSms(school.id);
+  const sms = await tryAutoSms(() =>
+    admissionExamSms(sdb, s, seat.class, { at: seat.examAt!, place: seat.examPlace! }, apps.map((a) => ({ to: a.phone, applicationId: a.id, roll: a.examRoll! }))),
+  );
+  refresh();
+  return { done: true, sms, at: now() };
 }

@@ -55,3 +55,17 @@ export const dateOnly = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 
 /** A @db.Date value from Prisma → "2026-01-01". */
 export const ymdOf = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * A moment in Dhaka time as people say it: "শনিবার, ৫ ডিসেম্বর ২০২৬, সকাল ১০:০০" /
+ * "Saturday, 5 December 2026, 10:00 am" (Intl's Bangla puts "এ … AM", which reads wrong).
+ */
+export function dhakaWhen(at: Date, bn: boolean): string {
+  const local = new Date(at.getTime() + 6 * 3600_000); // Dhaka is UTC+6, no summer time
+  const day = new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(local);
+  const h = local.getUTCHours();
+  const time = `${h % 12 === 0 ? 12 : h % 12}:${String(local.getUTCMinutes()).padStart(2, "0")}`;
+  if (!bn) return `${day}, ${time} ${h < 12 ? "am" : "pm"}`;
+  const part = h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত";
+  return `${day.replace(/, (\S+)$/, " $1")}, ${part} ${time.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}`;
+}

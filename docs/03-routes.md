@@ -157,6 +157,7 @@ Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSect
 | --- | --- | --- | --- |
 | `/admin/students` | A, O, C, CT | খোঁজা ও ফিল্টার, Excel/PDF এক্সপোর্ট | 3.3 |
 | `/admin/students/new` (`?application=` নির্বাচিত অনলাইন আবেদন থেকে ভরা ফর্ম; ভর্তি হলে আবেদন ADMITTED) | A, O | ভর্তি ফর্ম (শিক্ষার্থী + অভিভাবক + এনরোলমেন্ট) | 3.1, 3.2 |
+| `/admin/students/import` | A, O | তালিকা থেকে শিক্ষার্থী (Excel/CSV): আগে পুরো তালিকা যাচাই (কিছু সেভ হয় না, প্রতিটা ভুল ঘর দেখায়), সব ঠিক হলে admitStudent() দিয়ে সবাই; একই মোবাইলে ভাই-বোন এক অভিভাবকে; পিতা-মাতার নাম Student.fatherName/motherName | 3.1 |
 | `/admin/students/[id]` | A, O, C, CT | প্রোফাইল ট্যাব: তথ্য, অভিভাবক, এনরোলমেন্ট ইতিহাস, হাজিরা, ফি, রেজাল্ট | 3.4 |
 | `/admin/students/[id]/edit` | A, O | এডিট (অডিট লগসহ) | 3.4 |
 | `/admin/students/[id]/tc` | A, O | চলে যাওয়া: ধরন (TC / পড়া ছেড়ে দিয়েছে / অন্য; ড্রপআউট TC পায় না), "চলে গেছে" স্ট্যাটাস, বকেয়া সতর্কতা | 3.7 |
@@ -211,7 +212,7 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | --- | --- | --- | --- |
 | `/admin/exams` | A | পরীক্ষা তালিকা | 7.1 |
 | `/admin/exams/new`, `/admin/exams/[id]` | A | পরীক্ষা, ক্লাস, বিষয়ভিত্তিক নম্বর বণ্টন, তারিখ | 7.1 |
-| `/admin/exams/[id]/marks` | T, CT, A | সেকশন-বিষয় বেছে মার্কস এন্ট্রি; Excel টেমপ্লেট ও আপলোড | 7.2 |
+| `/admin/exams/[id]/marks` | T, CT, A | সেকশন-বিষয় বেছে মার্কস এন্ট্রি; Excel টেমপ্লেট ও আপলোড; পুরো শাখার সব বিষয় এক Excel-এ (যাচাই করে সেভ) | 7.2 |
 | `/admin/exams/[id]/admit-cards` | A, O | অ্যাডমিট কার্ড ও সিট প্ল্যান | 7.6 |
 | `/admin/results/config` | A | ক্লাসভিত্তিক পদ্ধতি: শুধু বার্ষিক / ওয়েটেড, ওয়েটেজ | 7.4 |
 | `/admin/results` | A, CT | রেজাল্ট ব্যাচ তালিকা | 7.5 |
@@ -303,6 +304,11 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/admission/bkash/callback` | GET | বিকাশ (অভিভাবককে ফেরত পাঠায়, `paymentID`, `status`) | ঠিকানার `status` বিশ্বাস নয়: সার্ভার নিজে বিকাশে execute করে (উত্তর অস্পষ্ট হলে status জিজ্ঞেস করে); শুধু Completed, আমাদের invoice (tranId) আর হুবহু টাকা হলে VERIFIED ও আবেদন গৃহীত; অন্য স্কুলের paymentID পাওয়া যায় না |
 | `/api/super/export/[report]` | GET | ব্রাউজার | SUPER_ADMIN, শুধু মূল সাইটে | `sms-money?month=` (SMS আয়-লাভ, স্কুলভিত্তিক), Excel; `&format=pdf` দিলে PDF |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
+| `/api/templates/marks-section?exam=&section=` | GET | ব্রাউজার | T, CT, A | এক শাখার সব বিষয়ের নম্বরের একটা Excel (শিক্ষক শুধু নিজের বিষয়) |
+| `/api/geo/[upazilaId]` | GET | ব্রাউজার | সবাই (লগইন ছাড়া) | এক উপজেলার ইউনিয়ন ও ডাকঘরের তালিকা (অনলাইন ভর্তির ঠিকানা; দেশের পাবলিক তালিকা) |
+| `/api/pdf/admission-cards/[seatId]` | GET | ব্রাউজার | A, OS (admission.manage) | ভর্তি পরীক্ষার প্রবেশপত্র: এক শ্রেণির রোল পাওয়া সবাই, রোলের ক্রমে, A4-এ ২টি |
+| `/admission/a/[token]/admit-card` | GET | ব্রাউজার | অভিভাবক (লগইন ছাড়া, আবেদনের গোপন লিংক) | নিজের সন্তানের ভর্তি পরীক্ষার প্রবেশপত্র (তারিখ ও রোল দেওয়ার পরে) |
+| `/api/templates/students?format=xlsx\|csv` | GET | ব্রাউজার | A, O | শিক্ষার্থী তালিকার খালি টেমপ্লেট (ড্রপডাউন, টেক্সট কলাম, নির্দেশনা শিট) |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |

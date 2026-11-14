@@ -14,7 +14,10 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
 import { toDhakaYmd } from "@/lib/dates";
-import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, classRules, formNeeds, normalizeAppNo, seatPhase, type ApplicationInput, type RawExtras } from "./admission-schema";
+import { placeLine, placeOk } from "@/server/geo/local";
+import { getFileStore } from "@/server/storage";
+import { cleanImage } from "@/server/storage/images";
+import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, classRules, formNeeds, normalizeAppNo, PHOTO_PREFIX, seatPhase, type ApplicationInput, type RawExtras } from "./admission-schema";
 
 export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
 export const APPLICATION_PAGE_SIZE = 50;
@@ -60,8 +63,26 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
   if (same) return { ok: false, error: "duplicate", errors: { birthRegNo: "duplicate" } };
   if (byIp >= APPLY_PER_IP_HOUR || byPhone >= APPLY_PER_PHONE) return { ok: false, error: "tooMany" };
 
+  // the union must be one of the upazila's (the browser only knew the upazila)
+  const placeErrors: Record<string, string> = {};
+  if (!placeOk(input.present)) placeErrors["present.union"] = "union";
+  if (input.permanent && !placeOk(input.permanent)) placeErrors["permanent.union"] = "union";
+  if (Object.keys(placeErrors).length) return { ok: false, error: "fields", errors: placeErrors };
+
+  // the photo, cleaned like every other (real JPEG/PNG, 3:4, no hidden data), under the school's folder
+  const cleaned = await cleanImage(Buffer.from(input.photo.slice(PHOTO_PREFIX.length), "base64"), "photo");
+  if (!cleaned.ok) return { ok: false, error: "fields", errors: { photo: "photo" } };
+  const store = getFileStore();
+  const photoKey = `schools/${schoolId}/applications/${randomBytes(9).toString("hex")}.${cleaned.ext}`;
+  await store.put(photoKey, cleaned.data);
+
   const prefix = appNo(seat.circular.session.name, 0).slice(0, 5); // "2027-"
-  const { seatId, dateOfBirth, ...rest } = input;
+  const { seatId, dateOfBirth, present, permanent, photo, ...rest } = input;
+  void photo; // stored above as a file, not in the row
+  const places = {
+    address: placeLine(present), presentPlace: present,
+    permanentAddress: permanent ? placeLine(permanent) : null, permanentPlace: permanent ?? Prisma.DbNull,
+  };
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       return await sdb.$transaction(async (tx) => {
@@ -69,26 +90,36 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
         const taken = await tx.admissionApplication.count({ where: { appNo: { startsWith: prefix } } });
         const no = appNo(seat.circular.session.name, taken + 1 + attempt);
         const token = randomBytes(18).toString("base64url");
-        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...rules.extras, dateOfBirth: dateOnly(dateOfBirth), ip } });
+        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...places, photoKey, ...rules.extras, dateOfBirth: dateOnly(dateOfBirth), ip } });
         return { ok: true as const, token, appNo: no };
       });
     } catch (e) {
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) {
+        await store.delete(photoKey).catch(() => {});
+        throw e;
+      }
       const target = String((e.meta as { target?: unknown } | undefined)?.target ?? "");
-      if (target.includes("birthRegNo")) return { ok: false, error: "duplicate", errors: { birthRegNo: "duplicate" } };
+      if (target.includes("birthRegNo")) {
+        await store.delete(photoKey).catch(() => {});
+        return { ok: false, error: "duplicate", errors: { birthRegNo: "duplicate" } };
+      }
       // two parents got the same number at the same moment: take the next one
     }
   }
+  await store.delete(photoKey).catch(() => {});
   return { ok: false, error: "busy" };
 }
 
 const fullSelect = {
   id: true, appNo: true, token: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
+  fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
+  motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
+  guardianName: true, guardianLabel: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, class: { select: { nameBn: true, nameEn: true } } } },
+  seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
-  meritPos: true,
+  meritPos: true, examRoll: true,
 } as const;
 
 /**

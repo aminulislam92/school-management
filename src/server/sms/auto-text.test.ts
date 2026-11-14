@@ -35,3 +35,13 @@ describe("automatic SMS text", () => {
     expect(resultKey(3, 12, "4.50", 2)).toBe("result:3:12:4.50:2");
   });
 });
+
+describe("a time inside an SMS", () => {
+  it("Dhaka time, with the part of the day in Bangla", async () => {
+    const { smsDateTime } = await import("./auto-text");
+    expect(smsDateTime(new Date("2026-12-05T04:00:00Z"), "bn")).toBe("৫ ডিসেম্বর, সকাল ১০:০০");
+    expect(smsDateTime(new Date("2026-12-05T08:30:00Z"), "bn")).toBe("৫ ডিসেম্বর, দুপুর ২:৩০");
+    expect(smsDateTime(new Date("2026-12-04T18:05:00Z"), "en")).toBe("5 December, 12:05 am");
+    expect(smsDateTime(new Date("2026-12-05T10:00:00Z"), "en")).toBe("5 December, 4:00 pm");
+  });
+});

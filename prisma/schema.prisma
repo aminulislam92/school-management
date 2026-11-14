@@ -415,6 +415,10 @@ model AdmissionSeat {
   selectedAt  DateTime? // when the merit / waiting lists were made; null = not yet
   resultAt    DateTime? // published: parents see it, the lists are fixed
   resultNote  String?            @db.Text // what the chosen must do (documents, last day to get admitted)
+  // EXAM: the admission test (printed on the admit cards, sent by SMS); each accepted child gets a test roll
+  examAt      DateTime? // date and time of the test
+  examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
+  examNote    String?            @db.Text // what to bring / rules, one per line
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
@@ -443,9 +447,29 @@ model AdmissionApplication {
   prevClass        String?
   fatherName       String
   motherName       String
+  // the parents in full (all optional): English names for the board's registration, their own
+  // mobile (a parent who isn't the guardian), NID, work; a parent who has died is marked so
+  fatherNameEn     String?           @db.VarChar(100)
+  motherNameEn     String?           @db.VarChar(100)
+  fatherPhone      String?           @db.VarChar(11)
+  motherPhone      String?           @db.VarChar(11)
+  fatherNid        String?           @db.VarChar(17)
+  motherNid        String?           @db.VarChar(17)
+  fatherOccupation String?           @db.VarChar(80)
+  motherOccupation String?           @db.VarChar(80)
+  fatherDead       Boolean           @default(false)
+  motherDead       Boolean           @default(false)
   guardianRelation GuardianRelation  @default(FATHER)
-  phone            String // the parent's mobile: SMS and the status lookup
-  address          String            @db.Text
+  guardianName     String?           @db.VarChar(100) // OTHER: the guardian's name
+  guardianLabel    String?           @db.VarChar(40) // OTHER: who they are to the child ("চাচা")
+  phone            String // the guardian's mobile: SMS and the status lookup
+  address          String            @db.Text // the present address as one line
+  permanentAddress String?           @db.Text // null: the same as the present one
+  // the addresses as picked (division … union, village, post office): src/lib/geo/areas.ts Place
+  presentPlace     Json?
+  permanentPlace   Json?
+  photoKey         String? // the child's photo (storage key, private); copied to the student on admission
+  examRoll         Int? // the admission test's roll in its class (seat), given by the office before the test
   groupId          Int? // class 9 / 11: the group asked for
   sscRoll          String? // class 11: the SSC (or equivalent) result
   sscRegNo         String?
@@ -475,6 +499,7 @@ model AdmissionApplication {
   @@unique([schoolId, appNo])
   @@index([schoolId, phone])
   @@index([seatId, status])
+  @@unique([seatId, examRoll])
 }
 
 // The school's public home page (T6.8): what the school's admin writes and picks. One per
@@ -822,6 +847,18 @@ model Student {
   presentAddress   String?       @db.Text
   permanentAddress String?       @db.Text
   previousSchool   String?
+  // parents' names when they aren't guardians with their own phone (a list upload gives one
+  // number); the marksheet prints a FATHER / MOTHER guardian's name first, else these
+  fatherName       String?       @db.VarChar(100)
+  motherName       String?       @db.VarChar(100)
+  fatherNameEn     String?       @db.VarChar(100)
+  motherNameEn     String?       @db.VarChar(100)
+  fatherNid        String?       @db.VarChar(17)
+  motherNid        String?       @db.VarChar(17)
+  fatherOccupation String?       @db.VarChar(80)
+  motherOccupation String?       @db.VarChar(80)
+  fatherDead       Boolean       @default(false)
+  motherDead       Boolean       @default(false)
   admissionDate    DateTime      @db.Date
   status           StudentStatus @default(ACTIVE)
   leftAt           DateTime?
@@ -864,6 +901,8 @@ model StudentGuardian {
   studentId  Int
   guardianId Int
   relation   GuardianRelation
+  // OTHER: who they are to this child, in the school's words ("চাচা", "নানা", "বড় ভাই")
+  relationLabel String?       @db.VarChar(40)
   isPrimary  Boolean          @default(false) // gets SMS and OTP
 
   student  Student  @relation(fields: [studentId], references: [id])

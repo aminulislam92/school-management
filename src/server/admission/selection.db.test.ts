@@ -9,6 +9,11 @@ import { createSchool } from "@/server/super/schools";
 import { AdmissionInput } from "@/server/students/admission-schema";
 import { admitStudent } from "@/server/students/admission";
 import { parseApplicationForm, type RawExtras, type SeatInput } from "./admission-schema";
+import { getFileStore } from "@/server/storage";
+import { admissionCardsHtml } from "@/server/pdf/templates/admission-card";
+import { admissionExamSms } from "@/server/sms/auto";
+import { examCardData, examReady, giveExamRolls, saveExamSchedule } from "./admission-exam";
+import { APPLICATION_FILLER } from "./application-fixture";
 import { applicationByToken, submitApplication } from "./applications";
 import { getCircular, saveCircular, setCircularPublished } from "./circulars";
 import { acceptApplication } from "./payments";
@@ -49,7 +54,7 @@ async function apply(key: string, seatId: number, nameEn: string) {
   const f = new FormData();
   const v = {
     seatId: String(seatId), nameBn: "শিশু", nameEn, dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: `2020${String(n).padStart(13, "0")}`,
-    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম উদ্দিন", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, address: "চরপাড়া, ময়মনসিংহ",
+    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম উদ্দিন", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, ...APPLICATION_FILLER,
   };
   for (const [k, x] of Object.entries(v)) f.set(k, x);
   const p = parseApplicationForm(f, APPLY);
@@ -95,6 +100,7 @@ afterAll(async () => {
     await db.schoolCounter.deleteMany({ where });
     await db.section.deleteMany({ where });
     await db.smsMessage.deleteMany({ where });
+    await db.smsCreditTransaction.deleteMany({ where });
     await db.auditLog.deleteMany({ where });
     await db.subscription.deleteMany({ where });
     await db.staff.deleteMany({ where });
@@ -179,6 +185,51 @@ describe("choosing by lottery", () => {
   });
 });
 
+describe("the admission test: date, rolls, admit cards, SMS", () => {
+  const when = { examAt: new Date("2026-12-05T04:00:00Z"), examPlace: "মূল ভবন, নিচতলা", examNote: "কলম আনতে হবে" };
+  it("only an EXAM class has a test; the rolls go by application number and never change", async () => {
+    expect(await saveExamSchedule(sdb(), S, lotterySeat, when, actor)).toEqual({ ok: false, error: "notExam" });
+    expect(await saveExamSchedule(forSchool(other), other, examSeat, when, actor)).toEqual({ ok: false, error: "notFound" });
+    expect(await saveExamSchedule(sdb(), S, examSeat, when, actor)).toEqual({ ok: true });
+    expect(await giveExamRolls(sdb(), S, examSeat, actor)).toEqual({ ok: true, given: 3, from: 1, to: 3 });
+    expect(await giveExamRolls(sdb(), S, examSeat, actor)).toEqual({ ok: false, error: "noneToRoll" });
+    const rolls = await db.admissionApplication.findMany({ where: { seatId: examSeat }, orderBy: { appNo: "asc" }, select: { id: true, examRoll: true } });
+    expect(rolls.map((r) => r.examRoll)).toEqual([1, 2, 3]);
+    expect(rolls[0].id).toBe(apps.x.id);
+  });
+  it("the admit cards: the whole class by roll, or the parent's one child", async () => {
+    const all = await examCardData(sdb(), examSeat);
+    expect(all?.cards.map((c) => [c.roll, c.appNo])).toEqual([[1, apps.x.appNo], [2, apps.y.appNo], [3, apps.z.appNo]]);
+    expect(all?.cards[0].photo).toMatch(/^data:image\/jpeg;base64,/);
+    expect(all?.exam).toEqual({ at: when.examAt, place: "মূল ভবন, নিচতলা", rules: ["কলম আনতে হবে"] });
+    expect((await examCardData(sdb(), examSeat, apps.y.id))?.cards.map((c) => c.roll)).toEqual([2]);
+    expect(await examCardData(sdb(), lotterySeat)).toBeNull();
+    expect(await examCardData(forSchool(other), examSeat)).toBeNull();
+    const html = admissionCardsHtml({ data: all!, bn: true, fontCss: "", number: String, when: "৫ ডিসেম্বর", labels: { title: "প্রবেশপত্র", test: "ভর্তি পরীক্ষা", session: "শিক্ষাবর্ষ", roll: "রোল", name: "নাম", father: "পিতা", mother: "মাতা", class: "শ্রেণি", appNo: "আবেদন", when: "সময়", where: "কেন্দ্র", photo: "ছবি", rulesTitle: "নির্দেশনা", rules: ["প্রবেশপত্র আনুন"], headTeacher: "প্রধান শিক্ষক", eiin: "EIIN" } });
+    expect(html.match(/class="card"/g)).toHaveLength(3);
+    expect(html.match(/class="sheet"/g)).toHaveLength(2); // two to a page
+    expect(html).toContain("<li>কলম আনতে হবে</li><li>প্রবেশপত্র আনুন</li>");
+  });
+  it("one SMS each; a new date goes out again, the same one doesn't", async () => {
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { smsCreditBalance: 100 } });
+    const school = { id: S, nameBn: "স্কুল", nameEn: "School", phone: null };
+    const items = [apps.x, apps.y, apps.z].map((a, i) => ({ to: `0171${String(i + 1).padStart(7, "0")}`, applicationId: a.id, roll: i + 1 }));
+    const cls = { nameBn: "দ্বিতীয় শ্রেণি", nameEn: "Class Two" };
+    expect(await admissionExamSms(sdb(), school, cls, { at: when.examAt, place: when.examPlace }, items)).toMatchObject({ status: "queued", queued: 3 });
+    expect(await admissionExamSms(sdb(), school, cls, { at: when.examAt, place: when.examPlace }, items)).toEqual({ status: "nothing" });
+    const later = new Date("2026-12-06T04:30:00Z");
+    expect(await admissionExamSms(sdb(), school, cls, { at: later, place: when.examPlace }, items.slice(0, 1))).toMatchObject({ status: "queued", queued: 1 });
+    const sent = await db.smsMessage.findMany({ where: { schoolId: S, refKey: { startsWith: `adm-exam-${apps.x.id}:` } }, orderBy: { id: "asc" }, select: { body: true } });
+    expect(sent.map((m) => m.body)).toEqual([
+      "স্কুল: দ্বিতীয় শ্রেণি ভর্তি পরীক্ষা ৫ ডিসেম্বর, সকাল ১০:০০, মূল ভবন, নিচতলা। রোল ১। প্রবেশপত্র আবেদনের কপিতে।",
+      "স্কুল: দ্বিতীয় শ্রেণি ভর্তি পরীক্ষা ৬ ডিসেম্বর, সকাল ১০:৩০, মূল ভবন, নিচতলা। রোল ১। প্রবেশপত্র আবেদনের কপিতে।",
+    ]);
+    expect(examReady({ selection: "EXAM", examAt: when.examAt }, { status: "PAID", examRoll: 1 })).toBe(true);
+    expect(examReady({ selection: "EXAM", examAt: when.examAt }, { status: "REJECTED", examRoll: 1 })).toBe(false);
+    expect(examReady({ selection: "EXAM", examAt: null }, { status: "PAID", examRoll: 1 })).toBe(false);
+  });
+});
+
 describe("choosing by exam marks", () => {
   it("marks first; absent are not ranked; a changed mark takes the run back", async () => {
     expect(await runSelection(sdb(), S, examSeat, 1, actor, AFTER)).toEqual({ ok: false, error: "marksMissing:3" });
@@ -214,6 +265,34 @@ describe("admitting the chosen", () => {
     expect(await applicationForAdmit(sdb(), before[0].id)).toBeNull(); // admitted: not again
     // the website still lists the admitted among the chosen
     expect((await publicResult(sdb(), cid, lotterySeat))!.chosen.length).toBe(2);
+  });
+
+  it("the parents in full: an uncle as guardian, the father's own mobile, the photo copied", async () => {
+    const waiting = await db.admissionApplication.findFirstOrThrow({ where: { seatId: lotterySeat, status: { in: ["WAITING", "NOT_SELECTED"] } }, select: { id: true, photoKey: true } });
+    await db.admissionApplication.update({
+      where: { id: waiting.id },
+      data: {
+        status: "SELECTED", guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", phone: "01722000001",
+        fatherNameEn: "MD. KARIM UDDIN", fatherPhone: "01822000001", fatherNid: "1234567890", fatherOccupation: "প্রবাসী", motherDead: true,
+      },
+    });
+    const form = (await applicationForAdmit(sdb(), waiting.id))!;
+    const v = admitFormValues(form, sectionId, "2026-12-02");
+    expect([v["guardians.0.relation"], v["guardians.0.relationLabel"], v["guardians.1.relation"], v["guardians.1.phone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "FATHER", "01822000001", "on"]);
+    const r = await admitSelected(sdb(), S, lotterySeat, sectionId, actor, AFTER);
+    expect(r.ok && r.outcomes!.map((o) => o.ok)).toEqual([true]);
+    const s = await db.student.findFirstOrThrow({
+      where: { application: { id: waiting.id } },
+      select: { photoUrl: true, fatherName: true, fatherNameEn: true, fatherNid: true, fatherOccupation: true, motherDead: true, guardians: { orderBy: { isPrimary: "desc" }, select: { relation: true, relationLabel: true, isPrimary: true, guardian: { select: { name: true, phone: true, nid: true } } } } },
+    });
+    expect(s).toMatchObject({ fatherName: "করিম উদ্দিন", fatherNameEn: "MD. KARIM UDDIN", fatherNid: "1234567890", fatherOccupation: "প্রবাসী", motherDead: true });
+    expect(s.guardians.map((g) => [g.relation, g.relationLabel, g.isPrimary, g.guardian.name, g.guardian.phone, g.guardian.nid])).toEqual([
+      ["OTHER", "চাচা", true, "রফিক উদ্দিন", "01722000001", null],
+      ["FATHER", null, false, "করিম উদ্দিন", "01822000001", "1234567890"],
+    ]);
+    // the student's own copy of the photo (the application keeps its file)
+    expect(s.photoUrl).toMatch(new RegExp(`^schools/${S}/students/\\d+-[0-9a-f]{12}\\.jpg$`));
+    expect(await getFileStore().get(s.photoUrl!)).toEqual(await getFileStore().get(waiting.photoKey!));
   });
 
   it("the same application can't make a second student", async () => {

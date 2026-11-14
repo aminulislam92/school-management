@@ -19,6 +19,18 @@ export function smsDate(ymd: string, l: SmsLocale): string {
   return new Intl.DateTimeFormat(tag(l), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 }
 
+/** A time in Dhaka with its date: "৫ ডিসেম্বর, সকাল ১০:০০" / "5 December, 10:00 am". */
+export function smsDateTime(at: Date, l: SmsLocale): string {
+  const local = new Date(at.getTime() + 6 * 3600_000); // Dhaka is UTC+6, no summer time
+  const h = local.getUTCHours();
+  const m = String(local.getUTCMinutes()).padStart(2, "0");
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (l === "en") return `${smsDate(local.toISOString().slice(0, 10), l)}, ${h12}:${m} ${h < 12 ? "am" : "pm"}`;
+  const part = h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত";
+  const digits = (x: string) => x.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+  return `${smsDate(local.toISOString().slice(0, 10), l)}, ${part} ${digits(`${h12}:${m}`)}`;
+}
+
 /** "1500.00" → "১,৫০০"; "1500.50" → "১,৫০০.৫০". Money comes as a string (Decimal), never a float. */
 export function smsAmount(amount: string, l: SmsLocale): string {
   const [whole, frac = ""] = amount.split(".");

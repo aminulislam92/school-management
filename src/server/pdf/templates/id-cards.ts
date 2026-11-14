@@ -51,9 +51,10 @@ const CSS = `
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Hind Siliguri", sans-serif; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet { width: 297mm; height: 210mm; padding: 18mm 7.5mm 0; display: flex; gap: 3mm; page-break-after: always; }
+.sheet { width: 297mm; height: 210mm; padding: 18mm 7.5mm 0; display: flex; gap: 3mm; }
 .pair { display: flex; flex-direction: column; gap: 2mm; }
-.sheet:last-child { page-break-after: auto; }
+/* a page before every sheet but the first (not "after each but the last": the PDF credit is added after the sheets) */
+.sheet + .sheet { break-before: page; }
 .card { width: 54mm; height: 85.6mm; border: 0.2mm solid #bbb; border-radius: 2.5mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
 .head { background: #1e3a8a; color: #fff; padding: 1.6mm 2mm; display: flex; gap: 1.6mm; align-items: center; min-height: 13mm; }
 .head img { width: 9mm; height: 9mm; object-fit: contain; background: #fff; border-radius: 1mm; padding: 0.3mm; flex: none; }
@@ -143,7 +144,7 @@ function back(c: Card, o: Options): SafeHtml {
   <div class="facts">
     <table class="info">
       ${row(l.dateOfBirth, o.formatDate(c.dateOfBirth))}
-      ${g ? row(l.guardian, `${g.name} (${l.relations[g.relation]})`) : null}
+      ${g ? row(l.guardian, `${g.name} (${g.relation === "OTHER" && g.relationLabel ? g.relationLabel : l.relations[g.relation]})`) : null}
       ${row(l.mobile, g?.phone ?? null)}
       ${c.address ? html`<tr><td>${l.address}</td><td><span class="addr">: ${c.address}</span></td></tr>` : null}
       ${row(l.session, c.session)}
