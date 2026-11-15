@@ -1,4 +1,4 @@
-// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo).
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo, `album`/`caption`/`takenOn` for a gallery photo).
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
@@ -11,6 +11,8 @@ import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
 import { setMemberPhoto } from "@/server/school/committee";
+import { addPhoto } from "@/server/school/gallery";
+import { parsePhotoMeta } from "@/server/school/gallery-schema";
 
 const KINDS = {
   logo: "settings.manage",
@@ -22,6 +24,7 @@ const KINDS = {
   siteHead: "settings.manage",
   siteChair: "settings.manage", // the managing committee president's photo
   siteMember: "settings.manage", // a committee member's photo (+ memberId)
+  sitePhoto: "settings.manage", // a gallery photo (+ album, caption, takenOn)
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -69,6 +72,11 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await setPhoto(sdb, school.id, owner, id, upload, user.id);
+  } else if (kind === "sitePhoto") {
+    const meta = parsePhotoMeta(form);
+    if (!meta.success) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await addPhoto(sdb, school.id, upload, meta.data, user.id);
   } else if (kind === "siteMember") {
     const id = Number(form.get("memberId"));
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);

@@ -4342,7 +4342,8 @@
       "contact": "Contact",
       "headlines": "Headlines",
       "new": "New",
-      "committee": "Committee"
+      "committee": "Committee",
+      "gallery": "Gallery"
     },
     "noticeList": {
       "title": "Notices",
@@ -4400,6 +4401,19 @@
     },
     "committee": {
       "title": "Managing committee"
+    },
+    "gallery": {
+      "photos": "Photo gallery",
+      "videos": "Video gallery",
+      "all": "See all ({n, number})",
+      "close": "Close",
+      "prev": "Previous",
+      "next": "Next",
+      "of": "{n} of {all}",
+      "open": "View larger",
+      "play": "Play video",
+      "albums": "Albums",
+      "allAlbums": "All photos"
     }
   },
   "websiteSettings": {
@@ -4526,6 +4540,46 @@
         "post": "Enter the post, e.g. President.",
         "phone": "Enter a valid mobile number, e.g. 01712345678.",
         "tooMany": "The list is full."
+      }
+    },
+    "gallery": {
+      "back": "Website settings",
+      "title": "Website gallery",
+      "short": "Photos and YouTube videos",
+      "hint": "Photos and videos show on the home page (the newest) and on the \"Gallery\" page. Photos are public. Videos are not kept on our server: upload them to the school's YouTube channel and add the link.",
+      "photos": "Photos ({n, number})",
+      "videos": "Videos ({n, number})",
+      "addPhotos": "Add photos",
+      "addPhotosHint": "You can pick many at once. The album and date go on every photo of this batch; each can be changed later.",
+      "album": "Album (optional)",
+      "albumPh": "e.g. Annual sports 2026",
+      "day": "Date",
+      "choosePhotos": "Choose photos",
+      "uploading": "Uploading… {done, number}/{of, number}",
+      "photosFull": "At most {max, number} photos. Remove some first.",
+      "noPhotos": "No photos yet.",
+      "caption": "Caption",
+      "captionPh": "Caption (optional)",
+      "save": "Save",
+      "saved": "Saved",
+      "remove": "Remove",
+      "removePhotoAsk": "Remove this photo from the gallery?",
+      "removeVideoAsk": "Remove this video from the gallery? (It stays on YouTube.)",
+      "addVideo": "Add a YouTube video",
+      "addVideoHint": "On YouTube, press Share under the video, copy the link and paste it here.",
+      "link": "YouTube link",
+      "videoTitle": "Title",
+      "add": "Add",
+      "adding": "Adding…",
+      "noVideos": "No videos yet.",
+      "videosFull": "At most {max, number} videos.",
+      "errors": {
+        "link": "That YouTube link couldn't be read. Copy it from the video's Share button.",
+        "duplicate": "This video is already in the gallery.",
+        "tooMany": "The video list is full.",
+        "title": "Enter a title (2–150 letters).",
+        "date": "That date isn't right.",
+        "tooLong": "Too long."
       }
     }
   },

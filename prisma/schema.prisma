@@ -317,6 +317,8 @@ model School {
   website                SchoolWebsite?
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
+  galleryPhotos          GalleryPhoto[]
+  galleryVideos          GalleryVideo[]
   admissionCirculars     AdmissionCircular[]
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
@@ -594,6 +596,35 @@ model CommitteeMember {
   school    School   @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId, sortOrder])
+}
+
+// The school website's photo gallery (T6.8): each photo kept whole (schools/<id>/site-gallery-<hex>.jpg)
+// and as a 4:3 thumbnail (site-thumb-<hex>.jpg), both public; grouped by an optional album name.
+model GalleryPhoto {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  imageUrl  String
+  thumbUrl  String
+  caption   String?  @db.VarChar(150)
+  album     String?  @db.VarChar(80) // "বার্ষিক ক্রীড়া ২০২৬"
+  takenOn   DateTime @db.Date
+  createdAt DateTime @default(now())
+  school    School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, takenOn])
+}
+
+// The website's video gallery: YouTube videos only (we don't keep video files), by the video's id.
+model GalleryVideo {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  youtubeId String   @db.VarChar(20)
+  title     String   @db.VarChar(150)
+  takenOn   DateTime @db.Date
+  createdAt DateTime @default(now())
+  school    School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, takenOn])
 }
 
 model Subscription {

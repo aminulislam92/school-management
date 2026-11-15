@@ -9,6 +9,8 @@ import { getFileStore } from "@/server/storage";
 import { categoryFor } from "@/server/staff/staff-schema";
 import { addMember, moveMember, publicCommittee, removeMember, setCommitteeTitle, setMemberPhoto, updateMember } from "./committee";
 import { parseMemberForm } from "./committee-schema";
+import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, updatePhoto } from "./gallery";
+import { parsePhotoMeta, parseVideoForm } from "./gallery-schema";
 import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
@@ -47,6 +49,8 @@ afterAll(async () => {
   await db.notice.deleteMany({ where });
   await db.siteSlide.deleteMany({ where });
   await db.committeeMember.deleteMany({ where });
+  await db.galleryPhoto.deleteMany({ where });
+  await db.galleryVideo.deleteMany({ where });
   await db.schoolWebsite.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.subscription.deleteMany({ where });
@@ -147,6 +151,37 @@ describe("public home page", () => {
     await removeMember(sdb(), S, a.id, admin);
     expect((await siteNav(S, NOW)).committee).toBe(false);
     expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 2 + 2);
+  });
+
+  it("the gallery: photos kept whole + thumbnail, newest first, edited, removed; YouTube videos once each", async () => {
+    const png = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: "#386" } }).png().toBuffer();
+    const meta = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return parsePhotoMeta(f).data!; };
+    const a = await addPhoto(sdb(), S, await png(2400, 1200), meta({ album: "ক্রীড়া ২০২৬", takenOn: "2026-02-10", caption: "" }), admin);
+    const b = await addPhoto(sdb(), S, await png(800, 1000), meta({ album: "", takenOn: "2026-03-01", caption: "বিজ্ঞান মেলা" }), admin);
+    if (!a.ok || !b.ok) throw new Error("photo");
+    const photos = await listPhotos(sdb());
+    expect(photos.map((p) => p.caption)).toEqual(["বিজ্ঞান মেলা", null]); // newest day first
+    keys.push(...photos.flatMap((p) => [p.imageUrl, p.thumbUrl]));
+    expect(photos[1].imageUrl).toMatch(new RegExp(`^schools/${S}/site-gallery-[a-f0-9]+\\.jpg$`));
+    expect(await sharp((await getFileStore().get(photos[1].imageUrl))!).metadata()).toMatchObject({ width: 1600, height: 800, format: "jpeg" }); // whole, shrunk
+    expect(await sharp((await getFileStore().get(photos[1].thumbUrl))!).metadata()).toMatchObject({ width: 600, height: 450 });
+    expect(await albumNames(sdb())).toEqual(["ক্রীড়া ২০২৬"]);
+    await updatePhoto(sdb(), S, photos[1].id, meta({ caption: "দৌড়", album: "ক্রীড়া ২০২৬", takenOn: "" }), admin);
+    expect((await listPhotos(sdb()))[1]).toMatchObject({ caption: "দৌড়", takenOn: new Date("2026-02-10") }); // an empty date keeps the old one
+
+    const v = (link: string, title: string) => { const f = new FormData(); f.set("link", link); f.set("title", title); f.set("takenOn", ""); return parseVideoForm(f).data!; };
+    expect(await addVideo(sdb(), S, v("https://youtu.be/dQw4w9WgXcQ", "বার্ষিক ক্রীড়া"), admin)).toEqual({ ok: true });
+    expect(await addVideo(sdb(), S, v("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "আবার"), admin)).toEqual({ ok: false, error: "duplicate" });
+    const home = await publicHome(sdb(), S, NOW);
+    expect(home.gallery.counts).toEqual({ photos: 2, videos: 1 });
+    expect((await siteNav(S, NOW)).gallery).toBe(true);
+
+    const old = photos[0];
+    await removePhoto(sdb(), S, old.id, admin);
+    expect(await getFileStore().get(old.thumbUrl)).toBeNull();
+    for (const p of await listPhotos(sdb())) await removePhoto(sdb(), S, p.id, admin);
+    for (const x of await listVideos(sdb())) await removeVideo(sdb(), S, x.id, admin);
+    expect((await siteNav(S, NOW)).gallery).toBe(false);
   });
 
   it("the menu and headline strip: public notices only (new within a week), links only where there is something", async () => {

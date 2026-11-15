@@ -11,6 +11,7 @@ import type { PublicHome } from "@/server/school/website";
 import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
+import { GallerySections } from "./gallery-sections";
 import { memberCards, PeopleRow, staffCards } from "./people";
 
 /** A first guess, before the browser measures: longer than this rarely fits the closed box (7 lines). */
@@ -401,6 +402,15 @@ export async function SchoolHome({
             ) : null,
           )}
         </section>
+      )}
+
+      {/* The photo and video galleries: newest first, sliding rows */}
+      {(home.gallery.photos.length > 0 || home.gallery.videos.length > 0) && (
+        <div className="bg-[var(--site-tint)]" id="site-gallery">
+          <div className="mx-auto w-full max-w-6xl px-4 py-12">
+            <GallerySections photos={home.gallery.photos} videos={home.gallery.videos} layout="row" counts={home.gallery.counts} />
+          </div>
+        </div>
       )}
 
       <SiteFooter school={school} schoolId={schoolId} />
