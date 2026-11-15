@@ -8,6 +8,7 @@ import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { contentTypeFor, getFileStore, isSafeKey } from "@/server/storage";
 import { isPublicNoticeFile } from "@/server/school/website";
+import { isPublicStaffPhoto } from "@/server/school/site-people";
 import { checkFileSignature } from "@/server/storage/signed-url";
 
 // the logo, and the public home page's slider pictures (site-slide; site-banner: the single banner
@@ -23,7 +24,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   if (!school || !key.startsWith(`schools/${school.id}/`)) return notFound();
 
   // A notice's PDF is public too while the notice is on the home page (T6.8).
-  const isPublic = PUBLIC_FILE.test(key) || (/\/notices\//.test(key) && (await isPublicNoticeFile(school.id, key)));
+  // So is the photo of a teacher or staff member the school shows on its website with the photo ticked.
+  const isPublic =
+    PUBLIC_FILE.test(key) ||
+    (/\/notices\//.test(key) && (await isPublicNoticeFile(school.id, key))) ||
+    (/\/staff\//.test(key) && (await isPublicStaffPhoto(school.id, key)));
   let secondsLeft = 0;
   if (!isPublic) {
     // Don't even say it exists: a wrong or old link looks the same as a missing file.
@@ -43,8 +48,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
       "X-Content-Type-Options": "nosniff",
       // File names are random and never reused, so browsers can keep them;
       // a private file only as long as its address works.
-      // a public notice's PDF can be taken off the website: no long cache for those
-      "Cache-Control": isPublic ? (key.includes("/notices/") ? "public, max-age=300" : "public, max-age=31536000, immutable") : `private, max-age=${secondsLeft}`,
+      // a public notice's PDF or a staff photo can be taken off the website: no long cache for those
+      "Cache-Control": isPublic ? (key.includes("/notices/") || key.includes("/staff/") ? "public, max-age=300" : "public, max-age=31536000, immutable") : `private, max-age=${secondsLeft}`,
     },
   });
 }

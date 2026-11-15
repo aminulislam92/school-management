@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
+import { parsePeopleForm, savePeopleSettings } from "./site-people";
 import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption } from "./website";
 
 export type WebsiteFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
@@ -75,4 +76,16 @@ export async function saveSlideCaptionAction(_prev: { saved?: boolean; at: numbe
   const r = await setSlideCaption(sdb, school.id, id, String(formData.get("caption") ?? ""), user.id);
   refresh();
   return { saved: r.ok, at: Date.now() };
+}
+
+// ── Teachers and staff on the website (/admin/settings/website/people) ──
+
+export async function savePeopleAction(_prev: { saved?: number; at: number }, formData: FormData): Promise<{ saved?: number; at: number }> {
+  const user = await assertPermission("settings.manage");
+  const { school, sdb } = await getSchoolDb();
+  const r = await savePeopleSettings(sdb, school.id, parsePeopleForm(formData), user.id);
+  revalidatePath("/admin/settings/website/people");
+  revalidatePath("/");
+  revalidatePath("/teachers");
+  return { saved: r.changed, at: Date.now() };
 }

@@ -10,6 +10,10 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 /** Offered in the designation box (any text is allowed). */
 export const DESIGNATIONS = ["headTeacher", "assistantHead", "seniorTeacher", "assistantTeacher", "lecturer", "officeAssistant", "accountant", "librarian", "lab", "guard"] as const;
 
+/** Office, accounts, library, lab, guard … work reads as STAFF (কর্মচারী), the rest as TEACHER; the school can change it (website settings). */
+const STAFF_WORK = /office|account|librar|lab|guard|peon|cleaner|clerk|driver|night|অফিস|হিসাব|গ্রন্থাগার|লাইব্রেরি|ল্যাব|প্রহরী|দারোয়ান|দপ্তরী|পিয়ন|পরিচ্ছন্ন|আয়া|ঝাড়ু|চালক|কেরানি|করণিক/i;
+export const categoryFor = (designation: string): "TEACHER" | "STAFF" => (STAFF_WORK.test(designation) ? "STAFF" : "TEACHER");
+
 const BANGLA = /[ঀ-৿]/;
 const optional = (max: number, message: string) =>
   z.string().trim().max(max, { message }).transform((s) => s || null);

@@ -11,6 +11,7 @@ import type { PublicHome } from "@/server/school/website";
 import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
+import { PeopleRow } from "./people";
 
 /** A first guess, before the browser measures: longer than this rarely fits the closed box (7 lines). */
 const isLong = (text: string) => text.length > 400;
@@ -38,7 +39,7 @@ export async function SchoolHome({
   const tl = await getTranslations("schools.levels");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const { site, school, notices, stats, staff } = home;
+  const { site, school, notices, stats, people } = home;
   const slides = home.slides.map((x) => ({ url: fileUrl(x.imageUrl)!, caption: x.caption }));
   const headPhoto = fileUrl(site?.headPhotoUrl);
   const chairPhoto = fileUrl(site?.chairPhotoUrl);
@@ -49,7 +50,7 @@ export async function SchoolHome({
   const where = address(school);
   const levels = (school.levels as string[]).map((l) => tl(l)).join(", ");
   const showStats = site?.showStats ?? true;
-  const showTeachers = (site?.showTeachers ?? true) && staff.length > 0;
+  const showTeachers = (site?.showTeachers ?? true) && people.counts.teachers + people.counts.staff > 0;
 
   return (
     <div
@@ -61,7 +62,8 @@ export async function SchoolHome({
 
       {/* The picture slider, and the signboard over its lower left */}
       <section aria-labelledby="school-name" className="relative">
-        <div className="h-56 w-full overflow-hidden bg-[var(--site-tint)] sm:h-80 lg:aspect-[5/2] lg:h-auto lg:max-h-[34rem]">
+        {/* 5:2 on every screen, so a picture with words on it (a banner) is never cut at the sides */}
+        <div className="aspect-[5/2] max-h-[34rem] w-full overflow-hidden bg-[var(--site-tint)]">
           {slides.length > 0 ? (
             <SiteSlider
               slides={slides}
@@ -81,7 +83,7 @@ export async function SchoolHome({
           )}
         </div>
         <div className="mx-auto max-w-6xl px-4">
-          <div className="relative -mt-20 max-w-2xl border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-28">
+          <div className="relative -mt-6 max-w-2xl border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20">
             <div className="border border-white/40 px-5 py-6 sm:px-8 sm:py-8">
               <h1
                 id="school-name"
@@ -365,37 +367,24 @@ export async function SchoolHome({
         </section>
       )}
 
-      {/* Teachers and staff: names and designations only */}
+      {/* Teachers, then other staff: sliding rows (a photo / phone number only where the school ticked it) */}
       {showTeachers && (
-        <section
-          aria-labelledby="staff-title"
-          className="mx-auto w-full max-w-6xl px-4 py-12"
-          id="site-staff"
-        >
-          <h2 id="staff-title" className="text-2xl font-bold">
-            {t("staffTitle")}
-          </h2>
-          <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {staff.map((s) => {
-              const nm = (bn && s.nameBn) || s.nameEn;
-              return (
-                <li key={s.id} className="flex items-center gap-3">
-                  <span
-                    className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--site-tint)] font-semibold text-[var(--site-main)]"
-                    aria-hidden
-                  >
-                    {[...nm][0]}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{nm}</span>
-                    <span className="block truncate text-sm text-[#56616D]">
-                      {s.designation}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+        <section aria-label={t("staffTitle")} className="mx-auto w-full max-w-6xl space-y-12 px-4 py-12" id="site-staff">
+          {(["teachers", "staff"] as const).map((group) =>
+            people[group].length > 0 ? (
+              <div key={group} id={`site-${group}`}>
+                <div className="mb-5 flex items-end justify-between gap-4">
+                  <h2 className="text-2xl font-bold">{t(`people.${group}`)}</h2>
+                  {people.counts[group] > people[group].length && (
+                    <Link href="/teachers" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">
+                      {t("people.all", { n: people.counts[group] })}
+                    </Link>
+                  )}
+                </div>
+                <PeopleRow people={people[group]} label={t(`people.${group}`)} />
+              </div>
+            ) : null,
+          )}
         </section>
       )}
 

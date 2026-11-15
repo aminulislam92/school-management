@@ -4,12 +4,12 @@ import { siteFrame } from "@/server/school/website";
 import { SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import type { SiteNavKey } from "./site-nav";
 
-export async function SiteFrame({ schoolId, children, id, active }: { schoolId: number; children: React.ReactNode; id?: string; active?: SiteNavKey }) {
+export async function SiteFrame({ schoolId, children, id, active, wide }: { schoolId: number; children: React.ReactNode; id?: string; active?: SiteNavKey; wide?: boolean }) {
   const { school, theme } = await siteFrame(schoolId);
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#17212B]" style={themeStyle(theme)}>
       <div className="print:hidden"><SiteHeader school={school} schoolId={schoolId} active={active} /></div>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 print:max-w-none print:p-0" id={id}>{children}</main>
+      <main className={`mx-auto w-full ${wide ? "max-w-6xl" : "max-w-4xl"} flex-1 px-4 py-10 print:max-w-none print:p-0`} id={id}>{children}</main>
       <div className="print:hidden"><SiteFooter school={school} schoolId={schoolId} /></div>
     </div>
   );

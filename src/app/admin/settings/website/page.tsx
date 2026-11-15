@@ -1,6 +1,8 @@
 // /admin/settings/website — the school's public home page (T6.8): colour, words, the head's
 // and the managing committee president's messages, the slider's pictures and their photos. Everything here is public on the school's site.
 import { Suspense } from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
@@ -27,6 +29,7 @@ export default async function WebsiteSettingsPage() {
 }
 
 async function Website() {
+  const t = await getTranslations("websiteSettings");
   await requirePermission("settings.manage");
   const { sdb } = await getSchoolDb();
   const [w, slides] = await Promise.all([getWebsite(sdb), listSlides(sdb)]);
@@ -43,6 +46,13 @@ async function Website() {
         }}
       />
       <div className="space-y-6">
+        <Link href="/admin/settings/website/people" id="people-link" className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm hover:bg-muted/50">
+          <span>
+            <span className="block font-medium">{t("people.title")}</span>
+            <span className="text-muted-foreground">{t("people.short")}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0" />
+        </Link>
         <SlidesManager slides={slides.map((x) => ({ id: x.id, url: fileUrl(x.imageUrl)!, caption: x.caption ?? "" }))} max={MAX_SLIDES} />
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
         <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />

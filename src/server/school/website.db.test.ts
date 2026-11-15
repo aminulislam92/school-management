@@ -6,6 +6,8 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { getFileStore } from "@/server/storage";
+import { categoryFor } from "@/server/staff/staff-schema";
+import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
 const run = Date.now().toString(36);
@@ -69,8 +71,39 @@ describe("public home page", () => {
     expect(h.school).toMatchObject({ nameBn: "ওয়েব স্কুল", eiin: "123456" });
     expect(h.notices.map((x) => x.title)).toEqual(["public"]);
     expect(h.stats.classes).toBe(5);
-    expect(h.staff[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String) });
-    expect(Object.keys(h.staff[0])).not.toContain("phone");
+    expect(h.people.teachers[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String), photo: null, phone: null });
+  });
+
+  it("teachers and staff: grouped, ordered, hidden, photo and phone only when ticked", async () => {
+    const head = await db.staff.findFirstOrThrow({ where: { schoolId: S } });
+    const mk = (nameEn: string, designation: string, phone: string) =>
+      db.staff.create({ data: { schoolId: S, nameEn, designation, phone, category: categoryFor(designation), photoUrl: `schools/${S}/staff/${nameEn}-ab.jpg` } });
+    const guard = await mk("Guard One", "Night Guard", "01711000001");
+    const teacher = await mk("Teacher Two", "Assistant Teacher", "01711000002");
+    expect([guard.category, teacher.category]).toEqual(["STAFF", "TEACHER"]);
+    let p = await sitePeople(sdb());
+    expect(p.teachers.map((x) => x.nameEn)).toEqual(["Admin", "Teacher Two"]);
+    expect(p.staff.map((x) => x.nameEn)).toEqual(["Guard One"]);
+    expect(p.teachers[1]).toMatchObject({ photo: null, phone: null });
+    expect(await isPublicStaffPhoto(S, teacher.photoUrl!)).toBe(false);
+
+    const f = new FormData();
+    for (const [x, o] of [[head, "5"], [teacher, "1"], [guard, "0"]] as const) { f.append("id", String(x.id)); f.set(`order:${x.id}`, o); f.set(`web:${x.id}`, "on"); f.set(`cat:${x.id}`, x.category); }
+    f.set(`photo:${teacher.id}`, "on");
+    f.set(`phone:${teacher.id}`, "on");
+    f.delete(`web:${guard.id}`);
+    expect(await savePeopleSettings(sdb(), S, parsePeopleForm(f), admin)).toEqual({ changed: 3 });
+    p = await sitePeople(sdb());
+    expect(p.teachers.map((x) => x.nameEn)).toEqual(["Teacher Two", "Admin"]);
+    expect(p.teachers[0]).toMatchObject({ photo: teacher.photoUrl, phone: "01711000002" });
+    expect(p.staff).toEqual([]);
+    expect(p.counts).toEqual({ teachers: 2, staff: 0 });
+    expect(await isPublicStaffPhoto(S, teacher.photoUrl!)).toBe(true);
+    expect(await isPublicStaffPhoto(S, guard.photoUrl!)).toBe(false);
+    expect(await savePeopleSettings(sdb(), S, parsePeopleForm(f), admin)).toEqual({ changed: 0 }); // nothing new
+    expect((await siteNav(S, NOW)).teachers).toBe(true);
+    await db.auditLog.deleteMany({ where: { schoolId: S, entity: "Staff" } });
+    await db.staff.deleteMany({ where: { id: { in: [guard.id, teacher.id] } } });
   });
 
   it("the menu and headline strip: public notices only (new within a week), links only where there is something", async () => {

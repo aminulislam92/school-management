@@ -1040,6 +1040,13 @@ model Staff {
   indexNo       String? // MPO index number
   photoUrl      String?
   isActive      Boolean   @default(true)
+  // the school's website (T6.8): teacher or other staff, shown at all, with the photo, with the
+  // phone number (both off until the school ticks them: a photo and a number are personal), the order
+  category      StaffCategory @default(TEACHER)
+  onWebsite     Boolean   @default(true)
+  sitePhoto     Boolean   @default(false)
+  sitePhone     Boolean   @default(false)
+  siteOrder     Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -1051,6 +1058,11 @@ model Staff {
   routinePeriods RoutinePeriod[]
 
   @@unique([schoolId, phone])
+}
+
+enum StaffCategory {
+  TEACHER // শিক্ষক
+  STAFF // কর্মচারী (office, accounts, library, lab, guard …)
 }
 
 model StaffAttendance {

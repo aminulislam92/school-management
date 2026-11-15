@@ -4389,6 +4389,13 @@
       "next": "Next picture",
       "show": "Show picture {n}",
       "picture": "Picture {n} of {of}"
+    },
+    "people": {
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "all": "See all ({n, number})",
+      "prev": "Previous",
+      "next": "Next"
     }
   },
   "websiteSettings": {
@@ -4458,6 +4465,31 @@
       "save": "Save",
       "saved": "Saved",
       "formats": "JPG, PNG or WebP, up to {mb, number} MB each."
+    },
+    "people": {
+      "back": "Website settings",
+      "title": "Teachers and staff on the website",
+      "short": "Who is shown, photos, phone numbers, order",
+      "hint": "Who appears on the home page and the \"Teachers\" page, as a teacher or other staff, and in which order. Photos and phone numbers are personal: only the ones you tick are shown to everyone. Photos are added on each person's staff page.",
+      "order": "Order",
+      "person": "Name",
+      "group": "Group",
+      "show": "Show",
+      "photo": "Photo",
+      "phone": "Phone",
+      "teacher": "Teacher",
+      "staff": "Staff",
+      "noPhoto": "No photo: add one on the staff page",
+      "orderOf": "Order of {name}",
+      "groupOf": "Group of {name}",
+      "showOf": "Show {name} on the website",
+      "photoOf": "Show {name}'s photo",
+      "phoneOf": "Show {name}'s phone number",
+      "orderHint": "Number them — head teacher 1, assistant head 2 …: numbered people come first, smaller first. The rest follow by joining date.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved ({n, number} changed).",
+      "empty": "No teachers or staff added yet."
     }
   },
   "onlineAdmission": {

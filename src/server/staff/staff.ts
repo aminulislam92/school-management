@@ -11,7 +11,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { leavesNoAdmin } from "@/server/services/admin-guard";
 import { generateTempPassword } from "@/server/super/schools";
 import type { StaffLine } from "./staff-import-schema";
-import type { StaffInput, StaffRole } from "./staff-schema";
+import { categoryFor, type StaffInput, type StaffRole } from "./staff-schema";
 
 export type StaffResult<T = object> = ({ ok: true } & T) | { ok: false; errors: Record<string, string> };
 const fail = (field: string, code: string) => ({ ok: false as const, errors: { [field]: code } });
@@ -59,7 +59,7 @@ export async function createStaff(sdb: SchoolDb, schoolId: number, input: StaffI
   const taken = await phoneTaken(sdb, input.phone);
   if (taken) return fail("phone", `phoneTaken:${taken.nameBn ?? taken.nameEn}`);
   const staffId = await sdb.$transaction(async (tx) => {
-    const s = await tx.staff.create({ data: { schoolId, ...data(input) } });
+    const s = await tx.staff.create({ data: { schoolId, ...data(input), category: categoryFor(input.designation) } });
     await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Staff", entityId: s.id, after: { nameEn: input.nameEn, designation: input.designation, phone: input.phone } });
     return s.id;
   });
@@ -215,7 +215,7 @@ export async function importStaff(sdb: SchoolDb, schoolId: number, lines: StaffL
       const user = hash
         ? await tx.user.create({ data: { schoolId, phone: i.phone, email: i.email, passwordHash: hash, mustChangePassword: true, roles: { create: l.loginRoles.map((role) => ({ role })) } } })
         : null;
-      await tx.staff.create({ data: { schoolId, ...data(i), userId: user?.id ?? null } });
+      await tx.staff.create({ data: { schoolId, ...data(i), category: categoryFor(i.designation), userId: user?.id ?? null } });
     }
     await tx.auditLog.create({
       data: {
