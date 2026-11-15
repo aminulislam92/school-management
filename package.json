@@ -16,7 +16,9 @@
     "db:reset": "prisma migrate reset",
     "test:db": "vitest run --project db",
     "cron:dev": "node --env-file=.env scripts/dev-cron.mjs",
-    "demo:csv": "node --env-file=.env --import tsx scripts/demo-import-csv.ts"
+    "demo:csv": "node --env-file=.env --import tsx scripts/demo-import-csv.ts",
+    "demo:clear": "node --env-file=.env --import tsx scripts/demo-clear-students.ts",
+    "demo:results": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-results.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
