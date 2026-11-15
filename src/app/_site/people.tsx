@@ -1,18 +1,27 @@
-// Teachers and staff on a school's public pages: one person's card (round photo when the school
-// ticked it, else the first letter; name, designation, the phone number only when ticked), a
-// sliding row of them for the home page, and a grid for /teachers.
-import { getLocale, getTranslations } from "next-intl/server";
+// People on a school's public pages (teachers, staff, the committee): one person's card (round
+// photo when there is a public one, else the first letter; name, designation or post, the phone
+// number only when ticked), a sliding row of them for the home page, and a grid for the full pages.
+import { getTranslations } from "next-intl/server";
 import { Phone } from "lucide-react";
 import type { SitePerson } from "@/server/school/site-people";
+import type { PublicCommittee } from "@/server/school/committee";
 import { fileUrl } from "@/server/storage";
 import { ScrollRow } from "./scroll-row";
 
-export async function PersonCard({ p }: { p: SitePerson }) {
-  const bn = (await getLocale()) === "bn";
-  const name = (bn && p.nameBn) || p.nameEn;
+/** What a card shows; `key` is the element id ("person-12", "member-3"). */
+export type CardPerson = { key: string; name: string; sub: string; photo: string | null; phone: string | null };
+
+export function staffCards(people: SitePerson[], bn: boolean): CardPerson[] {
+  return people.map((p) => ({ key: `person-${p.id}`, name: (bn && p.nameBn) || p.nameEn, sub: p.designation, photo: p.photo, phone: p.phone }));
+}
+export const memberCards = (members: PublicCommittee["members"]): CardPerson[] =>
+  members.map((m) => ({ key: `member-${m.id}`, name: m.name, sub: m.post, photo: m.photo, phone: m.phone }));
+
+export function PersonCard({ p }: { p: CardPerson }) {
+  const name = p.name;
   const photo = p.photo ? fileUrl(p.photo) : null;
   return (
-    <div className="flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center" id={`person-${p.id}`}>
+    <div className="flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center" id={p.key}>
       <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--site-tint)] ring-2 ring-[var(--site-main)] ring-offset-2">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the school's own small, already-resized photo
@@ -22,7 +31,7 @@ export async function PersonCard({ p }: { p: SitePerson }) {
         )}
       </div>
       <p className="mt-4 font-semibold leading-snug">{name}</p>
-      <p className="mt-1 text-sm text-[#56616D]">{p.designation}</p>
+      <p className="mt-1 text-sm text-[#56616D]">{p.sub}</p>
       {p.phone && (
         <a href={`tel:${p.phone}`} className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm text-[var(--site-main)] hover:underline">
           <Phone className="size-3.5" aria-hidden />{p.phone}
@@ -33,12 +42,12 @@ export async function PersonCard({ p }: { p: SitePerson }) {
 }
 
 /** A row that slides sideways (‹ ›, a finger, the keyboard): about 5 on a computer, 2 on a phone. */
-export async function PeopleRow({ people, label }: { people: SitePerson[]; label: string }) {
+export async function PeopleRow({ people, label }: { people: CardPerson[]; label: string }) {
   const t = await getTranslations("site.people");
   return (
     <ScrollRow label={label} prev={t("prev")} next={t("next")}>
       {people.map((p) => (
-        <li key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.4%]">
+        <li key={p.key} className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.4%]">
           <PersonCard p={p} />
         </li>
       ))}
@@ -46,11 +55,11 @@ export async function PeopleRow({ people, label }: { people: SitePerson[]; label
   );
 }
 
-export async function PeopleGrid({ people }: { people: SitePerson[] }) {
+export function PeopleGrid({ people }: { people: CardPerson[] }) {
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {people.map((p) => (
-        <li key={p.id}>
+        <li key={p.key}>
           <PersonCard p={p} />
         </li>
       ))}

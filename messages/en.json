@@ -4341,7 +4341,8 @@
       "teachers": "Teachers",
       "contact": "Contact",
       "headlines": "Headlines",
-      "new": "New"
+      "new": "New",
+      "committee": "Committee"
     },
     "noticeList": {
       "title": "Notices",
@@ -4396,6 +4397,9 @@
       "all": "See all ({n, number})",
       "prev": "Previous",
       "next": "Next"
+    },
+    "committee": {
+      "title": "Managing committee"
     }
   },
   "websiteSettings": {
@@ -4490,6 +4494,39 @@
       "saving": "Saving…",
       "saved": "Saved ({n, number} changed).",
       "empty": "No teachers or staff added yet."
+    },
+    "committee": {
+      "back": "Website settings",
+      "title": "Managing committee on the website",
+      "short": "Members' names, posts, photos, order",
+      "hint": "Shown on the home page and the \"Committee\" page, in this order. Photos are public (they are given for the website). Phone numbers show only when ticked.",
+      "heading": "Section heading",
+      "headingPh": "Managing committee",
+      "save": "Save",
+      "saved": "Saved",
+      "empty": "No members yet. Add the first one below, e.g. the president.",
+      "number": "No. {n, number}",
+      "addPhoto": "Add photo",
+      "name": "Name",
+      "post": "Post",
+      "postPh": "e.g. President, Guardian member",
+      "phone": "Mobile (optional)",
+      "showPhone": "Show the number on the website",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove",
+      "removeAsk": "Remove {name} from the committee list?",
+      "add": "New member",
+      "addButton": "Add",
+      "adding": "Adding…",
+      "addHint": "After adding, add the photo on the member's card.",
+      "full": "At most {max, number} members.",
+      "errors": {
+        "name": "Enter the name (2–100 letters).",
+        "post": "Enter the post, e.g. President.",
+        "phone": "Enter a valid mobile number, e.g. 01712345678.",
+        "tooMany": "The list is full."
+      }
     }
   },
   "onlineAdmission": {

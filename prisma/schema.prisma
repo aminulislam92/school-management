@@ -316,6 +316,7 @@ model School {
   setting                SchoolSetting?
   website                SchoolWebsite?
   siteSlides             SiteSlide[]
+  committeeMembers       CommitteeMember[]
   admissionCirculars     AdmissionCircular[]
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
@@ -555,6 +556,7 @@ model SchoolWebsite {
   mapQuery      String?  @db.VarChar(200)
   facebookUrl   String?  @db.VarChar(200)
   youtubeUrl    String?  @db.VarChar(200)
+  committeeTitle String? @db.VarChar(60) // the committee's heading: "ম্যানেজিং কমিটি", "গভর্নিং বডি"; empty = the default
   showTeachers  Boolean  @default(true)
   showStats     Boolean  @default(true)
   updatedAt     DateTime @updatedAt
@@ -571,6 +573,24 @@ model SiteSlide {
   caption   String?  @db.VarChar(120) // under the picture, e.g. "বার্ষিক ক্রীড়া প্রতিযোগিতা ২০২৬"
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
+  school    School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, sortOrder])
+}
+
+// The managing committee / governing body on the school's website (T6.8): written for the website,
+// so the photo is public (schools/<id>/site-member-<hex>.jpg, 3:4); the phone number only when ticked.
+model CommitteeMember {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  name      String   @db.VarChar(100)
+  post      String   @db.VarChar(80) // "সভাপতি", "সদস্য (অভিভাবক প্রতিনিধি)" …
+  phone     String?  @db.VarChar(20)
+  showPhone Boolean  @default(false)
+  photoUrl  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   school    School   @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId, sortOrder])

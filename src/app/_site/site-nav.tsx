@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { Menu } from "lucide-react";
 import type { SiteNavData } from "@/server/school/website";
 
-export type SiteNavKey = "home" | "notices" | "admission" | "teachers";
+export type SiteNavKey = "home" | "notices" | "admission" | "teachers" | "committee";
 
 export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: SiteNavKey }) {
   const t = await getTranslations("site.nav");
@@ -16,6 +16,7 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
     ...(nav.messages ? [{ key: "messages", href: "/#site-messages", label: t("messages") }] : []),
     { key: "notices", href: "/notices", label: t("notices") },
     ...(nav.admission ? [{ key: "admission", href: "/admission", label: t("admission") }] : []),
+    ...(nav.committee ? [{ key: "committee", href: "/committee", label: t("committee") }] : []),
     ...(nav.teachers ? [{ key: "teachers", href: "/teachers", label: t("teachers") }] : []),
     { key: "contact", href: "#site-contact", label: t("contact") },
   ];

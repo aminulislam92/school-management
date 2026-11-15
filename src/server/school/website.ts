@@ -13,6 +13,7 @@ import { cleanImage } from "@/server/storage/images";
 import { getPdfCredit } from "@/server/pdf/credit";
 import { creditLink } from "./site-links";
 import { sitePeople } from "./site-people";
+import { publicCommittee } from "./committee";
 import type { WebsiteInput } from "./website-schema";
 
 export * from "./website-schema";
@@ -149,9 +150,10 @@ export async function setSlideCaption(sdb: SchoolDb, schoolId: number, id: numbe
 const publicNotice = { onWebsite: true, publishedAt: { not: null } } as const;
 
 export async function publicHome(sdb: SchoolDb, schoolId: number, now: Date) {
-  const [site, slides, school, notices, students, staffCount, classes, people] = await Promise.all([
+  const [site, slides, committee, school, notices, students, staffCount, classes, people] = await Promise.all([
     getWebsite(sdb),
     listSlides(sdb),
+    publicCommittee(sdb),
     db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { nameBn: true, nameEn: true, logoUrl: true, eiin: true, board: true, phone: true, email: true, district: true, upazila: true, addressLine: true, levels: true } }),
     sdb.notice.findMany({ where: { ...publicNotice, publishedAt: { lte: now } }, orderBy: { publishedAt: "desc" }, take: 6, select: { id: true, title: true, publishedAt: true, attachmentUrl: true } }),
     sdb.student.count({ where: { status: "ACTIVE" } }),
@@ -159,7 +161,7 @@ export async function publicHome(sdb: SchoolDb, schoolId: number, now: Date) {
     sdb.schoolClass.count({ where: { isActive: true } }),
     sitePeople(sdb, 12),
   ]);
-  return { site, slides, school, notices, stats: { students, staff: staffCount, classes }, people, thisYear: Number(now.toLocaleString("en-US", { year: "numeric", timeZone: "Asia/Dhaka" })) };
+  return { site, slides, committee, school, notices, stats: { students, staff: staffCount, classes }, people, thisYear: Number(now.toLocaleString("en-US", { year: "numeric", timeZone: "Asia/Dhaka" })) };
 }
 export type PublicHome = Awaited<ReturnType<typeof publicHome>>;
 
@@ -189,9 +191,10 @@ export async function publicNotices(sdb: SchoolDb, now: Date, page: number, perP
  */
 export async function siteNav(schoolId: number, now: Date) {
   const sdb = forSchool(schoolId);
-  const [site, staff, notices, online, circulars] = await Promise.all([
+  const [site, staff, members, notices, online, circulars] = await Promise.all([
     sdb.schoolWebsite.findFirst({ select: { headMessage: true, chairMessage: true, showTeachers: true } }),
     sdb.staff.count({ where: { isActive: true, onWebsite: true } }),
+    sdb.committeeMember.count(),
     sdb.notice.findMany({ where: { ...publicNotice, publishedAt: { lte: now } }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: 8, select: { id: true, title: true, publishedAt: true } }),
     admissionOnline(schoolId, now),
     sdb.admissionCircular.count({ where: { publishedAt: { not: null, lte: now }, applyTo: { gte: new Date(now.getTime() - 60 * 24 * 3600_000) } } }),
@@ -200,6 +203,7 @@ export async function siteNav(schoolId: number, now: Date) {
   return {
     messages: !!(site?.headMessage || site?.chairMessage),
     teachers: (site?.showTeachers ?? true) && staff > 0,
+    committee: members > 0,
     admission: online && circulars > 0,
     headlines: notices.map((n) => ({ id: n.id, title: n.title, isNew: n.publishedAt!.getTime() >= week })),
   };

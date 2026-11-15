@@ -1,4 +1,4 @@
-// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF).
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo).
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
@@ -10,6 +10,7 @@ import { signedFileUrl } from "@/server/storage/signed-url";
 import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
+import { setMemberPhoto } from "@/server/school/committee";
 
 const KINDS = {
   logo: "settings.manage",
@@ -20,6 +21,7 @@ const KINDS = {
   siteSlide: "settings.manage", // the public home page's pictures (T6.8): the slider's
   siteHead: "settings.manage",
   siteChair: "settings.manage", // the managing committee president's photo
+  siteMember: "settings.manage", // a committee member's photo (+ memberId)
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -67,6 +69,11 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await setPhoto(sdb, school.id, owner, id, upload, user.id);
+  } else if (kind === "siteMember") {
+    const id = Number(form.get("memberId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setMemberPhoto(sdb, school.id, id, upload, user.id);
   } else if (kind === "siteSlide") {
     const { sdb } = await getSchoolDb();
     result = await addSlide(sdb, school.id, upload, user.id);
@@ -78,6 +85,6 @@ export async function POST(request: Request) {
   }
   if (!result.ok) return fail(result.error, "error" in result && result.error === "notFound" ? 404 : 400);
   // The logo and the home page's pictures are public; the others need a signed address.
-  const isPublic = kind === "logo" || kind === "siteSlide" || kind === "siteHead" || kind === "siteChair";
+  const isPublic = kind === "logo" || kind.startsWith("site");
   return Response.json({ ok: true, url: isPublic ? `/api/files/${result.key}` : signedFileUrl(result.key) });
 }

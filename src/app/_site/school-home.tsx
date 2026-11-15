@@ -11,7 +11,7 @@ import type { PublicHome } from "@/server/school/website";
 import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
-import { PeopleRow } from "./people";
+import { memberCards, PeopleRow, staffCards } from "./people";
 
 /** A first guess, before the browser measures: longer than this rarely fits the closed box (7 lines). */
 const isLong = (text: string) => text.length > 400;
@@ -367,6 +367,21 @@ export async function SchoolHome({
         </section>
       )}
 
+      {/* The managing committee / governing body: a sliding row */}
+      {home.committee.members.length > 0 && (
+        <section aria-labelledby="committee-title" className="mx-auto w-full max-w-6xl px-4 pt-12" id="site-committee">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <h2 id="committee-title" className="text-2xl font-bold">{home.committee.title || t("committee.title")}</h2>
+            {home.committee.members.length > 12 && (
+              <Link href="/committee" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">
+                {t("people.all", { n: home.committee.members.length })}
+              </Link>
+            )}
+          </div>
+          <PeopleRow people={memberCards(home.committee.members.slice(0, 12))} label={home.committee.title || t("committee.title")} />
+        </section>
+      )}
+
       {/* Teachers, then other staff: sliding rows (a photo / phone number only where the school ticked it) */}
       {showTeachers && (
         <section aria-label={t("staffTitle")} className="mx-auto w-full max-w-6xl space-y-12 px-4 py-12" id="site-staff">
@@ -381,7 +396,7 @@ export async function SchoolHome({
                     </Link>
                   )}
                 </div>
-                <PeopleRow people={people[group]} label={t(`people.${group}`)} />
+                <PeopleRow people={staffCards(people[group], bn)} label={t(`people.${group}`)} />
               </div>
             ) : null,
           )}

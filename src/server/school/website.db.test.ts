@@ -7,6 +7,8 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { getFileStore } from "@/server/storage";
 import { categoryFor } from "@/server/staff/staff-schema";
+import { addMember, moveMember, publicCommittee, removeMember, setCommitteeTitle, setMemberPhoto, updateMember } from "./committee";
+import { parseMemberForm } from "./committee-schema";
 import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
@@ -44,6 +46,7 @@ afterAll(async () => {
   const where = { schoolId: S };
   await db.notice.deleteMany({ where });
   await db.siteSlide.deleteMany({ where });
+  await db.committeeMember.deleteMany({ where });
   await db.schoolWebsite.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.subscription.deleteMany({ where });
@@ -104,6 +107,46 @@ describe("public home page", () => {
     expect((await siteNav(S, NOW)).teachers).toBe(true);
     await db.auditLog.deleteMany({ where: { schoolId: S, entity: "Staff" } });
     await db.staff.deleteMany({ where: { id: { in: [guard.id, teacher.id] } } });
+  });
+
+  it("the committee: added in order, edited, moved, photo public and replaced, phone only when ticked, removed", async () => {
+    const add = (name: string, post: string, phone = "", showPhone = false) => {
+      const f = new FormData();
+      f.set("name", name); f.set("post", post); f.set("phone", phone); if (showPhone) f.set("showPhone", "on");
+      const r = parseMemberForm(f);
+      if (!r.success) throw new Error(JSON.stringify(r.error.issues));
+      return addMember(sdb(), S, r.data, admin);
+    };
+    const bad = new FormData(); bad.set("name", "ক"); bad.set("post", ""); bad.set("phone", "123");
+    const r0 = parseMemberForm(bad);
+    expect(r0.success ? [] : r0.error.issues.map((i) => i.message)).toEqual(["name", "post", "phone"]);
+    const a = await add("আলহাজ্ব আব্দুল করিম", "সভাপতি", "০১৭১২৩৪৫৬৭৮", true);
+    const b = await add("রহিমা বেগম", "অভিভাবক সদস্য", "01812345678");
+    if (!a.ok || !b.ok) throw new Error("add");
+    let c = await publicCommittee(sdb());
+    expect(c.members.map((m) => [m.name, m.phone])).toEqual([["আলহাজ্ব আব্দুল করিম", "01712345678"], ["রহিমা বেগম", null]]);
+    await moveMember(sdb(), S, b.id, -1, admin);
+    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true }, admin);
+    const png = await sharp({ create: { width: 800, height: 800, channels: 3, background: "#456" } }).png().toBuffer();
+    const p1 = await setMemberPhoto(sdb(), S, b.id, png, admin);
+    const p2 = await setMemberPhoto(sdb(), S, b.id, png, admin);
+    if (!p1.ok || !p2.ok) throw new Error("photo");
+    keys.push(p2.key);
+    expect(p2.key).toMatch(new RegExp(`^schools/${S}/site-member-[a-f0-9]+\\.jpg$`));
+    expect(await getFileStore().get(p1.key)).toBeNull(); // the old one went
+    await setCommitteeTitle(sdb(), S, "  গভর্নিং   বডি ", admin);
+    c = await publicCommittee(sdb());
+    expect(c).toEqual({ title: "গভর্নিং বডি", members: [
+      { id: b.id, name: "রহিমা বেগম", post: "অভিভাবক সদস্য", photo: p2.key, phone: null },
+      { id: a.id, name: "আব্দুল করিম", post: "সভাপতি", photo: null, phone: null },
+    ] });
+    expect((await siteNav(S, NOW)).committee).toBe(true);
+    expect((await publicHome(sdb(), S, NOW)).committee.members).toHaveLength(2);
+    await removeMember(sdb(), S, b.id, admin);
+    expect(await getFileStore().get(p2.key)).toBeNull();
+    await removeMember(sdb(), S, a.id, admin);
+    expect((await siteNav(S, NOW)).committee).toBe(false);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 2 + 2);
   });
 
   it("the menu and headline strip: public notices only (new within a week), links only where there is something", async () => {

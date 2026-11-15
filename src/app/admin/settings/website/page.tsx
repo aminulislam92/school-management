@@ -46,6 +46,13 @@ async function Website() {
         }}
       />
       <div className="space-y-6">
+        <Link href="/admin/settings/website/committee" id="committee-link" className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm hover:bg-muted/50">
+          <span>
+            <span className="block font-medium">{t("committee.title")}</span>
+            <span className="text-muted-foreground">{t("committee.short")}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0" />
+        </Link>
         <Link href="/admin/settings/website/people" id="people-link" className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm hover:bg-muted/50">
           <span>
             <span className="block font-medium">{t("people.title")}</span>
