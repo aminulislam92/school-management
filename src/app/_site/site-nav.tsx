@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Menu } from "lucide-react";
 import type { SiteNavData } from "@/server/school/website";
+import { NavLink } from "./nav-link";
 
 export type SiteNavKey = "home" | "notices" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
 
@@ -23,10 +24,10 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
     { key: "contact", href: "#site-contact", label: t("contact") },
   ];
   const link = (i: (typeof items)[number], extra: string) => (
-    <Link key={i.key} href={i.href} aria-current={i.key === active ? "page" : undefined}
+    <NavLink key={i.key} href={i.href} current={i.key === active}
       className={`${extra} font-medium text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white`}>
       {i.label}
-    </Link>
+    </NavLink>
   );
 
   return (
