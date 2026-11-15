@@ -11,6 +11,7 @@ import { addMember, moveMember, publicCommittee, removeMember, setCommitteeTitle
 import { parseMemberForm } from "./committee-schema";
 import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, updatePhoto } from "./gallery";
 import { parsePhotoMeta, parseVideoForm } from "./gallery-schema";
+import { addFacility, listFacilities, moveFacility, parseFacilityForm, removeFacility, setFacilityImage, updateFacility } from "./facilities";
 import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
@@ -51,6 +52,7 @@ afterAll(async () => {
   await db.committeeMember.deleteMany({ where });
   await db.galleryPhoto.deleteMany({ where });
   await db.galleryVideo.deleteMany({ where });
+  await db.facility.deleteMany({ where });
   await db.schoolWebsite.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.subscription.deleteMany({ where });
@@ -182,6 +184,33 @@ describe("public home page", () => {
     for (const p of await listPhotos(sdb())) await removePhoto(sdb(), S, p.id, admin);
     for (const x of await listVideos(sdb())) await removeVideo(sdb(), S, x.id, admin);
     expect((await siteNav(S, NOW)).gallery).toBe(false);
+  });
+
+  it("facilities: added in order, edited, moved, a public 4:3 picture, removed", async () => {
+    const input = (name: string, description = "") => { const f = new FormData(); f.set("name", name); f.set("description", description); return parseFacilityForm(f); };
+    const bad = input("ক");
+    expect(bad.success ? [] : bad.error.issues.map((i) => i.message)).toEqual(["name"]);
+    const a = await addFacility(sdb(), S, input("খেলার মাঠ", "বড় মাঠ").data!, admin);
+    const b = await addFacility(sdb(), S, input("বিজ্ঞানাগার").data!, admin);
+    if (!a.ok || !b.ok) throw new Error("add");
+    await moveFacility(sdb(), S, b.id, -1, admin);
+    await updateFacility(sdb(), S, a.id, input("খেলার মাঠ", "  ").data!, admin);
+    const png = await sharp({ create: { width: 1600, height: 900, channels: 3, background: "#2a6" } }).png().toBuffer();
+    const img = await setFacilityImage(sdb(), S, a.id, png, admin);
+    if (!img.ok) throw new Error("image");
+    keys.push(img.key);
+    expect(img.key).toMatch(new RegExp(`^schools/${S}/site-facility-[a-f0-9]+\\.jpg$`));
+    expect(await sharp((await getFileStore().get(img.key))!).metadata()).toMatchObject({ width: 1200, height: 900 });
+    expect(await listFacilities(sdb())).toEqual([
+      { id: b.id, name: "বিজ্ঞানাগার", description: null, imageUrl: null },
+      { id: a.id, name: "খেলার মাঠ", description: null, imageUrl: img.key },
+    ]);
+    expect((await siteNav(S, NOW)).facilities).toBe(true);
+    expect((await publicHome(sdb(), S, NOW)).facilities).toHaveLength(2);
+    await removeFacility(sdb(), S, a.id, admin);
+    expect(await getFileStore().get(img.key)).toBeNull();
+    await removeFacility(sdb(), S, b.id, admin);
+    expect((await siteNav(S, NOW)).facilities).toBe(false);
   });
 
   it("the menu and headline strip: public notices only (new within a week), links only where there is something", async () => {

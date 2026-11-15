@@ -319,6 +319,7 @@ model School {
   committeeMembers       CommitteeMember[]
   galleryPhotos          GalleryPhoto[]
   galleryVideos          GalleryVideo[]
+  facilities             Facility[]
   admissionCirculars     AdmissionCircular[]
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
@@ -625,6 +626,22 @@ model GalleryVideo {
   school    School   @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId, takenOn])
+}
+
+// The school's facilities on its website (T6.8): the playground, labs, library … — a name, a few
+// lines about it and a public 4:3 picture (schools/<id>/site-facility-<hex>.jpg), in the school's order.
+model Facility {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int
+  name        String   @db.VarChar(80)
+  description String?  @db.Text
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  school      School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, sortOrder])
 }
 
 model Subscription {

@@ -12,6 +12,7 @@ import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
 import { GallerySections } from "./gallery-sections";
+import { FacilitiesRow } from "./facilities";
 import { memberCards, PeopleRow, staffCards } from "./people";
 
 /** A first guess, before the browser measures: longer than this rarely fits the closed box (7 lines). */
@@ -401,6 +402,17 @@ export async function SchoolHome({
               </div>
             ) : null,
           )}
+        </section>
+      )}
+
+      {/* The facilities: a sliding row of pictures with a few lines */}
+      {home.facilities.length > 0 && (
+        <section aria-labelledby="facilities-title" className="mx-auto w-full max-w-6xl px-4 pb-12" id="site-facilities">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <h2 id="facilities-title" className="text-2xl font-bold">{t("facilities.title")}</h2>
+            <Link href="/facilities" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">{t("facilities.more")}</Link>
+          </div>
+          <FacilitiesRow rows={home.facilities} />
         </section>
       )}
 

@@ -4343,7 +4343,8 @@
       "headlines": "Headlines",
       "new": "New",
       "committee": "Committee",
-      "gallery": "Gallery"
+      "gallery": "Gallery",
+      "facilities": "Facilities"
     },
     "noticeList": {
       "title": "Notices",
@@ -4414,6 +4415,12 @@
       "play": "Play video",
       "albums": "Albums",
       "allAlbums": "All photos"
+    },
+    "facilities": {
+      "title": "Facilities",
+      "more": "See all",
+      "prev": "Previous",
+      "next": "Next"
     }
   },
   "websiteSettings": {
@@ -4580,6 +4587,35 @@
         "title": "Enter a title (2–150 letters).",
         "date": "That date isn't right.",
         "tooLong": "Too long."
+      }
+    },
+    "facilities": {
+      "back": "Website settings",
+      "title": "Facilities on the website",
+      "short": "Playground, labs, library…",
+      "hint": "The school's facilities with a picture and a few lines, on the home page and the \"Facilities\" page, in this order. Pictures are cut to 4:3.",
+      "empty": "Nothing yet. Add the first one below, e.g. the playground.",
+      "name": "Name",
+      "namePh": "e.g. Science lab",
+      "description": "Description (optional)",
+      "descriptionPh": "2–3 lines: what there is and how students use it.",
+      "noPicture": "No picture",
+      "addPicture": "Add picture",
+      "save": "Save",
+      "saved": "Saved",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove",
+      "removeAsk": "Remove \"{name}\"?",
+      "add": "New facility",
+      "addButton": "Add",
+      "adding": "Adding…",
+      "addHint": "After adding, add the picture on its card.",
+      "full": "At most {max, number}.",
+      "errors": {
+        "name": "Enter a name (2–80 letters).",
+        "tooLong": "Keep the description under 600 letters.",
+        "tooMany": "The list is full."
       }
     }
   },

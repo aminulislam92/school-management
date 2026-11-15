@@ -1,4 +1,4 @@
-// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo, `album`/`caption`/`takenOn` for a gallery photo).
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo, `album`/`caption`/`takenOn` for a gallery photo, `facilityId` for a facility's picture).
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
@@ -12,6 +12,7 @@ import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
 import { setMemberPhoto } from "@/server/school/committee";
 import { addPhoto } from "@/server/school/gallery";
+import { setFacilityImage } from "@/server/school/facilities";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 
 const KINDS = {
@@ -25,6 +26,7 @@ const KINDS = {
   siteChair: "settings.manage", // the managing committee president's photo
   siteMember: "settings.manage", // a committee member's photo (+ memberId)
   sitePhoto: "settings.manage", // a gallery photo (+ album, caption, takenOn)
+  siteFacility: "settings.manage", // a facility's picture (+ facilityId)
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -72,6 +74,11 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await setPhoto(sdb, school.id, owner, id, upload, user.id);
+  } else if (kind === "siteFacility") {
+    const id = Number(form.get("facilityId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setFacilityImage(sdb, school.id, id, upload, user.id);
   } else if (kind === "sitePhoto") {
     const meta = parsePhotoMeta(form);
     if (!meta.success) return fail("badRequest", 400);

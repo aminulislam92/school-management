@@ -1,0 +1,45 @@
+// The school's facilities on its public pages: a card each (the 4:3 picture, the name, a few
+// lines), a sliding row on the home page and a list on /facilities.
+import { getTranslations } from "next-intl/server";
+import type { FacilityRow } from "@/server/school/facilities";
+import { fileUrl } from "@/server/storage";
+import { ScrollRow } from "./scroll-row";
+
+function FacilityCard({ f, full }: { f: FacilityRow; full?: boolean }) {
+  const img = fileUrl(f.imageUrl);
+  return (
+    <article className="flex h-full flex-col border border-[#E2E6EA] bg-white" id={`facility-${f.id}`}>
+      <div className="aspect-[4/3] overflow-hidden bg-[var(--site-tint)]">
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the school's own resized picture
+          <img src={img} alt="" loading="lazy" className="size-full object-cover" />
+        ) : (
+          <div className="size-full bg-[repeating-linear-gradient(135deg,var(--site-tint)_0_18px,white_18px_36px)]" aria-hidden />
+        )}
+      </div>
+      <div className="p-4">
+        <h3 className="text-lg font-semibold leading-snug">{f.name}</h3>
+        {f.description && <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 text-[#56616D] ${full ? "" : "line-clamp-3"}`}>{f.description}</p>}
+      </div>
+    </article>
+  );
+}
+
+export async function FacilitiesRow({ rows }: { rows: FacilityRow[] }) {
+  const t = await getTranslations("site.facilities");
+  return (
+    <ScrollRow label={t("title")} prev={t("prev")} next={t("next")}>
+      {rows.map((f) => (
+        <li key={f.id} className="w-[78%] shrink-0 snap-start sm:w-[45%] md:w-[31%] lg:w-[23.5%]"><FacilityCard f={f} /></li>
+      ))}
+    </ScrollRow>
+  );
+}
+
+export function FacilitiesList({ rows }: { rows: FacilityRow[] }) {
+  return (
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {rows.map((f) => <li key={f.id}><FacilityCard f={f} full /></li>)}
+    </ul>
+  );
+}

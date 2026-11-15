@@ -18,6 +18,7 @@ export const IMAGE_SIZES = {
   slide: { width: 2000, height: 800, crop: true }, // a picture of the home page's slider (T6.8), 5:2 JPEG
   gallery: { width: 1600, height: 1600, crop: false, jpeg: true }, // a gallery photo, whole (fits inside), JPEG
   thumb: { width: 600, height: 450, crop: true }, // its small 4:3 copy for the gallery's grid
+  facility: { width: 1200, height: 900, crop: true }, // a facility's picture on the website, 4:3 JPEG
 } as const;
 export type ImageKind = keyof typeof IMAGE_SIZES;
 export type SchoolImageKind = "logo" | "signature";
