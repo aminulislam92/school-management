@@ -72,6 +72,9 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
   const electivesFor = (groupId: number | null) =>
     new Set(rows.filter((r) => r.type === "OPTIONAL" && (r.groupId === null || r.groupId === groupId)).map((r) => r.subject.paperOfId ?? r.subject.id)).size;
   const classRule = rules.find((r) => r.groupId === null) ?? null;
+  // electives that can be a main subject (two papers once, by their parent): a 4th-only one may need one
+  const subjectName = new Map(subjects.map((x) => [x.id, `${x.code} ${name(x)}`]));
+  const partners = [...new Map(rows.filter((r) => r.type === "OPTIONAL" && !r.fourthOnly).map((r) => [r.subject.paperOfId ?? r.subject.id, { id: r.subject.paperOfId ?? r.subject.id, label: subjectName.get(r.subject.paperOfId ?? r.subject.id) ?? `${r.subject.code} ${name(r.subject)}`, groupId: r.groupId }])).values()];
 
   const marks = (full: number, pass: number) => (full ? `${format.number(full)} / ${format.number(pass)}` : "—");
 
@@ -147,6 +150,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                           </TableCell>
                           <TableCell>
                             <Badge variant={r.type === "COMPULSORY" ? "secondary" : "outline"}>{t(r.type === "OPTIONAL" && r.fourthOnly ? "fourthOnlyShort" : `types.${r.type}`)}</Badge>
+                            {r.fourthNeedsId && <span className="mt-0.5 block text-xs text-muted-foreground" data-needs={r.subject.code}>{t("fourthNeedsShort", { name: subjectName.get(r.fourthNeedsId) ?? "" })}</span>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">{marks(r.writtenFull, r.writtenPass)}</TableCell>
                           <TableCell className="text-right tabular-nums">{marks(r.mcqFull, r.mcqPass)}</TableCell>
@@ -185,7 +189,8 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                 canOptional={canHaveGroups(cls.order)}
                 subjects={subjects.map((s) => ({ id: s.id, label: `${s.code} ${name(s)}${s.isCombined ? ` (${t("twoPapers")})` : ""}`, religion: s.religion, isCombined: s.isCombined }))}
                 groups={activeGroups.map((g) => ({ id: g.id, name: name(g) }))}
-                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", fourthOnly: "", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
+                partners={partners}
+                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", fourthOnly: "", fourthNeedsId: "", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
               />
             </CardContent>
           </Card>

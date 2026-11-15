@@ -43,7 +43,7 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
         select: {
           id: true, studentCode: true, nameBn: true, nameEn: true, bloodGroup: true, photoUrl: true, dateOfBirth: true, presentAddress: true, permanentAddress: true,
           // the primary guardian (gets the SMS) first
-          guardians: { orderBy: [{ isPrimary: "desc" }, { id: "asc" }], take: 1, select: { relation: true, guardian: { select: { name: true, phone: true } } } },
+          guardians: { orderBy: [{ isPrimary: "desc" }, { id: "asc" }], take: 1, select: { relation: true, relationLabel: true, guardian: { select: { name: true, phone: true } } } },
         },
       },
     },
@@ -71,7 +71,7 @@ export async function idCardData(sdb: SchoolDb, which: IdCardWhich, profileUrl: 
       validUntil: ymdOf(e.session.endDate),
       bloodGroup: s.bloodGroup ? s.bloodGroup.replace("_POS", "+").replace("_NEG", "−") : null,
       dateOfBirth: ymdOf(s.dateOfBirth),
-      guardian: g ? { name: g.guardian.name, phone: g.guardian.phone, relation: g.relation } : null,
+      guardian: g ? { name: g.guardian.name, phone: g.guardian.phone, relation: g.relation, relationLabel: g.relationLabel } : null,
       address: s.presentAddress?.trim() || s.permanentAddress?.trim() || null,
       photo: await dataUri(s.photoUrl),
       // the student code as a barcode (front): a scanner types it into the student / fee search

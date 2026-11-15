@@ -174,6 +174,16 @@ describe("editing, removing, copying", () => {
     expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthOnly).toBe(false);
     await updateClassSubject(sdb(), S, agri.id, input({ classId: String(id.nine), subjectId: String(id.agri), type: "OPTIONAL", fourthOnly: "on" }), actor);
     expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthOnly).toBe(true);
+    // "as the 4th, Higher Math stays a main subject": an elective that can be a main one, of this class
+    const edit = (over: Record<string, string>) => updateClassSubject(sdb(), S, agri.id, input({ classId: String(id.nine), subjectId: String(id.agri), type: "OPTIONAL", fourthOnly: "on", ...over }), actor);
+    expect(await edit({ fourthNeedsId: String(id.higherMath) })).toEqual({ ok: true });
+    expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthNeedsId).toBe(id.higherMath);
+    expect(await edit({ fourthNeedsId: String(id.physics) })).toEqual({ ok: false, error: "fourthNeeds", field: "fourthNeedsId" }); // not an elective here
+    expect(await edit({ fourthNeedsId: String(id.agri) })).toEqual({ ok: false, error: "fourthNeeds", field: "fourthNeedsId" }); // itself
+    // no longer 4th-only: the link goes too
+    expect(await edit({ fourthOnly: "", fourthNeedsId: String(id.higherMath) })).toEqual({ ok: true });
+    expect((await listClassSubjects(sdb(), id.nine)).find((r) => r.id === agri.id)!.fourthNeedsId).toBeNull();
+    await edit({});
   });
 
   it("elective rules: per class and per group, cleared by an empty count", async () => {

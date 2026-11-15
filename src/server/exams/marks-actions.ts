@@ -6,6 +6,7 @@ import { assertPermission } from "@/server/auth/dal";
 import type { MarkPart, RawMark } from "@/server/services/marks";
 import { MAX_UPLOAD_BYTES } from "./marks-excel";
 import { previewMarksUpload, saveMarks, setMarksLocked, type UploadPreview } from "./marks";
+import { MAX_SECTION_BYTES, previewSectionUpload, saveSectionUpload, type SectionPreview } from "./section-marks";
 
 export type MarksFormState = {
   error?: string;
@@ -55,4 +56,25 @@ export async function previewMarksUploadAction(examId: number, sectionId: number
   if (file.size > MAX_UPLOAD_BYTES) return { preview: { ok: false, error: "tooBig" }, at: Date.now() };
   const preview = await previewMarksUpload(sdb, user, { examId, sectionId, examSubjectId }, await file.arrayBuffer());
   return { preview, fileName: file.name.slice(0, 80), at: Date.now() };
+}
+
+export type SectionUploadState = { preview?: SectionPreview; saved?: { n: number; subjects: number }; error?: string; fileName?: string; at?: number };
+
+/**
+ * A whole section's marks file (bound on the page: exam, section). Fields: file, mode ("check" =
+ * nothing saved; "save" = checked again, then saved subject by subject when it has no problems).
+ */
+export async function sectionMarksUploadAction(examId: number, sectionId: number, _prev: SectionUploadState, formData: FormData): Promise<SectionUploadState> {
+  const user = await assertPermission("marks.enter");
+  const { school, sdb } = await getSchoolDb();
+  const at = Date.now();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { preview: { ok: false, error: "notExcel" }, error: "noFile", at };
+  if (file.size > MAX_SECTION_BYTES) return { preview: { ok: false, error: "tooBig" }, at };
+  const fileName = file.name.slice(0, 80);
+  if (formData.get("mode") !== "save") return { preview: await previewSectionUpload(sdb, user, examId, sectionId, await file.arrayBuffer()), fileName, at };
+  const r = await saveSectionUpload(sdb, school.id, user, examId, sectionId, await file.arrayBuffer());
+  if (!r.ok) return { preview: r.preview, error: r.error, fileName, at };
+  revalidatePath(`/admin/exams/${examId}/marks`);
+  return { saved: { n: r.saved, subjects: r.subjects }, fileName, at };
 }

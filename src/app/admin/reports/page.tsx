@@ -33,6 +33,7 @@ const GROUPS: { key: string; items: Report[] }[] = [
       { key: "students", href: "/admin/students", permission: "student.read", formats: ["excel", "pdf"], download: "students" },
       { key: "guardians", href: "/admin/guardians", permission: "student.write", formats: ["excel", "pdf"], download: "guardians" },
       { key: "staff", href: "/admin/staff", permission: "staff.manage", formats: ["excel", "pdf"], download: "staff" },
+      { key: "subjectList", href: "/admin/students/subjects", permission: "student.read", formats: ["excel"] },
       { key: "idCards", href: "/admin/students/id-cards", permission: "certificate.print", formats: ["pdf"], feature: "certificates" },
     ],
   },

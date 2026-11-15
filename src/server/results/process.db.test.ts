@@ -148,6 +148,12 @@ describe("processing results", () => {
   it("before processing: who has no marks yet (religion subjects only for that religion)", async () => {
     const r = await processReadiness(sdb(), target("EXAM", id.half));
     expect(r.ok && [r.students, r.missing.map((m) => [m.subjectCode, m.count])]).toEqual([3, [["X112", 1]]]);
+    expect(r.ok && r.noReligion).toEqual([]); // Islam and Hinduism both set up
+    // a Buddhist student: no Buddhism subject in the class — named before processing
+    await db.student.update({ where: { id: (await db.enrollment.findUniqueOrThrow({ where: { id: id.e3 } })).studentId }, data: { religion: "BUDDHIST" } });
+    const b = await processReadiness(sdb(), target("EXAM", id.half));
+    expect(b.ok && b.noReligion.map((x) => [x.roll, x.religion])).toEqual([[3, "BUDDHIST"]]);
+    await db.student.update({ where: { id: (await db.enrollment.findUniqueOrThrow({ where: { id: id.e3 } })).studentId }, data: { religion: "HINDU" } });
   });
 
   it("one exam: refuses with marks missing unless told; GPAs and the merit list", async () => {

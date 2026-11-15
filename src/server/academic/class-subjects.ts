@@ -23,7 +23,7 @@ export async function listClassSubjects(sdb: SchoolDb, classId: number) {
     where: { classId },
     orderBy: [{ sortOrder: "asc" }, { subject: { code: "asc" } }],
     select: {
-      id: true, groupId: true, type: true, fourthOnly: true, sortOrder: true,
+      id: true, groupId: true, type: true, fourthOnly: true, fourthNeedsId: true, sortOrder: true,
       writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true,
       subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, isActive: true } },
       group: { select: { nameBn: true, nameEn: true } },
@@ -37,7 +37,7 @@ export function getClassSubject(sdb: SchoolDb, id: number) {
   return sdb.classSubject.findUnique({
     where: { id },
     select: {
-      id: true, classId: true, groupId: true, type: true, fourthOnly: true, sortOrder: true,
+      id: true, classId: true, groupId: true, type: true, fourthOnly: true, fourthNeedsId: true, sortOrder: true,
       writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true,
       subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } },
       class: { select: { nameBn: true, nameEn: true, order: true, hasGroups: true } },
@@ -85,6 +85,21 @@ async function checkPlace(
   return null;
 }
 
+/**
+ * "When this is the 4th, that must be a main subject": only for a 4th-only elective, and the
+ * other must be an elective of the same class that can be a main subject, for the same students
+ * (all groups, or this group). Stored as the subject as offered (a two-paper subject's parent).
+ */
+async function checkNeeds(sdb: SchoolDb, classId: number, input: Pick<ClassSubjectInput, "type" | "fourthOnly" | "fourthNeedsId" | "groupId">, ownIds: number[]): Promise<{ value: number | null } | { error: string; field: string }> {
+  if (input.fourthNeedsId === null || input.type !== "OPTIONAL" || !input.fourthOnly) return { value: null };
+  const rows = await sdb.classSubject.findMany({
+    where: { classId, type: "OPTIONAL", fourthOnly: false, OR: [{ subjectId: input.fourthNeedsId }, { subject: { paperOfId: input.fourthNeedsId } }] },
+    select: { groupId: true, subjectId: true },
+  });
+  const ok = rows.some((r) => !ownIds.includes(r.subjectId) && (r.groupId === null || input.groupId === null || r.groupId === input.groupId));
+  return ok ? { value: input.fourthNeedsId } : { error: "fourthNeeds", field: "fourthNeedsId" };
+}
+
 /** Is any of these subjects already in the class in a way that clashes with `groupId`? */
 async function clash(sdb: SchoolDb, classId: number, subjectIds: number[], groupId: number | null, exceptIds: number[] = []) {
   const existing = await sdb.classSubject.findMany({
@@ -105,11 +120,13 @@ export async function addClassSubject(sdb: SchoolDb, schoolId: number, input: Cl
   const wrong = checkSplit(split);
   if (wrong) return { ok: false, error: wrong.part ? `${wrong.error}:${wrong.part}` : wrong.error, field: "marks" };
   if (await clash(sdb, input.classId, picked.ids, input.groupId)) return { ok: false, error: "alreadyInClass", field: "subjectId" };
+  const needs = await checkNeeds(sdb, input.classId, input, picked.ids);
+  if ("error" in needs) return { ok: false, ...needs };
 
   const next = input.sortOrder ?? ((await sdb.classSubject.aggregate({ where: { classId: input.classId }, _max: { sortOrder: true } }))._max.sortOrder ?? 0) + 1;
   await sdb.$transaction(async (tx) => {
     for (const [i, subjectId] of picked.ids.entries()) {
-      await tx.classSubject.create({ data: { classId: input.classId, subjectId, groupId: input.groupId, type: input.type, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, sortOrder: next + i, ...split } });
+      await tx.classSubject.create({ data: { classId: input.classId, subjectId, groupId: input.groupId, type: input.type, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, fourthNeedsId: needs.value, sortOrder: next + i, ...split } });
     }
     await tx.auditLog.create({
       data: { schoolId, userId: actorId, action: "CREATE", entity: "ClassSubject", entityId: `${input.classId}:${picked.ids.join(",")}`, after: { ...input, ...split } },
@@ -139,15 +156,17 @@ export async function updateClassSubject(sdb: SchoolDb, schoolId: number, id: nu
   if (input.groupId !== before.groupId && (await clash(sdb, before.classId, [before.subject.id, ...siblings.map((s) => s.subjectId)], input.groupId, ids))) {
     return { ok: false, error: "alreadyInClass", field: "groupId" };
   }
+  const needs = await checkNeeds(sdb, before.classId, input, [before.subject.id, ...siblings.map((s) => s.subjectId)]);
+  if ("error" in needs) return { ok: false, ...needs };
 
   await sdb.$transaction([
     sdb.classSubject.update({ where: { id }, data: { ...split, sortOrder: input.sortOrder ?? before.sortOrder } }),
-    sdb.classSubject.updateMany({ where: { id: { in: ids } }, data: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly } }),
+    sdb.classSubject.updateMany({ where: { id: { in: ids } }, data: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, fourthNeedsId: needs.value } }),
     sdb.auditLog.create({
       data: {
         schoolId, userId: actorId, action: "UPDATE", entity: "ClassSubject", entityId: String(id),
-        before: { type: before.type, groupId: before.groupId, fourthOnly: before.fourthOnly, writtenFull: before.writtenFull, writtenPass: before.writtenPass, mcqFull: before.mcqFull, mcqPass: before.mcqPass, practicalFull: before.practicalFull, practicalPass: before.practicalPass },
-        after: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, ...split },
+        before: { type: before.type, groupId: before.groupId, fourthOnly: before.fourthOnly, fourthNeedsId: before.fourthNeedsId, writtenFull: before.writtenFull, writtenPass: before.writtenPass, mcqFull: before.mcqFull, mcqPass: before.mcqPass, practicalFull: before.practicalFull, practicalPass: before.practicalPass },
+        after: { type: input.type, groupId: input.groupId, fourthOnly: input.type === "OPTIONAL" && input.fourthOnly, fourthNeedsId: needs.value, ...split },
       },
     }),
   ]);
@@ -202,7 +221,7 @@ export async function copyClassSubjects(sdb: SchoolDb, schoolId: number, fromCla
     for (const s of copy) {
       const { writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass } = s;
       await tx.classSubject.create({
-        data: { classId: toClassId, subjectId: s.subject.id, groupId: s.groupId, type: s.type, fourthOnly: s.fourthOnly, sortOrder: ++order, writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass },
+        data: { classId: toClassId, subjectId: s.subject.id, groupId: s.groupId, type: s.type, fourthOnly: s.fourthOnly, fourthNeedsId: s.fourthNeedsId, sortOrder: ++order, writtenFull, writtenPass, mcqFull, mcqPass, practicalFull, practicalPass },
       });
     }
     await tx.auditLog.create({

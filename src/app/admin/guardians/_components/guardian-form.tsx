@@ -36,6 +36,9 @@ export function GuardianForm({ mode, action, initial = {}, studentId }: Props) {
   const [lookedUp, setLookedUp] = useState<{ at: number; r: GuardianLookup } | null>(null);
   const found = lookedUp?.at === (state.at ?? 0) ? lookedUp.r : null;
   const [looking, startLookup] = useTransition();
+  // the relation picked in this version of the form (after a save the form starts again)
+  const [picked, setPicked] = useState<{ at: number; v: string } | null>(null);
+  const relation = picked?.at === (state.at ?? 0) ? picked.v : values.relation || "OTHER";
 
   const lookup = () =>
     startLookup(async () => {
@@ -51,7 +54,7 @@ export function GuardianForm({ mode, action, initial = {}, studentId }: Props) {
         {mode === "link" && (
           <div className="space-y-2">
             <Label htmlFor="g-relation">{ta("relation")}</Label>
-            <select id="g-relation" name="relation" defaultValue={values.relation || "OTHER"} className={selectClass} aria-invalid={!!errors.relation}>
+            <select id="g-relation" name="relation" defaultValue={values.relation || "OTHER"} onChange={(e) => setPicked({ at: state.at ?? 0, v: e.target.value })} className={selectClass} aria-invalid={!!errors.relation}>
               {RELATIONS.map((r) => (
                 <option key={r} value={r}>
                   {ta(`relations.${r}`)}
@@ -59,6 +62,12 @@ export function GuardianForm({ mode, action, initial = {}, studentId }: Props) {
               ))}
             </select>
             <Error errors={errors} name="relation" />
+            {relation === "OTHER" && (
+              <>
+                <Input id="g-relation-label" name="relationLabel" defaultValue={values.relationLabel} placeholder={ta("relationLabelHint")} aria-label={ta("relationLabel")} maxLength={40} aria-invalid={!!errors.relationLabel} />
+                <Error errors={errors} name="relationLabel" />
+              </>
+            )}
           </div>
         )}
         <div className="space-y-2">

@@ -49,7 +49,7 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
       where: { id: { in: results.map((r) => r.enrollment.id) } },
       select: {
         id: true, group: { select: { nameBn: true, nameEn: true } },
-        student: { select: { guardians: { where: { relation: { in: ["FATHER", "MOTHER"] } }, select: { relation: true, guardian: { select: { name: true } } } } } },
+        student: { select: { fatherName: true, motherName: true, guardians: { where: { relation: { in: ["FATHER", "MOTHER"] } }, select: { relation: true, guardian: { select: { name: true } } } } } },
       },
     }),
     gradeTable(sdb, d.batch.sessionId, d.batch.classId),
@@ -75,7 +75,8 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
       return {
         resultId: r.id,
         studentCode: r.enrollment.student.studentCode, nameBn: r.enrollment.student.nameBn, nameEn: r.enrollment.student.nameEn,
-        father: guardian("FATHER"), mother: guardian("MOTHER"),
+        // the names kept on the student first (given on the form or the list), else the parent guardian's
+        father: p?.student.fatherName ?? guardian("FATHER"), mother: p?.student.motherName ?? guardian("MOTHER"),
         section: r.enrollment.section.name, roll: r.enrollment.roll, group: p?.group ?? null,
         gpa: r.gpa, letter: r.letterGrade || "F", graded: r.details.graded, passed: r.isPassed, total: r.totalMarks, fullMarks: r.details.fullMarks,
         failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: r.details.sectionPosition,

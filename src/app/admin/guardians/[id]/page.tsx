@@ -61,7 +61,7 @@ async function Guardian({ params }: { params: Params }) {
               <li key={s.student.id} className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-muted-foreground">{s.student.studentCode}</span>
                 <Link href={`/admin/students/${s.student.id}?tab=guardians`} className="hover:underline">{bn ? s.student.nameBn : s.student.nameEn}</Link>
-                <span className="text-muted-foreground">· {ta(`relations.${s.relation}`)}</span>
+                <span className="text-muted-foreground">· {s.relation === "OTHER" && s.relationLabel ? s.relationLabel : ta(`relations.${s.relation}`)}</span>
                 {s.isPrimary && <Badge>{t("primary")}</Badge>}
                 {s.student.status !== "ACTIVE" && <Badge variant="outline">{t(`statuses.${s.student.status}`)}</Badge>}
               </li>

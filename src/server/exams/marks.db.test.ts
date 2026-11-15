@@ -9,6 +9,7 @@ import { createExam, getExam } from "./exams";
 import ExcelJS from "exceljs";
 import { marksTemplate } from "./marks-excel";
 import { markSheet, myMarkSheets, previewMarksUpload, saveMarks, setMarksLocked, type MarksUser } from "./marks";
+import { previewSectionUpload, saveSectionUpload, sectionSheets, sectionTemplate } from "./section-marks";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -212,6 +213,66 @@ describe("marks from Excel", () => {
     expect(await preview(file, teacher(), id.esMath)).toEqual({ ok: false, error: "notAllowed" });
     await setMarksLocked(sdb(), S, id.exam, true, id.admin);
     expect(await preview(file)).toEqual({ ok: false, error: "locked" });
+    await setMarksLocked(sdb(), S, id.exam, false, id.admin);
+  });
+});
+
+describe("a whole section's marks in one Excel file", () => {
+  const load = async (buf: Buffer | ArrayBuffer) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf instanceof ArrayBuffer ? buf : (new Uint8Array(buf).buffer as ArrayBuffer));
+    return wb;
+  };
+  const labels = { title: "T", studentId: "Student ID", roll: "Roll", name: "Name", parts: { written: "W", mcq: "M", practical: "P" }, howTo: "how", sheet: "Marks" };
+
+  it("the file: every subject's parts as columns, '—' where a student doesn't take the subject, today's marks filled in", async () => {
+    const sheets = (await sectionSheets(sdb(), adminUser(), id.exam, id.secA))!;
+    expect(sheets.map((s) => s.examSubject.subject.nameEn)).toEqual(["Bangla", "Math", "Islam"]);
+    const ws = (await load(await sectionTemplate(id.exam, id.secA, sheets, labels, false))).worksheets[0];
+    expect(ws.getCell(2, 1).value).toBe(`MARKSEC-${id.exam}-${id.secA}`);
+    expect([4, 5, 6, 7, 8].map((c) => ws.getCell(3, c).value)).toEqual([`${id.esBangla}:written`, `${id.esBangla}:mcq`, `${id.esMath}:written`, `${id.esMath}:mcq`, `${id.esIslam}:written`]);
+    const hindu = [...Array(ws.rowCount).keys()].map((i) => ws.getRow(i + 1)).find((r) => r.getCell(1).value === "2026-0003")!;
+    expect(hindu.getCell(8).value).toBe("—"); // Islam: Muslims only
+    // a teacher's file has only their subjects
+    expect((await sectionSheets(sdb(), teacher(), id.exam, id.secA))!.map((s) => s.examSubject.subject.nameEn)).toEqual(["Bangla"]);
+    expect(await sectionSheets(sdb(), teacher(), id.exam, id.secB)).toBeNull();
+  });
+
+  it("upload: checked first (row, cell, subject), then saved subject by subject through the usual rules", async () => {
+    const sheets = (await sectionSheets(sdb(), adminUser(), id.exam, id.secA))!;
+    const wb = await load(await sectionTemplate(id.exam, id.secA, sheets, labels, false));
+    const ws = wb.worksheets[0];
+    const rowOf = (code: string) => [...Array(ws.rowCount).keys()].map((i) => ws.getRow(i + 1)).find((r) => r.getCell(1).value === code)!;
+    const fill = (code: string, values: Record<number, string | number | null>) => {
+      const r = rowOf(code);
+      for (const [c, v] of Object.entries(values)) r.getCell(Number(c)).value = v;
+    };
+    fill("2026-0002", { 4: 55, 5: 25, 6: 60, 7: 28, 8: 81.5 });
+    fill("2026-0003", { 4: "A", 5: null, 6: 71, 7: 20, 8: 50 }); // Math written above 70; Islam not his subject
+    const bad = await previewSectionUpload(sdb(), adminUser(), id.exam, id.secA, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
+    if (!bad.ok) throw new Error(bad.error);
+    expect(bad.problems.map((p) => [p.column, p.subject, p.error])).toEqual([["F", "X109", "aboveFull"], ["H", "X111", "notSitting"]]);
+    expect((await saveSectionUpload(sdb(), S, adminUser(), id.exam, id.secA, (await wb.xlsx.writeBuffer()) as ArrayBuffer)).ok).toBe(false); // nothing saved with problems
+
+    fill("2026-0003", { 6: 70, 8: "—" });
+    const file = (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+    const good = await previewSectionUpload(sdb(), adminUser(), id.exam, id.secA, file);
+    if (!good.ok) throw new Error(good.error);
+    expect(good.problems).toEqual([]);
+    const saved = await saveSectionUpload(sdb(), S, adminUser(), id.exam, id.secA, file);
+    expect(saved).toMatchObject({ ok: true });
+    const mark = async (es: number, e: number) => (await markSheet(sdb(), adminUser(), id.exam, id.secA, es))!.students.find((x) => x.enrollmentId === e)?.mark;
+    expect(await mark(id.esBangla, id.e2)).toEqual({ written: "55.00", mcq: "25.00", practical: null, isAbsent: false });
+    expect(await mark(id.esIslam, id.e2)).toEqual({ written: "81.50", mcq: null, practical: null, isAbsent: false });
+    expect(await mark(id.esBangla, id.e3)).toEqual({ written: null, mcq: null, practical: null, isAbsent: true });
+    expect(await mark(id.esMath, id.e3)).toEqual({ written: "70.00", mcq: "20.00", practical: null, isAbsent: false });
+    // the same file again: nothing new
+    const again = await previewSectionUpload(sdb(), adminUser(), id.exam, id.secA, file);
+    expect(again.ok && again.changes.length).toBe(0);
+    // another section's or exam's file is refused; a locked exam too
+    expect(await previewSectionUpload(sdb(), adminUser(), id.exam, id.secB, file)).toEqual({ ok: false, error: "wrongSheet" });
+    await setMarksLocked(sdb(), S, id.exam, true, id.admin);
+    expect(await previewSectionUpload(sdb(), adminUser(), id.exam, id.secA, file)).toEqual({ ok: false, error: "locked" });
     await setMarksLocked(sdb(), S, id.exam, false, id.admin);
   });
 });

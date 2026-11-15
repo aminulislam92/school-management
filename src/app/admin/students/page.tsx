@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -63,10 +63,20 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
             {t("promotion")}
           </Link>
         )}
+        <Link href="/admin/students/subjects" className={buttonVariants({ variant: "outline" })} id="to-subjects">
+          <BookOpen className="size-4" />
+          {t("subjectList")}
+        </Link>
         {can(user.roles, "certificate.print") && (
           <Link href="/admin/students/id-cards" className={buttonVariants({ variant: "outline" })}>
             <IdCard className="size-4" />
             {t("idCards")}
+          </Link>
+        )}
+        {canWrite && (
+          <Link href="/admin/students/import" className={buttonVariants({ variant: "outline" })} id="to-import">
+            <FileSpreadsheet className="size-4" />
+            {t("import")}
           </Link>
         )}
         {canWrite && (

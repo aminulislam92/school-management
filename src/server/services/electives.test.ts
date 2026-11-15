@@ -22,6 +22,13 @@ describe("electives and the 4th subject", () => {
     expect(checkElectives([126, 138], null, SCIENCE, rule)).toEqual({ field: "fourth", code: "fourthRequired" });
     expect(checkElectives([126, 138], 109, SCIENCE, rule)).toEqual({ field: "fourth", code: "fourthNotTaken" });
   });
+  it("a school where Agriculture as the 4th means Biology stays (and Higher Math goes)", () => {
+    const school = SCIENCE.map((o) => (o.id === 134 ? { ...o, needs: 138 } : o));
+    expect(checkElectives([138, 134], 134, school, rule)).toBeNull();
+    expect(checkElectives([126, 134], 134, school, rule)).toEqual({ field: "electives", code: "fourthNeeds", subjectId: 138 });
+    expect(checkElectives([126, 151], 151, school, rule)).toBeNull(); // Home Science names nobody
+    expect(checkElectives([126, 138], 138, school, rule)).toBeNull(); // the rule is only about Agriculture as the 4th
+  });
   it("no rule: free choice, but a 4th-only subject is still only a 4th", () => {
     expect(checkElectives([], null, SCIENCE, null)).toBeNull();
     expect(checkElectives([126, 138, 134], 134, SCIENCE, null)).toBeNull();

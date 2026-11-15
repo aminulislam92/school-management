@@ -13,6 +13,8 @@ import { PARTS, PRESETS } from "@/server/services/marks-split";
 
 export type SubjectChoice = { id: number; label: string; religion: string | null; isCombined: boolean };
 export type GroupChoice = { id: number; name: string };
+/** An elective of this class that can be a main subject: what a 4th-only subject may need (Agriculture → Biology). */
+export type PartnerChoice = { id: number; label: string; groupId: number | null };
 type Values = Record<string, string>;
 
 const selectClass =
@@ -29,6 +31,7 @@ export function ClassSubjectForm(props: {
   id?: number;
   subjectLabel?: string;
   subjectReligion?: string | null;
+  partners?: PartnerChoice[];
 }) {
   const t = useTranslations("classSubjects");
   const [state, formAction, pending] = useActionState<NamedFormState, FormData>(props.id ? updateClassSubjectAction : addClassSubjectAction, {});
@@ -74,6 +77,7 @@ function Fields({
   id,
   subjectLabel,
   subjectReligion,
+  partners = [],
 }: {
   hasGroups: boolean;
   canOptional: boolean;
@@ -84,8 +88,10 @@ function Fields({
   id?: number;
   subjectLabel?: string;
   subjectReligion?: string | null;
+  partners?: PartnerChoice[];
 }) {
   const t = useTranslations("classSubjects");
+  const [fourthOnly, setFourthOnly] = useState(values.fourthOnly === "on");
   const [subjectId, setSubjectId] = useState(values.subjectId ?? "");
   const religion = id ? (subjectReligion ?? null) : (subjects.find((s) => String(s.id) === subjectId)?.religion ?? null);
   // A religion subject is always type RELIGION; others can't be.
@@ -162,12 +168,29 @@ function Fields({
 
       {canOptional && typeNow === "OPTIONAL" && (
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="fourthOnly" defaultChecked={values.fourthOnly === "on"} className="mt-1" />
+          <input type="checkbox" name="fourthOnly" defaultChecked={values.fourthOnly === "on"} onChange={(e) => setFourthOnly(e.target.checked)} className="mt-1" />
           <span>
             {t("fourthOnly")}
             <span className="block text-xs text-muted-foreground">{t("fourthOnlyHint")}</span>
           </span>
         </label>
+      )}
+      {canOptional && typeNow === "OPTIONAL" && fourthOnly && partners.filter((p) => String(p.id) !== subjectId).length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="fourthNeedsId">{t("fourthNeeds")}</Label>
+          <select id="fourthNeedsId" name="fourthNeedsId" defaultValue={values.fourthNeedsId ?? ""} className={selectClass} aria-invalid={!!errors.fourthNeedsId}>
+            <option value="">{t("fourthNeedsNone")}</option>
+            {partners
+              .filter((p) => String(p.id) !== subjectId)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t("fourthNeedsHint")}</p>
+          {error("fourthNeedsId")}
+        </div>
       )}
 
       <fieldset className="space-y-2" aria-describedby={errors.marks ? "marks-error" : undefined}>

@@ -83,7 +83,7 @@ async function Profile() {
           <ul className="divide-y text-sm">
             {s.guardians.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{g.name} <span className="text-muted-foreground">· {f(`relations.${g.relation}`)}{g.isPrimary ? ` · ${t("primary")}` : ""}</span></span>
+                <span>{g.name} <span className="text-muted-foreground">· {(g.relation === "OTHER" && g.relationLabel ? g.relationLabel : f(`relations.${g.relation}`))}{g.isPrimary ? ` · ${t("primary")}` : ""}</span></span>
                 <span className="font-mono text-xs">{g.phone}</span>
               </li>
             ))}

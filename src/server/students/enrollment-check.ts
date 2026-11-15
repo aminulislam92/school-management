@@ -4,6 +4,8 @@
 import "server-only";
 import type { SchoolDb } from "@/server/db/school-db";
 import { checkElectives, ruleFor } from "@/server/services/electives";
+import { hasReligionSubject } from "@/server/services/marks";
+import type { Religion } from "@prisma/client";
 import type { EnrollmentInput } from "./admission-schema";
 
 export type EnrollmentCheck =
@@ -62,19 +64,26 @@ export async function checkEnrollment(
   const [candidates, rules] = await Promise.all([
     sdb.classSubject.findMany({
       where: { classId: cls.id, type: "OPTIONAL", OR: [{ groupId: null }, { groupId }] },
-      select: { fourthOnly: true, subject: { select: { id: true, paperOfId: true } } },
+      select: { fourthOnly: true, fourthNeedsId: true, subject: { select: { id: true, paperOfId: true } } },
     }),
     sdb.electiveRule.findMany({ where: { classId: cls.id }, select: { groupId: true, pick: true, fourthRequired: true } }),
   ]);
   const papersOf = new Map<number, number[]>();
   const fourthOnly = new Set<number>();
+  const needs = new Map<number, number>();
   for (const c of candidates) {
     const key = c.subject.paperOfId ?? c.subject.id;
     papersOf.set(key, [...(papersOf.get(key) ?? []), c.subject.id]);
     if (c.fourthOnly) fourthOnly.add(key);
+    if (c.fourthNeedsId) needs.set(key, c.fourthNeedsId);
   }
   if (en.electiveSubjectIds.some((id) => !papersOf.has(id))) return fail("enrollment.electiveSubjectIds", "electiveNotOffered");
-  const wrong = checkElectives(en.electiveSubjectIds, en.optionalSubjectId, [...papersOf.keys()].map((id) => ({ id, fourthOnly: fourthOnly.has(id) })), ruleFor(rules, groupId));
+  const wrong = checkElectives(en.electiveSubjectIds, en.optionalSubjectId, [...papersOf.keys()].map((id) => ({ id, fourthOnly: fourthOnly.has(id), needs: needs.get(id) ?? null })), ruleFor(rules, groupId));
+  if (wrong?.code === "fourthNeeds") {
+    // say which subject: "কৃষিশিক্ষা ৪র্থ হলে 138 জীববিজ্ঞান মূল বিষয় হিসেবে নিতে হবে"
+    const s = await sdb.subject.findUnique({ where: { id: wrong.subjectId! }, select: { code: true } });
+    return fail("enrollment.electiveSubjectIds", `fourthNeeds:${s?.code ?? ""}`);
+  }
   if (wrong) return fail(wrong.field === "electives" ? "enrollment.electiveSubjectIds" : "enrollment.optionalSubjectId", wrong.n ? `${wrong.code}:${wrong.n}` : wrong.code);
   const electiveRows = en.electiveSubjectIds.flatMap((id) => papersOf.get(id)!);
 
@@ -95,4 +104,10 @@ export async function checkEnrollment(
     groupId,
     electiveRows,
   };
+}
+
+/** The class has religion subjects but none for this student's religion (and group): warn. */
+export async function missingReligionSubject(sdb: SchoolDb, classId: number, groupId: number | null, religion: Religion): Promise<boolean> {
+  const rows = await sdb.classSubject.findMany({ where: { classId, type: "RELIGION" }, select: { type: true, groupId: true, subject: { select: { religion: true } } } });
+  return hasReligionSubject(rows.map((r) => ({ type: r.type, groupId: r.groupId, religion: r.subject.religion })), { groupId, religion }) === false;
 }

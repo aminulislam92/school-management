@@ -15,6 +15,7 @@ const fail = (field: string, code: string): GuardianResult => ({ ok: false, erro
 
 const childSelect = {
   relation: true,
+  relationLabel: true,
   isPrimary: true,
   student: { select: { id: true, studentCode: true, nameBn: true, nameEn: true, status: true } },
 } as const;
@@ -131,7 +132,7 @@ export async function linkGuardian(sdb: SchoolDb, schoolId: number, studentId: n
     const g = existing
       ? await tx.guardian.update({ where: { id: existing.id }, data: { nid: existing.nid ?? input.nid, occupation: existing.occupation ?? input.occupation } })
       : await tx.guardian.create({ data: { schoolId, name: input.name, phone: input.phone, nid: input.nid, occupation: input.occupation } });
-    await tx.studentGuardian.create({ data: { studentId, guardianId: g.id, relation: input.relation, isPrimary: student.guardians.length === 0 } });
+    await tx.studentGuardian.create({ data: { studentId, guardianId: g.id, relation: input.relation, relationLabel: input.relation === "OTHER" ? input.relationLabel : null, isPrimary: student.guardians.length === 0 } });
     await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { guardianAdded: null }, after: { guardianAdded: label(g) } });
   });
   return { ok: true };

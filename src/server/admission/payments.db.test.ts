@@ -9,6 +9,7 @@ import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { parseApplicationForm, type RawExtras, type SeatInput } from "./admission-schema";
+import { APPLICATION_FILLER } from "./application-fixture";
 import { submitApplication } from "./applications";
 import { getCircular, saveCircular, setCircularPublished } from "./circulars";
 import { parsePaySettings } from "./pay-schema";
@@ -50,7 +51,7 @@ async function apply(seatId: number) {
   const f = new FormData();
   const v = {
     seatId: String(seatId), nameBn: "রাহিম", nameEn: "Rahim", dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: `2020${String(n).padStart(13, "0")}`,
-    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, address: "চরপাড়া, ময়মনসিংহ",
+    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, ...APPLICATION_FILLER,
   };
   for (const [k, x] of Object.entries(v)) f.set(k, x);
   const p = parseApplicationForm(f, NOW);

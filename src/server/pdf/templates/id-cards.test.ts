@@ -7,7 +7,7 @@ const card = (roll: number): IdCardData["cards"][number] => ({
   studentCode: `2026-${String(roll).padStart(4, "0")}`, nameBn: roll === 1 ? "<b>রহিম</b>" : `ছাত্র ${roll}`, nameEn: `S${roll}`,
   class: { nameBn: "ষষ্ঠ শ্রেণি", nameEn: "Class Six" }, section: "ক", group: null, roll, session: "2026", validUntil: "2026-12-31",
   bloodGroup: "B+", dateOfBirth: "2014-03-05", address: roll === 1 ? "গ্রাম: চরপাড়া, জামালপুর সদর" : null,
-  guardian: roll === 2 ? null : { name: "আব্দুল করিম", phone: "01711000001", relation: "FATHER" }, photo: null, qrSvg: "<svg id=\"qr\"></svg>", barcodeSvg: roll === 3 ? null : `<svg id="bar-${roll}"></svg>`,
+  guardian: roll === 2 ? null : { name: "আব্দুল করিম", phone: "01711000001", relation: "FATHER", relationLabel: null }, photo: null, qrSvg: "<svg id=\"qr\"></svg>", barcodeSvg: roll === 3 ? null : `<svg id="bar-${roll}"></svg>`,
 });
 const data = (cards: IdCardData["cards"]): IdCardData => ({
   school: { code: "demo", nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: "123456", phone: "01700000000", addressLine: null, upazila: null, district: "জামালপুর", logoUrl: null, signatureUrl: null, customDomain: null, logo: null, signature: null, website: "demo.example.com", address: "জামালপুর" },

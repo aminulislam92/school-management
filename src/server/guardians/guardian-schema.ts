@@ -8,12 +8,12 @@ export const GuardianEditInput = GuardianInput.pick({ name: true, phone: true, n
 export type GuardianEditInput = z.infer<typeof GuardianEditInput>;
 
 /** Adding a guardian to a student: someone already in the school (same phone), or a new person. */
-export const LinkGuardianInput = GuardianInput.pick({ relation: true, name: true, phone: true, nid: true, occupation: true });
+export const LinkGuardianInput = GuardianInput.pick({ relation: true, relationLabel: true, name: true, phone: true, nid: true, occupation: true });
 export type LinkGuardianInput = z.infer<typeof LinkGuardianInput>;
 
 export const GUARDIAN_FIELDS = ["name", "phone", "nid", "occupation"] as const;
 
-export const guardianFormValues = (f: FormData) => Object.fromEntries([...GUARDIAN_FIELDS, "relation"].map((k) => [k, String(f.get(k) ?? "")]));
+export const guardianFormValues = (f: FormData) => Object.fromEntries([...GUARDIAN_FIELDS, "relation", "relationLabel"].map((k) => [k, String(f.get(k) ?? "")]));
 
 /** zod issues → { phone: "phone", name: "guardianName" } */
 export function guardianErrors(error: z.ZodError): Record<string, string> {

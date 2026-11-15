@@ -45,6 +45,7 @@ export default async function ProcessPage({ searchParams }: { searchParams: Sear
 async function Process({ searchParams }: { searchParams: SearchParams }) {
   await requirePermission("result.process");
   const t = await getTranslations("resultProcess");
+  const tr = await getTranslations("admissionForm.religions");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
@@ -131,6 +132,19 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
                               {ready.examNames[m.examId]} · {bn ? m.subjectNameBn : m.subjectNameEn} <span className="font-mono text-xs text-muted-foreground">{m.subjectCode}</span>
                             </span>
                             <span className="tabular-nums">{t("missingCount", { n: m.count })}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {ready.noReligion.length > 0 && (
+                    <div className="space-y-1 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100" id="no-religion">
+                      <p className="font-medium">{t("noReligionTitle", { n: ready.noReligion.length })}</p>
+                      <p>{t("noReligionHint")}</p>
+                      <ul className="list-disc pl-5">
+                        {ready.noReligion.map((s) => (
+                          <li key={s.studentCode}>
+                            {bn ? s.nameBn : s.nameEn} ({s.section} · {t("roll", { n: s.roll })}) — {tr(s.religion)}
                           </li>
                         ))}
                       </ul>

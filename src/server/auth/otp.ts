@@ -29,6 +29,11 @@ export function hashOtp(schoolId: number, phone: string, code: string, secret = 
   if (!secret) throw new Error("AUTH_SECRET is missing. See .env.example.");
   return createHmac("sha256", secret).update(`otp:${schoolId}:${phone}:${code}`).digest("hex");
 }
+/** Development only: say in the `npm run dev` terminal why a code went (or didn't) — the page always says "sent". */
+const devNote = (text: string) => {
+  if (process.env.NODE_ENV !== "production") console.log(`\n[DEV] Login code (OTP): ${text}\n`);
+};
+
 const same = (a: string, b: string) => {
   const x = Buffer.from(a, "hex");
   const y = Buffer.from(b, "hex");
@@ -62,7 +67,10 @@ export async function requestOtp(schoolId: number, rawPhone: string, now = new D
   const row = await db.otpCode.create({ data: { schoolId, phone, codeHash: hashOtp(schoolId, phone, code), expiresAt: new Date(now.getTime() + OTP_MINUTES * 60_000), createdAt: now } });
 
   const guardian = await db.guardian.findFirst({ where: { schoolId, phone, ...studyingChild }, select: { id: true } });
-  if (!guardian) return { ok: true, phone, messageId: null };
+  if (!guardian) {
+    devNote(`${phone} is not a guardian here with a child studying now — no SMS sent (the page still says "sent", so nobody can test numbers).`);
+    return { ok: true, phone, messageId: null };
+  }
 
   const [setting, tpl] = await Promise.all([
     db.schoolSetting.findUnique({ where: { schoolId }, select: { defaultLocale: true } }),
@@ -75,11 +83,13 @@ export async function requestOtp(schoolId: number, rawPhone: string, now = new D
   const refKey = `otp:${row.id}`;
   const q = await enqueueSms(forSchool(schoolId), schoolId, [{ to: phone, body, refKey }], "OTP");
   if (!q.ok) {
+    devNote(`no SMS to ${phone}: ${q.error}${q.error === "credits" ? " (the school has no SMS credits left)" : ""}.`);
     await db.otpCode.update({ where: { id: row.id }, data: { usedAt: now } });
     if (q.error === "credits") return { ok: false, error: "credits" };
     return { ok: true, phone, messageId: null };
   }
   const m = await db.smsMessage.findFirst({ where: { schoolId, refKey }, select: { id: true } });
+  devNote(`code ${code} for ${phone} — queued as SMS #${m?.id} (see SMS → logs for what happened to it).`);
   return { ok: true, phone, messageId: m?.id ?? null };
 }
 

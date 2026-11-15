@@ -60,6 +60,20 @@ export async function removePhoto(sdb: SchoolDb, schoolId: number, owner: PhotoO
   return true;
 }
 
+/** The photo of the application a student was admitted from, copied to the student (no log: part of the admission). */
+export async function photoFromApplication(sdb: SchoolDb, schoolId: number, applicationId: number, studentId: number): Promise<boolean> {
+  const app = await sdb.admissionApplication.findUnique({ where: { id: applicationId }, select: { photoKey: true } });
+  if (!app?.photoKey) return false;
+  const store = getFileStore();
+  const body = await store.get(app.photoKey);
+  if (!body) return false;
+  const key = `schools/${schoolId}/students/${studentId}-${randomBytes(6).toString("hex")}.${app.photoKey.slice(app.photoKey.lastIndexOf(".") + 1)}`;
+  await store.put(key, body);
+  const done = await sdb.student.updateMany({ where: { id: studentId, photoUrl: null }, data: { photoUrl: key } });
+  if (done.count === 0) await store.delete(key).catch(() => {}); // a photo was put in meanwhile: keep that one
+  return done.count === 1;
+}
+
 // The student versions (used since T2.4).
 export const setStudentPhoto = (sdb: SchoolDb, schoolId: number, studentId: number, upload: Buffer, actorId: number) => setPhoto(sdb, schoolId, "student", studentId, upload, actorId);
 export const removeStudentPhoto = (sdb: SchoolDb, schoolId: number, studentId: number, actorId: number) => removePhoto(sdb, schoolId, "student", studentId, actorId);
