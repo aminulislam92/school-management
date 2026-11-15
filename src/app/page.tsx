@@ -44,7 +44,7 @@ async function Home() {
         }))
         .filter((c) => c.phase === "open" || c.phase === "upcoming")
     : [];
-  return <SchoolHome home={home} admission={admission} />;
+  return <SchoolHome schoolId={school.id} home={home} admission={admission} />;
 }
 
 function MainSiteCard() {

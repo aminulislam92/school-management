@@ -495,13 +495,13 @@
         "failed": "Upload failed. Check the internet and try again.",
         "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
       },
-      "siteBanner": {
-        "title": "Home page banner",
-        "hint": "A wide photo of the building or grounds. Cut to 16:9."
-      },
       "siteHead": {
         "title": "Head's photo",
         "hint": "Shown beside the message. Cut to passport shape."
+      },
+      "siteChair": {
+        "title": "President's photo",
+        "hint": "Shown beside the president's message. Cut to passport shape."
       }
     }
   },
@@ -4300,6 +4300,8 @@
     "address": "Address",
     "aboutTitle": "About us",
     "aboutFallback": "{school} teaches {levels}.",
+    "readMore": "Read more",
+    "showLess": "Show less",
     "stats": {
       "students": "students",
       "teachers": "teachers and staff",
@@ -4309,10 +4311,14 @@
     "noticesTitle": "Notice board",
     "noNotices": "No notices right now.",
     "hasPdf": "PDF attached",
+    "messages": "Messages",
     "headTitle": "A message from the {title}",
     "headDefault": "head teacher",
+    "chairHeading": "A message from the president",
+    "chairDefault": "President",
     "staffTitle": "Teachers and staff",
     "backHome": "Back to the home page",
+    "allNotices": "All notices",
     "openPdf": "Open the PDF",
     "admissionTitle": "Admission",
     "admission": {
@@ -4324,6 +4330,65 @@
       "details": "Details",
       "classes": "Classes admitting",
       "seatsN": "{n, number} seats"
+    },
+    "nav": {
+      "label": "Site menu",
+      "menu": "Menu",
+      "home": "Home",
+      "messages": "Messages",
+      "notices": "Notices",
+      "admission": "Admission",
+      "teachers": "Teachers",
+      "contact": "Contact",
+      "headlines": "Headlines",
+      "new": "New"
+    },
+    "noticeList": {
+      "title": "Notices",
+      "intro": "All notices published by {school}, newest first.",
+      "empty": "No notices have been published yet.",
+      "pdf": "PDF",
+      "prev": "Previous page",
+      "next": "Next page",
+      "of": "Page {page, number} of {pages, number}"
+    },
+    "about": "About",
+    "links": "Useful links",
+    "contactTitle": "Contact",
+    "mapTitle": "Map",
+    "openMap": "Open in Google Maps",
+    "mapFrame": "Location of {school} on a map",
+    "copyright": "© {year} {school}. All rights reserved.",
+    "social": "{school} on social media",
+    "facebook": "Facebook",
+    "youtube": "YouTube",
+    "link": {
+      "dshe": "Directorate of Secondary and Higher Education",
+      "dme": "Directorate of Madrasah Education",
+      "dte": "Directorate of Technical Education",
+      "moedu": "Ministry of Education",
+      "portal": "National Portal",
+      "results": "Board exam results"
+    },
+    "boardSite": {
+      "Dhaka": "Board of Education, Dhaka",
+      "Rajshahi": "Board of Education, Rajshahi",
+      "Cumilla": "Board of Education, Cumilla",
+      "Jashore": "Board of Education, Jashore",
+      "Chattogram": "Board of Education, Chattogram",
+      "Barishal": "Board of Education, Barishal",
+      "Sylhet": "Board of Education, Sylhet",
+      "Dinajpur": "Board of Education, Dinajpur",
+      "Mymensingh": "Board of Education, Mymensingh",
+      "Madrasah": "Bangladesh Madrasah Education Board",
+      "Technical": "Bangladesh Technical Education Board"
+    },
+    "slider": {
+      "label": "Pictures of {school}",
+      "prev": "Previous picture",
+      "next": "Next picture",
+      "show": "Show picture {n}",
+      "picture": "Picture {n} of {of}"
     }
   },
   "websiteSettings": {
@@ -4350,6 +4415,17 @@
     "headTitlePh": "Head teacher",
     "headMessage": "Message",
     "headHint": "Leave it empty to hide this part. Add the photo on the right.",
+    "chairSection": "Message from the president (managing committee / governing body)",
+    "chairTitlePh": "President, managing committee",
+    "footerSection": "Footer (bottom of every page)",
+    "footerHint": "Address, phone, email and education board come from the school profile. Empty fields are not shown.",
+    "officeHours": "Office hours",
+    "officeHoursPh": "Sun–Thu, 9 am–4 pm",
+    "mapQuery": "Map",
+    "mapQueryPh": "23.2104, 90.0512  or  school name, upazila, district",
+    "mapQueryHint": "Coordinates are the most exact: right-click the school in Google Maps — the two numbers on the first line copy with a click. A name and address also works.",
+    "facebookUrl": "Facebook page link",
+    "youtubeUrl": "YouTube channel link",
     "showStats": "Show the number of students, teachers and classes",
     "showTeachers": "Show teachers' and staff names and designations",
     "showTeachersHint": "Phone numbers and photos are never shown.",
@@ -4360,7 +4436,28 @@
     "errors": {
       "tooLong": "That's too long.",
       "year": "Give the year in 4 digits, e.g. 1972.",
-      "theme": "Pick a colour."
+      "theme": "Pick a colour.",
+      "mapShortLink": "A short share link (maps.app.goo.gl) can't be used. Right-click the school in Google Maps and copy its coordinates.",
+      "mapLink": "That map link couldn't be read. Enter coordinates (e.g. 23.2104, 90.0512) or the school's name and address.",
+      "facebook": "Enter the full Facebook page link, e.g. https://facebook.com/your-page",
+      "youtube": "Enter the full YouTube channel link, e.g. https://youtube.com/@your-channel"
+    },
+    "slides": {
+      "title": "Picture slider",
+      "hint": "Shown in turn at the top of the home page, up to {max, number}. Pictures are cut to a wide 5:2 shape: wide shots like the building or the field look best. You can pick several at once.",
+      "empty": "No pictures yet. The home page shows a pattern in their place.",
+      "picture": "Picture {n, number}",
+      "add": "Add pictures",
+      "uploading": "Uploading… {done, number}/{of, number}",
+      "full": "{max, number} pictures — full",
+      "tooMany": "At most {max, number} pictures. Remove one first.",
+      "up": "Move up",
+      "down": "Move down",
+      "caption": "Caption",
+      "captionPh": "Caption (optional)",
+      "save": "Save",
+      "saved": "Saved",
+      "formats": "JPG, PNG or WebP, up to {mb, number} MB each."
     }
   },
   "onlineAdmission": {
@@ -5240,7 +5337,7 @@
     "title": "Platform settings",
     "pdfCredit": {
       "title": "Line at the bottom of PDFs",
-      "hint": "Printed small in the bottom right corner of every page of every school's PDFs (ID cards, admit cards, marksheets, receipts, reports).",
+      "hint": "Shown small at the bottom right of every page of every PDF of every school (ID cards, admit cards, mark sheets, receipts, reports), and at the very bottom of every school's website (schools can't remove it). A website address in it becomes a link on the websites.",
       "label": "Text",
       "placeholder": "Developed by diverceit.com",
       "empty": "Leave it empty for no line. Up to 120 characters.",

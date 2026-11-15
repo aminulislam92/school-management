@@ -36,7 +36,7 @@ async function Admission() {
   const day = (d: Date) => format.dateTime(d, { dateStyle: "long", timeZone: "Asia/Dhaka" });
 
   return (
-    <SiteFrame schoolId={school.id} id="admission-list">
+    <SiteFrame schoolId={school.id} active="admission" id="admission-list">
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-[#56616D] hover:text-[#17212B]"><ArrowLeft className="size-4" />{t("backHome")}</Link>
       <h1 className="mt-6 text-3xl font-bold">{t("title")}</h1>
 

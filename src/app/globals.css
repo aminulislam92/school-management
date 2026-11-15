@@ -133,3 +133,70 @@ input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
 }
+
+/* The headline strip of a school's public pages (src/app/_site/site-nav.tsx): the notices run
+   right to left — each round starts just past the right edge (100cqw: the strip is a size
+   container) and ends when the last notice has left past the left edge (-100%: the track's own
+   width) — and stop under the pointer, a finger or the keyboard. Not padding-left: 100% on the
+   track: a percentage padding counts as 0 when the track's width is worked out, so the round
+   ended with the notices still in the middle. Visitors who asked their device for less motion
+   (Windows often has "Animation effects" off) get it at half the speed rather than standing
+   still: schools expect it to run. */
+.site-ticker {
+  container-type: inline-size;
+}
+@keyframes site-ticker {
+  from { transform: translateX(100cqw); }
+  to { transform: translateX(-100%); }
+}
+.site-ticker-track {
+  animation: site-ticker linear infinite;
+}
+.site-ticker:hover .site-ticker-track,
+.site-ticker:active .site-ticker-track,
+.site-ticker:focus-within .site-ticker-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-ticker-track { animation-duration: calc(var(--ticker-seconds) * 2) !important; }
+}
+
+/* The "new" sign on a notice under a week old (site-nav.tsx NewSign): a red sticker that gently
+   swells with a ring spreading out, and a glint running across it — about once a second, never
+   flashing. Red rather than the school's colour so it stands out on any theme. Kept running with
+   reduced motion too (like the strip), only slower. */
+.site-new {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #d0162f;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fff;
+  animation: site-new-pulse 1.3s ease-in-out infinite;
+}
+.site-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.75) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: site-new-glint 2.6s ease-in-out infinite;
+}
+@keyframes site-new-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(208 22 47 / 0.55); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 5px rgb(208 22 47 / 0); }
+}
+@keyframes site-new-glint {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-new { animation-duration: 2.6s; }
+  .site-new::after { animation-duration: 5.2s; }
+}

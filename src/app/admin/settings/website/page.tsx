@@ -1,13 +1,14 @@
 // /admin/settings/website — the school's public home page (T6.8): colour, words, the head's
-// message, and the banner and head's photo. Everything here is public on the school's site.
+// and the managing committee president's messages, the slider's pictures and their photos. Everything here is public on the school's site.
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { getWebsite } from "@/server/school/website";
+import { getWebsite, listSlides, MAX_SLIDES } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { ImageUpload } from "../school/image-upload";
+import { SlidesManager } from "./slides-manager";
 import { WebsiteForm } from "./website-form";
 
 export default async function WebsiteSettingsPage() {
@@ -28,7 +29,7 @@ export default async function WebsiteSettingsPage() {
 async function Website() {
   await requirePermission("settings.manage");
   const { sdb } = await getSchoolDb();
-  const w = await getWebsite(sdb);
+  const [w, slides] = await Promise.all([getWebsite(sdb), listSlides(sdb)]);
   const s = (x: string | number | null | undefined) => (x === null || x === undefined ? "" : String(x));
   return (
     <div className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_18rem]">
@@ -36,12 +37,15 @@ async function Website() {
         initial={{
           theme: w?.theme ?? "green", tagline: s(w?.tagline), about: s(w?.about), foundedYear: s(w?.foundedYear),
           headName: s(w?.headName), headTitle: s(w?.headTitle), headMessage: s(w?.headMessage),
+          chairName: s(w?.chairName), chairTitle: s(w?.chairTitle), chairMessage: s(w?.chairMessage),
+          officeHours: s(w?.officeHours), mapQuery: s(w?.mapQuery), facebookUrl: s(w?.facebookUrl), youtubeUrl: s(w?.youtubeUrl),
           showTeachers: (w?.showTeachers ?? true) ? "on" : "", showStats: (w?.showStats ?? true) ? "on" : "",
         }}
       />
       <div className="space-y-6">
-        <ImageUpload kind="siteBanner" url={fileUrl(w?.bannerUrl)} />
+        <SlidesManager slides={slides.map((x) => ({ id: x.id, url: fileUrl(x.imageUrl)!, caption: x.caption ?? "" }))} max={MAX_SLIDES} />
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
+        <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />
       </div>
     </div>
   );

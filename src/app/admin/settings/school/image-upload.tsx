@@ -11,7 +11,7 @@ import { removeWebsiteImageAction } from "@/server/school/website-actions";
 
 const MAX_MB = 5;
 
-export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteBanner" | "siteHead"; url: string | null }) {
+export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteHead" | "siteChair"; url: string | null }) {
   const t = useTranslations("schoolProfile.upload");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteB
             {busy ? t("uploading") : url ? t("change") : t("choose")}
           </Button>
           {url && (
-            <form action={kind === "siteBanner" || kind === "siteHead" ? removeWebsiteImageAction : removeSchoolImageAction}>
+            <form action={kind.startsWith("site") ? removeWebsiteImageAction : removeSchoolImageAction}>
               <input type="hidden" name="kind" value={kind} />
               <Button type="submit" variant="ghost" size="sm" disabled={busy}>
                 <Trash2 className="size-4" />

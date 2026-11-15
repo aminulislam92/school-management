@@ -10,8 +10,9 @@ import { contentTypeFor, getFileStore, isSafeKey } from "@/server/storage";
 import { isPublicNoticeFile } from "@/server/school/website";
 import { checkFileSignature } from "@/server/storage/signed-url";
 
-// the logo, and the public home page's banner and head's photo (T6.8)
-const PUBLIC_FILE = /^schools\/\d+\/(logo-[a-f0-9]+\.png|site-(banner|head)-[a-f0-9]+\.jpg)$/;
+// the logo, and the public home page's slider pictures (site-slide; site-banner: the single banner
+// from before the slider, now its first picture) and the head's and president's photos (T6.8)
+const PUBLIC_FILE = /^schools\/\d+\/(logo-[a-f0-9]+\.png|site-(banner|slide|head|chair)-[a-f0-9]+\.jpg)$/;
 const notFound = () => new Response("Not found", { status: 404 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {

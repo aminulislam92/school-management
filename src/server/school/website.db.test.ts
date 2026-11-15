@@ -6,7 +6,7 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { getFileStore } from "@/server/storage";
-import { getWebsite, isPublicNoticeFile, publicHome, publicNoticeById, removeWebsiteImage, saveWebsite, setWebsiteImage } from "./website";
+import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -41,6 +41,7 @@ afterAll(async () => {
   for (const k of keys) await getFileStore().delete(k).catch(() => {});
   const where = { schoolId: S };
   await db.notice.deleteMany({ where });
+  await db.siteSlide.deleteMany({ where });
   await db.schoolWebsite.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.subscription.deleteMany({ where });
@@ -72,26 +73,75 @@ describe("public home page", () => {
     expect(Object.keys(h.staff[0])).not.toContain("phone");
   });
 
+  it("the menu and headline strip: public notices only (new within a week), links only where there is something", async () => {
+    const nav = await siteNav(S, NOW);
+    expect(nav.headlines).toEqual([{ id: expect.any(Number), title: "public", isNew: true }]);
+    expect(nav).toMatchObject({ messages: false, teachers: true, admission: false });
+    expect((await siteNav(S, new Date(NOW.getTime() + 8 * 24 * 3600_000))).headlines.map((h) => [h.title, h.isNew])).toEqual([["later", false], ["public", false]]);
+  });
+
+  it("the footer before any website settings: the school's board, empty fields", async () => {
+    await db.school.update({ where: { id: S }, data: { board: "Jashore" } });
+    expect(await siteFooter(S)).toMatchObject({ board: "Jashore", officeHours: null, mapQuery: null }); // nothing saved yet
+  });
+
+  it("the notices page: public ones only, a page at a time", async () => {
+    expect(await publicNotices(sdb(), NOW, 1)).toMatchObject({ total: 1, pages: 1, rows: [{ title: "public" }] });
+    const later = new Date(NOW.getTime() + 2 * 3_600_000);
+    expect((await publicNotices(sdb(), later, 1, 1)).rows.map((r) => r.title)).toEqual(["later"]);
+    expect(await publicNotices(sdb(), later, 2, 1)).toMatchObject({ total: 2, pages: 2, rows: [{ title: "public" }] });
+  });
+
   it("saves the words and colour (created once, then changed), audited", async () => {
-    const input = { theme: "navy", tagline: "আলো", about: "পরিচিতি", foundedYear: 1990, headName: "রহিম", headTitle: null, headMessage: "বাণী", showTeachers: false, showStats: true };
+    const input = { theme: "navy", tagline: "আলো", about: "পরিচিতি", foundedYear: 1990, headName: "রহিম", headTitle: null, headMessage: "বাণী", chairName: "করিম", chairTitle: "সভাপতি, ম্যানেজিং কমিটি", chairMessage: "সভাপতির বাণী", officeHours: "রবি–বৃহস্পতি, ৯টা–৪টা", mapQuery: "23.21,90.05", facebookUrl: "https://facebook.com/webschool", youtubeUrl: null, showTeachers: false, showStats: true };
     await saveWebsite(sdb(), S, input, admin);
     await saveWebsite(sdb(), S, { ...input, theme: "teal" }, admin);
     expect(await db.schoolWebsite.count({ where: { schoolId: S } })).toBe(1);
-    expect(await getWebsite(sdb())).toMatchObject({ theme: "teal", foundedYear: 1990, showTeachers: false });
+    expect(await getWebsite(sdb())).toMatchObject({ theme: "teal", foundedYear: 1990, showTeachers: false, chairName: "করিম", chairMessage: "সভাপতির বাণী" });
+    expect(await siteFooter(S)).toMatchObject({ officeHours: "রবি–বৃহস্পতি, ৯টা–৪টা", mapQuery: "23.21,90.05", facebookUrl: "https://facebook.com/webschool", youtubeUrl: null });
     expect(await db.auditLog.findFirst({ where: { schoolId: S, entity: "SchoolWebsite", action: "UPDATE" }, orderBy: { id: "desc" } })).toMatchObject({ before: { theme: "navy" }, after: { theme: "teal" } });
   });
 
-  it("the banner: 16:9 JPEG with a public name, replaced and removed", async () => {
-    const png = await sharp({ create: { width: 2000, height: 800, channels: 3, background: "#0a7" } }).png().toBuffer();
-    const r = await setWebsiteImage(sdb(), S, "banner", png, admin);
+  it("the slider: 5:2 JPEGs with public names, at most 6, in order, moved, captioned, removed", async () => {
+    const png = (c: string) => sharp({ create: { width: 1600, height: 1200, channels: 3, background: c } }).png().toBuffer();
+    const added: string[] = [];
+    for (let i = 0; i < MAX_SLIDES; i++) {
+      const r = await addSlide(sdb(), S, await png(`#0a${i}`), admin);
+      if (!r.ok) throw new Error("upload");
+      keys.push(r.key);
+      added.push(r.key);
+    }
+    expect(added[0]).toMatch(new RegExp(`^schools/${S}/site-slide-[a-f0-9]+\\.jpg$`));
+    expect(await sharp((await getFileStore().get(added[0]))!).metadata()).toMatchObject({ width: 2000, height: 800, format: "jpeg" });
+    expect(await addSlide(sdb(), S, await png("#000"), admin)).toEqual({ ok: false, error: "tooMany" });
+    let list = await listSlides(sdb());
+    expect(list.map((x) => x.imageUrl)).toEqual(added);
+    await moveSlide(sdb(), S, list[2].id, -1, admin);
+    await moveSlide(sdb(), S, list[0].id, -1, admin); // already first: nothing
+    list = await listSlides(sdb());
+    expect(list.map((x) => x.imageUrl).slice(0, 3)).toEqual([added[0], added[2], added[1]]);
+    await setSlideCaption(sdb(), S, list[0].id, "  বার্ষিক   ক্রীড়া ", admin);
+    await removeSlide(sdb(), S, list[5].id, admin);
+    expect(await getFileStore().get(added[5])).toBeNull();
+    const home = await publicHome(sdb(), S, NOW);
+    expect(home.slides).toHaveLength(5);
+    expect(home.slides[0]).toMatchObject({ imageUrl: added[0], caption: "বার্ষিক ক্রীড়া" });
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "SiteSlide" } })).toBe(6 + 1 + 1 + 1);
+    for (const x of await listSlides(sdb())) await removeSlide(sdb(), S, x.id, admin);
+  });
+
+  it("the president's photo: 3:4 with a public name, beside the head's", async () => {
+    const png = await sharp({ create: { width: 900, height: 900, channels: 3, background: "#357" } }).png().toBuffer();
+    const r = await setWebsiteImage(sdb(), S, "chair", png, admin);
     if (!r.ok) throw new Error("upload");
     keys.push(r.key);
-    expect(r.key).toMatch(new RegExp(`^schools/${S}/site-banner-[a-f0-9]+\\.jpg$`));
-    expect(await sharp((await getFileStore().get(r.key))!).metadata()).toMatchObject({ width: 1600, height: 900, format: "jpeg" });
-    expect((await getWebsite(sdb()))?.bannerUrl).toBe(r.key);
-    await removeWebsiteImage(sdb(), S, "banner", admin);
-    expect((await getWebsite(sdb()))?.bannerUrl).toBeNull();
-    expect(await getFileStore().get(r.key)).toBeNull();
+    expect(r.key).toMatch(new RegExp(`^schools/${S}/site-chair-[a-f0-9]+\\.jpg$`));
+    const meta = await sharp((await getFileStore().get(r.key))!).metadata();
+    expect(meta.width! / meta.height!).toBeCloseTo(3 / 4, 1);
+    expect(await getWebsite(sdb())).toMatchObject({ chairPhotoUrl: r.key, headPhotoUrl: null });
+    expect((await publicHome(sdb(), S, NOW)).site).toMatchObject({ chairName: "করিম", chairPhotoUrl: r.key });
+    await removeWebsiteImage(sdb(), S, "chair", admin);
+    expect((await getWebsite(sdb()))?.chairPhotoUrl).toBeNull();
   });
 
   it("a notice page and its PDF are public only while it is on the website and out", async () => {

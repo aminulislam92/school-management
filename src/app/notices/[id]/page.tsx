@@ -40,9 +40,9 @@ async function Notice({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#17212B]" style={themeStyle(site?.theme)}>
-      <SiteHeader school={school} />
+      <SiteHeader school={school} schoolId={current.id} active="notices" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10" id="public-notice">
-        <Link href="/" className="inline-flex items-center gap-1 text-sm text-[#56616D] hover:text-[#17212B]"><ArrowLeft className="size-4" />{t("backHome")}</Link>
+        <Link href="/notices" className="inline-flex items-center gap-1 text-sm text-[#56616D] hover:text-[#17212B]"><ArrowLeft className="size-4" />{t("allNotices")}</Link>
         <p className="mt-6 text-sm text-[#56616D]">{format.dateTime(notice.publishedAt!, { dateStyle: "long", timeZone: "Asia/Dhaka" })}</p>
         <h1 className="mt-1 text-3xl font-bold leading-snug">{notice.title}</h1>
         <div className="mt-6 max-w-[68ch] whitespace-pre-line text-[1.05rem] leading-8 text-[#2E3A46]">{notice.body}</div>
@@ -52,7 +52,7 @@ async function Notice({ params }: { params: Promise<{ id: string }> }) {
           </a>
         )}
       </main>
-      <SiteFooter school={school} />
+      <SiteFooter school={school} schoolId={current.id} />
     </div>
   );
 }

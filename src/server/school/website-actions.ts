@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { parseWebsiteForm, removeWebsiteImage, saveWebsite } from "./website";
+import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption } from "./website";
 
 export type WebsiteFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
 
-const KEYS = ["theme", "tagline", "about", "foundedYear", "headName", "headTitle", "headMessage", "showTeachers", "showStats"];
+const KEYS = ["theme", "tagline", "about", "foundedYear", "headName", "headTitle", "headMessage", "chairName", "chairTitle", "chairMessage", "officeHours", "mapQuery", "facebookUrl", "youtubeUrl", "showTeachers", "showStats"];
 
 export async function saveWebsiteAction(_prev: WebsiteFormState, formData: FormData): Promise<WebsiteFormState> {
   const user = await assertPermission("settings.manage");
@@ -25,13 +25,54 @@ export async function saveWebsiteAction(_prev: WebsiteFormState, formData: FormD
   return { saved: true, at: Date.now() };
 }
 
-/** Takes the banner or the head's photo off the home page. */
+/** Takes the head's / president's photo off the home page. */
 export async function removeWebsiteImageAction(formData: FormData) {
   const user = await assertPermission("settings.manage");
   const kind = formData.get("kind");
-  if (kind !== "siteBanner" && kind !== "siteHead") return;
+  const image = { siteHead: "head", siteChair: "chair" } as const;
+  if (typeof kind !== "string" || !Object.hasOwn(image, kind)) return;
   const { school, sdb } = await getSchoolDb();
-  await removeWebsiteImage(sdb, school.id, kind === "siteBanner" ? "banner" : "head", user.id);
+  await removeWebsiteImage(sdb, school.id, image[kind as keyof typeof image], user.id);
   revalidatePath("/admin/settings/website");
   revalidatePath("/");
+}
+
+// ── The slider's pictures (added through /api/files/upload, kind siteSlide) ──
+
+const slideId = (formData: FormData) => {
+  const id = Number(formData.get("id"));
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+const refresh = () => {
+  revalidatePath("/admin/settings/website");
+  revalidatePath("/");
+};
+
+export async function removeSlideAction(formData: FormData) {
+  const user = await assertPermission("settings.manage");
+  const id = slideId(formData);
+  if (!id) return;
+  const { school, sdb } = await getSchoolDb();
+  await removeSlide(sdb, school.id, id, user.id);
+  refresh();
+}
+
+export async function moveSlideAction(formData: FormData) {
+  const user = await assertPermission("settings.manage");
+  const id = slideId(formData);
+  const step = formData.get("step") === "up" ? -1 : 1;
+  if (!id) return;
+  const { school, sdb } = await getSchoolDb();
+  await moveSlide(sdb, school.id, id, step, user.id);
+  refresh();
+}
+
+export async function saveSlideCaptionAction(_prev: { saved?: boolean; at: number }, formData: FormData): Promise<{ saved?: boolean; at: number }> {
+  const user = await assertPermission("settings.manage");
+  const id = slideId(formData);
+  if (!id) return { at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  const r = await setSlideCaption(sdb, school.id, id, String(formData.get("caption") ?? ""), user.id);
+  refresh();
+  return { saved: r.ok, at: Date.now() };
 }

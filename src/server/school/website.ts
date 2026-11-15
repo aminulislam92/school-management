@@ -6,19 +6,22 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { audit } from "@/server/audit";
-import type { SchoolDb } from "@/server/db/school-db";
+import { forSchool, type SchoolDb } from "@/server/db/school-db";
+import { admissionOnline } from "@/server/admission/applications";
 import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
+import { getPdfCredit } from "@/server/pdf/credit";
+import { creditLink } from "./site-links";
 import type { WebsiteInput } from "./website-schema";
 
 export * from "./website-schema";
 
-export type WebsiteImage = "banner" | "head";
-const FIELD = { banner: "bannerUrl", head: "headPhotoUrl" } as const;
+export type WebsiteImage = "head" | "chair";
+const FIELD = { head: "headPhotoUrl", chair: "chairPhotoUrl" } as const;
 
 export function getWebsite(sdb: SchoolDb) {
   return sdb.schoolWebsite.findFirst({
-    select: { theme: true, tagline: true, about: true, foundedYear: true, bannerUrl: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, showTeachers: true, showStats: true },
+    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true },
   });
 }
 
@@ -32,11 +35,11 @@ export async function saveWebsite(sdb: SchoolDb, schoolId: number, input: Websit
   });
   return { changed: true };
 }
-const pick = (w: Partial<WebsiteInput>) => ({ theme: w.theme, tagline: w.tagline, about: w.about, foundedYear: w.foundedYear, headName: w.headName, headTitle: w.headTitle, headMessage: w.headMessage, showTeachers: w.showTeachers, showStats: w.showStats });
+const pick = (w: Partial<WebsiteInput>) => ({ theme: w.theme, tagline: w.tagline, about: w.about, foundedYear: w.foundedYear, headName: w.headName, headTitle: w.headTitle, headMessage: w.headMessage, chairName: w.chairName, chairTitle: w.chairTitle, chairMessage: w.chairMessage, officeHours: w.officeHours, mapQuery: w.mapQuery, facebookUrl: w.facebookUrl, youtubeUrl: w.youtubeUrl, showTeachers: w.showTeachers, showStats: w.showStats });
 
-/** Cleans and stores the banner (16:9) or the head's photo (3:4), then removes the old file. */
+/** Cleans and stores the head's / president's photo (3:4), then removes the old file. */
 export async function setWebsiteImage(sdb: SchoolDb, schoolId: number, kind: WebsiteImage, upload: Buffer, actorId: number) {
-  const cleaned = await cleanImage(upload, kind === "banner" ? "banner" : "photo");
+  const cleaned = await cleanImage(upload, "photo");
   if (!cleaned.ok) return cleaned;
   const store = getFileStore();
   // "site-" in the name makes it public (src/app/api/files/[...key]/route.ts); random so caches never show an old one
@@ -70,13 +73,84 @@ export async function removeWebsiteImage(sdb: SchoolDb, schoolId: number, kind: 
   await getFileStore().delete(old).catch(() => {});
 }
 
+// ── The slider's pictures ─────────────────────────────────────────────
+
+export const MAX_SLIDES = 6;
+const slideSelect = { id: true, imageUrl: true, caption: true } as const;
+
+export function listSlides(sdb: SchoolDb) {
+  return sdb.siteSlide.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: slideSelect });
+}
+
+/** A new picture at the end of the slider: cleaned to 5:2, at most MAX_SLIDES. */
+export async function addSlide(sdb: SchoolDb, schoolId: number, upload: Buffer, actorId: number): Promise<{ ok: true; key: string } | { ok: false; error: "tooBig" | "notImage" | "tooMany" }> {
+  if ((await sdb.siteSlide.count()) >= MAX_SLIDES) return { ok: false, error: "tooMany" };
+  const cleaned = await cleanImage(upload, "slide");
+  if (!cleaned.ok) return cleaned;
+  const store = getFileStore();
+  const key = `schools/${schoolId}/site-slide-${randomBytes(6).toString("hex")}.${cleaned.ext}`; // "site-": public
+  await store.put(key, cleaned.data);
+  try {
+    const added = await sdb.$transaction(async (tx) => {
+      if ((await tx.siteSlide.count()) >= MAX_SLIDES) return false; // two uploads at once
+      const last = await tx.siteSlide.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+      const row = await tx.siteSlide.create({ data: { schoolId, imageUrl: key, sortOrder: (last?.sortOrder ?? -1) + 1 } });
+      await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "SiteSlide", entityId: row.id, after: { imageUrl: key } });
+      return true;
+    });
+    if (!added) {
+      await store.delete(key).catch(() => {});
+      return { ok: false, error: "tooMany" };
+    }
+  } catch (e) {
+    await store.delete(key).catch(() => {});
+    throw e;
+  }
+  return { ok: true, key };
+}
+
+export async function removeSlide(sdb: SchoolDb, schoolId: number, id: number, actorId: number) {
+  const slide = await sdb.siteSlide.findFirst({ where: { id }, select: slideSelect });
+  if (!slide) return;
+  await sdb.$transaction(async (tx) => {
+    await tx.siteSlide.deleteMany({ where: { id } });
+    await audit(tx, { schoolId, userId: actorId, action: "DELETE", entity: "SiteSlide", entityId: id, before: { imageUrl: slide.imageUrl, caption: slide.caption } });
+  });
+  await getFileStore().delete(slide.imageUrl).catch(() => {});
+}
+
+/** One place earlier (-1) or later (1); the order is written out again as 0, 1, 2 … */
+export async function moveSlide(sdb: SchoolDb, schoolId: number, id: number, step: -1 | 1, actorId: number) {
+  const slides = await listSlides(sdb);
+  const at = slides.findIndex((x) => x.id === id);
+  const to = at + step;
+  if (at < 0 || to < 0 || to >= slides.length) return;
+  [slides[at], slides[to]] = [slides[to], slides[at]];
+  await sdb.$transaction(async (tx) => {
+    for (const [i, x] of slides.entries()) await tx.siteSlide.updateMany({ where: { id: x.id }, data: { sortOrder: i } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SiteSlide", entityId: id, before: { position: at + 1 }, after: { position: to + 1 } });
+  });
+}
+
+export async function setSlideCaption(sdb: SchoolDb, schoolId: number, id: number, raw: string, actorId: number): Promise<{ ok: boolean }> {
+  const caption = raw.replace(/\s+/g, " ").trim().slice(0, 120) || null;
+  const slide = await sdb.siteSlide.findFirst({ where: { id }, select: slideSelect });
+  if (!slide) return { ok: false };
+  await sdb.$transaction(async (tx) => {
+    await tx.siteSlide.updateMany({ where: { id }, data: { caption } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SiteSlide", entityId: id, before: { caption: slide.caption }, after: { caption } });
+  });
+  return { ok: true };
+}
+
 // ── What visitors see ─────────────────────────────────────────────────
 
 const publicNotice = { onWebsite: true, publishedAt: { not: null } } as const;
 
 export async function publicHome(sdb: SchoolDb, schoolId: number, now: Date) {
-  const [site, school, notices, students, staffCount, classes, staff] = await Promise.all([
+  const [site, slides, school, notices, students, staffCount, classes, staff] = await Promise.all([
     getWebsite(sdb),
+    listSlides(sdb),
     db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { nameBn: true, nameEn: true, logoUrl: true, eiin: true, board: true, phone: true, email: true, district: true, upazila: true, addressLine: true, levels: true } }),
     sdb.notice.findMany({ where: { ...publicNotice, publishedAt: { lte: now } }, orderBy: { publishedAt: "desc" }, take: 6, select: { id: true, title: true, publishedAt: true, attachmentUrl: true } }),
     sdb.student.count({ where: { status: "ACTIVE" } }),
@@ -84,7 +158,7 @@ export async function publicHome(sdb: SchoolDb, schoolId: number, now: Date) {
     sdb.schoolClass.count({ where: { isActive: true } }),
     sdb.staff.findMany({ where: { isActive: true }, orderBy: [{ joiningDate: "asc" }, { id: "asc" }], take: 24, select: { id: true, nameBn: true, nameEn: true, designation: true } }),
   ]);
-  return { site, school, notices, stats: { students, staff: staffCount, classes }, staff, thisYear: Number(now.toLocaleString("en-US", { year: "numeric", timeZone: "Asia/Dhaka" })) };
+  return { site, slides, school, notices, stats: { students, staff: staffCount, classes }, staff, thisYear: Number(now.toLocaleString("en-US", { year: "numeric", timeZone: "Asia/Dhaka" })) };
 }
 export type PublicHome = Awaited<ReturnType<typeof publicHome>>;
 
@@ -97,6 +171,51 @@ export function publicNoticeById(sdb: SchoolDb, id: number, now: Date) {
 export async function isPublicNoticeFile(schoolId: number, key: string, now = new Date()) {
   return (await db.notice.count({ where: { schoolId, attachmentUrl: key, onWebsite: true, publishedAt: { lte: now } } })) > 0;
 }
+
+/** The public notices, newest first, a page at a time (the /notices page). */
+export async function publicNotices(sdb: SchoolDb, now: Date, page: number, perPage = 20) {
+  const where = { ...publicNotice, publishedAt: { lte: now } };
+  const [total, rows] = await Promise.all([
+    sdb.notice.count({ where }),
+    sdb.notice.findMany({ where, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], skip: (page - 1) * perPage, take: perPage, select: { id: true, title: true, publishedAt: true, attachmentUrl: true } }),
+  ]);
+  return { total, pages: Math.max(1, Math.ceil(total / perPage)), rows };
+}
+
+/**
+ * The menu and the headline strip under every public page's top bar: a link only where there is
+ * something to open (a message, the teachers, an open admission), and the latest public notices.
+ */
+export async function siteNav(schoolId: number, now: Date) {
+  const sdb = forSchool(schoolId);
+  const [site, staff, notices, online, circulars] = await Promise.all([
+    sdb.schoolWebsite.findFirst({ select: { headMessage: true, chairMessage: true, showTeachers: true } }),
+    sdb.staff.count({ where: { isActive: true } }),
+    sdb.notice.findMany({ where: { ...publicNotice, publishedAt: { lte: now } }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: 8, select: { id: true, title: true, publishedAt: true } }),
+    admissionOnline(schoolId, now),
+    sdb.admissionCircular.count({ where: { publishedAt: { not: null, lte: now }, applyTo: { gte: new Date(now.getTime() - 60 * 24 * 3600_000) } } }),
+  ]);
+  const week = now.getTime() - 7 * 24 * 3600_000;
+  return {
+    messages: !!(site?.headMessage || site?.chairMessage),
+    teachers: (site?.showTeachers ?? true) && staff > 0,
+    admission: online && circulars > 0,
+    headlines: notices.map((n) => ({ id: n.id, title: n.title, isNew: n.publishedAt!.getTime() >= week })),
+  };
+}
+export type SiteNavData = Awaited<ReturnType<typeof siteNav>>;
+
+/** The footer of every public page: the school's board, office hours, map, social pages, tagline, and the platform's credit line. */
+export async function siteFooter(schoolId: number) {
+  const sdb = forSchool(schoolId);
+  const [site, school, credit] = await Promise.all([
+    sdb.schoolWebsite.findFirst({ select: { tagline: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true } }),
+    db.school.findUnique({ where: { id: schoolId }, select: { board: true } }),
+    getPdfCredit(),
+  ]);
+  return { ...(site ?? { tagline: null, officeHours: null, mapQuery: null, facebookUrl: null, youtubeUrl: null }), board: school?.board ?? null, credit: creditLink(credit) };
+}
+export type SiteFooterData = Awaited<ReturnType<typeof siteFooter>>;
 
 /** What the frame of any public page needs: the school's name and contacts, and its colours. */
 export async function siteFrame(schoolId: number) {

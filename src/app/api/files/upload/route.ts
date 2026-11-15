@@ -9,7 +9,7 @@ import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
-import { setWebsiteImage } from "@/server/school/website";
+import { addSlide, setWebsiteImage } from "@/server/school/website";
 
 const KINDS = {
   logo: "settings.manage",
@@ -17,8 +17,9 @@ const KINDS = {
   studentPhoto: "student.write",
   staffPhoto: "staff.manage",
   noticePdf: "notice.manage",
-  siteBanner: "settings.manage", // the public home page's pictures (T6.8)
+  siteSlide: "settings.manage", // the public home page's pictures (T6.8): the slider's
   siteHead: "settings.manage",
+  siteChair: "settings.manage", // the managing committee president's photo
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -66,14 +67,17 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await setPhoto(sdb, school.id, owner, id, upload, user.id);
-  } else if (kind === "siteBanner" || kind === "siteHead") {
+  } else if (kind === "siteSlide") {
     const { sdb } = await getSchoolDb();
-    result = await setWebsiteImage(sdb, school.id, kind === "siteBanner" ? "banner" : "head", upload, user.id);
+    result = await addSlide(sdb, school.id, upload, user.id);
+  } else if (kind === "siteHead" || kind === "siteChair") {
+    const { sdb } = await getSchoolDb();
+    result = await setWebsiteImage(sdb, school.id, kind === "siteHead" ? "head" : "chair", upload, user.id);
   } else {
     result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
   }
   if (!result.ok) return fail(result.error, "error" in result && result.error === "notFound" ? 404 : 400);
   // The logo and the home page's pictures are public; the others need a signed address.
-  const isPublic = kind === "logo" || kind === "siteBanner" || kind === "siteHead";
+  const isPublic = kind === "logo" || kind === "siteSlide" || kind === "siteHead" || kind === "siteChair";
   return Response.json({ ok: true, url: isPublic ? `/api/files/${result.key}` : signedFileUrl(result.key) });
 }

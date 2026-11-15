@@ -14,7 +14,7 @@ export const IMAGE_SIZES = {
   logo: { width: 512, height: 512, crop: false },
   signature: { width: 600, height: 240, crop: false },
   photo: { width: 300, height: 400, crop: true },
-  banner: { width: 1600, height: 900, crop: true }, // the home page's big picture (T6.8), 16:9 JPEG
+  slide: { width: 2000, height: 800, crop: true }, // a picture of the home page's slider (T6.8), 5:2 JPEG
 } as const;
 export type ImageKind = keyof typeof IMAGE_SIZES;
 export type SchoolImageKind = "logo" | "signature";
@@ -32,7 +32,7 @@ export async function cleanImage(input: Buffer, kind: ImageKind): Promise<ImageR
     const { width, height, crop } = IMAGE_SIZES[kind];
     const image = sharp(input, { limitInputPixels: 40_000_000 }).rotate(); // follow the camera's orientation, then forget it
     if (crop) {
-      // Fill the whole 3:4 frame (cut the extra sides off, centred); a transparent PNG gets a white background.
+      // Fill the whole frame (3:4 photo, 5:2 slide: cut the extra sides off, centred); a transparent PNG gets a white background.
       const data = await image
         .resize({ width, height, fit: "cover", position: "centre" })
         .flatten({ background: "#ffffff" })

@@ -43,7 +43,7 @@ async function Check({ params }: { params: Promise<{ code: string }> }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#17212B]" style={themeStyle(site?.theme)}>
-      <SiteHeader school={school} />
+      <SiteHeader school={school} schoolId={current.id} />
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10" id="receipt-check">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         {!r ? (
@@ -78,7 +78,7 @@ async function Check({ params }: { params: Promise<{ code: string }> }) {
           </>
         )}
       </main>
-      <SiteFooter school={school} />
+      <SiteFooter school={school} schoolId={current.id} />
     </div>
   );
 }

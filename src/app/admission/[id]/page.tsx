@@ -51,7 +51,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
       : t(s.minAge !== null && s.maxAge !== null ? "ageRange" : s.minAge !== null ? "ageFrom" : "ageUpTo", { day: ageDay, min: s.minAge ?? 0, max: s.maxAge ?? 0 });
 
   return (
-    <SiteFrame schoolId={school.id} id="admission-circular">
+    <SiteFrame schoolId={school.id} active="admission" id="admission-circular">
       <Link href="/admission" className="inline-flex items-center gap-1 text-sm text-[#56616D] hover:text-[#17212B]"><ArrowLeft className="size-4" />{t("allCirculars")}</Link>
       <div className="mt-6 flex flex-wrap items-center gap-2"><PhaseTag phase={phase} /><span className="text-sm text-[#56616D]">{t("sessionN", { name: c.session.name })}</span></div>
       <h1 className="mt-2 text-3xl font-bold leading-snug">{c.title}</h1>

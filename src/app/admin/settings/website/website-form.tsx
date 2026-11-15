@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SITE_THEME_KEYS, SITE_THEMES } from "@/lib/site-themes";
 import { saveWebsiteAction, type WebsiteFormState } from "@/server/school/website-actions";
 
-export type WebsiteInitial = { theme: string; tagline: string; about: string; foundedYear: string; headName: string; headTitle: string; headMessage: string; showTeachers: string; showStats: string };
+export type WebsiteInitial = { theme: string; tagline: string; about: string; foundedYear: string; headName: string; headTitle: string; headMessage: string; chairName: string; chairTitle: string; chairMessage: string; officeHours: string; mapQuery: string; facebookUrl: string; youtubeUrl: string; showTeachers: string; showStats: string };
 
 export function WebsiteForm({ initial }: { initial: WebsiteInitial }) {
   const t = useTranslations("websiteSettings");
@@ -72,6 +72,56 @@ export function WebsiteForm({ initial }: { initial: WebsiteInitial }) {
             <Textarea id="headMessage" name="headMessage" rows={6} maxLength={1500} defaultValue={v.headMessage} />
             <p className="text-xs text-muted-foreground">{t("headHint")}</p>
             {err("headMessage")}
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-md border p-4">
+          <p className="text-sm font-medium">{t("chairSection")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="chairName">{t("headName")}</Label>
+              <Input id="chairName" name="chairName" maxLength={80} defaultValue={v.chairName} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="chairTitle">{t("headTitle")}</Label>
+              <Input id="chairTitle" name="chairTitle" maxLength={60} defaultValue={v.chairTitle} placeholder={t("chairTitlePh")} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="chairMessage">{t("headMessage")}</Label>
+            <Textarea id="chairMessage" name="chairMessage" rows={6} maxLength={1500} defaultValue={v.chairMessage} />
+            <p className="text-xs text-muted-foreground">{t("headHint")}</p>
+            {err("chairMessage")}
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-md border p-4" id="website-footer">
+          <div>
+            <p className="text-sm font-medium">{t("footerSection")}</p>
+            <p className="text-xs text-muted-foreground">{t("footerHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="officeHours">{t("officeHours")}</Label>
+            <Input id="officeHours" name="officeHours" maxLength={80} defaultValue={v.officeHours} placeholder={t("officeHoursPh")} />
+            {err("officeHours")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mapQuery">{t("mapQuery")}</Label>
+            <Input id="mapQuery" name="mapQuery" maxLength={600} defaultValue={v.mapQuery} placeholder={t("mapQueryPh")} aria-invalid={!!state.errors?.mapQuery} />
+            <p className="text-xs text-muted-foreground">{t("mapQueryHint")}</p>
+            {err("mapQuery")}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="facebookUrl">{t("facebookUrl")}</Label>
+              <Input id="facebookUrl" name="facebookUrl" inputMode="url" maxLength={200} defaultValue={v.facebookUrl} placeholder="https://facebook.com/…" aria-invalid={!!state.errors?.facebookUrl} />
+              {err("facebookUrl")}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="youtubeUrl">{t("youtubeUrl")}</Label>
+              <Input id="youtubeUrl" name="youtubeUrl" inputMode="url" maxLength={200} defaultValue={v.youtubeUrl} placeholder="https://youtube.com/@…" aria-invalid={!!state.errors?.youtubeUrl} />
+              {err("youtubeUrl")}
+            </div>
           </div>
         </div>
 

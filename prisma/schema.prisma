@@ -315,6 +315,7 @@ model School {
 
   setting                SchoolSetting?
   website                SchoolWebsite?
+  siteSlides             SiteSlide[]
   admissionCirculars     AdmissionCircular[]
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
@@ -540,16 +541,39 @@ model SchoolWebsite {
   tagline      String?
   about        String?  @db.Text
   foundedYear  Int?
-  bannerUrl    String? // public image: schools/<id>/site-banner-<hex>.jpg
   headName     String?
   headTitle    String? // "প্রধান শিক্ষক", "অধ্যক্ষ" …
   headMessage  String?  @db.Text
   headPhotoUrl String? // public image: schools/<id>/site-head-<hex>.jpg
+  chairName     String? // the managing committee's / governing body's president (সভাপতি)
+  chairTitle    String? // "সভাপতি, ম্যানেজিং কমিটি" …
+  chairMessage  String? @db.Text
+  chairPhotoUrl String? // public image: schools/<id>/site-chair-<hex>.jpg
+  // the footer: office hours ("রবি–বৃহস্পতি, সকাল ৯টা–বিকাল ৪টা"), the map (what Google Maps
+  // searches: "23.21,90.05" or a name and address — src/server/school/site-links.ts), social pages
+  officeHours   String? @db.VarChar(80)
+  mapQuery      String? @db.VarChar(200)
+  facebookUrl   String? @db.VarChar(200)
+  youtubeUrl    String? @db.VarChar(200)
   showTeachers Boolean  @default(true)
   showStats    Boolean  @default(true)
   updatedAt    DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
+}
+
+// The pictures of the slider at the top of the school's home page (up to 6, in their order;
+// the old single banner became the first one). Public images: schools/<id>/site-slide-<hex>.jpg, 5:2.
+model SiteSlide {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  imageUrl  String
+  caption   String?  @db.VarChar(120) // under the picture, e.g. "বার্ষিক ক্রীড়া প্রতিযোগিতা ২০২৬"
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  school    School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, sortOrder])
 }
 
 model Subscription {
