@@ -75,7 +75,7 @@ export async function removeWebsiteImage(sdb: SchoolDb, schoolId: number, kind: 
 
 // ── The slider's pictures ─────────────────────────────────────────────
 
-export const MAX_SLIDES = 6;
+export const MAX_SLIDES = 9;
 const slideSelect = { id: true, imageUrl: true, caption: true } as const;
 
 export function listSlides(sdb: SchoolDb) {

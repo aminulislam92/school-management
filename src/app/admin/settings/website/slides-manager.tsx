@@ -1,6 +1,6 @@
 "use client";
 
-// The home page slider's pictures on /admin/settings/website: up to 6, each with an optional
+// The home page slider's pictures on /admin/settings/website: up to 9 (MAX_SLIDES), each with an optional
 // caption, moved up and down, removed. Several files can be picked at once; they go up one by one
 // through /api/files/upload (kind siteSlide), each cut to 5:2 on the server.
 import { useActionState, useRef, useState } from "react";

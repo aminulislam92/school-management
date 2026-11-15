@@ -3,8 +3,8 @@
 // The picture slider at the top of a school's home page: the pictures fade one into the next every
 // 5 seconds (10 for visitors who asked their device for less motion — slower, not stopped), and stop
 // while the pointer, a finger or the keyboard is on them or the tab is hidden. ‹ › and the dots
-// move by hand; on a phone a swipe does. Only the first picture loads with the page; each next one
-// loads just before its turn (or when asked for), so a phone on mobile data doesn't pay for all six.
+// move by hand; on a phone the dots and a swipe do (no ‹ ›: they would sit on a banner's words). Only the first picture loads with the page; each next one
+// loads just before its turn (or when asked for), so a phone on mobile data doesn't pay for all of them.
 // One picture: no controls, it just stands there.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -74,16 +74,16 @@ export function SiteSlider({ slides, labels }: { slides: Slide[]; labels: Labels
         <>
           {[-1, 1].map((step) => (
             <button key={step} type="button" onClick={() => go(at + step)} aria-label={step < 0 ? labels.prev : labels.next} id={step < 0 ? "slider-prev" : "slider-next"}
-              className={`absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-white sm:size-11 ${step < 0 ? "left-3" : "right-3"}`}>
-              {step < 0 ? <ChevronLeft className="size-6" aria-hidden /> : <ChevronRight className="size-6" aria-hidden />}
+              className={`absolute top-1/2 hidden size-8 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-white sm:grid sm:size-11 ${step < 0 ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}>
+              {step < 0 ? <ChevronLeft className="size-5 sm:size-6" aria-hidden /> : <ChevronRight className="size-5 sm:size-6" aria-hidden />}
             </button>
           ))}
         </>
       )}
 
       {(many || slides[at].caption) && (
-        // above the signboard that overlaps the slider's lower left (phone: at the top)
-        <div className="absolute right-3 top-3 flex max-w-[80%] flex-col items-end gap-2 sm:bottom-32 sm:top-auto lg:bottom-5">
+        // clear of the signboard that overlaps the slider's lower left (phone: at the top)
+        <div className="absolute right-2 top-2 flex max-w-[80%] flex-col items-end gap-2 sm:right-3 sm:bottom-20 sm:top-auto lg:bottom-5">
           {slides[at].caption && (
             <p className="rounded bg-black/55 px-3 py-1.5 text-right text-sm font-medium text-white backdrop-blur-sm sm:text-base" aria-live={held ? "polite" : "off"}>
               {slides[at].caption}

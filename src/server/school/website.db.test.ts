@@ -102,7 +102,7 @@ describe("public home page", () => {
     expect(await db.auditLog.findFirst({ where: { schoolId: S, entity: "SchoolWebsite", action: "UPDATE" }, orderBy: { id: "desc" } })).toMatchObject({ before: { theme: "navy" }, after: { theme: "teal" } });
   });
 
-  it("the slider: 5:2 JPEGs with public names, at most 6, in order, moved, captioned, removed", async () => {
+  it("the slider: 5:2 JPEGs with public names, at most MAX_SLIDES (9), in order, moved, captioned, removed", async () => {
     const png = (c: string) => sharp({ create: { width: 1600, height: 1200, channels: 3, background: c } }).png().toBuffer();
     const added: string[] = [];
     for (let i = 0; i < MAX_SLIDES; i++) {
@@ -124,9 +124,9 @@ describe("public home page", () => {
     await removeSlide(sdb(), S, list[5].id, admin);
     expect(await getFileStore().get(added[5])).toBeNull();
     const home = await publicHome(sdb(), S, NOW);
-    expect(home.slides).toHaveLength(5);
+    expect(home.slides).toHaveLength(MAX_SLIDES - 1);
     expect(home.slides[0]).toMatchObject({ imageUrl: added[0], caption: "বার্ষিক ক্রীড়া" });
-    expect(await db.auditLog.count({ where: { schoolId: S, entity: "SiteSlide" } })).toBe(6 + 1 + 1 + 1);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "SiteSlide" } })).toBe(MAX_SLIDES + 1 + 1 + 1);
     for (const x of await listSlides(sdb())) await removeSlide(sdb(), S, x.id, admin);
   });
 
