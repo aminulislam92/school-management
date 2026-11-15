@@ -4,6 +4,7 @@ import {
   admissionFromForm,
   admissionWarnings,
   ageOn,
+  checkAdmissionForm,
   EnrollmentInput,
   GuardiansInput,
   parseAdmissionForm,
@@ -91,6 +92,58 @@ describe("the admission form", () => {
   });
 });
 
+describe("the admission form: guardian picked from the parents", () => {
+  const form = (fields: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.append(k, v);
+    return f;
+  };
+  const base = {
+    "student.nameBn": "রহিম", "student.nameEn": "Rahim", "student.dateOfBirth": "2014-03-15", "student.gender": "MALE", "student.religion": "ISLAM",
+    "student.admissionDate": "2026-01-05",
+    "student.fatherName": "করিম উদ্দিন", "student.fatherPhone": "01712345678", "student.fatherOccupation": "কৃষক",
+    "student.motherName": "সালমা বেগম", "student.motherPhone": "",
+    guardianWho: "FATHER",
+    "enrollment.sessionId": "1", "enrollment.sectionId": "2", "enrollment.roll": "3",
+  };
+  const place = {
+    "student.present.division": "8", "student.present.district": "63", "student.present.upazila": "475", "student.present.union": "4400",
+    "student.present.village": "চরপাড়া", "student.present.postOffice": "Jamalpur", "student.present.postCode": "2000", "student.sameAddress": "on",
+  };
+
+  it("the father as guardian; the mother with a mobile is the second", () => {
+    const r = checkAdmissionForm(form({ ...base, "student.motherPhone": "01812345678" }));
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.data.guardians.map((g) => [g.relation, g.name, g.phone, g.occupation, g.isPrimary])).toEqual([
+      ["FATHER", "করিম উদ্দিন", "01712345678", "কৃষক", true],
+      ["MOTHER", "সালমা বেগম", "01812345678", null, false],
+    ]);
+    expect(r.data.student.present).toBeNull();
+  });
+
+  it("someone else as guardian, from their own box", () => {
+    const r = checkAdmissionForm(form({ ...base, guardianWho: "OTHER", "other.relationLabel": "চাচা", "other.name": "রফিক", "other.phone": "01912345678" }));
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.data.guardians.map((g) => [g.relation, g.relationLabel, g.name, g.isPrimary])).toEqual([["OTHER", "চাচা", "রফিক", true], ["FATHER", null, "করিম উদ্দিন", false]]);
+  });
+
+  it("errors land on the box that was typed in", () => {
+    expect(checkAdmissionForm(form({ ...base, "student.fatherPhone": "123" }))).toEqual({ ok: false, errors: { "student.fatherPhone": "phone" } });
+    expect(checkAdmissionForm(form({ ...base, guardianWho: "OTHER", "other.name": "রফিক", "other.phone": "12" }))).toMatchObject({ ok: false, errors: { "other.phone": "phone" } });
+    const dead = checkAdmissionForm(form({ ...base, "student.fatherDead": "on" }));
+    expect(!dead.ok && dead.errors.guardianWho).toBe("deadGuardian");
+  });
+
+  it("an address picked from the list; the same one twice", () => {
+    const r = checkAdmissionForm(form({ ...base, ...place }));
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.data.student.present).toMatchObject({ division: 8, district: 63, upazila: 475, union: 4400, postCode: "2000" });
+    expect(r.data.student.permanent).toEqual(r.data.student.present);
+    const wrong = checkAdmissionForm(form({ ...base, ...place, "student.present.division": "6" }));
+    expect(!wrong.ok && wrong.errors).toEqual({ "student.present.district": "district" });
+  });
+});
+
 describe("warnings", () => {
   it("age and birth-registration year", () => {
     expect(ageOn("2014-03-15", "2026-03-14")).toBe(11);
@@ -110,7 +163,7 @@ describe("messages", () => {
     for (const lang of ["bn", "en"]) {
       const m = JSON.parse(readFileSync(new URL(`../../../messages/${lang}.json`, import.meta.url), "utf8"));
       expect([...codes].filter((c) => !m.admission.errors[c]), lang).toEqual([]);
-      expect(Object.keys(m.admission.warnings).sort(), lang).toEqual(["ageForClass", "birthRegYear"]);
+      expect(Object.keys(m.admission.warnings).sort(), lang).toEqual(["ageForClass", "birthRegYear", "noReligionSubject"]);
     }
   });
 });

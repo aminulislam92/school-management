@@ -254,7 +254,7 @@ describe("admitting the chosen", () => {
     // the form way, for the first one
     const form = (await applicationForAdmit(sdb(), before[0].id))!;
     const v = admitFormValues(form, sectionId, "2026-12-02");
-    expect([v["student.birthRegNo"], v["guardians.0.name"], v["guardians.0.relation"], v["enrollment.sectionId"]]).toEqual([form.birthRegNo, "করিম উদ্দিন", "FATHER", String(sectionId)]);
+    expect([v["student.birthRegNo"], v["student.fatherName"], v.guardianWho, v["enrollment.sectionId"]]).toEqual([form.birthRegNo, "করিম উদ্দিন", "FATHER", String(sectionId)]);
     const r = await admitSelected(sdb(), S, lotterySeat, sectionId, actor, AFTER);
     expect(r.ok && r.outcomes!.map((o) => o.ok)).toEqual([true, true]);
     const rows = await db.admissionApplication.findMany({ where: { id: { in: before.map((b) => b.id) } }, select: { status: true, studentId: true } });
@@ -278,7 +278,7 @@ describe("admitting the chosen", () => {
     });
     const form = (await applicationForAdmit(sdb(), waiting.id))!;
     const v = admitFormValues(form, sectionId, "2026-12-02");
-    expect([v["guardians.0.relation"], v["guardians.0.relationLabel"], v["guardians.1.relation"], v["guardians.1.phone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "FATHER", "01822000001", "on"]);
+    expect([v.guardianWho, v["other.relationLabel"], v["other.name"], v["other.phone"], v["student.fatherPhone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "রফিক উদ্দিন", "01722000001", "01822000001", "on"]);
     const r = await admitSelected(sdb(), S, lotterySeat, sectionId, actor, AFTER);
     expect(r.ok && r.outcomes!.map((o) => o.ok)).toEqual([true]);
     const s = await db.student.findFirstOrThrow({

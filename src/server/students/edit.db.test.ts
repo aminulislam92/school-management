@@ -149,6 +149,38 @@ describe("editing a student", () => {
     ]);
   });
 
+  it("the parents' names: on the form, changed and logged like the rest", async () => {
+    expect(await edit(id.rahim, { "student.fatherName": "আব্দুর রহমান", "student.fatherNid": "1234567890123", "student.motherNid": "12345" })).toEqual({ parseError: ["student.motherNid:nid"] });
+    expect(await edit(id.rahim, {
+      "student.fatherName": "আব্দুর রহমান", "student.motherName": "  সালমা   বেগম ", "student.fatherNameEn": "Abdur  Rahman", "student.fatherNid": "১২৩৪৫৬৭৮৯০১২৩",
+      "student.fatherOccupation": "কৃষক", "student.fatherDead": "on",
+    })).toEqual({ ok: true, changed: true });
+    const s = await db.student.findUniqueOrThrow({ where: { id: id.rahim } });
+    expect([s.fatherName, s.motherName, s.fatherNameEn, s.fatherNid, s.fatherOccupation, s.fatherDead, s.motherDead]).toEqual(["আব্দুর রহমান", "সালমা বেগম", "Abdur Rahman", "1234567890123", "কৃষক", true, false]);
+    expect((await getStudentForEdit(sdb(), id.rahim))?.values["student.fatherDead"]).toBe("on");
+    expect((await getStudentForEdit(sdb(), id.rahim))?.values["student.motherName"]).toBe("সালমা বেগম");
+    const log = (await logs(id.rahim)).at(-1)!;
+    expect(log.after).toMatchObject({ fatherName: "আব্দুর রহমান", motherName: "সালমা বেগম", fatherNid: "1234567890123", fatherDead: true });
+  });
+
+  it("the address picked from the list: saved as one line and as the picks, back on the form", async () => {
+    const pick = {
+      "student.present.division": "8", "student.present.district": "63", "student.present.upazila": "475", "student.present.union": "4400",
+      "student.present.village": "চরপাড়া", "student.present.postOffice": "Jamalpur", "student.present.postCode": "2000", "student.sameAddress": "on",
+    };
+    expect(await edit(id.rahim, { ...pick, "student.present.union": "1" })).toEqual({ ok: false, errors: { "student.present.union": "union" } });
+    expect(await edit(id.rahim, pick)).toEqual({ ok: true, changed: true });
+    const s = await db.student.findUniqueOrThrow({ where: { id: id.rahim } });
+    expect(s.presentAddress).toContain("চরপাড়া");
+    expect(s.permanentAddress).toBe(s.presentAddress);
+    expect(s.presentPlace).toMatchObject({ union: 4400, upazila: 475 });
+    const f = await getStudentForEdit(sdb(), id.rahim);
+    expect([f?.values["student.present.union"], f?.values["student.sameAddress"]]).toEqual(["4400", "on"]);
+    expect(await edit(id.rahim, pick)).toEqual({ ok: true, changed: false }); // the same picks again: nothing to save
+    const log = (await logs(id.rahim)).at(-1)!;
+    expect(log.after).toMatchObject({ presentAddress: s.presentAddress });
+  });
+
   it("moves to another section of the same class, with the same rules as admission", async () => {
     expect(await edit(id.jamal, { "enrollment.sectionId": String(id.sixA) })).toEqual({ ok: false, errors: { "enrollment.sectionId": "sectionFull:2" } });
     expect(await edit(id.karim, { "enrollment.roll": "1" })).toEqual({ ok: true, changed: true }); // full section, but it's his own seat; roll 1 is free (Rahim is 5 now)
@@ -205,10 +237,10 @@ describe("editing a student", () => {
 
   it("history: newest first, who did it (staff name), admission included", async () => {
     const h = await studentHistory(sdb(), id.rahim);
-    expect(h.map((x) => x.action)).toEqual(["UPDATE", "UPDATE", "UPDATE", "ADMIT"]);
+    expect(h.map((x) => x.action)).toEqual(["UPDATE", "UPDATE", "UPDATE", "UPDATE", "UPDATE", "ADMIT"]);
     expect(h[0].after).toEqual({ nameBn: "রহিম" });
     expect([h[0].by?.nameBn, h[0].by?.nameEn]).toEqual(["অফিস সহকারী", "Office Staff"]);
-    expect(h[3].by).toBeNull(); // the admitting user isn't one of this school's users
+    expect(h[5].by).toBeNull(); // the admitting user isn't one of this school's users
     expect(await studentHistory(forSchool(other), id.rahim)).toEqual([]);
   });
 });

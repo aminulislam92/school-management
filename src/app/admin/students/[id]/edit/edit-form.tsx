@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { AdmissionOptions } from "@/server/students/admission";
 import type { EditFormState } from "@/server/students/edit-actions";
-import { EnrollmentPart, ErrorText, StudentPart, WarningText, type Values } from "../../_components/student-fields";
+import { AddressPart, EnrollmentPart, ErrorText, ParentsPart, StudentPart, WarningText, type Values } from "../../_components/student-fields";
 
 type Props = {
   studentId: number;
@@ -33,6 +33,8 @@ export function EditStudentForm({ studentId, enrollmentId, options, initial, act
           <p className="text-xs text-muted-foreground">{t("classHint")}</p>
         </div>
         <StudentPart values={values} errors={errors} />
+        <ParentsPart values={values} errors={errors} />
+        <AddressPart values={values} errors={errors} />
       </div>
 
       {errors.form && (

@@ -2,14 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
+import { PHOTO_MAX_CHARS, PHOTO_PREFIX } from "@/server/admission/admission-schema";
 import { assertPermission } from "@/server/auth/dal";
-import { admissionErrors, admitStudent, bdPhone, findGuardianByPhone, parseAdmissionForm, submittedValues, type AdmissionWarning } from "./admission";
+import { cleanImage } from "@/server/storage/images";
+import { admitStudent, bdPhone, checkAdmissionForm, findGuardianByPhone, submittedValues, type AdmissionWarning } from "./admission";
+import { setStudentPhoto } from "./photo";
 
 export type AdmissionFormState = {
   errors?: Record<string, string>;
   warnings?: AdmissionWarning[];
   values?: Record<string, string | string[]>;
-  created?: { studentId: number; studentCode: string; name: string };
+  created?: { studentId: number; studentCode: string; name: string; photo?: string | null };
   at?: number; // new on every result, so the form re-creates its fields
 };
 
@@ -18,17 +21,24 @@ export async function admitStudentAction(_prev: AdmissionFormState, formData: Fo
   const { school, sdb } = await getSchoolDb();
   const values = submittedValues(formData);
 
-  const parsed = parseAdmissionForm(formData);
-  if (!parsed.success) return { errors: admissionErrors(parsed.error), values, at: Date.now() };
+  const parsed = checkAdmissionForm(formData);
+  if (!parsed.ok) return { errors: parsed.errors, values, at: Date.now() };
+
+  // the photo picked in the form (made small by the browser): checked before anything is saved
+  const photoUrl = String(formData.get("photo") ?? "");
+  const photo = photoUrl.startsWith(PHOTO_PREFIX) && photoUrl.length <= PHOTO_MAX_CHARS ? Buffer.from(photoUrl.slice(PHOTO_PREFIX.length), "base64") : null;
+  if (photoUrl && (!photo || !(await cleanImage(photo, "photo")).ok)) return { errors: { photo: "photo" }, values: { ...values, photo: "" }, at: Date.now() };
 
   // admitting a child chosen online (T6.11): the service checks it is still SELECTED, in this school
   const applicationId = Number(formData.get("applicationId")) || null;
   const result = await admitStudent(sdb, school.id, parsed.data, user.id, { acceptWarnings: formData.get("acceptWarnings") === "on", applicationId });
   if (!result.ok) return { errors: result.errors, warnings: result.warnings, values, at: Date.now() };
 
+  // replaces the application's photo, if the office picked another
+  const saved = photo ? (await setStudentPhoto(sdb, school.id, result.studentId, photo, user.id)).ok : false;
   revalidatePath("/admin/students");
   if (applicationId) revalidatePath("/admin/admission", "layout");
-  return { created: { studentId: result.studentId, studentCode: result.studentCode, name: parsed.data.student.nameBn }, at: Date.now() };
+  return { created: { studentId: result.studentId, studentCode: result.studentCode, name: parsed.data.student.nameBn, photo: saved ? photoUrl : null }, at: Date.now() };
 }
 
 export type GuardianLookup =

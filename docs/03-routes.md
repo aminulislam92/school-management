@@ -311,6 +311,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/admission/a/[token]/admit-card` | GET | ব্রাউজার | অভিভাবক (লগইন ছাড়া, আবেদনের গোপন লিংক) | নিজের সন্তানের ভর্তি পরীক্ষার প্রবেশপত্র (তারিখ ও রোল দেওয়ার পরে) |
 | `/api/students/subjects?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা Excel (পাতার একই ফিল্টার): কে কোন বিষয়, মোট, সমস্যা |
 | `/api/pdf/subject-list?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা PDF (A4 আড়াআড়ি, একই ফিল্টার) |
+| `/api/pdf/admission-form/[studentId]` | GET | ব্রাউজার | student.read (যে শিক্ষার্থীকে দেখতে পারেন) | ভর্তি ফরম PDF (A4): শ্রেণি, শাখা, রোল, বিভাগ, শিক্ষার্থী, পিতা-মাতা, অভিভাবক, ঠিকানা, সব বিষয়, স্বাক্ষর |
 | `/api/templates/students?format=xlsx\|csv` | GET | ব্রাউজার | A, O | শিক্ষার্থী তালিকার খালি টেমপ্লেট (ড্রপডাউন, টেক্সট কলাম, নির্দেশনা শিট) |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |

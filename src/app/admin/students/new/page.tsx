@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
+import { fileDataUri } from "@/server/storage/data-uri";
 import { requirePermission } from "@/server/auth/dal";
 import { admissionOptions, studentLimit } from "@/server/students/admission";
 import { admitFormValues, applicationForAdmit } from "@/server/admission/selection";
@@ -39,6 +40,8 @@ async function Admission({ searchParams }: { searchParams: SearchParams }) {
   const appId = Number(Array.isArray(raw) ? raw[0] : raw);
   const app = raw ? (Number.isInteger(appId) && appId > 0 ? await applicationForAdmit(sdb, appId) : null) : undefined;
   const where = app === null && Number.isInteger(appId) && appId > 0 ? await sdb.admissionApplication.findUnique({ where: { id: appId }, select: { circularId: true, seatId: true } }) : null;
+  // the application's photo, shown in the form (copied to the student when admitted)
+  const appPhoto = app ? await fileDataUri((await sdb.admissionApplication.findUnique({ where: { id: app.id }, select: { photoKey: true } }))?.photoKey ?? null) : null;
   const section = app ? (options.sections.find((s) => s.classId === app.seat.classId && (app.groupId === null || s.groupId === app.groupId)) ?? null) : null;
 
   if (options.sections.length === 0) return <p className="text-muted-foreground">{t("setupFirst")}</p>;
@@ -57,7 +60,7 @@ async function Admission({ searchParams }: { searchParams: SearchParams }) {
           initial={app ? admitFormValues(app, section?.id ?? null, today) : undefined}
           // gone (admitted, no longer chosen): the form says so — but stays mounted, so right after
           // admitting it (this page renders again, the application now admitted) "admitted" still shows
-          application={app ? { id: app.id, appNo: app.appNo, back: `/admin/admission/${app.circularId}/selection?class=${app.seatId}` } : app === null ? { id: 0, appNo: "", back: where ? `/admin/admission/${where.circularId}/selection?class=${where.seatId}` : "/admin/admission", gone: true } : undefined}
+          application={app ? { id: app.id, appNo: app.appNo, photo: appPhoto, back: `/admin/admission/${app.circularId}/selection?class=${app.seatId}` } : app === null ? { id: 0, appNo: "", back: where ? `/admin/admission/${where.circularId}/selection?class=${where.seatId}` : "/admin/admission", gone: true } : undefined}
         />
       )}
     </div>

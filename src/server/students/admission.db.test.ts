@@ -268,6 +268,18 @@ describe("admitStudent", () => {
     expect(AdmissionInput.safeParse(raw({ guardians: [{ relation: "OTHER", relationLabel: "x".repeat(41), name: "কেউ", phone: "01755555555", nid: "", occupation: "", isPrimary: true }] })).error?.issues[0]?.message).toBe("relationLabel");
   });
 
+  it("an address picked from the list is saved as one line and as the picks; a wrong union saves nothing", async () => {
+    const present = { division: "8", district: "63", upazila: "475", union: "4400", village: "চরপাড়া", postOffice: "Jamalpur", postCode: "2000" };
+    const bad = await admit({ student: { nameEn: "Place Kid", present: { ...present, union: "1" }, sameAddress: true }, enrollment: { sectionId: String(id.sixB), roll: "41" } });
+    expect(bad).toEqual({ ok: false, errors: { "student.present.union": "union" } });
+    const r = await admit({ student: { nameEn: "Place Kid", present, sameAddress: true }, enrollment: { sectionId: String(id.sixB), roll: "41" } });
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const s = await db.student.findUniqueOrThrow({ where: { id: r.studentId }, select: { presentAddress: true, permanentAddress: true, presentPlace: true, permanentPlace: true } });
+    expect(s.presentAddress).toContain("চরপাড়া");
+    expect(s.permanentAddress).toBe(s.presentAddress);
+    expect([s.presentPlace, s.permanentPlace]).toMatchObject([{ union: 4400 }, { union: 4400 }]);
+  });
+
   it("warnings first; saved once accepted", async () => {
     const odd = { student: { nameEn: "Young", dateOfBirth: "2023-01-01" }, enrollment: { sectionId: String(id.sixB), roll: "1" } }; // 3 years old in Class Six
     expect(await admit(odd)).toEqual({ ok: false, errors: {}, warnings: ["ageForClass"] });

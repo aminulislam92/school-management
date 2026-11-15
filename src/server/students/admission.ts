@@ -9,7 +9,9 @@ import { formatStudentCode, nextNumber, studentCounterKey } from "@/server/db/co
 import type { SchoolDb } from "@/server/db/school-db";
 import { audit } from "@/server/audit";
 import { admissionWarnings, type AdmissionInput, type AdmissionWarning } from "./admission-schema";
-import { checkEnrollment } from "./enrollment-check";
+import { checkEnrollment, missingReligionSubject } from "./enrollment-check";
+import { photoFromApplication } from "./photo";
+import { studentPlaces } from "./places";
 
 export * from "./admission-schema";
 
@@ -32,17 +34,18 @@ export async function admissionOptions(sdb: SchoolDb) {
     sdb.classSubject.findMany({
       where: { type: "OPTIONAL", subject: { isActive: true } },
       orderBy: [{ sortOrder: "asc" }],
-      select: { classId: true, groupId: true, fourthOnly: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, code: true, nameBn: true, nameEn: true } } } } },
+      select: { classId: true, groupId: true, fourthOnly: true, fourthNeedsId: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, code: true, nameBn: true, nameEn: true } } } } },
     }),
     // Highest roll so far per session + section, to suggest the next one.
     sdb.enrollment.groupBy({ by: ["sessionId", "sectionId"], _max: { roll: true } }),
     // how many electives, and a 4th required (per class / group)
     sdb.electiveRule.findMany({ select: { classId: true, groupId: true, pick: true, fourthRequired: true } }),
   ]);
-  const choices = new Map<string, { classId: number; groupId: number | null; id: number; code: string; nameBn: string; nameEn: string; fourthOnly: boolean }>();
+  // needs: the subject that must be a main one when this (4th-only) one is the 4th
+  const choices = new Map<string, { classId: number; groupId: number | null; id: number; code: string; nameBn: string; nameEn: string; fourthOnly: boolean; needs: number | null }>();
   for (const e of electives) {
     const s = e.subject.paperOf ?? e.subject; // a paper → its two-paper parent
-    choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourthOnly: e.fourthOnly });
+    choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourthOnly: e.fourthOnly, needs: e.fourthNeedsId });
   }
   return {
     sessions,
@@ -98,7 +101,10 @@ export async function admitStudent(
   schoolId: number,
   input: AdmissionInput,
   actorId: number,
-  { acceptWarnings = false, now = new Date(), applicationId = null as number | null } = {},
+  {
+    acceptWarnings = false, now = new Date(), applicationId = null as number | null,
+    parents = null as { fatherName: string | null; motherName: string | null } | null, // a list upload: names without their own phone
+  } = {},
 ): Promise<AdmissionResult> {
   const { student, guardians, enrollment: en } = input;
 
@@ -110,12 +116,17 @@ export async function admitStudent(
   if (!check.ok) return fail(check.field, check.code);
   const { session, section, cls, groupId, electiveRows } = check;
 
+  // The addresses: picked ones are checked to the union and written as the line.
+  const places = studentPlaces(student);
+  if (!places.ok) return fail(places.field, places.code);
+
   // Birth registration number: one student per number in a school.
   const brnTaken = student.birthRegNo ? await sdb.student.findFirst({ where: { birthRegNo: student.birthRegNo }, select: { studentCode: true } }) : null;
   if (brnTaken) return fail("student.birthRegNo", `birthRegTaken:${brnTaken.studentCode}`);
 
   // Warnings: shown first; saved only once the user accepts them.
   const warnings = admissionWarnings(student, cls.order);
+  if (await missingReligionSubject(sdb, cls.id, groupId, student.religion)) warnings.push("noReligionSubject");
   if (warnings.length && !acceptWarnings) return { ok: false, errors: {}, warnings };
 
   // Existing guardians (same phone in this school) are linked, not duplicated.
@@ -137,10 +148,20 @@ export async function admitStudent(
             religion: student.religion,
             bloodGroup: student.bloodGroup,
             birthRegNo: student.birthRegNo,
-            presentAddress: student.presentAddress,
-            permanentAddress: student.permanentAddress,
+            ...places.data,
             previousSchool: student.previousSchool,
             admissionDate: dateOnly(student.admissionDate),
+            // given, else the FATHER / MOTHER guardian's name: one place the marksheet reads
+            fatherName: student.fatherName ?? parents?.fatherName ?? guardians.find((g) => g.relation === "FATHER")?.name ?? null,
+            motherName: student.motherName ?? parents?.motherName ?? guardians.find((g) => g.relation === "MOTHER")?.name ?? null,
+            fatherNameEn: student.fatherNameEn,
+            motherNameEn: student.motherNameEn,
+            fatherNid: student.fatherNid ?? guardians.find((g) => g.relation === "FATHER")?.nid ?? null,
+            motherNid: student.motherNid ?? guardians.find((g) => g.relation === "MOTHER")?.nid ?? null,
+            fatherOccupation: student.fatherOccupation ?? guardians.find((g) => g.relation === "FATHER")?.occupation ?? null,
+            motherOccupation: student.motherOccupation ?? guardians.find((g) => g.relation === "MOTHER")?.occupation ?? null,
+            fatherDead: student.fatherDead,
+            motherDead: student.motherDead,
           },
         });
         for (const g of guardians) {
@@ -149,7 +170,7 @@ export async function admitStudent(
           const guardian = old
             ? await tx.guardian.update({ where: { id: old.id }, data: { nid: old.nid ?? g.nid, occupation: old.occupation ?? g.occupation } })
             : await tx.guardian.create({ data: { schoolId, name: g.name, phone: g.phone, nid: g.nid, occupation: g.occupation } });
-          await tx.studentGuardian.create({ data: { studentId: s.id, guardianId: guardian.id, relation: g.relation, isPrimary: g.isPrimary } });
+          await tx.studentGuardian.create({ data: { studentId: s.id, guardianId: guardian.id, relation: g.relation, relationLabel: g.relation === "OTHER" ? g.relationLabel : null, isPrimary: g.isPrimary } });
         }
         const e = await tx.enrollment.create({
           data: { schoolId, studentId: s.id, sessionId: session.id, classId: cls.id, sectionId: section.id, groupId, roll: en.roll, optionalSubjectId: en.optionalSubjectId },
@@ -170,6 +191,8 @@ export async function admitStudent(
       },
       { maxWait: 10_000, timeout: 20_000 },
     );
+    // the photo the parent sent with the application becomes the student's (a copy: the application keeps its own)
+    if (applicationId !== null) await photoFromApplication(sdb, schoolId, applicationId, created.studentId).catch(() => {});
     return { ok: true, ...created };
   } catch (e) {
     if (e instanceof ApplicationTaken) return fail("form", "applicationTaken");

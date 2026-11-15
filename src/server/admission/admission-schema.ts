@@ -9,7 +9,7 @@ import type { AdmissionSelection, Level } from "@prisma/client";
 import { z } from "zod";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 import { dhakaDayEnd, dhakaDayStart, isYmd, toDhakaYmd } from "@/lib/dates";
-import { areasOf, checkChain } from "@/lib/geo/areas";
+import { PLACE_PARTS, PlaceInput } from "@/lib/geo/place-schema";
 import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, nid, optionalNameEn, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 
 export const SELECTIONS = ["LOTTERY", "EXAM", "MERIT"] as const satisfies readonly AdmissionSelection[];
@@ -181,29 +181,8 @@ export const PHOTO_PREFIX = "data:image/jpeg;base64,";
 export const PHOTO_MAX_CHARS = 700_000; // ≈ 500 KB of JPEG; the browser sends ~60 KB
 const photo = z.string().refine((s) => s.startsWith(PHOTO_PREFIX) && s.length <= PHOTO_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(s.slice(PHOTO_PREFIX.length)), { message: "photo" });
 
-// One address: picked from the country's list down to the union (src/lib/geo/areas.ts), then
-// the village / road and the post office written by the family. Whether the union is one of
-// that upazila's is checked on the server (src/server/geo/local.ts), which has the list.
-const areaId = (message: string) => z.string().transform((s) => toEnglishDigits(s).trim()).refine((s) => /^\d{1,5}$/.test(s), { message }).transform(Number);
-const words = (min: number, max: number, message: string) => z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(min, { message }).max(max, { message }));
-export const PlaceInput = z
-  .object({
-    division: areaId("division"),
-    district: areaId("district"),
-    upazila: areaId("upazila"),
-    union: areaId("union"),
-    village: words(2, 120, "village"),
-    postOffice: words(2, 60, "postOffice"),
-    postCode: z.string().transform((s) => toEnglishDigits(s).replace(/\s/g, "")).refine((s) => s === "" || /^\d{4}$/.test(s), { message: "postCode" }).transform((s) => s || null),
-  })
-  .superRefine((p, ctx) => {
-    const a = areasOf(p);
-    if (a.district && a.district.parentId !== p.division) ctx.addIssue({ code: "custom", message: "district", path: ["district"] });
-    else if (a.upazila && a.upazila.parentId !== p.district) ctx.addIssue({ code: "custom", message: "upazila", path: ["upazila"] });
-    else if (!checkChain(p)) ctx.addIssue({ code: "custom", message: "upazila", path: ["upazila"] });
-  });
-export type PlaceInput = z.infer<typeof PlaceInput>;
-export const PLACE_PARTS = ["division", "district", "upazila", "union", "village", "postOffice", "postCode"] as const;
+// One address (src/lib/geo/place-schema.ts): picked from the country's list down to the union.
+
 
 export const ApplicationInput = z
   .object({

@@ -9,8 +9,10 @@ import { dateOnly, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { changedFields } from "@/server/services/audit-diff";
 import type { SchoolDb } from "@/server/db/school-db";
+import { PLACE_PARTS } from "@/lib/geo/place-schema";
 import { admissionFromForm, admissionWarnings, EnrollmentInput, StudentInput, type AdmissionWarning } from "./admission-schema";
-import { checkEnrollment } from "./enrollment-check";
+import { studentPlaces } from "./places";
+import { checkEnrollment, missingReligionSubject } from "./enrollment-check";
 
 export const StudentEditInput = z.object({
   enrollmentId: z.coerce.number().int().positive(),
@@ -58,6 +60,17 @@ function parentElectives(rows: { subject: { id: number; code: string; paperOf: {
 
 const sorted = (xs: string[]) => [...xs].sort();
 
+/** The two picked places as one comparable text (MySQL may hand JSON keys back in another order). */
+const placesKey = (...places: unknown[]) =>
+  JSON.stringify(places.map((p) => (p && typeof p === "object" ? Object.fromEntries(Object.entries(p).sort(([a], [b]) => a.localeCompare(b))) : null)));
+
+/** A saved place as the form's fields (student.present.division …). */
+export function placeValues(side: "present" | "permanent", place: unknown): Record<string, string> {
+  if (!place || typeof place !== "object") return {};
+  const p = place as Record<string, unknown>;
+  return Object.fromEntries(PLACE_PARTS.map((k) => [`student.${side}.${k}`, p[k] === null || p[k] === undefined ? "" : String(p[k])]));
+}
+
 /** Everything the edit form starts with. null when there is no such student. */
 export async function getStudentForEdit(sdb: SchoolDb, id: number) {
   const found = await loadForEdit(sdb, id);
@@ -74,7 +87,19 @@ export async function getStudentForEdit(sdb: SchoolDb, id: number) {
     "student.birthRegNo": s.birthRegNo ?? "",
     "student.admissionDate": ymdOf(s.admissionDate),
     "student.previousSchool": s.previousSchool ?? "",
+    "student.fatherName": s.fatherName ?? "",
+    "student.motherName": s.motherName ?? "",
+    "student.fatherNameEn": s.fatherNameEn ?? "",
+    "student.motherNameEn": s.motherNameEn ?? "",
+    "student.fatherNid": s.fatherNid ?? "",
+    "student.motherNid": s.motherNid ?? "",
+    "student.fatherOccupation": s.fatherOccupation ?? "",
+    "student.motherOccupation": s.motherOccupation ?? "",
+    "student.fatherDead": s.fatherDead ? "on" : "",
+    "student.motherDead": s.motherDead ? "on" : "",
     "student.presentAddress": s.presentAddress ?? "",
+    ...placeValues("present", s.presentPlace),
+    ...(same ? {} : placeValues("permanent", s.permanentPlace)),
     "student.permanentAddress": same ? "" : (s.permanentAddress ?? ""),
     "student.sameAddress": same ? "on" : "",
   };
@@ -124,6 +149,12 @@ export async function updateStudent(
   if (!check.ok) return fail(check.field, check.code);
   if (check.cls.id !== e.classId) return fail("enrollment.sectionId", "otherClass");
 
+  // the addresses: picked ones are checked to the union and written as the line
+  const places = studentPlaces(student);
+  if (!places.ok) return fail(places.field, places.code);
+  const { presentPlace, permanentPlace } = places.data;
+  Object.assign(student, { presentAddress: places.data.presentAddress, permanentAddress: places.data.permanentAddress });
+
   if (student.birthRegNo) {
     const taken = await sdb.student.findFirst({ where: { birthRegNo: student.birthRegNo, id: { not: studentId } }, select: { studentCode: true } });
     if (taken) return fail("student.birthRegNo", `birthRegTaken:${taken.studentCode}`);
@@ -133,6 +164,8 @@ export async function updateStudent(
   const datesChanged =
     student.dateOfBirth !== ymdOf(old.dateOfBirth) || student.admissionDate !== ymdOf(old.admissionDate) || student.birthRegNo !== old.birthRegNo;
   const warnings = datesChanged ? admissionWarnings(student, check.cls.order) : [];
+  const placeChanged = student.religion !== old.religion || check.groupId !== e.groupId;
+  if (placeChanged && (await missingReligionSubject(sdb, check.cls.id, check.groupId, student.religion))) warnings.push("noReligionSubject");
   if (warnings.length && !acceptWarnings) return { ok: false, errors: {}, warnings };
 
   // Readable before/after for the log: names and subject codes, not ids.
@@ -145,14 +178,21 @@ export async function updateStudent(
   const before = {
     nameBn: old.nameBn, nameEn: old.nameEn, dateOfBirth: old.dateOfBirth, gender: old.gender, religion: old.religion,
     bloodGroup: old.bloodGroup, birthRegNo: old.birthRegNo, admissionDate: old.admissionDate, previousSchool: old.previousSchool,
+    fatherName: old.fatherName, motherName: old.motherName,
+    fatherNameEn: old.fatherNameEn, motherNameEn: old.motherNameEn, fatherNid: old.fatherNid, motherNid: old.motherNid, fatherOccupation: old.fatherOccupation, motherOccupation: old.motherOccupation, fatherDead: old.fatherDead, motherDead: old.motherDead,
     presentAddress: old.presentAddress, permanentAddress: old.permanentAddress,
+    // the picked places only as a check that something changed (the lines say it readably)
+    places: placesKey(old.presentPlace, old.permanentPlace),
     section: e.section.name, roll: e.roll, group: e.group?.nameEn ?? null,
     electives: sorted([...oldElectives.values()]), fourth: e.optionalSubject?.code ?? null,
   };
   const after = {
     nameBn: student.nameBn, nameEn: student.nameEn, dateOfBirth: student.dateOfBirth, gender: student.gender, religion: student.religion,
     bloodGroup: student.bloodGroup, birthRegNo: student.birthRegNo, admissionDate: student.admissionDate, previousSchool: student.previousSchool,
+    fatherName: student.fatherName, motherName: student.motherName,
+    fatherNameEn: student.fatherNameEn, motherNameEn: student.motherNameEn, fatherNid: student.fatherNid, motherNid: student.motherNid, fatherOccupation: student.fatherOccupation, motherOccupation: student.motherOccupation, fatherDead: student.fatherDead, motherDead: student.motherDead,
     presentAddress: student.presentAddress, permanentAddress: student.permanentAddress,
+    places: placesKey(student.present, student.permanent),
     section: check.section.name, roll: en.roll, group: newGroup?.nameEn ?? null,
     electives: sorted(en.electiveSubjectIds.map((id) => codeOf.get(id) ?? String(id))), fourth: en.optionalSubjectId ? (codeOf.get(en.optionalSubjectId) ?? null) : null,
   };
@@ -174,8 +214,20 @@ export async function updateStudent(
           birthRegNo: student.birthRegNo,
           admissionDate: dateOnly(student.admissionDate),
           previousSchool: student.previousSchool,
+          fatherName: student.fatherName,
+          motherName: student.motherName,
+          fatherNameEn: student.fatherNameEn,
+          motherNameEn: student.motherNameEn,
+          fatherNid: student.fatherNid,
+          motherNid: student.motherNid,
+          fatherOccupation: student.fatherOccupation,
+          motherOccupation: student.motherOccupation,
+          fatherDead: student.fatherDead,
+          motherDead: student.motherDead,
           presentAddress: student.presentAddress,
           permanentAddress: student.permanentAddress,
+          presentPlace,
+          permanentPlace,
         },
       });
       await tx.enrollment.update({
@@ -188,7 +240,7 @@ export async function updateStudent(
           await tx.enrollmentSubject.createMany({ data: check.electiveRows.map((subjectId) => ({ schoolId, enrollmentId: e.id, subjectId })) });
         }
       }
-      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before, after });
+      await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Student", entityId: studentId, before: { ...before, places: undefined }, after: { ...after, places: undefined } });
     });
   } catch (err) {
     // Someone took the same roll / birth registration a moment ago.

@@ -232,6 +232,7 @@ export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: n
 const admitSelect = {
   id: true, appNo: true, circularId: true, seatId: true, status: true, studentId: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, permanentAddress: true, groupId: true,
+  presentPlace: true, permanentPlace: true,
   fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true, guardianName: true, guardianLabel: true,
   seat: { select: { classId: true, resultAt: true, circular: { select: { sessionId: true } } } },
@@ -278,31 +279,31 @@ const studentParents = (a: ForAdmit) => ({
   fatherDead: a.fatherDead, motherDead: a.motherDead,
 });
 
-/** The admission form's starting values from an application (`values` keys of student-fields.tsx). */
+/** A saved place (numbers) as the form's text parts, for the schema to check again; null when none. */
+const asForm = (v: unknown) =>
+  v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, x === null || x === undefined ? "" : String(x)])) : null;
+
+/** The admission form's starting values from an application (the office form's own field names). */
 export function admitFormValues(a: ForAdmit, sectionId: number | null, today: string): Record<string, string> {
-  const guardians = applicationGuardians(a);
   const p = studentParents(a);
+  const place = (side: "present" | "permanent", v: unknown) =>
+    v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [`student.${side}.${k}`, x === null || x === undefined ? "" : String(x)])) : {};
   const values: Record<string, string> = {
     "student.nameBn": a.nameBn, "student.nameEn": a.nameEn, "student.dateOfBirth": a.dateOfBirth.toISOString().slice(0, 10),
     "student.gender": a.gender, "student.religion": a.religion, "student.birthRegNo": a.birthRegNo,
     "student.presentAddress": a.address, "student.permanentAddress": a.permanentAddress ?? "", "student.sameAddress": a.permanentAddress ? "" : "on",
+    ...place("present", a.presentPlace), ...(a.permanentAddress ? place("permanent", a.permanentPlace) : {}),
     "student.previousSchool": a.prevSchool ?? "", "student.admissionDate": today,
     "student.fatherName": p.fatherName, "student.motherName": p.motherName, "student.fatherNameEn": p.fatherNameEn, "student.motherNameEn": p.motherNameEn,
     "student.fatherNid": p.fatherNid, "student.motherNid": p.motherNid, "student.fatherOccupation": p.fatherOccupation, "student.motherOccupation": p.motherOccupation,
     "student.fatherDead": p.fatherDead ? "on" : "", "student.motherDead": p.motherDead ? "on" : "",
     "enrollment.sessionId": String(a.seat.circular.sessionId), "enrollment.sectionId": sectionId ? String(sectionId) : "", "enrollment.groupId": a.groupId ? String(a.groupId) : "",
-    primaryGuardian: "0",
+    // who the guardian is: the parent's own mobile is the guardian's; someone else gets their boxes
+    guardianWho: a.guardianRelation,
+    "student.fatherPhone": a.guardianRelation === "FATHER" ? a.phone : (a.fatherPhone ?? ""),
+    "student.motherPhone": a.guardianRelation === "MOTHER" ? a.phone : (a.motherPhone ?? ""),
   };
-  if (guardians.length === 0) {
-    // an older application with "someone else": the clerk writes who
-    Object.assign(values, { "guardians.0.relation": a.guardianRelation, "guardians.0.phone": a.phone });
-  }
-  guardians.forEach((g, i) => {
-    Object.assign(values, {
-      [`guardians.${i}.relation`]: g.relation, [`guardians.${i}.relationLabel`]: g.relationLabel, [`guardians.${i}.name`]: g.name,
-      [`guardians.${i}.phone`]: g.phone, [`guardians.${i}.nid`]: g.nid, [`guardians.${i}.occupation`]: g.occupation,
-    });
-  });
+  if (a.guardianRelation === "OTHER") Object.assign(values, { "other.name": a.guardianName ?? "", "other.relationLabel": a.guardianLabel ?? "", "other.phone": a.phone });
   return values;
 }
 
@@ -334,6 +335,7 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
       student: {
         nameBn: a.nameBn, nameEn: a.nameEn, dateOfBirth: a.dateOfBirth.toISOString().slice(0, 10), gender: a.gender, religion: a.religion, bloodGroup: "",
         birthRegNo: a.birthRegNo, presentAddress: a.address, permanentAddress: a.permanentAddress ?? "", sameAddress: !a.permanentAddress, previousSchool: a.prevSchool ?? "", admissionDate: today,
+        present: asForm(a.presentPlace), permanent: a.permanentAddress ? asForm(a.permanentPlace) : null,
         ...studentParents(a),
       },
       guardians,

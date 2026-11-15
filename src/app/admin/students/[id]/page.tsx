@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, IdCard, LogOut, Pencil, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, IdCard, LogOut, Pencil, Phone, Printer, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { linkGuardianAction, setPrimaryGuardianAction, unlinkGuardianAction } fr
 import { ageOn, MAX_GUARDIANS } from "@/server/students/admission-schema";
 import { studentHistory } from "@/server/students/edit";
 import { canSeeStudent, getStudentProfile, type StudentProfile } from "@/server/students/profile";
+import { enrollmentSubjects } from "@/server/students/subject-list";
 import { RowActionButton } from "../../academic/_components/row-action-button";
 import { GuardianForm } from "../../guardians/_components/guardian-form";
 import { StudentPhoto } from "../_components/student-photo";
@@ -114,6 +115,10 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     <Pencil className="size-4" />
                     {t("edit")}
                   </Link>
+                  <a id="admission-form-pdf" href={`/api/pdf/admission-form/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                    <Printer className="size-4" />
+                    {t("admissionForm")}
+                  </a>
                   {p.status === "ACTIVE" && canPrint && (
                     // A file, not a page: opens the PDF in a new tab.
                     <a id="id-card" href={`/api/pdf/id-cards?studentId=${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -218,6 +223,19 @@ async function InfoTab({ p }: { p: StudentProfile }) {
   const format = await getFormatter();
   const date = (ymd: string) => format.dateTime(dateOnly(ymd), { dateStyle: "long", timeZone: "UTC" });
   const age = ageOn(p.dateOfBirth, toDhakaYmd(new Date()));
+  // "করিম উদ্দিন (Karim Uddin) · NID 1234567890 · কৃষক", or "(মৃত)"
+  const parentLine = (name: string | null, x: { nameEn: string | null; nid: string | null; occupation: string | null; dead: boolean }) =>
+    name ? (
+      <>
+        {name}
+        {x.nameEn && <span className="text-muted-foreground"> ({x.nameEn})</span>}
+        {x.dead && <span className="text-muted-foreground"> · {f("dead")}</span>}
+        {x.nid && <span className="text-muted-foreground"> · {f("nid")} <span className="font-mono">{x.nid}</span></span>}
+        {x.occupation && <span className="text-muted-foreground"> · {x.occupation}</span>}
+      </>
+    ) : (
+      t("notGiven")
+    );
   const rows: [string, React.ReactNode][] = [
     [f("dateOfBirth"), <>{date(p.dateOfBirth)} <span className="text-muted-foreground">({t("age", { n: age })})</span></>],
     [f("gender"), f(`genders.${p.gender}`)],
@@ -226,6 +244,8 @@ async function InfoTab({ p }: { p: StudentProfile }) {
     [f("birthRegNo"), p.birthRegNo ? <span className="font-mono">{p.birthRegNo}</span> : t("notGiven")],
     [f("admissionDate"), date(p.admissionDate)],
     [t("previousSchool"), p.previousSchool ?? t("notGiven")],
+    [f("fatherName"), parentLine(p.fatherName, p.father)],
+    [f("motherName"), parentLine(p.motherName, p.mother)],
     [f("presentAddress"), p.presentAddress ?? t("notGiven")],
     [f("permanentAddress"), p.permanentAddress === p.presentAddress && p.presentAddress ? t("sameAsPresent") : (p.permanentAddress ?? t("notGiven"))],
   ];
@@ -257,7 +277,7 @@ async function GuardiansTab({ p, canWrite }: { p: StudentProfile; canWrite: bool
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                 {g.name}
-                <span className="text-sm font-normal text-muted-foreground">({f(`relations.${g.relation}`)})</span>
+                <span className="text-sm font-normal text-muted-foreground">({(g.relation === "OTHER" && g.relationLabel ? g.relationLabel : f(`relations.${g.relation}`))})</span>
                 {g.isPrimary && <Badge>{t("primary")}</Badge>}
               </CardTitle>
             </CardHeader>
@@ -327,40 +347,61 @@ async function EnrollmentsTab({ p }: { p: StudentProfile }) {
   const bn = (await getLocale()) === "bn";
   const format = await getFormatter();
   const subj = (s: { nameBn: string; nameEn: string; code: string }) => `${s.code} ${bn ? s.nameBn : s.nameEn}`;
+  // this year's whole list: compulsory, religion, electives, the 4th (and what doesn't add up)
+  const current = p.enrollments.find((e) => e.isCurrent);
+  const { sdb } = await getSchoolDb();
+  const now = current ? await enrollmentSubjects(sdb, current.id) : null;
+  const tl = await getTranslations("subjectList");
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("session")}</TableHead>
-            <TableHead>{t("classSection")}</TableHead>
-            <TableHead className="text-right">{t("roll")}</TableHead>
-            <TableHead>{t("subjects")}</TableHead>
-            <TableHead>{t("enrollmentStatus")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {p.enrollments.map((e) => (
-            <TableRow key={e.id} data-enrollment={e.session}>
-              <TableCell>
-                {e.session}
-                {e.isCurrent && <Badge variant="outline" className="ml-2">{t("current")}</Badge>}
-              </TableCell>
-              <TableCell>
-                {bn ? e.class.nameBn : e.class.nameEn} · {e.section}
-                {e.group && <div className="text-xs text-muted-foreground">{bn ? e.group.nameBn : e.group.nameEn}</div>}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{format.number(e.roll)}</TableCell>
-              <TableCell className="text-sm">
-                {e.electives.length === 0 && !e.fourth && <span className="text-muted-foreground">—</span>}
-                {e.electives.length > 0 && <div>{t("electives")}: {e.electives.map(subj).join(", ")}</div>}
-                {e.fourth && <div>{t("fourth")}: {subj(e.fourth)}</div>}
-              </TableCell>
-              <TableCell>{t(`enrollmentStatuses.${e.status}`)}</TableCell>
+    <div className="space-y-3">
+      {now && now.list.length > 0 && (
+        <div className="rounded-md border p-3 text-sm" id="all-subjects">
+          <p className="mb-2 font-medium">{t("allSubjects")}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {now.list.map((x) => (
+              <Badge key={x.code} variant={x.kind === "COMPULSORY" ? "secondary" : "outline"} className="font-normal">
+                <span className="font-mono text-xs text-muted-foreground">{x.code}</span> {bn ? x.nameBn : x.nameEn}
+                {x.kind !== "COMPULSORY" && <span className="text-xs text-muted-foreground">· {t(`subjectKinds.${x.kind}`)}</span>}
+              </Badge>
+            ))}
+          </div>
+          {now.problems.length > 0 && <p className="mt-2 text-xs text-destructive">{now.problems.map((x) => tl(`problems.${x.code}`, { n: x.n ?? 0, subject: x.subject ?? "" })).join(" · ")}</p>}
+        </div>
+      )}
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("session")}</TableHead>
+              <TableHead>{t("classSection")}</TableHead>
+              <TableHead className="text-right">{t("roll")}</TableHead>
+              <TableHead>{t("subjects")}</TableHead>
+              <TableHead>{t("enrollmentStatus")}</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {p.enrollments.map((e) => (
+              <TableRow key={e.id} data-enrollment={e.session}>
+                <TableCell>
+                  {e.session}
+                  {e.isCurrent && <Badge variant="outline" className="ml-2">{t("current")}</Badge>}
+                </TableCell>
+                <TableCell>
+                  {bn ? e.class.nameBn : e.class.nameEn} · {e.section}
+                  {e.group && <div className="text-xs text-muted-foreground">{bn ? e.group.nameBn : e.group.nameEn}</div>}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{format.number(e.roll)}</TableCell>
+                <TableCell className="text-sm">
+                  {e.electives.length === 0 && !e.fourth && <span className="text-muted-foreground">—</span>}
+                  {e.electives.length > 0 && <div>{t("electives")}: {e.electives.map(subj).join(", ")}</div>}
+                  {e.fourth && <div>{t("fourth")}: {subj(e.fourth)}</div>}
+                </TableCell>
+                <TableCell>{t(`enrollmentStatuses.${e.status}`)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

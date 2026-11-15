@@ -1,13 +1,15 @@
 "use client";
 
 // Form pieces shared by the admission form (new/) and the edit form ([id]/edit/):
-// the student's own details, and class/section/roll/group/electives.
+// class/section/roll/group/electives, the student, the parents, the addresses.
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PlacePick } from "@/app/admission/_components/place-pick";
+import { OCCUPATIONS } from "@/lib/occupations";
 import { BLOOD_GROUPS, GENDERS, RELIGIONS } from "@/server/students/admission-schema";
 import type { AdmissionOptions } from "@/server/students/admission";
 
@@ -190,6 +192,9 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
                   />
                   <span className="font-mono text-xs text-muted-foreground">{e.code}</span> {name(e)}
                   {e.fourthOnly && <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">{t("fourthOnly")}</span>}
+                  {e.needs && electives.some((x) => x.id === e.needs) && (
+                    <span className="text-xs text-muted-foreground" data-needs={e.code}>{t("fourthNeeds", { name: name(electives.find((x) => x.id === e.needs)!) })}</span>
+                  )}
                 </label>
               ))}
             </div>
@@ -220,40 +225,140 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
 
 // ── 2. The student ────────────────────────────────────────────────────
 
-export function StudentPart({ values, errors }: { values: Values; errors: Record<string, string> }) {
+/** `photo`: the admission form's photo box (the edit form changes the photo on the profile page). */
+export function StudentPart({ values, errors, photo }: { values: Values; errors: Record<string, string>; photo?: React.ReactNode }) {
   const t = useTranslations("admissionForm");
-  const [same, setSame] = useState(one(values["student.sameAddress"]) === "on");
   const p = { values, errors };
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("studentTitle")}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <TextField name="student.nameBn" label={t("nameBn")} {...p} />
-        <TextField name="student.nameEn" label={t("nameEn")} autoCapitalize="words" {...p} />
-        <TextField name="student.dateOfBirth" label={t("dateOfBirth")} type="date" {...p} />
-        <TextField name="student.birthRegNo" label={t("birthRegNo")} inputMode="numeric" placeholder={t("birthRegNoPlaceholder")} {...p} />
-        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-          <SelectField name="student.gender" label={t("gender")} empty={t("pick")} choices={GENDERS.map((g) => ({ value: g, label: t(`genders.${g}`) }))} {...p} />
-          <SelectField name="student.religion" label={t("religion")} empty={t("pick")} choices={RELIGIONS.map((r) => ({ value: r, label: t(`religions.${r}`) }))} {...p} />
-          <SelectField name="student.bloodGroup" label={t("bloodGroup")} empty={t("unknown")} choices={BLOOD_GROUPS.map((b) => ({ value: b, label: b.replace("_POS", "+").replace("_NEG", "−") }))} {...p} />
+      <CardContent className={photo ? "grid gap-6 md:grid-cols-[1fr_11rem]" : undefined}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField name="student.nameBn" label={t("nameBn")} placeholder={t("nameBnHint")} {...p} />
+          <TextField name="student.nameEn" label={t("nameEn")} placeholder="MD. RAKIB HASAN" autoCapitalize="characters" {...p} />
+          <TextField name="student.dateOfBirth" label={t("dateOfBirth")} type="date" {...p} />
+          <TextField name="student.birthRegNo" label={t("birthRegNo")} inputMode="numeric" placeholder={t("birthRegNoPlaceholder")} {...p} />
+          <div className="grid grid-cols-3 gap-3 sm:col-span-2">
+            <SelectField name="student.gender" label={t("gender")} empty={t("pick")} choices={GENDERS.map((g) => ({ value: g, label: t(`genders.${g}`) }))} {...p} />
+            <SelectField name="student.religion" label={t("religion")} empty={t("pick")} choices={RELIGIONS.map((r) => ({ value: r, label: t(`religions.${r}`) }))} {...p} />
+            <SelectField name="student.bloodGroup" label={t("bloodGroup")} empty={t("unknown")} choices={BLOOD_GROUPS.map((b) => ({ value: b, label: b.replace("_POS", "+").replace("_NEG", "−") }))} {...p} />
+          </div>
+          <TextField name="student.admissionDate" label={t("admissionDate")} type="date" {...p} />
+          <TextField name="student.previousSchool" label={t("previousSchool")} {...p} />
         </div>
-        <TextField name="student.admissionDate" label={t("admissionDate")} type="date" {...p} />
-        <TextField name="student.previousSchool" label={t("previousSchool")} {...p} />
+        {photo}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── 3. The parents (and, when admitting, who the guardian is) ─────────
+
+/** The common occupations as suggestions for every "occupation" box on the page (free text still). */
+export function OccupationList() {
+  const bn = useLocale() === "bn";
+  return (
+    <datalist id="occupations">
+      {OCCUPATIONS.map((o) => (
+        <option key={o.en} value={bn ? o.bn : o.en} />
+      ))}
+    </datalist>
+  );
+}
+
+type Who = "father" | "mother";
+
+/**
+ * Father and mother side by side (name, English name, NID, work, "has died"). `guardians`: the
+ * admission form — each parent's mobile too, and below them "who is the guardian?": a parent is
+ * taken from their own box (nothing typed twice), someone else gets their own boxes.
+ */
+export function ParentsPart({ values, errors, guardians }: { values: Values; errors: Record<string, string>; guardians?: React.ReactNode }) {
+  const t = useTranslations("admissionForm");
+  const [dead, setDead] = useState({ father: one(values["student.fatherDead"]) === "on", mother: one(values["student.motherDead"]) === "on" });
+  const p = { values, errors };
+  const box = (who: Who) => (
+    <fieldset key={who} className="space-y-3 rounded-lg border p-3" data-parent={who}>
+      <div className="flex items-center justify-between gap-2">
+        <legend className="text-sm font-semibold">{t(`${who}Title`)}</legend>
+        <label className="flex items-center gap-1.5 text-xs">
+          <input type="checkbox" name={`student.${who}Dead`} defaultChecked={dead[who]} onChange={(e) => setDead((d) => ({ ...d, [who]: e.target.checked }))} className="size-3.5 accent-primary" />
+          {t("dead")}
+        </label>
+      </div>
+      <TextField name={`student.${who}Name`} label={t(`${who}Name`)} placeholder={t("parentNameHint")} {...p} />
+      <TextField name={`student.${who}NameEn`} label={t("parentNameEn")} autoCapitalize="characters" {...p} />
+      {guardians && !dead[who] && <TextField name={`student.${who}Phone`} label={t("parentPhone")} inputMode="tel" placeholder="01XXXXXXXXX" {...p} />}
+      <div className="grid grid-cols-2 gap-3">
+        <TextField name={`student.${who}Nid`} label={t("nid")} inputMode="numeric" {...p} />
+        <TextField name={`student.${who}Occupation`} label={t("occupation")} list="occupations" autoComplete="off" {...p} />
+      </div>
+    </fieldset>
+  );
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t(guardians ? "parentsGuardianTitle" : "parentsTitle")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <OccupationList />
+        <div className="grid gap-4 md:grid-cols-2">
+          {box("father")}
+          {box("mother")}
+        </div>
+        {guardians}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── 4. The addresses ──────────────────────────────────────────────────
+
+const placeLook = { field: selectClass, label: "mb-1.5 block text-sm font-medium" };
+
+/**
+ * Present and permanent address, each picked from the country's list (division → … → union,
+ * then village and post office). A student saved before the list (only a line of text) shows that
+ * line until a place is picked; it can still be written by hand when the list doesn't fit.
+ */
+export function AddressPart({ values, errors }: { values: Values; errors: Record<string, string> }) {
+  const t = useTranslations("admissionForm");
+  const [same, setSame] = useState(one(values["student.sameAddress"]) === "on");
+  const side = (k: "present" | "permanent") => {
+    const picked = !!one(values[`student.${k}.division`]);
+    const text = one(values[`student.${k}Address`]);
+    return (
+      <div className="space-y-3" data-address={k}>
+        <PlacePick side={k} prefix="student." values={values} errors={errors} look={placeLook} />
+        {/* the line by hand: an older student's address, or when the list doesn't fit */}
+        <details open={!picked && !!text} className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">{t(picked ? "addressLineAuto" : "addressByHand")}</summary>
+          <Textarea id={`student.${k}Address`} name={`student.${k}Address`} defaultValue={picked ? "" : text} maxLength={300} className="mt-2" placeholder={t("addressByHandHint")} />
+        </details>
+      </div>
+    );
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("addressTitle")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
         <div className="space-y-2">
-          <Label htmlFor="student.presentAddress">{t("presentAddress")}</Label>
-          <Textarea id="student.presentAddress" name="student.presentAddress" defaultValue={one(values["student.presentAddress"])} maxLength={300} />
+          <h3 className="text-sm font-semibold">{t("presentAddress")}</h3>
+          {side("present")}
         </div>
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="student.permanentAddress">{t("permanentAddress")}</Label>
-            <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" id="student.sameAddress" name="student.sameAddress" defaultChecked={same} onChange={(e) => setSame(e.target.checked)} className="size-3.5 accent-primary" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{t("permanentAddress")}</h3>
+            <label className="flex items-center gap-1.5 text-sm">
+              <input type="checkbox" id="student.sameAddress" name="student.sameAddress" defaultChecked={same} onChange={(e) => setSame(e.target.checked)} className="size-4 accent-primary" />
               {t("sameAddress")}
             </label>
           </div>
-          {!same && <Textarea id="student.permanentAddress" name="student.permanentAddress" defaultValue={one(values["student.permanentAddress"])} maxLength={300} />}
+          {!same && side("permanent")}
         </div>
       </CardContent>
     </Card>
