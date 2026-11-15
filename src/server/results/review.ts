@@ -46,7 +46,8 @@ export type SubjectDetail = {
   perExam?: Record<string, { examId: number; obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>;
   leftOut?: number[];
 };
-export type ResultDetails = { graded: boolean; uncapped: number | null; fullMarks: number; sectionPosition: number | null; subjects: SubjectDetail[] };
+/** `irregular`: an irregular board candidate (only their own subjects, no merit place). */
+export type ResultDetails = { graded: boolean; uncapped: number | null; fullMarks: number; sectionPosition: number | null; irregular?: boolean; subjects: SubjectDetail[] };
 
 /** One batch with its results, or null when this user may not see it. */
 export async function batchDetail(sdb: SchoolDb, user: Reviewer, batchId: number, sectionId?: number) {

@@ -7,6 +7,8 @@ import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput, type RawExtras, type SeatInput } from "./admission-schema";
+import { getFileStore } from "@/server/storage";
+import { APPLICATION_FILLER } from "./application-fixture";
 import { admissionOnline, applicationByToken, findApplication, listApplications, parseApplicationParams, submitApplication } from "./applications";
 import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
 
@@ -48,7 +50,7 @@ function child(seatId: number, o: Record<string, string> = {}): ApplicationInput
   const f = new FormData();
   const v = {
     seatId: String(seatId), nameBn: "রাহিম", nameEn: "Rahim", dateOfBirth: "2020-03-01", gender: "MALE", religion: "ISLAM", birthRegNo: `2020${String(n).padStart(13, "0")}`,
-    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, address: "চরপাড়া, ময়মনসিংহ", ...o,
+    prevSchool: "আলো স্কুল", prevClass: "প্রথম", fatherName: "করিম", motherName: "সালমা", guardianRelation: "FATHER", phone: `0171${String(n).padStart(7, "0")}`, ...APPLICATION_FILLER, ...o,
   };
   for (const [k, x] of Object.entries(v)) f.set(k, x);
   const r = parseApplicationForm(f, NOW);
@@ -144,8 +146,31 @@ describe("circulars", () => {
       expect(await applicationByToken(forSchool(other), token)).toBeNull();
       expect(await findApplication(sdb(), copy!.appNo.replace(/-0+/, "-"), "01811000001")).toBe(token);
       expect(await findApplication(sdb(), copy!.appNo, "01811000002")).toBeNull();
+      // the number lost: the child's birth registration number (Bangla digits, spaces) and the same mobile
+      expect(await findApplication(sdb(), "২০২০ ১১১১ ১১১১ ১১১১ ১", "01811000001")).toBe(token);
+      expect(await findApplication(sdb(), "20201111111111111", "01811000002")).toBeNull();
+      expect(await findApplication(forSchool(other), "20201111111111111", "01811000001")).toBeNull();
       const second = await submit(id, child(seatB), "10.0.0.1", NOW);
       expect(second.ok && second.appNo.endsWith("-0002")).toBe(true);
+    });
+
+    it("the photo is kept as a cleaned file, the addresses as picked and as one line", async () => {
+      const r = await submit(id, child(seatA, {
+        sameAddress: "", "permanent.division": "8", "permanent.district": "63", "permanent.upazila": "9063", "permanent.union": "0", "permanent.village": "Station Road", "permanent.postOffice": "Jamalpur", "permanent.postCode": "",
+      }), "10.0.0.9", NOW);
+      const row = await db.admissionApplication.findUniqueOrThrow({ where: { token: r.ok ? r.token : "" }, select: { photoKey: true, address: true, permanentAddress: true, presentPlace: true } });
+      expect(row.photoKey).toMatch(new RegExp(`^schools/${S}/applications/[0-9a-f]{18}\\.jpg$`));
+      const photo = await getFileStore().get(row.photoKey!);
+      expect(photo?.subarray(0, 2).toString("hex")).toBe("ffd8"); // a JPEG
+      expect(row.address).toBe("চরপাড়া, ডাকঘর: Jamalpur - 2000, দিগপাইত, জামালপুর সদর, জামালপুর");
+      expect(row.permanentAddress).toBe("Station Road, ডাকঘর: Jamalpur, জামালপুর");
+      expect(row.presentPlace).toMatchObject({ upazila: 475, union: 4400 });
+      // a union of another upazila is caught here (the browser only knew the upazila)
+      const wrong = await submit(id, child(seatA, { "present.union": "1" }), "10.0.0.9", NOW);
+      expect(wrong).toEqual({ ok: false, error: "fields", errors: { "present.union": "union" } });
+      // a picture that isn't one
+      const fake = await submit(id, child(seatA, { photo: "data:image/jpeg;base64,aGVsbG8=" }), "10.0.0.9", NOW);
+      expect(fake).toEqual({ ok: false, error: "fields", errors: { photo: "photo" } });
     });
 
     it("one child once per circular", async () => {
@@ -165,7 +190,7 @@ describe("circulars", () => {
 
     it("the school's list filters by class, status and search", async () => {
       const all = await listApplications(sdb(), id, parseApplicationParams({}));
-      expect(all.total).toBe(2 + APPLY_PER_PHONE);
+      expect(all.total).toBe(3 + APPLY_PER_PHONE); // + the one with the photo test
       expect((await listApplications(sdb(), id, parseApplicationParams({ class: String(seatB) }))).total).toBe(1);
       expect((await listApplications(sdb(), id, parseApplicationParams({ q: "01811000001" }))).rows.map((r) => r.phone)).toEqual(["01811000001"]);
       expect((await listApplications(sdb(), id, parseApplicationParams({ status: "PAID" }))).total).toBe(0);
@@ -176,7 +201,7 @@ describe("circulars", () => {
       expect(r).toEqual({ ok: false, errors: { [`fee_${classes[0]}`]: "feeLocked", [`seats_${classes[1]}`]: "inUse" } });
       const ok = await saveCircular(sdb(), S, id, circular({ seats: [seat(classes[0], 45, "300.00", "EXAM"), seat(classes[1], 30, "0.00", "EXAM"), seat(classes[2], 10, "100.00", "LOTTERY")] }), actor);
       expect(ok.ok).toBe(true);
-      expect((await getCircular(sdb(), id))?.seats.map((s) => [s.seats, s.selection, s.applied])).toEqual([[45, "EXAM", 1 + APPLY_PER_PHONE], [30, "EXAM", 1], [10, "LOTTERY", 0]]);
+      expect((await getCircular(sdb(), id))?.seats.map((s) => [s.seats, s.selection, s.applied])).toEqual([[45, "EXAM", 2 + APPLY_PER_PHONE], [30, "EXAM", 1], [10, "LOTTERY", 0]]);
     });
 
     it("a stopped class, or one past its own dates, takes no more; the others still do", async () => {

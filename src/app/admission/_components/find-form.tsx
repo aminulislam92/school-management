@@ -1,6 +1,7 @@
 "use client";
 
-// "Find my application": the application number and the phone given in it (T6.9).
+// "Find my application": the application number (or, if it's lost, the child's birth
+// registration number) and the mobile given in it (T6.9).
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -18,8 +19,8 @@ export function FindForm() {
   return (
     <form action={action} className="mt-4 grid max-w-xl gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" id="find-form">
       <div key={`a${state.at ?? 0}`}>
-        <label htmlFor="find-appNo" className={label}>{t("appNo")}</label>
-        <input id="find-appNo" name="appNo" defaultValue={state.values?.appNo} placeholder="2027-0012" className={field} autoComplete="off" />
+        <label htmlFor="find-appNo" className={label}>{t("appNoOrBirthReg")}</label>
+        <input id="find-appNo" name="appNo" defaultValue={state.values?.appNo} placeholder={t("appNoOrBirthRegHint")} inputMode="numeric" className={field} autoComplete="off" />
       </div>
       <div key={`p${state.at ?? 0}`}>
         <label htmlFor="find-phone" className={label}>{t("phoneGiven")}</label>

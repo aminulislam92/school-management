@@ -13,11 +13,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
-import { previewMarksUploadAction, saveMarksAction, setMarksLockedAction } from "@/server/exams/marks-actions";
+import { previewMarksUploadAction, saveMarksAction, sectionMarksUploadAction, setMarksLockedAction } from "@/server/exams/marks-actions";
 import { markSheet, myMarkSheets } from "@/server/exams/marks";
 import { ExcelImport } from "./excel-import";
 import { LockButton } from "./lock-button";
 import { MarkSheetForm } from "./mark-sheet-form";
+import { SectionExcel } from "./section-excel";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -71,6 +72,15 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
         {isAdmin && <LockButton action={setMarksLockedAction.bind(null, examId, !list.exam.marksLocked)} locked={list.exam.marksLocked} />}
       </div>
 
+      {list.sheets.length > 0 && !list.exam.marksLocked && (
+        <SectionExcel
+          examId={examId}
+          bn={bn}
+          // every section with a sheet of mine, once
+          sections={[...new Map(list.sheets.map((x) => [x.sectionId, { id: x.sectionId, label: `${name(x.class)} — ${x.section}` }])).values()]}
+          action={sectionMarksUploadAction.bind(null, examId)}
+        />
+      )}
       {list.sheets.length === 0 ? (
         <p id="no-sheets" className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("noSheets")}</p>
       ) : (
@@ -120,7 +130,7 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
                     <MarkSheetForm
                       key={`${sheet.section.id}:${sheet.examSubject.id}`}
                       action={saveMarksAction.bind(null, examId, sheet.section.id, sheet.examSubject.id)}
-                      students={sheet.students.map((s) => ({ enrollmentId: s.enrollmentId, roll: s.roll, name: name(s), studentCode: s.studentCode, left: s.left, mark: s.mark }))}
+                      students={sheet.students.map((s) => ({ enrollmentId: s.enrollmentId, roll: s.roll, name: name(s), studentCode: s.studentCode, left: s.left, irregular: s.irregular, mark: s.mark }))}
                       split={sheet.examSubject.split}
                       locked={sheet.exam.marksLocked}
                     />

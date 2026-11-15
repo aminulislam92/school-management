@@ -14,8 +14,9 @@ import { audit } from "@/server/audit";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import type { SchoolDb } from "@/server/db/school-db";
 import { gpaResult, type GpaResult, type GradeBand, type PaperInput, type SubjectInput } from "@/server/services/gpa";
-import { sitsSubject } from "@/server/services/marks";
+import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
 import { meritPlaces } from "@/server/services/merit";
+import { ONLY_SELECT, onlySubjects, SITTING_WHERE } from "@/server/board/sitting";
 import { checkWeights, weightedGpa, type ExamWeight, type WeightedSubjectInput } from "@/server/services/weighted-result";
 
 export type ProcessTarget = { sessionId: number; classId: number; kind: "EXAM" | "FINAL"; examId?: number };
@@ -73,10 +74,11 @@ async function plan(sdb: SchoolDb, t: ProcessTarget): Promise<Plan> {
 async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
   const [enrollments, examSubjects, setup] = await Promise.all([
     sdb.enrollment.findMany({
-      where: { sessionId: t.sessionId, classId: t.classId, status: "ACTIVE", student: { status: "ACTIVE" } },
+      // the studying students and the irregular board candidates (only their own subjects, no merit place)
+      where: { sessionId: t.sessionId, classId: t.classId, ...SITTING_WHERE },
       orderBy: [{ section: { name: "asc" } }, { roll: "asc" }],
       select: {
-        id: true, roll: true, sectionId: true, groupId: true, optionalSubjectId: true,
+        id: true, roll: true, sectionId: true, groupId: true, optionalSubjectId: true, status: true, ...ONLY_SELECT,
         section: { select: { name: true } },
         electives: { select: { subjectId: true } },
         student: { select: { studentCode: true, nameBn: true, nameEn: true, religion: true } },
@@ -86,7 +88,7 @@ async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
       where: { examId: { in: examIds }, classId: t.classId },
       select: { id: true, examId: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
     }),
-    sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true } }),
+    sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true, subject: { select: { religion: true } } } }),
   ]);
   const marks = await sdb.mark.findMany({
     where: { examSubjectId: { in: examSubjects.map((s) => s.id) }, enrollmentId: { in: enrollments.map((e) => e.id) } },
@@ -102,7 +104,7 @@ type ExamSubject = Loaded["examSubjects"][number];
 /** The subjects one student sits, as papers grouped by subject (two-paper subjects under their parent). */
 function studentSubjects(s: Student, d: Loaded) {
   const markOf = new Map(d.marks.filter((m) => m.enrollmentId === s.id).map((m) => [m.examSubjectId, m]));
-  const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId };
+  const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId, only: onlySubjects(s) };
   const sits = (es: ExamSubject) => sitsSubject(es.subject, d.setup.filter((r) => r.subjectId === es.subject.id), info);
   const order = (subjectId: number) => Math.min(...d.setup.filter((r) => r.subjectId === subjectId).map((r) => r.sortOrder), 9999);
   const groups = new Map<number, { key: number; code: string; nameBn: string; nameEn: string; fourth: boolean; order: number; papers: Map<number, Map<number, ExamSubject>> }>();
@@ -127,7 +129,12 @@ function studentSubjects(s: Student, d: Loaded) {
   return { groups: [...groups.values()].sort((a, b) => a.order - b.order || a.code.localeCompare(b.code)), paperInput };
 }
 
-export type Readiness = { students: number; missing: { examId: number; examSubjectId: number; subjectCode: string; subjectNameBn: string; subjectNameEn: string; count: number }[] };
+export type Readiness = {
+  students: number;
+  missing: { examId: number; examSubjectId: number; subjectCode: string; subjectNameBn: string; subjectNameEn: string; count: number }[];
+  /** students whose religion has no religion subject in the class: their result would have one subject fewer */
+  noReligion: { studentCode: string; nameBn: string; nameEn: string; section: string; roll: number; religion: string }[];
+};
 
 /** Before processing: who still has no marks, per exam subject. */
 export async function processReadiness(sdb: SchoolDb, t: ProcessTarget): Promise<({ ok: true } & Readiness & { method: string; examNames: Record<number, string> }) | { ok: false; error: string }> {
@@ -139,11 +146,16 @@ export async function processReadiness(sdb: SchoolDb, t: ProcessTarget): Promise
     const { groups, paperInput } = studentSubjects(s, d);
     for (const g of groups) for (const byExam of g.papers.values()) for (const es of byExam.values()) if (paperInput(es).marks === null) count.set(es.id, (count.get(es.id) ?? 0) + 1);
   }
+  const religionSetup = d.setup.map((r) => ({ type: r.type, groupId: r.groupId, religion: r.subject.religion }));
+  const noReligion = d.enrollments
+    .filter((s) => !onlySubjects(s))
+    .filter((s) => hasReligionSubject(religionSetup, { groupId: s.groupId, religion: s.student.religion }) === false)
+    .map((s) => ({ studentCode: s.student.studentCode, nameBn: s.student.nameBn, nameEn: s.student.nameEn, section: s.section.name, roll: s.roll, religion: s.student.religion }));
   const missing = d.examSubjects
     .filter((es) => count.has(es.id))
     .map((es) => ({ examId: es.examId, examSubjectId: es.id, subjectCode: es.subject.code, subjectNameBn: es.subject.nameBn, subjectNameEn: es.subject.nameEn, count: count.get(es.id)! }))
     .sort((a, b) => a.examId - b.examId || a.subjectCode.localeCompare(b.subjectCode));
-  return { ok: true, students: d.enrollments.length, missing, method: p.method, examNames: p.examNames };
+  return { ok: true, students: d.enrollments.length, missing, noReligion, method: p.method, examNames: p.examNames };
 }
 
 export type ProcessResult = { ok: true; batchId: number; students: number; passed: number; missing: number } | { ok: false; error: string; missing?: number };
@@ -185,7 +197,8 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     const names = new Map(groups.map((g) => [String(g.key), g]));
     return { s, r, names, perExam };
   });
-  const places = meritPlaces(rows.map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
+  // the merit list is the regulars' (an irregular sits some subjects only)
+  const places = meritPlaces(rows.filter(({ s }) => s.status !== "IRREGULAR").map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
 
   const batchId = await sdb.$transaction(async (tx) => {
     const batch = existing
@@ -196,9 +209,10 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
       data: rows.map(({ s, r, names, perExam }) => ({
         schoolId, batchId: batch.id, enrollmentId: s.id,
         totalMarks: new Prisma.Decimal(r.totalMarks), gpa: new Prisma.Decimal(r.gpa ?? 0), letterGrade: r.letter ?? "", isPassed: r.passed,
-        failedSubjects: r.failedCount, meritPosition: places.get(s.id)!.class,
+        failedSubjects: r.failedCount, meritPosition: places.get(s.id)?.class ?? null,
         details: {
-          graded: r.gpa !== null, uncapped: r.uncapped, fullMarks: r.fullMarks, sectionPosition: places.get(s.id)!.section,
+          graded: r.gpa !== null, uncapped: r.uncapped, fullMarks: r.fullMarks, sectionPosition: places.get(s.id)?.section ?? null,
+          ...(s.status === "IRREGULAR" ? { irregular: true } : {}),
           subjects: r.subjects.map((x) => {
             const g = names.get(x.key)!;
             const adjusted = p.examIds.filter((eid) => leftOut.has(`${s.id}:${g.key}:${eid}`));

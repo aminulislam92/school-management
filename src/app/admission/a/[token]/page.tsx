@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Download } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { dhakaWhen } from "@/lib/dates";
@@ -77,6 +77,9 @@ async function Copy({ params, searchParams }: Props) {
       return [[t(`parent.review.${who}Name`), [x.name, x.en && `(${x.en})`, x.dead && `· ${t("parent.dead")}`].filter(Boolean).join(" ")] as [string, string | null], ...more.filter(([, v]) => v)];
     }),
     [t("fields.guardianRelation"), a.guardianRelation === "OTHER" && a.guardianName ? `${a.guardianName} (${a.guardianLabel ?? tf("relations.OTHER")})` : tf(`relations.${a.guardianRelation}`)],
+    ...(a.guardianRelation === "OTHER"
+      ? ([[t("parent.review.guardianNid"), a.guardianNid], [t("parent.review.guardianOccupation"), a.guardianOccupation]] as [string, string | null][]).filter(([, v]) => v)
+      : []),
     [t("fields.phone"), a.phone],
     [t("place.present"), a.address],
     ...(a.permanentAddress || a.photoKey ? [[t("place.permanent"), a.permanentAddress ?? t("place.same")] as [string, string | null]] : []),
@@ -90,6 +93,9 @@ async function Copy({ params, searchParams }: Props) {
           <div>
             <p className="font-semibold">{t("doneTitle")}</p>
             <p className="text-sm text-[#2E3A46]">{t("doneHint")}</p>
+            <a href={`/admission/a/${a.token}/form`} className="mt-3 inline-flex h-11 items-center gap-2 bg-[var(--site-main)] px-4 font-semibold text-white hover:bg-[var(--site-deep)]" id="done-download">
+              <Download className="size-5" />{t("downloadForm")}
+            </a>
           </div>
         </div>
       )}
@@ -187,6 +193,9 @@ async function Copy({ params, searchParams }: Props) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
+        <a href={`/admission/a/${a.token}/form`} className="inline-flex h-10 items-center gap-1.5 bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)]" id="copy-download">
+          <Download className="size-4" />{t("downloadForm")}
+        </a>
         <PrintButton label={t("print")} />
         <Link href="/admission" className="text-sm text-[var(--site-main)] underline underline-offset-4">{t("allCirculars")}</Link>
       </div>

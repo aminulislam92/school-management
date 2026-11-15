@@ -12,7 +12,7 @@ import { toEnglishDigits } from "@/lib/bangla";
 import type { MarksFormState } from "@/server/exams/marks-actions";
 import type { MarkEntry, MarkPart } from "@/server/services/marks";
 
-export type SheetStudent = { enrollmentId: number; roll: number; name: string; studentCode: string; left: boolean; mark: MarkEntry | null };
+export type SheetStudent = { enrollmentId: number; roll: number; name: string; studentCode: string; left: boolean; irregular?: boolean; mark: MarkEntry | null };
 type Split = { writtenFull: number; writtenPass: number; mcqFull: number; mcqPass: number; practicalFull: number; practicalPass: number };
 
 export function MarkSheetForm({ action, students, split, locked }: { action: (prev: MarksFormState, formData: FormData) => Promise<MarksFormState>; students: SheetStudent[]; split: Split; locked: boolean }) {
@@ -103,6 +103,7 @@ function Rows({ students, split, parts, locked, state }: { students: SheetStuden
                 <TableCell>
                   <span className="font-medium">{s.name}</span> <span className="font-mono text-xs text-muted-foreground">{s.studentCode}</span>
                   {s.left && <span className="ml-1 text-xs text-muted-foreground">({t("left")})</span>}
+                  {s.irregular && <span className="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100" data-irregular>{t("irregular")}</span>}
                   {err && <div role="alert" className="text-xs text-destructive">{t(`rowErrors.${err.error}`, { part: t(`parts.${err.part}`), full: split[`${err.part}Full`] })}</div>}
                 </TableCell>
                 {parts.map((p) => (

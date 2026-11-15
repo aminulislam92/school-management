@@ -4,8 +4,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,7 @@ import { requirePermission } from "@/server/auth/dal";
 import { applicationDetail } from "@/server/admission/applications";
 import { acceptAction, cashAction, rejectApplicationAction, rejectPaymentAction, reopenAction, verifyPaymentAction } from "@/server/admission/pay-actions";
 import { feeState } from "@/server/admission/payments";
+import { signedFileUrl } from "@/server/storage/signed-url";
 import { personName } from "@/server/fees/reports";
 import { DecideButton, ReasonForm } from "../../../_components/decision-forms";
 
@@ -44,6 +46,8 @@ async function Application({ params }: { params: Params }) {
   const id = Number(p.appId);
   const a = Number.isInteger(circularId) && Number.isInteger(id) && id > 0 ? await applicationDetail(sdb, circularId, id) : null;
   if (!a) notFound();
+  await connection(); // the photo's address is signed for a short time
+  const photo = signedFileUrl(a.photoKey);
   const t = await getTranslations("onlineAdmission");
   const ta = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
@@ -63,11 +67,21 @@ async function Application({ params }: { params: Params }) {
     [ta("fields.prevSchoolRequired"), [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
     ...(a.group ? [[ta("fields.groupId"), bn ? a.group.nameBn : a.group.nameEn] as [string, string]] : []),
     ...(a.sscRoll ? ([[ta("sscTitle"), `${ta(`boards.${a.sscBoard}`)}, ${a.sscYear}`], [ta("sscRollReg"), `${a.sscRoll} / ${a.sscRegNo}`], [ta("fields.sscGpa"), a.sscGpa?.toFixed(2) ?? null]] as [string, string | null][]) : []),
-    [ta("fields.fatherName"), a.fatherName],
-    [ta("fields.motherName"), a.motherName],
-    [ta("fields.guardianRelation"), tf(`relations.${a.guardianRelation}`)],
+    // the parents: "করিম উদ্দিন (MD. KARIM UDDIN)", then what else the family gave
+    ...(["father", "mother"] as const).flatMap((who) => {
+      const x = who === "father"
+        ? { name: a.fatherName, en: a.fatherNameEn, dead: a.fatherDead, phone: a.fatherPhone, nid: a.fatherNid, work: a.fatherOccupation }
+        : { name: a.motherName, en: a.motherNameEn, dead: a.motherDead, phone: a.motherPhone, nid: a.motherNid, work: a.motherOccupation };
+      const more: [string, string | null][] = [[ta(`parent.review.${who}Phone`), x.phone], [ta(`parent.review.${who}Nid`), x.nid], [ta(`parent.review.${who}Occupation`), x.work]];
+      return [[ta(`parent.review.${who}Name`), [x.name, x.en && `(${x.en})`, x.dead && `· ${ta("parent.dead")}`].filter(Boolean).join(" ")] as [string, string | null], ...more.filter(([, v]) => v)];
+    }),
+    [ta("fields.guardianRelation"), a.guardianRelation === "OTHER" && a.guardianName ? `${a.guardianName} (${a.guardianLabel ?? tf("relations.OTHER")})` : tf(`relations.${a.guardianRelation}`)],
+    ...(a.guardianRelation === "OTHER"
+      ? ([[ta("parent.review.guardianNid"), a.guardianNid], [ta("parent.review.guardianOccupation"), a.guardianOccupation]] as [string, string | null][]).filter(([, v]) => v)
+      : []),
     [ta("fields.phone"), a.phone],
-    [ta("fields.address"), a.address],
+    [ta("place.present"), a.address],
+    ...(a.permanentAddress || a.photoKey ? [[ta("place.permanent"), a.permanentAddress ?? ta("place.same")] as [string, string | null]] : []),
   ];
 
   return (
@@ -81,12 +95,18 @@ async function Application({ params }: { params: Params }) {
         <span className="font-mono">{a.appNo}</span> · {bn ? a.seat.class.nameBn : a.seat.class.nameEn} · {t("appliedAt", { when: when(a.createdAt) })}
         {" · "}
         <Link href={`/admission/a/${a.token}`} target="_blank" className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ExternalLink className="size-3.5" />{t("parentCopy")}</Link>
+        {" · "}
+        <a href={`/api/pdf/application/${a.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 underline-offset-4 hover:underline" id="application-pdf"><Printer className="size-3.5" />{t("applicationPdf")}</a>
       </p>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
         <Card>
           <CardHeader><CardTitle className="text-base">{t("details")}</CardTitle></CardHeader>
           <CardContent>
+            {photo && (
+              // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed address of a private file
+              <img src={photo} alt={ta("photoAlt")} className="mb-3 h-32 w-24 rounded-md border object-cover" id="app-photo" />
+            )}
             <dl className="grid gap-x-6 sm:grid-cols-2">
               {rows.map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[8rem_1fr] gap-2 border-b py-1.5 text-sm">

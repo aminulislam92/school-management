@@ -27,6 +27,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  FileBadge,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   exams: ClipboardList,
   marks: PenLine,
   results: Trophy,
+  board: FileBadge,
   notices: Megaphone,
   admission: UserPlus,
   sms: MessageSquare,

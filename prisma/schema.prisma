@@ -111,6 +111,29 @@ enum EnrollmentStatus {
   DETAINED // failed, stays in same class next session
   LEFT
   GRADUATED
+  IRREGULAR // an SSC / HSC irregular candidate (BoardCandidate): sits the school's exams in their subjects only; no attendance, monthly fees or promotion
+}
+
+// Board exams (SSC / HSC) and the school's irregular candidates for them
+enum BoardExam {
+  SSC
+  HSC
+}
+
+// Why a candidate sits as irregular (the board's own categories)
+enum BoardCandidateKind {
+  FAILED // failed some subjects (prevYear says which year): those subjects, or all
+  NOT_SAT // registered but didn't sit: all subjects
+  IMPROVEMENT // passed, sits again for a better GPA: all subjects
+  EXPELLED // expelled, punishment over: all subjects
+}
+
+// Where the candidate's board form stands
+enum BoardCandidateStage {
+  APPLIED // on the school's list
+  FORM_FILLED // filled in on the board's site (eFF)
+  ADMIT_CARD // the board's admit card handed over
+  RESULT // the board's result recorded
 }
 
 enum GuardianRelation {
@@ -290,53 +313,56 @@ model School {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  setting               SchoolSetting?
-  website               SchoolWebsite?
-  admissionCirculars    AdmissionCircular[]
-  admissionSeats        AdmissionSeat[]
-  admissionApplications AdmissionApplication[]
-  admissionPayments     AdmissionPayment[]
-  admissionPaySetting   AdmissionPaySetting?
-  subscriptions         Subscription[]
-  subscriptionPayments  SubscriptionPayment[]
-  smsCredits            SmsCreditTransaction[]
-  smsTemplates          SmsTemplate[]
-  smsMessages           SmsMessage[]
-  counters              SchoolCounter[]
-  users                 User[]
-  otpCodes              OtpCode[]
-  sessions              AcademicSession[]
-  classes               SchoolClass[]
-  groups                Group[]
-  sections              Section[]
-  subjects              Subject[]
-  holidays              Holiday[]
-  students              Student[]
-  scanPairings          ScanPairing[]
-  guardians             Guardian[]
-  enrollments           Enrollment[]
-  enrollmentSubjects    EnrollmentSubject[]
-  staff                 Staff[]
-  staffAttendances      StaffAttendance[]
-  attendances           Attendance[]
-  routinePeriods        RoutinePeriod[]
-  feeTypes              FeeType[]
-  feeStructures         FeeStructure[]
-  lateFeeRules          LateFeeRule[]
-  discounts             StudentDiscount[]
-  invoices              Invoice[]
-  payments              Payment[]
-  expenses              Expense[]
-  gradeScales           GradeScale[]
-  exams                 Exam[]
-  marks                 Mark[]
-  resultConfigs         ResultConfig[]
-  resultBatches         ResultBatch[]
-  results               Result[]
-  notices               Notice[]
-  auditLogs             AuditLog[]
-  resultAdjustments     ResultAdjustment[]
-  electiveRules         ElectiveRule[]
+  setting                SchoolSetting?
+  website                SchoolWebsite?
+  admissionCirculars     AdmissionCircular[]
+  admissionSeats         AdmissionSeat[]
+  admissionApplications  AdmissionApplication[]
+  admissionPayments      AdmissionPayment[]
+  admissionPaySetting    AdmissionPaySetting?
+  boardCandidates        BoardCandidate[]
+  boardCandidateSubjects BoardCandidateSubject[]
+  boardFeeRules          BoardFeeRule[]
+  subscriptions          Subscription[]
+  subscriptionPayments   SubscriptionPayment[]
+  smsCredits             SmsCreditTransaction[]
+  smsTemplates           SmsTemplate[]
+  smsMessages            SmsMessage[]
+  counters               SchoolCounter[]
+  users                  User[]
+  otpCodes               OtpCode[]
+  sessions               AcademicSession[]
+  classes                SchoolClass[]
+  groups                 Group[]
+  sections               Section[]
+  subjects               Subject[]
+  holidays               Holiday[]
+  students               Student[]
+  scanPairings           ScanPairing[]
+  guardians              Guardian[]
+  enrollments            Enrollment[]
+  enrollmentSubjects     EnrollmentSubject[]
+  staff                  Staff[]
+  staffAttendances       StaffAttendance[]
+  attendances            Attendance[]
+  routinePeriods         RoutinePeriod[]
+  feeTypes               FeeType[]
+  feeStructures          FeeStructure[]
+  lateFeeRules           LateFeeRule[]
+  discounts              StudentDiscount[]
+  invoices               Invoice[]
+  payments               Payment[]
+  expenses               Expense[]
+  gradeScales            GradeScale[]
+  exams                  Exam[]
+  marks                  Mark[]
+  resultConfigs          ResultConfig[]
+  resultBatches          ResultBatch[]
+  results                Result[]
+  notices                Notice[]
+  auditLogs              AuditLog[]
+  resultAdjustments      ResultAdjustment[]
+  electiveRules          ElectiveRule[]
 }
 
 model SchoolSetting {
@@ -430,62 +456,65 @@ model AdmissionSeat {
 
 // One child's application, filled in by a parent on the school's website (no login).
 model AdmissionApplication {
-  id               Int               @id @default(autoincrement())
-  schoolId         Int
-  circularId       Int
-  seatId           Int
-  appNo            String // "2027-0012": what the parent quotes
-  token            String            @unique // the secret in the link to the parent's own copy
-  status           ApplicationStatus @default(SUBMITTED)
-  nameBn           String
-  nameEn           String
-  dateOfBirth      DateTime          @db.Date
-  gender           Gender
-  religion         Religion
-  birthRegNo       String // 17 digits; one application per child per circular
-  prevSchool       String?
-  prevClass        String?
-  fatherName       String
-  motherName       String
-  // the parents in full (all optional): English names for the board's registration, their own
-  // mobile (a parent who isn't the guardian), NID, work; a parent who has died is marked so
-  fatherNameEn     String?           @db.VarChar(100)
-  motherNameEn     String?           @db.VarChar(100)
-  fatherPhone      String?           @db.VarChar(11)
-  motherPhone      String?           @db.VarChar(11)
-  fatherNid        String?           @db.VarChar(17)
-  motherNid        String?           @db.VarChar(17)
-  fatherOccupation String?           @db.VarChar(80)
-  motherOccupation String?           @db.VarChar(80)
-  fatherDead       Boolean           @default(false)
-  motherDead       Boolean           @default(false)
-  guardianRelation GuardianRelation  @default(FATHER)
-  guardianName     String?           @db.VarChar(100) // OTHER: the guardian's name
-  guardianLabel    String?           @db.VarChar(40) // OTHER: who they are to the child ("চাচা")
-  phone            String // the guardian's mobile: SMS and the status lookup
-  address          String            @db.Text // the present address as one line
-  permanentAddress String?           @db.Text // null: the same as the present one
+  id                 Int               @id @default(autoincrement())
+  schoolId           Int
+  circularId         Int
+  seatId             Int
+  appNo              String // "2027-0012": what the parent quotes
+  token              String            @unique // the secret in the link to the parent's own copy
+  status             ApplicationStatus @default(SUBMITTED)
+  nameBn             String
+  nameEn             String
+  dateOfBirth        DateTime          @db.Date
+  gender             Gender
+  religion           Religion
+  birthRegNo         String // 17 digits; one application per child per circular
+  prevSchool         String?
+  prevClass          String?
+  fatherName         String
+  motherName         String
+  // the parents in full: English names for the board's registration (asked since Nov 2026), their
+  // own mobile (a parent who isn't the guardian, optional), NID and work (asked of a living
+  // parent since Nov 2026; older applications may lack them); a parent who has died is marked so
+  fatherNameEn       String?           @db.VarChar(100)
+  motherNameEn       String?           @db.VarChar(100)
+  fatherPhone        String?           @db.VarChar(11)
+  motherPhone        String?           @db.VarChar(11)
+  fatherNid          String?           @db.VarChar(17)
+  motherNid          String?           @db.VarChar(17)
+  fatherOccupation   String?           @db.VarChar(80)
+  motherOccupation   String?           @db.VarChar(80)
+  fatherDead         Boolean           @default(false)
+  motherDead         Boolean           @default(false)
+  guardianRelation   GuardianRelation  @default(FATHER)
+  guardianName       String?           @db.VarChar(100) // OTHER: the guardian's name
+  guardianLabel      String?           @db.VarChar(40) // OTHER: who they are to the child ("চাচা")
+  guardianNid        String?           @db.VarChar(17) // OTHER: the guardian's NID
+  guardianOccupation String?           @db.VarChar(80) // OTHER: the guardian's work
+  phone              String // the guardian's mobile: SMS and the status lookup
+  address            String            @db.Text // the present address as one line
+  permanentAddress   String?           @db.Text // null: the same as the present one
   // the addresses as picked (division … union, village, post office): src/lib/geo/areas.ts Place
-  presentPlace     Json?
-  permanentPlace   Json?
-  photoKey         String? // the child's photo (storage key, private); copied to the student on admission
-  examRoll         Int? // the admission test's roll in its class (seat), given by the office before the test
-  groupId          Int? // class 9 / 11: the group asked for
-  sscRoll          String? // class 11: the SSC (or equivalent) result
-  sscRegNo         String?
-  sscBoard         String? // one of SSC_BOARDS (src/server/admission/admission-schema.ts)
-  sscYear          Int?
-  sscGpa           Decimal?          @db.Decimal(3, 2)
-  ip               String? // for the per-hour limit
-  decisionNote     String?           @db.Text // why it was rejected (shown to the parent)
-  examMarks        Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
-  examAbsent       Boolean           @default(false) // EXAM: did not sit the test (not ranked)
-  meritPos         Int? // place in the class's order after choosing (1 = first); null = not ranked
-  studentId        Int?              @unique // ADMITTED: the student made from it
-  decidedById      Int? // who accepted / rejected it
-  decidedAt        DateTime?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  presentPlace       Json?
+  permanentPlace     Json?
+  photoKey           String? // the child's photo (storage key, private); copied to the student on admission
+  examRoll           Int? // the admission test's roll in its class (seat), given by the office before the test
+  groupId            Int? // class 9 / 11: the group asked for
+  sscRoll            String? // class 11: the SSC (or equivalent) result
+  sscRegNo           String?
+  sscBoard           String? // one of SSC_BOARDS (src/server/admission/admission-schema.ts)
+  sscYear            Int?
+  sscGpa             Decimal?          @db.Decimal(3, 2)
+  ip                 String? // for the per-hour limit
+  decisionNote       String?           @db.Text // why it was rejected (shown to the parent)
+  examMarks          Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
+  examAbsent         Boolean           @default(false) // EXAM: did not sit the test (not ranked)
+  meritPos           Int? // place in the class's order after choosing (1 = first); null = not ranked
+  studentId          Int?              @unique // ADMITTED: the student made from it
+  decidedById        Int? // who accepted / rejected it
+  decidedAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   school    School             @relation(fields: [schoolId], references: [id])
   circular  AdmissionCircular  @relation(fields: [circularId], references: [id])
@@ -497,9 +526,9 @@ model AdmissionApplication {
 
   @@unique([circularId, birthRegNo])
   @@unique([schoolId, appNo])
+  @@unique([seatId, examRoll])
   @@index([schoolId, phone])
   @@index([seatId, status])
-  @@unique([seatId, examRoll])
 }
 
 // The school's public home page (T6.8): what the school's admin writes and picks. One per
@@ -791,6 +820,7 @@ model Subject {
   routinePeriods    RoutinePeriod[]
   examSubjects      ExamSubject[]
   resultAdjustments ResultAdjustment[]
+  boardCandidates   BoardCandidateSubject[]
 
   @@unique([schoolId, code])
 }
@@ -902,13 +932,13 @@ model Guardian {
 }
 
 model StudentGuardian {
-  id         Int              @id @default(autoincrement())
-  studentId  Int
-  guardianId Int
-  relation   GuardianRelation
+  id            Int              @id @default(autoincrement())
+  studentId     Int
+  guardianId    Int
+  relation      GuardianRelation
   // OTHER: who they are to this child, in the school's words ("চাচা", "নানা", "বড় ভাই")
-  relationLabel String?       @db.VarChar(40)
-  isPrimary  Boolean          @default(false) // gets SMS and OTP
+  relationLabel String?          @db.VarChar(40)
+  isPrimary     Boolean          @default(false) // gets SMS and OTP
 
   student  Student  @relation(fields: [studentId], references: [id])
   guardian Guardian @relation(fields: [guardianId], references: [id])
@@ -946,6 +976,7 @@ model Enrollment {
   results           Result[]
   electives         EnrollmentSubject[]
   resultAdjustments ResultAdjustment[]
+  boardCandidate    BoardCandidate?
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -1846,4 +1877,70 @@ model FeeOnlinePayment {
   @@index([schoolId, createdAt])
   @@index([gatewayRef])
   @@index([enrollmentId])
+}
+
+// ─────────────────────── Board exams: irregular candidates ───────────────────────
+
+// One irregular SSC / HSC candidate of one year. They sit the school's own test / annual
+// exams (with the regulars, only in their subjects) through their IRREGULAR enrollment in the
+// board class (class 10 / 12) of the current session; the school bills its form fill-up fee
+// on that enrollment and takes it at the fee counter.
+model BoardCandidate {
+  id                   Int                 @id @default(autoincrement())
+  schoolId             Int
+  enrollmentId         Int                 @unique
+  exam                 BoardExam
+  examYear             Int // 2027
+  kind                 BoardCandidateKind
+  prevYear             Int? // the board exam they last sat (FAILED / IMPROVEMENT)
+  prevRoll             String?             @db.VarChar(12)
+  prevGpa              Decimal?            @db.Decimal(3, 2) // IMPROVEMENT: the GPA to beat
+  regNo                String?             @db.VarChar(12) // the board's registration number
+  regSession           String?             @db.VarChar(9) // "2023-24"
+  allSubjects          Boolean             @default(false) // sits every subject (else only BoardCandidateSubject)
+  stage                BoardCandidateStage @default(APPLIED)
+  feeAmount            Decimal             @default(0) @db.Decimal(10, 2) // the school's form fill-up fee
+  invoiceId            Int?                @unique // the fee's invoice, once billed
+  boardPassed          Boolean? // the board's result
+  boardGpa             Decimal?            @db.Decimal(3, 2)
+  note                 String?             @db.VarChar(300)
+  convertedFromRegular Boolean             @default(false) // was this session's regular enrollment (removing gives it back)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  school     School                  @relation(fields: [schoolId], references: [id])
+  enrollment Enrollment              @relation(fields: [enrollmentId], references: [id])
+  subjects   BoardCandidateSubject[]
+
+  @@index([schoolId, exam, examYear])
+}
+
+// A subject an irregular candidate sits (a two-paper subject as its parent: both papers)
+model BoardCandidateSubject {
+  id          Int @id @default(autoincrement())
+  schoolId    Int
+  candidateId Int
+  subjectId   Int
+
+  school    School         @relation(fields: [schoolId], references: [id])
+  candidate BoardCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  subject   Subject        @relation(fields: [subjectId], references: [id])
+
+  @@unique([candidateId, subjectId])
+  @@index([schoolId])
+}
+
+// The school's form fill-up fee for one kind of candidate: a base amount plus so much a subject
+// (a partial candidate); the candidate's own fee starts from it and can be changed.
+model BoardFeeRule {
+  id         Int                @id @default(autoincrement())
+  schoolId   Int
+  exam       BoardExam
+  kind       BoardCandidateKind
+  amount     Decimal            @db.Decimal(10, 2)
+  perSubject Decimal            @default(0) @db.Decimal(10, 2)
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, exam, kind])
 }

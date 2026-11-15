@@ -9,6 +9,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { Prisma, type ApplicationStatus } from "@prisma/client";
 import { db } from "@/lib/db";
+import { toEnglishDigits } from "@/lib/bangla";
 import { dateOnly } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
@@ -115,7 +116,7 @@ const fullSelect = {
   prevSchool: true, prevClass: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, createdAt: true,
   fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
-  guardianName: true, guardianLabel: true, permanentAddress: true, photoKey: true,
+  guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
   seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
@@ -149,8 +150,17 @@ export async function applicationByToken(sdb: SchoolDb, token: string) {
 }
 export type ApplicationCopy = NonNullable<Awaited<ReturnType<typeof applicationByToken>>>;
 
-/** "Find my application": the number and the phone given in it must both match. Returns the token. */
+/**
+ * "Find my application": the application number — or, when the parent lost it, the child's
+ * 17-digit birth registration number — and the mobile given in it; both must match (the newest
+ * application of that child with that mobile). Returns the token.
+ */
 export async function findApplication(sdb: SchoolDb, no: string, phone: string): Promise<string | null> {
+  const digits = toEnglishDigits(no).replace(/[\s-]/g, "");
+  if (/^\d{17}$/.test(digits)) {
+    const a = await sdb.admissionApplication.findFirst({ where: { birthRegNo: digits, phone }, orderBy: { id: "desc" }, select: { token: true } });
+    return a?.token ?? null;
+  }
   const n = normalizeAppNo(no);
   if (!n) return null;
   const a = await sdb.admissionApplication.findFirst({ where: { appNo: n, phone }, select: { token: true } });

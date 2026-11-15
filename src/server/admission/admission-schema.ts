@@ -10,7 +10,7 @@ import { z } from "zod";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 import { dhakaDayEnd, dhakaDayStart, isYmd, toDhakaYmd } from "@/lib/dates";
 import { PLACE_PARTS, PlaceInput } from "@/lib/geo/place-schema";
-import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, nid, optionalNameEn, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
+import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, nid, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 
 export const SELECTIONS = ["LOTTERY", "EXAM", "MERIT"] as const satisfies readonly AdmissionSelection[];
 /** Education boards for the SSC (and equivalent) result asked in class 11 forms. */
@@ -198,13 +198,13 @@ export const ApplicationInput = z
     prevClass: optional(50),
     photo,
     fatherName: person,
-    fatherNameEn: optionalNameEn,
+    fatherNameEn: nameEn,
     fatherPhone: optionalPhone,
     fatherNid: nid,
     fatherOccupation: optional(80),
     fatherDead: yes,
     motherName: person,
-    motherNameEn: optionalNameEn,
+    motherNameEn: nameEn,
     motherPhone: optionalPhone,
     motherNid: nid,
     motherOccupation: optional(80),
@@ -212,6 +212,8 @@ export const ApplicationInput = z
     guardianRelation: z.enum(RELATIONS, { message: "relation" }),
     guardianName: optional(100),
     guardianLabel: optional(40),
+    guardianNid: nid,
+    guardianOccupation: optional(80),
     phone: bdPhone,
     present: PlaceInput,
     sameAddress: yes,
@@ -220,9 +222,18 @@ export const ApplicationInput = z
   .superRefine((a, ctx) => {
     const add = (path: string, message: string) => ctx.addIssue({ code: "custom", message, path: [path] });
     if ((a.guardianRelation === "FATHER" && a.fatherDead) || (a.guardianRelation === "MOTHER" && a.motherDead)) add("guardianRelation", "deadGuardian");
+    // a living parent's NID and work, and the guardian's when it's someone else: the school's
+    // register and the board's registration need them
+    for (const who of ["father", "mother"] as const) {
+      if (a[`${who}Dead`]) continue;
+      if (!a[`${who}Nid`]) add(`${who}Nid`, "nidRequired");
+      if (!a[`${who}Occupation`]) add(`${who}Occupation`, "occupationRequired");
+    }
     if (a.guardianRelation === "OTHER") {
       if (!a.guardianName || [...a.guardianName].length < 2) add("guardianName", "personName");
       if (!a.guardianLabel) add("guardianLabel", "guardianLabel");
+      if (!a.guardianNid) add("guardianNid", "nidRequired");
+      if (!a.guardianOccupation) add("guardianOccupation", "occupationRequired");
     }
     if (!a.sameAddress && !a.permanent) add("permanent.division", "division");
   })
@@ -230,7 +241,7 @@ export const ApplicationInput = z
   .transform(({ sameAddress, ...a }) => {
     const father = a.fatherDead ? { fatherPhone: null, fatherNid: null, fatherOccupation: null } : a.guardianRelation === "FATHER" ? { fatherPhone: null } : {};
     const mother = a.motherDead ? { motherPhone: null, motherNid: null, motherOccupation: null } : a.guardianRelation === "MOTHER" ? { motherPhone: null } : {};
-    const other = a.guardianRelation === "OTHER" ? {} : { guardianName: null, guardianLabel: null };
+    const other = a.guardianRelation === "OTHER" ? {} : { guardianName: null, guardianLabel: null, guardianNid: null, guardianOccupation: null };
     return { ...a, ...father, ...mother, ...other, permanent: sameAddress ? null : a.permanent };
   });
 export type ApplicationInput = z.infer<typeof ApplicationInput>;
@@ -238,7 +249,7 @@ export type ApplicationInput = z.infer<typeof ApplicationInput>;
 export const PARENT_KEYS = [
   "fatherName", "fatherNameEn", "fatherPhone", "fatherNid", "fatherOccupation", "fatherDead",
   "motherName", "motherNameEn", "motherPhone", "motherNid", "motherOccupation", "motherDead",
-  "guardianRelation", "guardianName", "guardianLabel", "phone",
+  "guardianRelation", "guardianName", "guardianLabel", "guardianNid", "guardianOccupation", "phone",
 ] as const;
 export const ADDRESS_KEYS = [...PLACE_PARTS.map((k) => `present.${k}`), "sameAddress", ...PLACE_PARTS.map((k) => `permanent.${k}`)] as const;
 export const APPLICATION_KEYS = ["seatId", "nameBn", "nameEn", "dateOfBirth", "gender", "religion", "birthRegNo", "prevSchool", "prevClass", "photo", ...PARENT_KEYS, ...ADDRESS_KEYS] as const;
@@ -251,6 +262,21 @@ export function parseApplicationForm(f: FormData, now: Date): { ok: true; data: 
   const r = ApplicationInput.safeParse({ ...raw, present: place("present"), permanent: same ? null : place("permanent") });
   const errors: Record<string, string> = {};
   if (!r.success) for (const i of r.error.issues) errors[i.path.length ? i.path.map(String).join(".") : "form"] ??= i.message;
+  // the boxes asked only in some cases (a living parent, someone else as guardian), judged even
+  // when other boxes are wrong (zod's own check above runs only once the rest is right), so the
+  // parent sees every empty box at once
+  const empty = (k: string) => !raw[k].trim();
+  for (const who of ["father", "mother"] as const) {
+    if (raw[`${who}Dead`] === "on") continue;
+    if (empty(`${who}Nid`)) errors[`${who}Nid`] ??= "nidRequired";
+    if (empty(`${who}Occupation`)) errors[`${who}Occupation`] ??= "occupationRequired";
+  }
+  if (raw.guardianRelation === "OTHER") {
+    if (empty("guardianName")) errors.guardianName ??= "personName";
+    if (empty("guardianLabel")) errors.guardianLabel ??= "guardianLabel";
+    if (empty("guardianNid")) errors.guardianNid ??= "nidRequired";
+    if (empty("guardianOccupation")) errors.guardianOccupation ??= "occupationRequired";
+  }
   const dob = raw.dateOfBirth.trim();
   if (!errors.dateOfBirth && isYmd(dob)) {
     const today = toDhakaYmd(now);

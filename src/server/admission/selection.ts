@@ -234,7 +234,7 @@ const admitSelect = {
   prevSchool: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, permanentAddress: true, groupId: true,
   presentPlace: true, permanentPlace: true,
   fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
-  motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true, guardianName: true, guardianLabel: true,
+  motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true, guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true,
   seat: { select: { classId: true, resultAt: true, circular: { select: { sessionId: true } } } },
 } as const;
 type ForAdmit = NonNullable<Awaited<ReturnType<typeof applicationForAdmit>>>;
@@ -261,7 +261,7 @@ export function applicationGuardians(a: ForAdmit): GuardianRow[] {
     rel === "FATHER" ? { nid: a.fatherNid ?? "", occupation: a.fatherOccupation ?? "" } : { nid: a.motherNid ?? "", occupation: a.motherOccupation ?? "" };
   const rel = a.guardianRelation;
   const rows: GuardianRow[] = [
-    { relation: rel, relationLabel: rel === "OTHER" ? (a.guardianLabel ?? "") : "", name, phone: a.phone, ...(rel === "OTHER" ? { nid: "", occupation: "" } : parent(rel)), isPrimary: true },
+    { relation: rel, relationLabel: rel === "OTHER" ? (a.guardianLabel ?? "") : "", name, phone: a.phone, ...(rel === "OTHER" ? { nid: a.guardianNid ?? "", occupation: a.guardianOccupation ?? "" } : parent(rel)), isPrimary: true },
   ];
   for (const r of ["FATHER", "MOTHER"] as const) {
     const phone = r === "FATHER" ? a.fatherPhone : a.motherPhone;
@@ -303,7 +303,7 @@ export function admitFormValues(a: ForAdmit, sectionId: number | null, today: st
     "student.fatherPhone": a.guardianRelation === "FATHER" ? a.phone : (a.fatherPhone ?? ""),
     "student.motherPhone": a.guardianRelation === "MOTHER" ? a.phone : (a.motherPhone ?? ""),
   };
-  if (a.guardianRelation === "OTHER") Object.assign(values, { "other.name": a.guardianName ?? "", "other.relationLabel": a.guardianLabel ?? "", "other.phone": a.phone });
+  if (a.guardianRelation === "OTHER") Object.assign(values, { "other.name": a.guardianName ?? "", "other.relationLabel": a.guardianLabel ?? "", "other.phone": a.phone, "other.nid": a.guardianNid ?? "", "other.occupation": a.guardianOccupation ?? "" });
   return values;
 }
 

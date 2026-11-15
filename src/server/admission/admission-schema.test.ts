@@ -138,13 +138,23 @@ describe("application form", () => {
       motherDead: true, motherPhone: null, motherNid: null, motherOccupation: null, guardianName: null, guardianLabel: null,
     });
   });
-  it("a parent who died can't be the guardian; someone else needs a name and who they are", () => {
+  it("a parent who died can't be the guardian; someone else needs a name, who they are, NID and work", () => {
     const dead = parseApplicationForm(form({ ...good, fatherDead: "on" }), NOW);
     expect(!dead.ok && dead.errors).toEqual({ guardianRelation: "deadGuardian" });
     const other = parseApplicationForm(form({ ...good, guardianRelation: "OTHER", fatherNameEn: "করিম" }), NOW);
-    expect(!other.ok && other.errors).toEqual({ fatherNameEn: "nameEnScript", guardianName: "personName", guardianLabel: "guardianLabel" });
-    const uncle = parseApplicationForm(form({ ...good, guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", fatherPhone: "01811000000" }), NOW);
-    expect(uncle.ok && uncle.data).toMatchObject({ guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", fatherPhone: "01811000000" });
+    expect(!other.ok && other.errors).toEqual({ fatherNameEn: "nameEnScript", guardianName: "personName", guardianLabel: "guardianLabel", guardianNid: "nidRequired", guardianOccupation: "occupationRequired" });
+    const uncle = parseApplicationForm(form({ ...good, guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", guardianNid: "১২৩৪৫৬৭৮৯০১২৩", guardianOccupation: "প্রবাসী", fatherPhone: "01811000000" }), NOW);
+    expect(uncle.ok && uncle.data).toMatchObject({ guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", guardianNid: "1234567890123", guardianOccupation: "প্রবাসী", fatherPhone: "01811000000" });
+    // the father as guardian: someone else's boxes are dropped
+    const typed = parseApplicationForm(form({ ...good, guardianNid: "1234567890", guardianOccupation: "x" }), NOW);
+    expect(typed.ok && typed.data).toMatchObject({ guardianNid: null, guardianOccupation: null });
+  });
+  it("a living parent's English name, NID and work are asked; a parent who died gives only the names", () => {
+    const empty = parseApplicationForm(form({ ...good, fatherNameEn: "", fatherNid: "", fatherOccupation: "", motherNid: " " }), NOW);
+    expect(!empty.ok && empty.errors).toEqual({ fatherNameEn: "nameEn", fatherNid: "nidRequired", fatherOccupation: "occupationRequired", motherNid: "nidRequired" });
+    const gone = parseApplicationForm(form({ ...good, motherDead: "on", motherNid: "", motherOccupation: "" }), NOW);
+    expect(gone.ok).toBe(true);
+    expect(!parseApplicationForm(form({ ...good, motherDead: "on", motherNameEn: "" }), NOW).ok).toBe(true);
   });
   it("the address: areas inside each other, the permanent one unless the same", () => {
     const ok = parseApplicationForm(form(good), NOW);
@@ -216,7 +226,9 @@ describe("the form in steps", () => {
     expect(checkStep(f, "class", rule, now)).toEqual({});
     expect(checkStep(f, "child", rule, now)).toEqual({ photo: "photo", prevSchool: "required", prevClass: "required", groupId: "groupId" });
     expect(checkStep(f, "ssc", rule, now)).toEqual({ sscRoll: "sscRoll", sscRegNo: "sscRegNo", sscBoard: "sscBoard", sscYear: "sscYear", sscGpa: "sscGpa" });
-    expect(Object.keys(checkStep(f, "parents", rule, now)).sort()).toEqual(["fatherName", "guardianRelation", "motherName", "phone"]);
+    expect(Object.keys(checkStep(f, "parents", rule, now)).sort()).toEqual([
+      "fatherName", "fatherNameEn", "fatherNid", "fatherOccupation", "guardianRelation", "motherName", "motherNameEn", "motherNid", "motherOccupation", "phone",
+    ]); // every empty box at once, the NID and work too
     expect(Object.keys(checkStep(f, "address", rule, now)).sort()).toEqual([
       "permanent.district", "permanent.division", "permanent.postOffice", "permanent.union", "permanent.upazila", "permanent.village",
       "present.district", "present.division", "present.postOffice", "present.union", "present.upazila", "present.village",

@@ -7,6 +7,7 @@ import "server-only";
 import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { sitsSubject } from "@/server/services/marks";
+import { ONLY_SELECT, onlySubjects, SITTING_WHERE } from "@/server/board/sitting";
 import { seatPlan, type Room } from "@/server/services/seat-plan";
 import { fileDataUri } from "@/server/storage/data-uri";
 
@@ -28,7 +29,7 @@ export async function admitOverview(sdb: SchoolDb, examId: number) {
   if (!exam) return null;
   const counts = await sdb.enrollment.groupBy({
     by: ["sectionId"],
-    where: { sessionId: exam.sessionId, classId: { in: exam.classes.map((c) => c.class.id) }, status: "ACTIVE", student: { status: "ACTIVE" } },
+    where: { sessionId: exam.sessionId, classId: { in: exam.classes.map((c) => c.class.id) }, ...SITTING_WHERE },
     _count: { _all: true },
   });
   const n = (sectionId: number) => counts.find((c) => c.sectionId === sectionId)?._count._all ?? 0;
@@ -54,6 +55,7 @@ const ENROLLMENT = {
   group: { select: { nameBn: true, nameEn: true } },
   electives: { select: { subjectId: true } },
   student: { select: { id: true, studentCode: true, nameBn: true, nameEn: true, religion: true, photoUrl: true } },
+  ...ONLY_SELECT,
 } as const;
 
 /** Everything on the admit cards, or null when the exam (or what was asked for) isn't this school's. */
@@ -64,7 +66,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
   const exam = await sdb.exam.findUniqueOrThrow({ where: { id: examId }, select: { sessionId: true } });
   const enrollments = await sdb.enrollment.findMany({
     where: {
-      sessionId: exam.sessionId, status: "ACTIVE", student: { status: "ACTIVE" },
+      sessionId: exam.sessionId, ...SITTING_WHERE,
       // only the exam's classes, whatever was asked for
       AND: [{ classId: { in: classIds } }, "classId" in which ? { classId: which.classId } : "sectionId" in which ? { sectionId: which.sectionId } : { studentId: which.studentId }],
     },
@@ -87,7 +89,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
 
   const cards = [];
   for (const e of enrollments) {
-    const info = { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId };
+    const info = { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) };
     const rows = examSubjects
       .filter((es) => es.classId === e.classId)
       .filter((es) => sitsSubject(es.subject, setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
@@ -120,7 +122,7 @@ export async function seatPlanData(sdb: SchoolDb, examId: number, classIds: read
   const exam = await sdb.exam.findUniqueOrThrow({ where: { id: examId }, select: { sessionId: true } });
   const enrollments = chosen.length
     ? await sdb.enrollment.findMany({
-        where: { sessionId: exam.sessionId, classId: { in: chosen.map((c) => c.id) }, status: "ACTIVE", student: { status: "ACTIVE" } },
+        where: { sessionId: exam.sessionId, classId: { in: chosen.map((c) => c.id) }, ...SITTING_WHERE },
         select: { id: true, roll: true, classId: true, section: { select: { name: true } }, student: { select: { studentCode: true, nameBn: true, nameEn: true } } },
       })
     : [];

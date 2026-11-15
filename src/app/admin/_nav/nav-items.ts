@@ -28,6 +28,7 @@ export const NAV: NavGroup[] = [
       { key: "reports", href: "/admin/reports", icon: "reports", permission: "student.read", ready: true },
       { key: "exams", href: "/admin/exams", icon: "exams", permission: "exam.manage", ready: true, also: ["/admin/results/config", "/admin/results/process"] },
       { key: "results", href: "/admin/results", icon: "results", permission: "result.review", ready: true },
+      { key: "boardExams", href: "/admin/board-exams", icon: "board", permission: "student.write", ready: true },
       { key: "financeReports", href: "/admin/fees/reports", icon: "reports", permission: "report.finance", ready: true },
       { key: "expenses", href: "/admin/expenses", icon: "expenses", permission: "expense.manage", ready: true },
     ],

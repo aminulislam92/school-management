@@ -272,13 +272,13 @@ describe("admitting the chosen", () => {
     await db.admissionApplication.update({
       where: { id: waiting.id },
       data: {
-        status: "SELECTED", guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", phone: "01722000001",
+        status: "SELECTED", guardianRelation: "OTHER", guardianName: "রফিক উদ্দিন", guardianLabel: "চাচা", guardianNid: "5555555555", guardianOccupation: "প্রবাসী", phone: "01722000001",
         fatherNameEn: "MD. KARIM UDDIN", fatherPhone: "01822000001", fatherNid: "1234567890", fatherOccupation: "প্রবাসী", motherDead: true,
       },
     });
     const form = (await applicationForAdmit(sdb(), waiting.id))!;
     const v = admitFormValues(form, sectionId, "2026-12-02");
-    expect([v.guardianWho, v["other.relationLabel"], v["other.name"], v["other.phone"], v["student.fatherPhone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "রফিক উদ্দিন", "01722000001", "01822000001", "on"]);
+    expect([v.guardianWho, v["other.relationLabel"], v["other.name"], v["other.phone"], v["other.nid"], v["other.occupation"], v["student.fatherPhone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "রফিক উদ্দিন", "01722000001", "5555555555", "প্রবাসী", "01822000001", "on"]);
     const r = await admitSelected(sdb(), S, lotterySeat, sectionId, actor, AFTER);
     expect(r.ok && r.outcomes!.map((o) => o.ok)).toEqual([true]);
     const s = await db.student.findFirstOrThrow({
@@ -287,7 +287,7 @@ describe("admitting the chosen", () => {
     });
     expect(s).toMatchObject({ fatherName: "করিম উদ্দিন", fatherNameEn: "MD. KARIM UDDIN", fatherNid: "1234567890", fatherOccupation: "প্রবাসী", motherDead: true });
     expect(s.guardians.map((g) => [g.relation, g.relationLabel, g.isPrimary, g.guardian.name, g.guardian.phone, g.guardian.nid])).toEqual([
-      ["OTHER", "চাচা", true, "রফিক উদ্দিন", "01722000001", null],
+      ["OTHER", "চাচা", true, "রফিক উদ্দিন", "01722000001", "5555555555"],
       ["FATHER", null, false, "করিম উদ্দিন", "01822000001", "1234567890"],
     ]);
     // the student's own copy of the photo (the application keeps its file)

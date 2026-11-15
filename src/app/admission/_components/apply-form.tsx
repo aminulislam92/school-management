@@ -11,7 +11,10 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Check, Pencil, RotateCcw, Send } from "lucide-react";
 import type { ApplyState } from "@/server/admission/apply-actions";
 import { applySteps, checkStep, HONEYPOT, SSC_BOARDS, STEP_FIELDS, stepOf, type ApplyStep, type FormNeeds } from "@/server/admission/admission-schema";
-import { GENDERS, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
+import { GENDERS, RELIGIONS } from "@/server/students/admission-schema";
+import { ParentsStep } from "./parents-step";
+import { PhotoPick } from "./photo-pick";
+import { PlacePick } from "./place-pick";
 import { field, label } from "./site-form";
 
 export type ApplySeat = {
@@ -69,6 +72,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
 
   const [step, setStep] = useState<ApplyStep>("class");
   const [review, setReview] = useState<Record<string, string>>({});
+  const [listText, setListText] = useState<Record<string, string>>({}); // what each list showed, for the review
   // errors found on this side, per step; the server's next answer replaces them
   const [checked, setChecked] = useState<{ at: number | undefined; errors: Record<string, string>; keys: string[] }>({ at: undefined, errors: {}, keys: [] });
   // A failed save sends the parent back to the first step with an error (state from props, in render).
@@ -103,7 +107,14 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
     const to = steps[at + 1];
     const now = values();
     writeDraft(circularId, { values: now, step: to });
-    if (to === "review") setReview(now);
+    if (to === "review") {
+      setReview(now);
+      const texts: Record<string, string> = {};
+      formRef.current!.querySelectorAll("select").forEach((el) => {
+        if (el.value) texts[el.name] = el.selectedOptions[0]?.text ?? el.value;
+      });
+      setListText(texts);
+    }
     go(to);
   }
 
@@ -145,6 +156,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
 
   // the review: what will be sent, in plain words
   const shown = (k: string, x: string | undefined) => {
+    if (k.endsWith("Dead")) return x === "on" ? t("parent.dead") : t("parent.alive");
     if (!x) return "—";
     if (k === "gender") return tf(`genders.${x}`);
     if (k === "religion") return tf(`religions.${x}`);
@@ -153,13 +165,36 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
     if (k === "sscBoard") return t(`boards.${x}`);
     return x;
   };
-  const reviewRows = (s: "child" | "ssc" | "parents") =>
-    STEP_FIELDS[s].filter((k) => k !== "groupId" || needs.group).map((k) => (
-      <div key={k} className="grid grid-cols-[minmax(7rem,10rem)_1fr] gap-2 border-b border-[#E2E6EA] py-1.5 text-sm last:border-0">
-        <dt className="text-[#56616D]">{k === "prevSchool" && needs.prevSchool ? t("fields.prevSchoolRequired") : k === "prevClass" && needs.prevSchool ? t("fields.prevClassRequired") : t(`fields.${k}`)}</dt>
-        <dd className="break-words font-medium">{shown(k, review[k])}</dd>
-      </div>
-    ));
+  const row = (key: string, name: string, value: React.ReactNode) => (
+    <div key={key} className="grid grid-cols-[minmax(7rem,10rem)_1fr] gap-2 border-b border-[#E2E6EA] py-1.5 text-sm last:border-0">
+      <dt className="text-[#56616D]">{name}</dt>
+      <dd className="break-words font-medium">{value}</dd>
+    </div>
+  );
+  // an address as one line, from what the lists showed and what was typed
+  const placeLine = (side: "present" | "permanent") => {
+    const r = (p: string) => review[`${side}.${p}`]?.trim() ?? "";
+    const po = r("postOffice") ? `${t("place.postOffice")}: ${r("postOffice")}${r("postCode") ? ` - ${r("postCode")}` : ""}` : "";
+    return [r("village"), po, listText[`${side}.union`], listText[`${side}.upazila`], listText[`${side}.district`]].filter(Boolean).join(", ") || "—";
+  };
+  const reviewRows = (s: "child" | "ssc" | "parents" | "address") => {
+    if (s === "address") {
+      return [
+        row("present", t("place.present"), placeLine("present")),
+        row("permanent", t("place.permanent"), review.sameAddress === "on" ? t("place.same") : placeLine("permanent")),
+      ];
+    }
+    if (s === "parents") {
+      const g = review.guardianRelation;
+      const keys = STEP_FIELDS.parents.filter((k) => !k.startsWith("guardian") || k === "guardianRelation" || g === "OTHER");
+      return keys.filter((k) => !(k in review) || review[k] || k.endsWith("Dead") || k.endsWith("Name")).map((k) =>
+        row(k, k === "guardianRelation" || k === "phone" || k === "guardianName" || k === "guardianLabel" ? t(`fields.${k}`) : t(`parent.review.${k}`), k === "guardianRelation" && g === "OTHER" ? t("parent.someoneElse") : shown(k, review[k])),
+      );
+    }
+    return STEP_FIELDS[s].filter((k) => (k !== "groupId" || needs.group) && k !== "photo").map((k) =>
+      row(k, k === "prevSchool" && needs.prevSchool ? t("fields.prevSchoolRequired") : k === "prevClass" && needs.prevSchool ? t("fields.prevClassRequired") : t(`fields.${k}`), shown(k, review[k])),
+    );
+  };
 
   const primary = "inline-flex h-12 items-center gap-2 bg-[var(--site-main)] px-6 text-lg font-semibold text-white hover:bg-[var(--site-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)] disabled:opacity-60";
   const quiet = "inline-flex h-12 items-center gap-2 border border-[#AEB7C0] px-5 font-medium text-[#2E3A46] hover:bg-[#F1F3F5]";
@@ -235,6 +270,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
         <fieldset className="space-y-4" {...panel("child")}>
           <legend className={heading}>{t("childTitle")}{chosen && <span className="ml-2 text-base font-normal text-[#56616D]">· {chosen.className}</span>}</legend>
           <div className="grid gap-4 sm:grid-cols-2">
+            <PhotoPick defaultValue={v.photo} error={errors.photo} />
             {text("nameBn", { placeholder: t("nameBnPlaceholder"), max: 100 })}
             {text("nameEn", { placeholder: t("nameEnPlaceholder"), max: 100 })}
             {text("dateOfBirth", { type: "date", hint: chosen?.ageHint })}
@@ -262,18 +298,12 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
 
         <fieldset className="space-y-4" {...panel("parents")}>
           <legend className={heading}>{t("parentsTitle")}</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {text("fatherName", { max: 100 })}
-            {text("motherName", { max: 100 })}
-            {choice("guardianRelation", RELATIONS, (x) => tf(`relations.${x}`))}
-            {text("phone", { inputMode: "tel", placeholder: "01XXXXXXXXX", autoComplete: "tel", max: 20 })}
-          </div>
-          <div>
-            <label htmlFor="address" className={label}>{t("fields.address")}</label>
-            <textarea id="address" name="address" rows={3} maxLength={300} defaultValue={v.address} aria-invalid={bad("address")} className={`${field} h-auto py-2`} />
-            {err("address")}
-          </div>
-          <p className="text-sm text-[#56616D]">{t("phoneHint")}</p>
+          <ParentsStep v={v} errors={errors} />
+        </fieldset>
+
+        <fieldset className="space-y-6" {...panel("address")}>
+          <legend className={heading}>{t("addressTitle")}</legend>
+          <AddressStep v={v} errors={errors} />
         </fieldset>
       </div>
 
@@ -284,13 +314,17 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
           {state.error && state.error !== "fields" && (
             <p role="alert" className="border-l-4 border-[#B42318] bg-[#FEF3F2] p-3 text-sm text-[#7A271A]" id="apply-error">{t(`applyErrors.${state.error}`)}</p>
           )}
-          {(["class", "child", ...(needs.ssc ? (["ssc"] as const) : []), "parents"] as const).map((s) => (
+          {(["class", "child", ...(needs.ssc ? (["ssc"] as const) : []), "parents", "address"] as const).map((s) => (
             <div key={s} className="border border-[#D5DBE0] p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h4 className="font-semibold">{t(`steps.${s}`)}</h4>
                 <button type="button" onClick={() => go(s)} className="inline-flex items-center gap-1 text-sm text-[var(--site-main)] underline underline-offset-4" data-edit={s}><Pencil className="size-3.5" />{t("edit")}</button>
               </div>
               <dl>
+                {s === "child" && review.photo && (
+                  // eslint-disable-next-line @next/next/no-img-element -- the data URL picked in this browser
+                  <img src={review.photo} alt={t("photoAlt")} className="mb-2 h-32 w-24 border border-[#D5DBE0] object-cover" />
+                )}
                 {s === "class" ? (
                   <div className="grid grid-cols-[minmax(7rem,10rem)_1fr] gap-2 py-1.5 text-sm">
                     <dt className="text-[#56616D]">{t("class")}</dt>
@@ -332,5 +366,29 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
       </div>
       <p className="text-xs text-[#56616D]">{t("draftNote")}</p>
     </form>
+  );
+}
+
+/** Both addresses; "same as present" hides the second (kept uncontrolled: defaultChecked + onChange). */
+function AddressStep({ v, errors }: { v: Record<string, string>; errors: Record<string, string> }) {
+  const t = useTranslations("apply");
+  const [same, setSame] = useState(v.sameAddress === "on");
+  return (
+    <>
+      <div className="space-y-3">
+        <h4 className="font-semibold">{t("place.present")}</h4>
+        <PlacePick side="present" values={v} errors={errors} />
+      </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-semibold">{t("place.permanent")}</h4>
+          <label className="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" name="sameAddress" defaultChecked={same} onChange={(e) => setSame(e.target.checked)} className="size-4 accent-[var(--site-main)]" id="same-address" />
+            {t("place.same")}
+          </label>
+        </div>
+        {!same && <PlacePick side="permanent" values={v} errors={errors} />}
+      </div>
+    </>
   );
 }

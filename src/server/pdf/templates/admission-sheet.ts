@@ -26,7 +26,8 @@ type Options = {
   relation: (g: { relation: string; relationLabel: string | null }) => string;
 };
 
-const CSS = `
+/** The look of the school's A4 forms (the admission form, the online application's copy). */
+export const SHEET_CSS = `
 /* No letter-spacing anywhere: it pulls Bangla conjuncts and vowel signs apart. */
 @page { size: A4 portrait; margin: 10mm 12mm 12mm; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,7 +67,7 @@ table { width: 100%; border-collapse: collapse; }
 .printed { margin-top: 2mm; font-size: 7pt; color: #777; text-align: right; }
 `;
 
-const dash = (v: string | SafeHtml | null | undefined) => (v instanceof SafeHtml ? v : v && v.trim() ? v : html`<span class="muted">—</span>`);
+export const dash = (v: string | SafeHtml | null | undefined) => (v instanceof SafeHtml ? v : v && v.trim() ? v : html`<span class="muted">—</span>`);
 
 /** The subjects; more than 8 side by side in two tables, so the page stays one page. */
 function subjectTables(o: Options): SafeHtml {
@@ -170,5 +171,5 @@ ${d.subjects.length ? subjectTables(o) : html`<p class="muted">${l.noSubjects}</
 </div>
 <p class="printed">${l.printed}</p>`;
 
-  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(CSS)}</style></head><body>${body}</body></html>`.toString();
+  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(SHEET_CSS)}</style></head><body>${body}</body></html>`.toString();
 }

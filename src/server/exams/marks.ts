@@ -11,6 +11,7 @@ import { Prisma, type Role } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { markLabel, markTotal, parseMarkRow, sitsSubject, type MarkEntry, type MarkPart, type RawMark } from "@/server/services/marks";
+import { ONLY_SELECT, onlySubjects } from "@/server/board/sitting";
 import { partColumn, readMarksWorkbook } from "./marks-excel";
 
 export type MarksUser = { id: number; roles: readonly Role[] };
@@ -93,7 +94,7 @@ export async function markSheet(sdb: SchoolDb, user: MarksUser, examId: number, 
       where: { sessionId: exam.sessionId, sectionId },
       orderBy: { roll: "asc" },
       select: {
-        id: true, roll: true, groupId: true, optionalSubjectId: true, status: true,
+        id: true, roll: true, groupId: true, optionalSubjectId: true, status: true, ...ONLY_SELECT,
         electives: { select: { subjectId: true } },
         student: { select: { studentCode: true, nameBn: true, nameEn: true, religion: true } },
       },
@@ -104,10 +105,15 @@ export async function markSheet(sdb: SchoolDb, user: MarksUser, examId: number, 
   const students = enrollments
     .filter((e) => {
       // A student who left keeps their marks on the sheet, but isn't listed for new ones.
-      if (e.status !== "ACTIVE" && !markOf.has(e.id)) return false;
-      return sitsSubject(es.subject, setup, { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId });
+      // An irregular board candidate sits with the class, only in their own subjects.
+      const sitting = e.status === "ACTIVE" || e.status === "IRREGULAR";
+      if (!sitting && !markOf.has(e.id)) return false;
+      return sitsSubject(es.subject, setup, { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) });
     })
-    .map((e) => ({ enrollmentId: e.id, roll: e.roll, studentCode: e.student.studentCode, nameBn: e.student.nameBn, nameEn: e.student.nameEn, left: e.status !== "ACTIVE", mark: markOf.get(e.id) ?? null }));
+    .map((e) => ({
+      enrollmentId: e.id, roll: e.roll, studentCode: e.student.studentCode, nameBn: e.student.nameBn, nameEn: e.student.nameEn,
+      left: e.status !== "ACTIVE" && e.status !== "IRREGULAR", irregular: e.status === "IRREGULAR", mark: markOf.get(e.id) ?? null,
+    }));
   const { subject, id, classId, examDate, ...split } = es;
   return {
     exam: { id: exam.id, name: exam.name, marksLocked: exam.marksLocked },

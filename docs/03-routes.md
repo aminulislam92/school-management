@@ -309,9 +309,14 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/geo/[upazilaId]` | GET | ব্রাউজার | সবাই (লগইন ছাড়া) | এক উপজেলার ইউনিয়ন ও ডাকঘরের তালিকা (অনলাইন ভর্তির ঠিকানা; দেশের পাবলিক তালিকা) |
 | `/api/pdf/admission-cards/[seatId]` | GET | ব্রাউজার | A, OS (admission.manage) | ভর্তি পরীক্ষার প্রবেশপত্র: এক শ্রেণির রোল পাওয়া সবাই, রোলের ক্রমে, A4-এ ২টি |
 | `/admission/a/[token]/admit-card` | GET | ব্রাউজার | অভিভাবক (লগইন ছাড়া, আবেদনের গোপন লিংক) | নিজের সন্তানের ভর্তি পরীক্ষার প্রবেশপত্র (তারিখ ও রোল দেওয়ার পরে) |
+| `/admission/a/[token]/form` | GET | ব্রাউজার | অভিভাবক (লগইন ছাড়া, আবেদনের গোপন লিংক) | নিজের আবেদন ফরম PDF ডাউনলোড (A4: আবেদন নম্বর, শ্রেণি, ফি, শিক্ষার্থী, পিতা-মাতা, অভিভাবক, ঠিকানা, স্বাক্ষর) |
 | `/api/students/subjects?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা Excel (পাতার একই ফিল্টার): কে কোন বিষয়, মোট, সমস্যা |
 | `/api/pdf/subject-list?class=&section=&group=&q=` | GET | ব্রাউজার | student.read (শিক্ষক: নিজের শ্রেণি/শাখা) | বিষয় তালিকা PDF (A4 আড়াআড়ি, একই ফিল্টার) |
 | `/api/pdf/admission-form/[studentId]` | GET | ব্রাউজার | student.read (যে শিক্ষার্থীকে দেখতে পারেন) | ভর্তি ফরম PDF (A4): শ্রেণি, শাখা, রোল, বিভাগ, শিক্ষার্থী, পিতা-মাতা, অভিভাবক, ঠিকানা, সব বিষয়, স্বাক্ষর |
+| `/api/pdf/application/[appId]` | GET | ব্রাউজার | admission.manage + প্ল্যানে admission | একটি অনলাইন আবেদনের ফরম PDF (A4; অভিভাবক যেটা ডাউনলোড করেন সেটাই) |
+| `/admin/board-exams?exam=SSC&year=&kind=&stage=&fee=&q=` | পাতা | ব্রাউজার | student.write | অনিয়মিত এসএসসি / এইচএসসি পরীক্ষার্থীর তালিকা: ধরন, রেজিস্ট্রেশন, বিষয়, ফরম পূরণ ফি (বিল / পরিশোধ), বোর্ডের ফরমের অবস্থা; ধরন অনুযায়ী ফি নির্ধারণ; Excel / PDF (`/api/export/board-candidates`) |
+| `/admin/board-exams/new?exam=&q=&student=` | পাতা | ব্রাউজার | student.write | বোর্ড শ্রেণির (দশম / দ্বাদশ) আগের শিক্ষার্থী খুঁজে যোগ (IRREGULAR এনরোলমেন্ট, রোল ৯০১…), বা এবছরের রেগুলারকে অনিয়মিত করা |
+| `/admin/board-exams/[id]` | পাতা | ব্রাউজার | student.write | একজন পরীক্ষার্থী: তথ্য সম্পাদনা, অবস্থা, ফি বিল → ফি আদায়ের পাতা, বোর্ডের ফল, তালিকা থেকে সরানো |
 | `/api/templates/students?format=xlsx\|csv` | GET | ব্রাউজার | A, O | শিক্ষার্থী তালিকার খালি টেমপ্লেট (ড্রপডাউন, টেক্সট কলাম, নির্দেশনা শিট) |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |

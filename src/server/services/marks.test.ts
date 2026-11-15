@@ -1,16 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { markLabel, markTotal, parseMarkRow, sitsSubject, type StudentInfo } from "./marks";
+import { hasReligionSubject, markLabel, markTotal, parseMarkRow, sitsSubject, type StudentInfo } from "./marks";
 import { withPass } from "./marks-split";
 
 const student = (over: Partial<StudentInfo> = {}): StudentInfo => ({ groupId: null, religion: "ISLAM", electives: [], optionalSubjectId: null, ...over });
 const sub = (id: number, over: { paperOfId?: number | null; religion?: "ISLAM" | "HINDU" | null } = {}) => ({ id, paperOfId: over.paperOfId ?? null, religion: over.religion ?? null });
 
 describe("who sits a subject", () => {
+  it("an irregular board candidate: only their own subjects (both papers of a two-paper one)", () => {
+    const only = student({ only: [101, 136] });
+    expect(sitsSubject(sub(101), [{ type: "COMPULSORY", groupId: null }], only)).toBe(true);
+    expect(sitsSubject(sub(107), [{ type: "COMPULSORY", groupId: null }], only)).toBe(false);
+    expect(sitsSubject(sub(1361, { paperOfId: 136 }), [{ type: "OPTIONAL", groupId: 1 }], only)).toBe(true);
+    expect(sitsSubject(sub(107), [{ type: "COMPULSORY", groupId: null }], student({ only: null }))).toBe(true);
+  });
   it("compulsory: everyone, or only the subject's group", () => {
     expect(sitsSubject(sub(1), [{ type: "COMPULSORY", groupId: null }], student())).toBe(true);
     expect(sitsSubject(sub(2), [{ type: "COMPULSORY", groupId: 7 }], student({ groupId: 7 }))).toBe(true);
     expect(sitsSubject(sub(2), [{ type: "COMPULSORY", groupId: 7 }], student({ groupId: 8 }))).toBe(false);
     expect(sitsSubject(sub(2), [{ type: "COMPULSORY", groupId: 7 }, { type: "COMPULSORY", groupId: 8 }], student({ groupId: 8 }))).toBe(true);
+  });
+
+  it("a religion subject for every student's religion — or a warning", () => {
+    const setup = [{ type: "RELIGION" as const, groupId: null, religion: "ISLAM" as const }, { type: "RELIGION" as const, groupId: null, religion: "HINDU" as const }, { type: "COMPULSORY" as const, groupId: null, religion: null }];
+    expect(hasReligionSubject(setup, { groupId: null, religion: "HINDU" })).toBe(true);
+    expect(hasReligionSubject(setup, { groupId: null, religion: "BUDDHIST" })).toBe(false); // would quietly sit none
+    expect(hasReligionSubject([{ type: "COMPULSORY", groupId: null, religion: null }], { groupId: null, religion: "BUDDHIST" })).toBeNull(); // the class has none at all
+    expect(hasReligionSubject([{ type: "RELIGION", groupId: 5, religion: "ISLAM" }], { groupId: 6, religion: "ISLAM" })).toBe(false); // only another group's
   });
 
   it("religion: only the student's own", () => {

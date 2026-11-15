@@ -69,7 +69,8 @@ export async function promotionSetup(sdb: SchoolDb, sessionId: number, classId: 
     new Map(sections.map((s) => [s.name, new Set(taken.filter((t) => t.sectionId === s.id).map((t) => t.roll))]));
 
   const studying = enrollments.filter((e) => e.status === "ACTIVE" && e.student.status === "ACTIVE" && e.student.enrollments.length === 0);
-  const done = enrollments.length - studying.length;
+  // irregular board candidates sit the class's exams but aren't promoted (their board result is their next step)
+  const done = enrollments.filter((e) => e.status !== "IRREGULAR").length - studying.length;
   // Promoted: the same section name in the new class (A → A), else the first one. Detained: their own section.
   const sectionFor = (action: PromoAction, oldSection: string) => {
     if (action === "GRADUATE") return null;

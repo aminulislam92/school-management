@@ -8,10 +8,12 @@ import type { MarksSplit } from "./marks-split";
 
 export type SubjectSetup = { type: SubjectType; groupId: number | null }; // the class's ClassSubject rows for one subject
 export type SubjectInfo = { id: number; paperOfId: number | null; religion: Religion | null };
-export type StudentInfo = { groupId: number | null; religion: Religion; electives: readonly number[]; optionalSubjectId: number | null };
+/** `only`: an irregular board candidate's own subjects (a two-paper subject as its parent); null / missing = the usual rules. */
+export type StudentInfo = { groupId: number | null; religion: Religion; electives: readonly number[]; optionalSubjectId: number | null; only?: readonly number[] | null };
 
 /** Does this student sit this subject? A subject no longer in academic setup: everyone (nothing is hidden by surprise). */
 export function sitsSubject(subject: SubjectInfo, setup: readonly SubjectSetup[], s: StudentInfo): boolean {
+  if (s.only) return s.only.includes(subject.paperOfId ?? subject.id) || s.only.includes(subject.id);
   const mine = setup.filter((r) => r.groupId === null || r.groupId === s.groupId);
   if (setup.length === 0) return true;
   if (mine.length === 0) return false; // another group's subject
@@ -21,6 +23,18 @@ export function sitsSubject(subject: SubjectInfo, setup: readonly SubjectSetup[]
     // OPTIONAL: chosen as an elective (stored per paper), or the 4th subject (stored as the parent)
     return s.electives.includes(subject.id) || s.optionalSubjectId === subject.id || (subject.paperOfId !== null && s.optionalSubjectId === subject.paperOfId);
   });
+}
+
+/**
+ * Does a student of this religion (and group) have a religion subject in the class? null = the
+ * class has no religion subjects at all (nothing to miss). false = it has some, but none for them
+ * — e.g. only Islam and Hinduism are set up and the student is Buddhist: they would quietly sit
+ * no religion subject, and their result would have one subject fewer.
+ */
+export function hasReligionSubject(setup: readonly { type: SubjectType; groupId: number | null; religion: Religion | null }[], s: { groupId: number | null; religion: Religion }): boolean | null {
+  const mine = setup.filter((r) => r.type === "RELIGION" && (r.groupId === null || r.groupId === s.groupId));
+  if (setup.every((r) => r.type !== "RELIGION")) return null;
+  return mine.some((r) => r.religion === null || r.religion === s.religion);
 }
 
 export const MARK_PARTS = ["written", "mcq", "practical"] as const;
