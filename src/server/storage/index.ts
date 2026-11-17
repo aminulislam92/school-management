@@ -1,23 +1,21 @@
-// File storage (logos, signatures, student photos, later attachments).
-// The app only talks to `FileStore`, so moving to S3-compatible storage
-// (task T7.9) means adding one driver here and changing `.env` — no other code.
+// File storage (logos, signatures, student photos, attachments).
+// The app only talks to `FileStore`; which driver is behind it is decided by `.env`:
 //   STORAGE_DRIVER=local   STORAGE_DIR=./storage   (default; files on this server's disk)
+//   STORAGE_DRIVER=s3      S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, ... (T7.9, see ./s3.ts)
+// Moving the files from one to the other: `npm run storage:copy` (scripts/storage-copy.ts).
 import "server-only";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isSafeKey } from "./keys";
+import { s3Config, s3Store } from "./s3";
+
+export { contentTypeFor, isSafeKey } from "./keys";
 
 export interface FileStore {
   put(key: string, body: Buffer): Promise<void>;
   /** null when the file does not exist. */
   get(key: string): Promise<Buffer | null>;
   delete(key: string): Promise<void>;
-}
-
-/** Keys look like "schools/12/logo-k3j9x2.png": lowercase, no "..", no leading "/". */
-const SAFE_KEY = /^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9_.-]*$/;
-
-export function isSafeKey(key: string): boolean {
-  return key.length <= 200 && SAFE_KEY.test(key) && !key.split("/").some((part) => part === ".." || part.startsWith("."));
 }
 
 function localStore(dir: string): FileStore {
@@ -57,14 +55,9 @@ export function getFileStore(): FileStore {
   if (store) return store;
   const driver = process.env.STORAGE_DRIVER ?? "local";
   if (driver === "local") return (store = localStore(process.env.STORAGE_DIR ?? "storage"));
-  throw new Error(`STORAGE_DRIVER "${driver}" is not available yet (S3 comes in task T7.9).`);
+  if (driver === "s3") return (store = s3Store(s3Config()));
+  throw new Error(`STORAGE_DRIVER must be "local" or "s3" (got "${driver}")`);
 }
 
 /** The address of a PUBLIC file (the school logo). Private files: signedFileUrl() in ./signed-url. */
 export const fileUrl = (key: string | null | undefined) => (key ? `/api/files/${key}` : null);
-
-/** Content type from the file name (we only store a few kinds). */
-export function contentTypeFor(key: string): string {
-  const ext = key.slice(key.lastIndexOf(".") + 1);
-  return { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", pdf: "application/pdf" }[ext] ?? "application/octet-stream";
-}
