@@ -1,15 +1,16 @@
 // The exam page's "Marks entry time" card (ADMIN, US-7.2): the deadline for teachers, and the
-// extensions given to single teachers (running ones first, then the ones that ran out).
+// teachers' requests waiting for an answer, and the extensions given to single teachers
+// (running ones first, then the ones that ran out).
 // Uses the current time, so the page renders it inside its own <Suspense>.
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SchoolDb } from "@/server/db/school-db";
-import { grantExtensionAction, revokeExtensionAction, setMarksDeadlineAction } from "@/server/exams/marks-actions";
+import { decideRequestAction, grantExtensionAction, revokeExtensionAction, setMarksDeadlineAction } from "@/server/exams/marks-actions";
 import { marksTimeOverview } from "@/server/exams/marks-time";
 import { toDhakaInput } from "@/server/results/publish-time";
-import { DeadlineForm, ExtensionForm, RevokeButton } from "./marks-time-forms";
+import { DeadlineForm, DecideForm, ExtensionForm, RevokeButton } from "./marks-time-forms";
 
 export async function MarksTimeCard({ sdb, examId }: { sdb: SchoolDb; examId: number }) {
   const o = await marksTimeOverview(sdb, examId);
@@ -26,7 +27,7 @@ export async function MarksTimeCard({ sdb, examId }: { sdb: SchoolDb; examId: nu
   const tomorrow = `${toDhakaInput(new Date(now.getTime() + 86_400_000)).slice(0, 10)}T23:59`;
   const running = o.extensions.filter((x) => x.until > now);
   const over = o.extensions.filter((x) => x.until <= now).slice(0, 10);
-  const sheetLabel = (x: (typeof o.extensions)[number]) =>
+  const sheetLabel = (x: { section: { name: string; class: { nameBn: string; nameEn: string } } | null; examSubject: { subject: { nameBn: string; nameEn: string } } | null }) =>
     x.section && x.examSubject ? `${nm(x.section.class)} (${x.section.name}) · ${nm(x.examSubject.subject)}` : t("wholeExam");
 
   return (
@@ -41,6 +42,20 @@ export async function MarksTimeCard({ sdb, examId }: { sdb: SchoolDb; examId: nu
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
+        {o.pending.length > 0 && (
+          <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/40" id="marks-requests">
+            <p className="text-sm font-medium">{t("requestsTitle", { n: o.pending.length })}</p>
+            <ul className="space-y-3">
+              {o.pending.map((r) => (
+                <li key={r.id} className="space-y-1.5 border-t pt-2 first:border-t-0 first:pt-0" data-request={r.id}>
+                  <p className="text-sm"><span className="font-medium">{nm(r.staff)}</span> · {sheetLabel(r)}</p>
+                  <p className="text-xs text-muted-foreground">“{r.reason}” · {when(r.createdAt)}</p>
+                  <DecideForm action={decideRequestAction.bind(null, examId, r.id)} defaultUntil={tomorrow} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <DeadlineForm action={setMarksDeadlineAction.bind(null, examId)} initial={deadline ? toDhakaInput(deadline) : ""} />
 
         <div className="space-y-3 border-t pt-4">
@@ -73,6 +88,18 @@ export async function MarksTimeCard({ sdb, examId }: { sdb: SchoolDb; examId: nu
                 sheets: x.sheets.map((s) => ({ key: `${s.sectionId}:${s.examSubjectId}`, label: `${nm(s.class)} (${s.section}) · ${nm(s.subject)}` })),
               }))}
             />
+          )}
+          {o.decided.length > 0 && (
+            <details className="text-xs text-muted-foreground" id="requests-decided">
+              <summary className="cursor-pointer">{t("decidedTitle", { n: o.decided.length })}</summary>
+              <ul className="mt-1 space-y-1">
+                {o.decided.map((r) => (
+                  <li key={r.id}>
+                    {nm(r.staff)} · {sheetLabel(r)} · {t(`status.${r.status}`)}{r.decidedAt ? ` · ${when(r.decidedAt)}` : ""}{r.note ? ` · ${r.note}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
           {over.length > 0 && (
             <details className="text-xs text-muted-foreground">

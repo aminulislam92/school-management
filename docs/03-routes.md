@@ -212,8 +212,8 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | পেজ | রোল | কাজ | US |
 | --- | --- | --- | --- |
 | `/admin/exams` | A | পরীক্ষা তালিকা | 7.1 |
-| `/admin/exams/new`, `/admin/exams/[id]` | A | পরীক্ষা, ক্লাস, বিষয়ভিত্তিক নম্বর বণ্টন, তারিখ; মার্কস এন্ট্রির শেষ সময় ও শিক্ষককে অনুমতি (পুরো পরীক্ষা বা এক শিট, কখন পর্যন্ত, কারণ; তুলে নেওয়া) | 7.1, 7.2 |
-| `/admin/exams/[id]/marks` | T, CT, A | সেকশন-বিষয় বেছে মার্কস এন্ট্রি; Excel টেমপ্লেট ও আপলোড; পুরো শাখার সব বিষয় এক Excel-এ (যাচাই করে সেভ); শেষ সময়ের পরে শিক্ষকের শিট শুধু দেখা (অনুমতি থাকলে খোলা) | 7.2 |
+| `/admin/exams/new`, `/admin/exams/[id]` | A | পরীক্ষা, ক্লাস, বিষয়ভিত্তিক নম্বর বণ্টন, তারিখ; মার্কস এন্ট্রির শেষ সময় ও শিক্ষককে অনুমতি (পুরো পরীক্ষা বা এক শিট, কখন পর্যন্ত, কারণ; তুলে নেওয়া); শিক্ষকদের অনুরোধ মঞ্জুর/নামঞ্জুর (অপেক্ষমাণ অনুরোধ অ্যাডমিনের ড্যাশবোর্ডেও) | 7.1, 7.2 |
+| `/admin/exams/[id]/marks` | T, CT, A | সেকশন-বিষয় বেছে মার্কস এন্ট্রি; Excel টেমপ্লেট ও আপলোড; পুরো শাখার সব বিষয় এক Excel-এ (যাচাই করে সেভ); শেষ সময়ের পরে শিক্ষকের শিট শুধু দেখা (অনুমতি থাকলে খোলা), সেখান থেকে অনুমতির অনুরোধ ও তার ফল | 7.2 |
 | `/admin/exams/[id]/admit-cards` | A, O | অ্যাডমিট কার্ড ও সিট প্ল্যান | 7.6 |
 | `/admin/results/config` | A | ক্লাসভিত্তিক পদ্ধতি: শুধু বার্ষিক / ওয়েটেড, ওয়েটেজ | 7.4 |
 | `/admin/results/scales`, `/admin/results/scales/new`, `/admin/results/scales/[id]` | A | গ্রেড স্কেল: স্তরভিত্তিক, স্তরের ডিফল্ট, শুধু মন্তব্যভিত্তিক (গ্রেড নেই); ব্যবহৃত স্কেল মোছা যায় না | 7.3 |
@@ -222,7 +222,7 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | `/admin/results/[batchId]/tabulation` | A, CT | ট্যাবুলেশন শিট | 7.6 |
 | `/admin/results/[batchId]/merit` | A, CT | মেধাতালিকা ও অকৃতকার্য তালিকা | 7.6 |
 
-Actions: `saveExam`, `saveExamSubjects`, `saveMarks(examSubjectId, sectionId, rows)`, `importMarksFromExcel(file)`, `setMarksLocked(examId, locked)`, `setMarksDeadlineAction(examId)`, `grantExtensionAction(examId)`, `revokeExtensionAction(examId)`, `saveResultConfig`, `processResults(sessionId, classId, kind, examId?)`, `publishResults(batchId)` → SMS কিউতে (নির্ধারিত সময় হলে সেই সময়ে; `rescheduleBatch` সময় সরায়, `unpublishBatch` বাতিল করে), `sendResultSms(batchId)` → যারা পায়নি শুধু তাদের, `saveScaleAction(id?)`, `deleteScaleAction`, `saveRemarkAction(batchId, enrollmentId)`
+Actions: `saveExam`, `saveExamSubjects`, `saveMarks(examSubjectId, sectionId, rows)`, `importMarksFromExcel(file)`, `setMarksLocked(examId, locked)`, `setMarksDeadlineAction(examId)`, `grantExtensionAction(examId)`, `revokeExtensionAction(examId)`, `requestExtensionAction(examId, sectionId, examSubjectId)` (T), `decideRequestAction(examId, requestId)`, `saveResultConfig`, `processResults(sessionId, classId, kind, examId?)`, `publishResults(batchId)` → SMS কিউতে (নির্ধারিত সময় হলে সেই সময়ে; `rescheduleBatch` সময় সরায়, `unpublishBatch` বাতিল করে), `sendResultSms(batchId)` → যারা পায়নি শুধু তাদের, `saveScaleAction(id?)`, `deleteScaleAction`, `saveRemarkAction(batchId, enrollmentId)`
 
 GPA হিসাব থাকবে `server/services/gpa.ts`-এ, শুদ্ধ (pure) ফাংশন হিসেবে, যাতে ইউনিট টেস্ট সহজ হয়।
 

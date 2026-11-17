@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CreditCard, FileText, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CreditCard, FileText, Hourglass, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
+import { waitingRequests } from "@/server/exams/marks-time";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
 import { schoolFeatures } from "@/server/school/plan-access";
@@ -22,7 +23,7 @@ import { can, STAFF_ROLES } from "@/server/auth/permissions";
 // School panel home (US-10.1), cards by what the user may see: the school's numbers and the
 // subscription (admin, T5.18), money (report.finance), today's attendance still to take
 // (attendance.take), the latest notices (T5.12), students absent many days in a row and who
-// left this session (T5.8a).
+// left this session (T5.8a), teachers' requests to enter marks after the deadline (T4.18).
 export default function AdminHomePage() {
   return (
     <Suspense fallback={<Skeleton className="h-24 w-full max-w-2xl" />}>
@@ -57,6 +58,11 @@ async function Welcome() {
           <Overview attendance={on("attendance")} sms={on("sms")} />
         </Suspense>
       )}
+      {can(user.roles, "exam.manage") && on("exams") && (
+        <Suspense fallback={null}>
+          <MarksRequests />
+        </Suspense>
+      )}
       {can(user.roles, "report.finance") && on("fees") && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <Money />
@@ -85,6 +91,37 @@ async function Welcome() {
 }
 
 const SHOW = 20;
+
+/** Exams where teachers asked to enter marks after the deadline (admin). Nothing waiting → no card. */
+async function MarksRequests() {
+  const t = await getTranslations("dashboard");
+  const { sdb } = await getSchoolDb();
+  const rows = await waitingRequests(sdb);
+  if (rows.length === 0) return null;
+  return (
+    <Card id="marks-requests-card" className="border-amber-300 dark:border-amber-800">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Hourglass className="size-4" />
+          {t("marksRequestsTitle", { n: rows.reduce((a, r) => a + r.n, 0) })}
+        </CardTitle>
+        <CardDescription>{t("marksRequestsHint")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y rounded-md border text-sm">
+          {rows.map((r) => (
+            <li key={r.examId}>
+              <Link href={`/admin/exams/${r.examId}#marks-time`} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-muted/50">
+                <span className="font-medium">{r.exam}</span>
+                <span className="text-muted-foreground">{t("marksRequestsN", { n: r.n })}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
 
 async function LongAbsent({ user }: { user: Parameters<typeof longAbsentees>[1] }) {
   const t = await getTranslations("dashboard");

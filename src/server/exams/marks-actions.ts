@@ -7,8 +7,8 @@ import type { MarkPart, RawMark } from "@/server/services/marks";
 import { MAX_UPLOAD_BYTES } from "./marks-excel";
 import { previewMarksUpload, saveMarks, setMarksLocked, type UploadPreview } from "./marks";
 import { MAX_SECTION_BYTES, previewSectionUpload, saveSectionUpload, type SectionPreview } from "./section-marks";
-import { grantExtension, revokeExtension, setMarksDeadline } from "./marks-time";
-import { parseDeadline, parseExtensionForm } from "./marks-window";
+import { decideRequest, grantExtension, requestExtension, revokeExtension, setMarksDeadline } from "./marks-time";
+import { cleanNote, parseDeadline, parseExtensionForm, parseRequestForm, parseUntil } from "./marks-window";
 
 export type MarksFormState = {
   error?: string;
@@ -123,4 +123,39 @@ export async function revokeExtensionAction(examId: number, _prev: { error?: str
   if (!r.ok) return { error: r.error, at: Date.now() };
   refreshTime(examId);
   return { at: Date.now() };
+}
+
+/** A teacher: ask the admin for an extension from a closed sheet (bound: exam, section, exam subject). Fields: reason, all. */
+export async function requestExtensionAction(examId: number, sectionId: number, examSubjectId: number, _prev: MarksTimeState, formData: FormData): Promise<MarksTimeState> {
+  const user = await assertPermission("marks.enter");
+  const { school, sdb } = await getSchoolDb();
+  const values = { reason: String(formData.get("reason") ?? ""), all: formData.get("all") === "on" ? "on" : "" };
+  const p = parseRequestForm(values);
+  if (!p.ok) return { errors: p.errors, values, at: Date.now() };
+  const r = await requestExtension(sdb, school.id, user, examId, { sectionId, examSubjectId }, p.data);
+  if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
+  refreshTime(examId);
+  revalidatePath("/admin");
+  return { done: true, at: Date.now() };
+}
+
+/** ADMIN: approve (field until) or decline (field note) a waiting request. Field decision: approve | decline. */
+export async function decideRequestAction(examId: number, requestId: number, _prev: MarksTimeState, formData: FormData): Promise<MarksTimeState> {
+  const user = await assertPermission("exam.manage");
+  const { school, sdb } = await getSchoolDb();
+  const values = { decision: String(formData.get("decision") ?? ""), until: String(formData.get("until") ?? ""), note: String(formData.get("note") ?? "") };
+  let r: Awaited<ReturnType<typeof decideRequest>>;
+  if (values.decision === "approve") {
+    const u = parseUntil(values.until, new Date());
+    if (!u.ok) return { errors: { until: u.error }, values, at: Date.now() };
+    r = await decideRequest(sdb, school.id, examId, requestId, { approve: true, until: u.until }, user.id);
+  } else if (values.decision === "decline") {
+    r = await decideRequest(sdb, school.id, examId, requestId, { approve: false, note: cleanNote(values.note) }, user.id);
+  } else {
+    return { errors: { form: "decision" }, values, at: Date.now() };
+  }
+  if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
+  refreshTime(examId);
+  revalidatePath("/admin");
+  return { done: true, at: Date.now() };
 }

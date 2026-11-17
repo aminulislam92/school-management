@@ -117,3 +117,23 @@ export function RevokeButton({ action, id }: { action: (prev: { error?: string; 
     </form>
   );
 }
+
+/** ADMIN: answer one waiting request — approve until a time, or decline with an optional note. */
+export function DecideForm({ action, defaultUntil }: { action: (prev: MarksTimeState, formData: FormData) => Promise<MarksTimeState>; defaultUntil: string }) {
+  const t = useTranslations("marksTime");
+  const [state, formAction, pending] = useActionState(action, {});
+  const v = state.errors ? state.values : undefined;
+  const err = state.errors ?? {};
+  return (
+    <form action={formAction} className="space-y-2" data-decide-form noValidate>
+      <div key={state.at ?? 0} className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <Input name="until" type="datetime-local" defaultValue={v?.until ?? defaultUntil} aria-label={t("until")} aria-invalid={!!err.until} className="h-7 text-xs" />
+        <Button type="submit" name="decision" value="approve" size="sm" disabled={pending} className="h-7">{t("approve")}</Button>
+        <Input name="note" maxLength={200} defaultValue={v?.note ?? ""} placeholder={t("declineNote")} aria-label={t("declineNote")} className="h-7 text-xs" />
+        <Button type="submit" name="decision" value="decline" size="sm" variant="outline" disabled={pending} className="h-7">{t("decline")}</Button>
+      </div>
+      {err.until && <p role="alert" className="text-xs text-destructive">{t(`errors.${err.until}`)}</p>}
+      {err.form && <p role="alert" className="text-xs text-destructive">{t(`errors.${err.form}`)}</p>}
+    </form>
+  );
+}

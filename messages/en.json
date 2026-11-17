@@ -132,7 +132,10 @@
     "receiptsMonth": "{n, number} receipts",
     "duesTotal": "Total dues",
     "duesStudents": "{n, number} students",
-    "pendingTitle": "Attendance still to take today: {n, number} sections"
+    "pendingTitle": "Attendance still to take today: {n, number} sections",
+    "marksRequestsTitle": "Requests to enter marks ({n, number})",
+    "marksRequestsHint": "Teachers asked to enter marks after the deadline. Approve or decline on the exam's page.",
+    "marksRequestsN": "{n, plural, one {# request} other {# requests}}"
   },
   "changePassword": {
     "title": "Change password",
@@ -6117,7 +6120,31 @@
       "sheet": "Sheet not right.",
       "notTheirs": "That sheet isn't this teacher's.",
       "reason": "Write a reason (at least 3 characters).",
-      "notFound": "Not found."
+      "notFound": "Not found.",
+      "notAllowed": "You don't enter marks on this sheet.",
+      "notClosed": "Marks can still be entered on this sheet; no request needed.",
+      "already": "A request for this is already waiting.",
+      "tooMany": "Too many of your requests are waiting in this exam; let those be decided first.",
+      "decided": "This request was already decided.",
+      "decision": "Choose approve or decline."
+    },
+    "requestTitle": "Ask the admin for permission",
+    "requestReason": "Reason (e.g. got the scripts late)",
+    "requestAll": "For all my sheets in this exam",
+    "requestSend": "Send request",
+    "requestSent": "Request sent. Once the admin approves, you can enter marks right here.",
+    "requestWaiting": "Your request ({time}) is waiting for the admin.",
+    "requestDeclined": "Your last request was declined. You may send another.",
+    "requestDeclinedNote": "Your last request was declined: {note}",
+    "requestsTitle": "Teachers' requests ({n, number})",
+    "approve": "Approve",
+    "decline": "Decline",
+    "declineNote": "Reason for declining (optional)",
+    "decidedTitle": "Earlier requests ({n, number})",
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined"
     }
   }
 }

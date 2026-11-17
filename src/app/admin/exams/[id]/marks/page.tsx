@@ -16,11 +16,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
-import { previewMarksUploadAction, saveMarksAction, sectionMarksUploadAction, setMarksLockedAction } from "@/server/exams/marks-actions";
+import { previewMarksUploadAction, requestExtensionAction, saveMarksAction, sectionMarksUploadAction, setMarksLockedAction } from "@/server/exams/marks-actions";
 import { markSheet, myMarkSheets, sheetKey, sheetStates } from "@/server/exams/marks";
+import { myRequests } from "@/server/exams/marks-time";
+import { coversSheet } from "@/server/exams/marks-window";
 import { ExcelImport } from "./excel-import";
 import { LockButton } from "./lock-button";
 import { MarkSheetForm } from "./mark-sheet-form";
+import { RequestForm } from "./request-form";
 import { SectionExcel } from "./section-excel";
 
 type Params = Promise<{ id: string }>;
@@ -43,6 +46,7 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
   const list = await myMarkSheets(sdb, user, examId);
   if (!list) notFound();
   const t = await getTranslations("marks");
+  const tt = await getTranslations("marksTime");
   const bn = (await getLocale()) === "bn";
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
   const sp = await searchParams;
@@ -59,6 +63,12 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
   const past = !!deadline && now > deadline;
   const sheetState = sheet ? stateOf(sheet.section.id, sheet.examSubject.id) : null;
   const sheetClosed = !!sheetState && !sheetState.open;
+  // this teacher's requests that cover the open sheet: newest first
+  const requests = sheet && sheetState?.open === false && sheetState.why === "closed"
+    ? (await myRequests(sdb, user, examId)).filter((r) => coversSheet(r, { sectionId: sheet.section.id, examSubjectId: sheet.examSubject.id }))
+    : [];
+  const waiting = requests.find((r) => r.status === "PENDING");
+  const lastNo = requests[0]?.status === "DECLINED" ? requests[0] : null;
   // Sheets grouped by class + section for the side list.
   const groups = new Map<string, typeof list.sheets>();
   for (const s of list.sheets) groups.set(`${name(s.class)} — ${s.section}`, [...(groups.get(`${name(s.class)} — ${s.section}`) ?? []), s]);
@@ -146,6 +156,11 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
                   </CardTitle>
                   {list.exam.marksLocked && <p className="text-sm text-muted-foreground">{t("lockedHint")}</p>}
                   {sheetState?.open === false && sheetState.why === "closed" && <p className="text-sm text-amber-700 dark:text-amber-400" id="closed-hint">{t("closedHint")}</p>}
+                  {waiting && <p className="text-sm text-muted-foreground" id="request-waiting">{tt("requestWaiting", { time: when(waiting.createdAt) })}</p>}
+                  {!waiting && lastNo && <p className="text-sm text-destructive" id="request-declined">{lastNo.note ? tt("requestDeclinedNote", { note: lastNo.note }) : tt("requestDeclined")}</p>}
+                  {sheetState?.open === false && sheetState.why === "closed" && !waiting && (
+                    <RequestForm key={`q${sheet.section.id}:${sheet.examSubject.id}`} action={requestExtensionAction.bind(null, examId, sheet.section.id, sheet.examSubject.id)} />
+                  )}
                   {sheetState?.open && sheetState.why === "extended" && sheetState.until && <p className="text-sm text-emerald-700 dark:text-emerald-400" id="extended-hint">{t("extendedHint", { time: when(sheetState.until) })}</p>}
                 </CardHeader>
                 <CardContent className="space-y-3">

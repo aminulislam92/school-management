@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryState, parseDeadline, parseExtensionForm } from "./marks-window";
+import { cleanNote, coversSheet, entryState, parseDeadline, parseExtensionForm, parseRequestForm, parseUntil, REQUEST_REASON_MAX } from "./marks-window";
 
 const at = (s: string) => new Date(s);
 const deadline = at("2026-11-20T17:59:00Z"); // 20 Nov 23:59 Dhaka
@@ -44,5 +44,27 @@ describe("parseDeadline / parseExtensionForm", () => {
     expect(parseExtensionForm({ staffId: "7", sheet: "4:31", until: "2026-11-20T23:59", reason: "late" }, now)).toEqual({ ok: true, data: { staffId: 7, sheet, until: deadline, reason: "late" } });
     expect(parseExtensionForm({ staffId: "", sheet: "x", until: "2026-11-16T10:00", reason: "a" }, now)).toEqual({ ok: false, errors: { staffId: "teacher", sheet: "sheet", until: "past", reason: "reason" } });
     expect(parseExtensionForm({ staffId: "7", sheet: "", until: "2027-01-30T10:00", reason: "late" }, now)).toEqual({ ok: false, errors: { until: "tooFar" } });
+  });
+});
+
+describe("requests", () => {
+  const now = at("2026-11-16T12:00:00Z");
+  it("a reason of at least 3 characters; this sheet or all sheets", () => {
+    expect(parseRequestForm({ reason: "  খাতা  দেরিতে পেয়েছি " })).toEqual({ ok: true, data: { all: false, reason: "খাতা দেরিতে পেয়েছি" } });
+    expect(parseRequestForm({ reason: "late scripts", all: "on" })).toEqual({ ok: true, data: { all: true, reason: "late scripts" } });
+    expect(parseRequestForm({ reason: " ab " })).toEqual({ ok: false, errors: { reason: "reason" } });
+    const r = parseRequestForm({ reason: "ক".repeat(REQUEST_REASON_MAX + 9) });
+    expect(r.ok && r.data.reason.length).toBe(REQUEST_REASON_MAX);
+  });
+  it("the admin's end time and note", () => {
+    expect(parseUntil("2026-11-20T23:59", now)).toEqual({ ok: true, until: deadline });
+    expect(parseUntil("2026-11-16T17:00", now)).toEqual({ ok: false, error: "past" });
+    expect(parseUntil("nope", now)).toEqual({ ok: false, error: "time" });
+    expect(cleanNote("  আগে  জানাননি ")).toBe("আগে জানাননি");
+  });
+  it("a request without a sheet covers every sheet", () => {
+    expect(coversSheet({ sectionId: null, examSubjectId: null }, sheet)).toBe(true);
+    expect(coversSheet({ sectionId: 4, examSubjectId: 31 }, sheet)).toBe(true);
+    expect(coversSheet({ sectionId: 4, examSubjectId: 32 }, sheet)).toBe(false);
   });
 });
