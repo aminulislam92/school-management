@@ -18,7 +18,9 @@
     "cron:dev": "node --env-file=.env scripts/dev-cron.mjs",
     "demo:csv": "node --env-file=.env --import tsx scripts/demo-import-csv.ts",
     "demo:clear": "node --env-file=.env --import tsx scripts/demo-clear-students.ts",
-    "demo:results": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-results.ts"
+    "demo:results": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-results.ts",
+    "e2e": "playwright test",
+    "e2e:setup": "node --conditions=react-server --env-file-if-exists=.env --import tsx e2e/setup.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -47,6 +49,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
     "@types/qrcode": "^1.5.6",

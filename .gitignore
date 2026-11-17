@@ -44,3 +44,8 @@ next-env.d.ts
 
 # Uploaded files (logos, signatures, photos) — see src/server/storage
 /storage/
+
+# browser tests (T7.1, T7.2): the e2e school's logins and ids, and Playwright's reports
+/e2e/.state.json
+/test-results/
+/playwright-report/
