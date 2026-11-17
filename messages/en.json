@@ -927,7 +927,10 @@
     "fourthNeeds": "When it is the 4th, this stays a main subject",
     "fourthNeedsNone": "— none —",
     "fourthNeedsHint": "e.g. Biology for Agriculture: whoever takes Agriculture as the 4th must take Biology as a main subject. With a pick-2 rule, Higher Math then drops out.",
-    "fourthNeedsShort": "As 4th, with: {name}"
+    "fourthNeedsShort": "As 4th, with: {name}",
+    "countsInResult": "Counts in results (GPA and pass/fail)",
+    "countsInResultHint": "Untick: the subject is taught, examined and marked, its marks and grade show in a separate part of the marksheet — but it stays out of GPA, pass/fail, total marks and merit (e.g. Physical Education). After a change, process results again; published results don't change.",
+    "notCounted": "not counted"
   },
   "holidays": {
     "title": "Holidays",
@@ -2740,7 +2743,8 @@
     "toReview": "review page",
     "noReligionTitle": "{n, number} students have no religion subject of their religion in this class",
     "noReligionHint": "Their result would have no religion subject — one subject fewer. Add their religion's subject under Academic → Class subjects, enter the marks, then process.",
-    "roll": "roll {n, number}"
+    "roll": "roll {n, number}",
+    "notCountedNoBlock": "not counted, doesn't block processing"
   },
   "resultReview": {
     "title": "Results",
@@ -2853,7 +2857,8 @@
     "saveRemark": "Save remark",
     "remarkSaved": "Saved",
     "highest": "Highest",
-    "attendanceLine": "Attendance: {attended, number} of {days, number} days{hasRate, select, yes { ({rate, number}%)} other {}}"
+    "attendanceLine": "Attendance: {attended, number} of {days, number} days{hasRate, select, yes { ({rate, number}%)} other {}}",
+    "notCounted": "not counted"
   },
   "marksheet": {
     "title": "Academic Transcript",
@@ -2903,7 +2908,8 @@
     "highest": "Highest",
     "attendance": "Attendance",
     "attendanceDays": "days",
-    "roundingNote": "Fractional marks were made whole (the school's rule)."
+    "roundingNote": "Fractional marks were made whole (the school's rule).",
+    "extraSubjects": "Additional subjects (not counted in the result)"
   },
   "resultSheets": {
     "titles": {
@@ -2954,7 +2960,8 @@
     "notFound": "Result not found.",
     "noEngine": "PDFs can't be made on this server yet.",
     "draftNote": "Not published yet: these lists are for the office only.",
-    "toSheets": "Tabulation and merit list"
+    "toSheets": "Tabulation and merit list",
+    "notCounted": "not counted"
   },
   "admitCard": {
     "title": "Admit Card",
@@ -3120,7 +3127,8 @@
     "fourth": "4th",
     "absent": "Absent",
     "missing": "Not entered",
-    "total": "Total {total} / {full}"
+    "total": "Total {total} / {full}",
+    "notCounted": "not counted"
   },
   "superSms": {
     "title": "SMS",
@@ -3784,7 +3792,8 @@
     "absent": "Absent",
     "total": "Total {total} / {full}",
     "pdf": "Download the marksheet PDF",
-    "remark": "Teacher's remark"
+    "remark": "Teacher's remark",
+    "notCounted": "not counted"
   },
   "portalFees": {
     "title": "Fees",

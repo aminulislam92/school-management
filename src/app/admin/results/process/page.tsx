@@ -130,6 +130,7 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
                           <li key={m.examSubjectId} className="flex justify-between gap-2 px-3 py-1.5">
                             <span>
                               {ready.examNames[m.examId]} · {bn ? m.subjectNameBn : m.subjectNameEn} <span className="font-mono text-xs text-muted-foreground">{m.subjectCode}</span>
+                              {m.extra && <span className="ml-1 text-xs text-muted-foreground">({t("notCountedNoBlock")})</span>}
                             </span>
                             <span className="tabular-nums">{t("missingCount", { n: m.count })}</span>
                           </li>
@@ -156,7 +157,7 @@ async function Process({ searchParams }: { searchParams: SearchParams }) {
                       <Link href={`/admin/results/${current.id}`} className="underline">{t("toReview")}</Link>
                     </p>
                   ) : (
-                    <ProcessButton key={`${cls.id}:${what}`} action={processResultsAction.bind(null, target)} missing={ready.missing.reduce((s, m) => s + m.count, 0)} again={!!current} />
+                    <ProcessButton key={`${cls.id}:${what}`} action={processResultsAction.bind(null, target)} missing={ready.missing.filter((m) => !m.extra).reduce((s, m) => s + m.count, 0)} again={!!current} />
                   )}
                 </>
               )}

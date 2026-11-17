@@ -40,4 +40,10 @@ describe("result sheets", () => {
       [3, [["101", false, false], ["109", false, true]]],
     ]);
   });
+
+  it("a subject the school doesn't count (T4.21): marked in the header, never in the failed list", () => {
+    const withPe = [result(5, "A", 4, 5, false, [sub("1", "101", { failed: true, letter: "F" }), sub("9", "156", { kind: "EXTRA", failed: true, letter: "F" })])];
+    expect(tabulation(withPe).subjects.map((x) => [x.code, x.extra])).toEqual([["101", false], ["156", true]]);
+    expect(failedList(withPe)[0].subjects.map((x) => x.code)).toEqual(["101"]);
+  });
 });

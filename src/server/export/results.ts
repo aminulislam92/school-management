@@ -37,7 +37,7 @@ export async function resultSheetWorkbook(sdb: SchoolDb, school: School, user: U
     const tb = data.tabulation;
     columns = [
       { header: t("section"), width: 7 }, { header: t("roll"), width: 6, kind: "number" }, { header: t("studentId"), width: 11, kind: "text" }, { header: t("student"), width: 24 },
-      ...tb.subjects.flatMap((s): XlsxColumn[] => [{ header: `${name(s)} (${s.code})`, width: 10, kind: "number" }, { header: t("grade"), width: 6 }]),
+      ...tb.subjects.flatMap((s): XlsxColumn[] => [{ header: `${name(s)} (${s.code})${s.extra ? ` — ${t("notCounted")}` : ""}`, width: 10, kind: "number" }, { header: t("grade"), width: 6 }]),
       { header: t("total"), width: 8, kind: "number" }, { header: t("gpa"), width: 6, kind: "number" }, { header: t("grade"), width: 6 }, { header: t("result"), width: 10 }, { header: t("merit"), width: 7, kind: "number" },
     ];
     rows = tb.rows.map((r) => [

@@ -83,7 +83,7 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
         failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: r.details.sectionPosition, remark: r.remark,
         attendance: r.details.attendance ?? null, rounded: !!r.details.rounding,
         subjects: r.details.subjects.map((s) => ({
-          code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH",
+          code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH", extra: s.kind === "EXTRA",
           full: s.full, obtained: s.obtained, highest: s.highest ?? null, letter: s.letter ?? "—", point: s.point, failed: s.failed, absent: s.absent, missing: s.missing,
           // weighted: what the student got in each exam (all papers together), or why not
           perExam: d.weights?.map((w) => {

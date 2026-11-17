@@ -83,10 +83,11 @@ async function Result({ params }: { params: Params }) {
             </thead>
             <tbody>
               {r.subjects.map((s) => (
-                <tr key={s.key} className={cn("border-t", s.failed && "text-destructive")}>
+                <tr key={s.key} className={cn("border-t", s.failed && !s.extra && "text-destructive")}>
                   <td className="py-2">
                     {name(s)}
                     {s.fourth && <span className="ml-1 text-xs text-muted-foreground">({t("fourth")})</span>}
+                    {s.extra && <span className="ml-1 text-xs text-muted-foreground">({t("notCounted")})</span>}
                   </td>
                   <td className="py-2 text-right tabular-nums">{s.absent ? t("absent") : s.missing ? "—" : `${num(s.obtained)} / ${num(s.full)}`}</td>
                   <td className="py-2 pl-3 text-right font-medium">{s.letter}</td>

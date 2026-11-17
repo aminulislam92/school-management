@@ -43,7 +43,7 @@ export async function reviewBatches(sdb: SchoolDb, user: Reviewer, sessionId: nu
 }
 
 export type SubjectDetail = {
-  key: string; code: string; nameBn: string; nameEn: string; kind: "COMPULSORY" | "FOURTH";
+  key: string; code: string; nameBn: string; nameEn: string; kind: "COMPULSORY" | "FOURTH" | "EXTRA"; // EXTRA: not counted (T4.21)
   obtained: number; full: number; percent: number; letter: string | null; point: number | null;
   failed: boolean; failedParts: string[]; absent: boolean; missing: boolean;
   perExam?: Record<string, { examId: number; obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>;

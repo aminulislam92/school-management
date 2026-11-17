@@ -39,7 +39,7 @@ export async function studentResults(sdb: SchoolDb, studentId: number, now: Date
       state: publishState(r.batch, now), visible: isVisible(r.batch, now), publishedAt: r.batch.publishedAt,
       gpa: r.gpa.toNumber(), graded: d.graded, letter: r.letterGrade || "—", passed: r.isPassed, total: r.totalMarks.toNumber(), fullMarks: d.fullMarks,
       failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: d.sectionPosition, remark: remarkOf(r),
-      subjects: d.subjects.map((s) => ({ key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH", obtained: s.obtained, full: s.full, letter: s.letter ?? "—", failed: s.failed, absent: s.absent, missing: s.missing })),
+      subjects: d.subjects.map((s) => ({ key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH", extra: s.kind === "EXTRA", obtained: s.obtained, full: s.full, letter: s.letter ?? "—", failed: s.failed, absent: s.absent, missing: s.missing })),
     };
   }
   for (const r of shown) {

@@ -166,6 +166,15 @@ function Fields({
         )}
       </div>
 
+      {typeNow === "COMPULSORY" && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="countsInResult" defaultChecked={values.countsInResult !== ""} className="mt-1" id="counts-in-result" />
+          <span>
+            {t("countsInResult")}
+            <span className="block text-xs text-muted-foreground">{t("countsInResultHint")}</span>
+          </span>
+        </label>
+      )}
       {canOptional && typeNow === "OPTIONAL" && (
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="fourthOnly" defaultChecked={values.fourthOnly === "on"} onChange={(e) => setFourthOnly(e.target.checked)} className="mt-1" />

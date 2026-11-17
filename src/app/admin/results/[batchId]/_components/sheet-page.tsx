@@ -95,6 +95,7 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
                   <TableHead key={s.key} className="text-center">
                     {name(s)}
                     <div className="font-mono font-normal text-muted-foreground">{s.code}</div>
+                    {s.extra && <div className="text-xs font-normal text-amber-700 dark:text-amber-400">{t("notCounted")}</div>}
                   </TableHead>
                 ))}
                 <TableHead className="text-right">{t("total")}</TableHead>

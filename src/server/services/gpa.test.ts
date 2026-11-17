@@ -90,3 +90,21 @@ describe("rounding fractional marks (the school's choice)", () => {
     expect(gpaResult([subj("a", [paper(59.5, 20)])], S)).toMatchObject({ gpa: 4, letter: "A" });
   });
 });
+
+describe("a subject the school doesn't count (EXTRA, T4.21)", () => {
+  const all = (extra: SubjectInput) => gpaResult([subj("ban", [paper(60, 25)]), subj("eng", [paper(50, 20)]), extra], S);
+  it("gets its own grade, F included", () => {
+    const r = all(subj("pe", [paper(10, 5)], "EXTRA"));
+    expect(r.subjects[2]).toMatchObject({ kind: "EXTRA", letter: "F", failed: true });
+  });
+  it("an F there doesn't fail the student; a good grade doesn't lift the GPA", () => {
+    expect(all(subj("pe", [paper(10, 5)], "EXTRA"))).toMatchObject({ passed: true, failedCount: 0, gpa: 4.5 });
+    expect(all(subj("pe", [paper(70, 30)], "EXTRA"))).toMatchObject({ gpa: 4.5 }); // (5 + 4) / 2, not / 3
+  });
+  it("its marks stay out of the total (merit)", () => {
+    expect(all(subj("pe", [paper(70, 30)], "EXTRA"))).toMatchObject({ totalMarks: 155, fullMarks: 200 });
+  });
+  it("counted again (COMPULSORY), the same marks fail the student", () => {
+    expect(all(subj("pe", [paper(10, 5)]))).toMatchObject({ passed: false, gpa: 0, failedCount: 1, totalMarks: 170 });
+  });
+});

@@ -48,7 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ batc
           titles: { tabulation: t("titles.tabulation"), merit: t("titles.merit"), failed: t("titles.failed") },
           finalResult: t("finalResult"), session: t("session"), section: t("section"), allSections: t("allSections"), draft: t("draft"),
           sl: t("sl"), roll: t("roll"), student: t("student"), studentId: t("studentId"), total: t("total"), gpa: t("gpa"), grade: t("grade"), result: t("result"),
-          merit: t("merit"), sectionMerit: t("sectionMerit"), passed: t("passed"), failed: t("failed"), failedIn: t("failedIn"), absent: t("absent"), missing: t("missing"), fourth: t("fourth"),
+          merit: t("merit"), sectionMerit: t("sectionMerit"), passed: t("passed"), failed: t("failed"), failedIn: t("failedIn"), absent: t("absent"), missing: t("missing"), fourth: t("fourth"), notCounted: t("notCounted"),
           count: t("count", { n: rows }), classTeacher: t("classTeacher"), headTeacher: t("headTeacher"), printed: t("printed"), eiin: "EIIN", none: t(`none.${kind}`),
         },
       }),

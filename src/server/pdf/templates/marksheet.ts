@@ -4,6 +4,7 @@
 //   subjects  code, name, full marks, [each exam's marks — weighted final only], marks, the class's
 //             highest marks (results processed since T4.20), grade, point
 //   summary   total, GPA, grade, result, merit in class and section; attendance; failed subjects
+//   extra     subjects the school doesn't count (T4.21): their own table under the main one
 //   remark    the teacher's comment, when there is one (comment-only classes: the main assessment)
 //   grades    the grade scale (a small table)
 //   signs     class teacher, guardian, head teacher (with the stored signature)
@@ -19,7 +20,7 @@ export type MarksheetLabels = {
   absent: string; leftOut: string; missing: string;
   total: string; gpa: string; letter: string; result: string; passed: string; failed: string; merit: string; sectionMerit: string; failedSubjects: string;
   gradeTable: string; marksRange: string; remark: string;
-  highest: string; attendance: string; attendanceDays: string; roundingNote: string;
+  highest: string; attendance: string; attendanceDays: string; roundingNote: string; extraSubjects: string;
   classTeacher: string; guardian: string; headTeacher: string;
   draft: string; draftNote: string; publishedOn: string; eiin: string; phone: string;
 };
@@ -67,6 +68,7 @@ table { width: 100%; border-collapse: collapse; }
 .marks .note { font-size: 7.5pt; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .weighted-note { margin-top: 1mm; font-size: 7.5pt; color: #555; }
+.extra-title { margin-top: 2.5mm; margin-bottom: 1mm; font-size: 8.5pt; font-weight: 600; color: #555; }
 .summary { margin-top: 3.5mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; }
 .summary div { border: 0.25mm solid #c7d2ea; border-radius: 1.5mm; padding: 1.5mm 2mm; text-align: center; }
 .summary span { display: block; font-size: 7.5pt; color: #555; }
@@ -93,9 +95,33 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
   const hasHighest = s.subjects.some((x) => x.highest !== null); // results processed before T4.20 have none
   const meta = [d.school.address, d.school.phone ? `${l.phone}: ${d.school.phone}` : null, d.school.eiin ? `${l.eiin}: ${d.school.eiin}` : null].filter(Boolean).join(" · ");
   const row = (k: string, v: string | SafeHtml | null) => (v ? html`<tr><td class="k">${k}</td><td>: ${v}</td></tr>` : null);
-  const failedNames = s.subjects.filter((x) => x.failed).map((x) => name(x));
+  // a subject the school doesn't count (T4.21) has its own table, and never makes the student fail
+  const main = s.subjects.filter((x) => !x.extra);
+  const extras = s.subjects.filter((x) => x.extra);
+  const failedNames = main.filter((x) => x.failed).map((x) => name(x));
   const examCell = (e: NonNullable<(typeof s.subjects)[number]["perExam"]>[number]) =>
     e.leftOut ? html`<span class="note">${l.leftOut}</span>` : e.absent ? html`<span class="note">${l.absent}</span>` : e.full === 0 || e.missing ? "—" : html`<span class="num">${o.number(e.obtained)}</span>`;
+
+  const marksTable = (rows: typeof s.subjects, from = 0) => html`<table class="marks">
+    <tr>
+      <th>${l.sl}</th><th>${l.code}</th><th>${l.subject}</th><th>${l.fullMarks}</th>
+      ${weights?.map((w) => html`<th>${w.exam}<br><span class="tag">${o.number(w.weight)}%</span></th>`)}
+      <th>${l.obtained}</th>${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
+    </tr>
+    ${rows.map(
+      (x, i) => html`<tr class="${x.failed && !x.extra ? "fail" : ""}">
+        <td class="num">${o.number(from + i + 1)}</td>
+        <td class="code">${x.code}</td>
+        <td class="name">${name(x)}${x.fourth ? html` <span class="tag">(${l.fourth})</span>` : null}</td>
+        <td class="num">${o.number(x.full)}</td>
+        ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
+        <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
+        ${hasHighest ? html`<td class="num">${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}
+        <td>${x.letter}</td>
+        <td class="num">${x.point === null ? "—" : o.fixed2(x.point)}</td>
+      </tr>`,
+    )}
+  </table>`;
 
   return html`
 <section class="page">
@@ -126,26 +152,11 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
       : null}
   </div>
 
-  <table class="marks">
-    <tr>
-      <th>${l.sl}</th><th>${l.code}</th><th>${l.subject}</th><th>${l.fullMarks}</th>
-      ${weights?.map((w) => html`<th>${w.exam}<br><span class="tag">${o.number(w.weight)}%</span></th>`)}
-      <th>${l.obtained}</th>${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
-    </tr>
-    ${s.subjects.map(
-      (x, i) => html`<tr class="${x.failed ? "fail" : ""}">
-        <td class="num">${o.number(i + 1)}</td>
-        <td class="code">${x.code}</td>
-        <td class="name">${name(x)}${x.fourth ? html` <span class="tag">(${l.fourth})</span>` : null}</td>
-        <td class="num">${o.number(x.full)}</td>
-        ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
-        <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
-        ${hasHighest ? html`<td class="num">${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}
-        <td>${x.letter}</td>
-        <td class="num">${x.point === null ? "—" : o.fixed2(x.point)}</td>
-      </tr>`,
-    )}
-  </table>
+  ${marksTable(main)}
+  ${extras.length
+    ? html`<p class="extra-title">${l.extraSubjects}</p>
+  ${marksTable(extras, main.length)}`
+    : null}
   ${weights ? html`<p class="weighted-note">${l.weightedNote}</p>` : null}
   ${s.rounded ? html`<p class="weighted-note">${l.roundingNote}</p>` : null}
 

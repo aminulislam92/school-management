@@ -8,6 +8,8 @@
 // mark later doesn't change a result until it is processed again. A published batch can't be
 // processed again (unpublish first, T4.9). Marks still to be entered are listed first; the admin
 // can process anyway (those count as missing → F).
+// A compulsory subject the school doesn't count (ClassSubject.countsInResult off, T4.21) goes in
+// as EXTRA: its own grade, outside GPA, pass/fail, total and merit; its missing marks don't block.
 // Also in the snapshot (T4.20): the school's rounding of fractional marks (services/gpa.ts), the
 // class's highest marks in each subject (regular students), and each student's attendance in the
 // session up to the exam's last day (a final result: up to today) — for the marksheet.
@@ -90,7 +92,7 @@ async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
       where: { examId: { in: examIds }, classId: t.classId },
       select: { id: true, examId: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
     }),
-    sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true, subject: { select: { religion: true } } } }),
+    sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true, countsInResult: true, subject: { select: { religion: true } } } }),
   ]);
   const marks = await sdb.mark.findMany({
     where: { examSubjectId: { in: examSubjects.map((s) => s.id) }, enrollmentId: { in: enrollments.map((e) => e.id) } },
@@ -109,12 +111,17 @@ function studentSubjects(s: Student, d: Loaded) {
   const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId, only: onlySubjects(s) };
   const sits = (es: ExamSubject) => sitsSubject(es.subject, d.setup.filter((r) => r.subjectId === es.subject.id), info);
   const order = (subjectId: number) => Math.min(...d.setup.filter((r) => r.subjectId === subjectId).map((r) => r.sortOrder), 9999);
-  const groups = new Map<number, { key: number; code: string; nameBn: string; nameEn: string; fourth: boolean; order: number; papers: Map<number, Map<number, ExamSubject>> }>();
+  // a subject counts unless the class's setup for this student's group leaves it out (T4.21)
+  const counts = (subjectId: number) => {
+    const mine = d.setup.filter((r) => r.subjectId === subjectId && (r.groupId === null || r.groupId === s.groupId));
+    return mine.length === 0 || mine.some((r) => r.countsInResult);
+  };
+  const groups = new Map<number, { key: number; code: string; nameBn: string; nameEn: string; fourth: boolean; counts: boolean; order: number; papers: Map<number, Map<number, ExamSubject>> }>();
   for (const es of d.examSubjects) {
     if (!sits(es)) continue;
     const key = es.subject.paperOfId ?? es.subject.id;
     const head = es.subject.paperOf ?? es.subject;
-    const g = groups.get(key) ?? { key, code: head.code, nameBn: head.nameBn, nameEn: head.nameEn, fourth: s.optionalSubjectId === key || s.optionalSubjectId === es.subject.id, order: order(es.subject.id), papers: new Map() };
+    const g = groups.get(key) ?? { key, code: head.code, nameBn: head.nameBn, nameEn: head.nameEn, fourth: s.optionalSubjectId === key || s.optionalSubjectId === es.subject.id, counts: counts(es.subject.id), order: order(es.subject.id), papers: new Map() };
     const byExam = g.papers.get(es.subject.id) ?? new Map<number, ExamSubject>();
     byExam.set(es.examId, es);
     g.papers.set(es.subject.id, byExam);
@@ -133,7 +140,8 @@ function studentSubjects(s: Student, d: Loaded) {
 
 export type Readiness = {
   students: number;
-  missing: { examId: number; examSubjectId: number; subjectCode: string; subjectNameBn: string; subjectNameEn: string; count: number }[];
+  /** `extra`: a subject the school doesn't count — its missing marks don't block processing */
+  missing: { examId: number; examSubjectId: number; subjectCode: string; subjectNameBn: string; subjectNameEn: string; count: number; extra: boolean }[];
   /** students whose religion has no religion subject in the class: their result would have one subject fewer */
   noReligion: { studentCode: string; nameBn: string; nameEn: string; section: string; roll: number; religion: string }[];
 };
@@ -144,9 +152,18 @@ export async function processReadiness(sdb: SchoolDb, t: ProcessTarget): Promise
   if (!p.ok) return p;
   const d = await load(sdb, t, p.examIds);
   const count = new Map<number, number>();
+  const extra = new Set<number>();
   for (const s of d.enrollments) {
     const { groups, paperInput } = studentSubjects(s, d);
-    for (const g of groups) for (const byExam of g.papers.values()) for (const es of byExam.values()) if (paperInput(es).marks === null) count.set(es.id, (count.get(es.id) ?? 0) + 1);
+    for (const g of groups) {
+      for (const byExam of g.papers.values()) {
+        for (const es of byExam.values()) {
+          if (paperInput(es).marks !== null) continue;
+          count.set(es.id, (count.get(es.id) ?? 0) + 1);
+          if (!g.counts && !g.fourth) extra.add(es.id);
+        }
+      }
+    }
   }
   const religionSetup = d.setup.map((r) => ({ type: r.type, groupId: r.groupId, religion: r.subject.religion }));
   const noReligion = d.enrollments
@@ -155,7 +172,7 @@ export async function processReadiness(sdb: SchoolDb, t: ProcessTarget): Promise
     .map((s) => ({ studentCode: s.student.studentCode, nameBn: s.student.nameBn, nameEn: s.student.nameEn, section: s.section.name, roll: s.roll, religion: s.student.religion }));
   const missing = d.examSubjects
     .filter((es) => count.has(es.id))
-    .map((es) => ({ examId: es.examId, examSubjectId: es.id, subjectCode: es.subject.code, subjectNameBn: es.subject.nameBn, subjectNameEn: es.subject.nameEn, count: count.get(es.id)! }))
+    .map((es) => ({ examId: es.examId, examSubjectId: es.id, subjectCode: es.subject.code, subjectNameBn: es.subject.nameBn, subjectNameEn: es.subject.nameEn, count: count.get(es.id)!, extra: extra.has(es.id) }))
     .sort((a, b) => a.examId - b.examId || a.subjectCode.localeCompare(b.subjectCode));
   return { ok: true, students: d.enrollments.length, missing, noReligion, method: p.method, examNames: p.examNames };
 }
@@ -167,7 +184,7 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
   if (!p.ok) return p;
   const ready = await processReadiness(sdb, t);
   if (!ready.ok) return ready;
-  const missingCount = ready.missing.reduce((s, m) => s + m.count, 0);
+  const missingCount = ready.missing.filter((m) => !m.extra).reduce((s, m) => s + m.count, 0);
   if (missingCount > 0 && !allowMissing) return { ok: false, error: "missing", missing: missingCount };
   const examId = t.kind === "EXAM" ? t.examId! : null;
   const existing = await sdb.resultBatch.findFirst({ where: { sessionId: t.sessionId, classId: t.classId, kind: t.kind, examId }, select: { id: true, status: true } });
@@ -188,14 +205,14 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     let perExam: Record<string, Record<number, { obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>> = {};
     if (p.method === "WEIGHTED") {
       const input: WeightedSubjectInput[] = groups.map((g) => ({
-        key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY",
+        key: String(g.key), kind: g.fourth ? "FOURTH" : g.counts ? "COMPULSORY" : "EXTRA",
         papers: [...g.papers.values()].map((byExam) => ({ byExam: Object.fromEntries([...byExam].filter(([eid]) => !leftOut.has(`${s.id}:${g.key}:${eid}`)).map(([eid, es]) => [eid, paperInput(es)])) })),
       }));
       const w = weightedGpa(input, p.weights, p.scale, rounding);
       r = w;
       perExam = Object.fromEntries(w.weighted.map((x) => [x.key, Object.fromEntries(p.weights.map((ew) => [ew.examId, x.papers.map((pp) => pp.perExam.find((e) => e.examId === ew.examId)!)]))]));
     } else {
-      const input: SubjectInput[] = groups.map((g) => ({ key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY", papers: [...g.papers.values()].map((byExam) => paperInput(byExam.get(p.examIds[0])!)) }));
+      const input: SubjectInput[] = groups.map((g) => ({ key: String(g.key), kind: g.fourth ? "FOURTH" : g.counts ? "COMPULSORY" : "EXTRA", papers: [...g.papers.values()].map((byExam) => paperInput(byExam.get(p.examIds[0])!)) }));
       r = gpaResult(input, p.scale, rounding);
     }
     const names = new Map(groups.map((g) => [String(g.key), g]));

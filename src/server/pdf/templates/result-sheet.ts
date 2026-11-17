@@ -13,7 +13,7 @@ export type ResultSheetLabels = {
   titles: Record<SheetKind, string>;
   finalResult: string; session: string; section: string; allSections: string; draft: string;
   sl: string; roll: string; student: string; studentId: string; total: string; gpa: string; grade: string; result: string;
-  merit: string; sectionMerit: string; passed: string; failed: string; failedIn: string; absent: string; missing: string; fourth: string;
+  merit: string; sectionMerit: string; passed: string; failed: string; failedIn: string; absent: string; missing: string; fourth: string; notCounted: string;
   count: string; // already filled: "৩২ জন"
   classTeacher: string; headTeacher: string; printed: string; eiin: string; none: string;
 };
@@ -87,7 +87,7 @@ function tabulationTable(o: Options): SafeHtml {
   return html`<table class="list">
 <thead><tr>
   <th>${l.roll}</th><th class="name">${l.student}</th>
-  ${t.subjects.map((s) => html`<th>${name(s)}<br><span class="code">${s.code}</span></th>`)}
+  ${t.subjects.map((s) => html`<th>${name(s)}<br><span class="code">${s.code}</span>${s.extra ? html`<br><span class="code">(${l.notCounted})</span>` : null}</th>`)}
   <th>${l.total}</th><th>${l.gpa}</th><th>${l.grade}</th><th>${l.result}</th><th>${l.merit}</th>
 </tr></thead>
 <tbody>

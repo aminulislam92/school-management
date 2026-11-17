@@ -3,12 +3,13 @@
 //               then total, GPA, grade, result, merit
 //   merit       passed students by merit (GPA → total → roll, as processing placed them)
 //   failed      students who failed, by section and roll, with the subjects they failed in
+//   (a subject the school doesn't count, T4.21: marked in the header, never in the failed list)
 // No database here (only BatchDetail's shape), so the page, the PDF and the Excel file all
 // show the same rows, and the rules have unit tests.
 import type { BatchDetail } from "./review";
 
 type Result = BatchDetail["results"][number];
-export type SheetSubject = { key: string; code: string; nameBn: string; nameEn: string };
+export type SheetSubject = { key: string; code: string; nameBn: string; nameEn: string; extra: boolean }; // extra: not counted (T4.21)
 export type SheetCell = { obtained: number; letter: string; failed: boolean; absent: boolean; missing: boolean; fourth: boolean } | null;
 
 const byRoll = (a: Result, b: Result) => a.enrollment.section.name.localeCompare(b.enrollment.section.name) || a.enrollment.roll - b.enrollment.roll;
@@ -25,7 +26,7 @@ function row(r: Result) {
 /** Subjects in the order students first have them (compulsory first, as processing listed them). */
 export function sheetSubjects(results: readonly Result[]): SheetSubject[] {
   const seen = new Map<string, SheetSubject>();
-  for (const r of results) for (const s of r.details.subjects) if (!seen.has(s.key)) seen.set(s.key, { key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn });
+  for (const r of results) for (const s of r.details.subjects) if (!seen.has(s.key)) seen.set(s.key, { key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, extra: s.kind === "EXTRA" });
   return [...seen.values()];
 }
 
@@ -54,7 +55,7 @@ export function failedList(results: readonly Result[]) {
   return results
     .filter((r) => !r.isPassed)
     .sort(byRoll)
-    .map((r) => ({ ...row(r), subjects: r.details.subjects.filter((s) => s.failed).map((s) => ({ code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, absent: s.absent, missing: s.missing })) }));
+    .map((r) => ({ ...row(r), subjects: r.details.subjects.filter((s) => s.failed && s.kind !== "EXTRA").map((s) => ({ code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, absent: s.absent, missing: s.missing })) }));
 }
 
 export type SheetKind = "tabulation" | "merit" | "failed";

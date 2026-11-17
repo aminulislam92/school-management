@@ -6,6 +6,8 @@
 //            two-paper subject the parts of both papers are added first (board rule) —
 //            or when the student was absent / has no marks.
 //   GPA      compulsory subjects (religion counts as compulsory) give their points;
+//            an EXTRA subject (the school doesn't count it, e.g. Physical Education; T4.21) gets
+//            its own grade, but stays out of the GPA, pass/fail, the total marks and the merit;
 //            any compulsory F → GPA 0.00 (failed);
 //            the 4th subject adds only what is above 2 (A+ 5 → +3, B 3 → +1, F → nothing);
 //            GPA = points ÷ number of compulsory subjects, at most 5.00, two decimals.
@@ -57,11 +59,12 @@ export type PaperInput = {
   /** null = no marks entered. */
   marks: { written: number | null; mcq: number | null; practical: number | null; absent: boolean } | null;
 };
-export type SubjectInput = { key: string; kind: "COMPULSORY" | "FOURTH"; papers: readonly PaperInput[] };
+export type SubjectKind = "COMPULSORY" | "FOURTH" | "EXTRA";
+export type SubjectInput = { key: string; kind: SubjectKind; papers: readonly PaperInput[] };
 
 export type SubjectResult = {
   key: string;
-  kind: "COMPULSORY" | "FOURTH";
+  kind: SubjectKind;
   obtained: number; // marks of all papers
   full: number;
   percent: number; // two decimals
@@ -121,7 +124,7 @@ export type GpaResult = {
   passed: boolean;
   /** GPA before the 5.00 cap (shows how much the 4th subject added) */
   uncapped: number | null;
-  totalMarks: number; // all subjects, for the merit list
+  totalMarks: number; // the counted subjects (not EXTRA), for the merit list
   fullMarks: number;
   failedCount: number; // compulsory subjects failed
 };
@@ -131,8 +134,9 @@ export function gpaResult(subjects: readonly SubjectInput[], scale: readonly Gra
   const compulsory = results.filter((r) => r.kind === "COMPULSORY");
   const fourth = results.filter((r) => r.kind === "FOURTH");
   const failedCount = compulsory.filter((r) => r.failed).length;
-  const totalMarks = fromH(results.reduce((s, r) => s + h(r.obtained), 0));
-  const fullMarks = fromH(results.reduce((s, r) => s + h(r.full), 0));
+  const counted = results.filter((r) => r.kind !== "EXTRA");
+  const totalMarks = fromH(counted.reduce((s, r) => s + h(r.obtained), 0));
+  const fullMarks = fromH(counted.reduce((s, r) => s + h(r.full), 0));
   const graded = scale.length > 0 && compulsory.length > 0;
   if (!graded) return { subjects: results, gpa: null, letter: null, passed: failedCount === 0, uncapped: null, totalMarks, fullMarks, failedCount };
   if (failedCount > 0) {

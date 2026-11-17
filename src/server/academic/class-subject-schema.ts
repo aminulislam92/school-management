@@ -35,13 +35,19 @@ export const ClassSubjectInput = z.object({
     .optional()
     .transform((v) => (!v ? null : Number(v)))
     .refine((v) => v === null || (Number.isInteger(v) && v > 0), { message: "fourthNeeds" }),
+  // COMPULSORY only (T4.21): off = taught and marked, but outside GPA, pass/fail, total and merit.
+  // Missing (an import, an older caller) = counts; the form sends "" when unticked.
+  countsInResult: z.union([z.boolean(), z.string()]).optional().transform((v) => v === undefined || v === true || v === "on" || v === "true"),
 });
 export type ClassSubjectInput = z.infer<typeof ClassSubjectInput>;
 
 export const CLASS_SUBJECT_FIELDS = [
   "classId", "subjectId", "groupId", "type",
-  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder", "fourthOnly", "fourthNeedsId",
+  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder", "fourthOnly", "fourthNeedsId", "countsInResult",
 ] as const;
+
+/** Only a compulsory subject can be left out of results; every other kind always counts. */
+export const countsFor = (input: { type: string; countsInResult: boolean }) => input.type !== "COMPULSORY" || input.countsInResult;
 
 export function parseClassSubjectForm(formData: FormData) {
   return ClassSubjectInput.safeParse(Object.fromEntries(CLASS_SUBJECT_FIELDS.map((k) => [k, String(formData.get(k) ?? "")])));

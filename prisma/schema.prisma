@@ -937,6 +937,7 @@ model ClassSubject {
   type          SubjectType @default(COMPULSORY)
   fourthOnly    Boolean     @default(false) // OPTIONAL only: may be taken only as the 4th subject (e.g. Agriculture, Home Science)
   fourthNeedsId Int? // a 4th-only subject: when it is the 4th, this subject (an elective, as offered: a two-paper subject's parent) must be a main one — Agriculture → Biology
+  countsInResult Boolean    @default(true) // COMPULSORY only: false = taught and marked, but outside GPA, pass/fail, total and merit (e.g. Physical Education; T4.21)
   writtenFull   Int         @default(0)
   writtenPass   Int         @default(0)
   mcqFull       Int         @default(0)

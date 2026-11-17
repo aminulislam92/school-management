@@ -638,10 +638,11 @@ async function ResultsTab({ studentId, staffView }: { studentId: number; staffVi
                     </thead>
                     <tbody>
                       {r.subjects.map((s) => (
-                        <tr key={s.key} className={cn("border-t", s.failed && "text-destructive")}>
+                        <tr key={s.key} className={cn("border-t", s.failed && !s.extra && "text-destructive")}>
                           <td className="py-1">
                             {name(s)} <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
                             {s.fourth && <span className="ml-1 text-xs text-muted-foreground">({t("fourth")})</span>}
+                            {s.extra && <span className="ml-1 text-xs text-muted-foreground">({t("notCounted")})</span>}
                           </td>
                           <td className="py-1 text-right tabular-nums">{s.absent ? t("absent") : s.missing ? t("missing") : `${num(s.obtained)} / ${num(s.full)}`}</td>
                           <td className="py-1 pl-3">{s.letter}</td>

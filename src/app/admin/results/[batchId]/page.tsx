@@ -193,7 +193,7 @@ type Row = BatchDetail["results"][number];
 type T = Awaited<ReturnType<typeof getTranslations<"resultReview">>>;
 
 function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: BatchDetail; t: T; num: (n: number) => string; name: (x: { nameBn: string | null; nameEn: string }) => string; examName: (id: number) => string; mayAdjust: boolean }) {
-  const failedNames = r.details.subjects.filter((s) => s.failed).map((s) => s.code);
+  const failedNames = r.details.subjects.filter((s) => s.failed && s.kind !== "EXTRA").map((s) => s.code);
   const hasHighest = r.details.subjects.some((s) => s.highest != null); // processed since T4.20
   const att = r.details.attendance;
   return (
@@ -242,10 +242,11 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
           </thead>
           <tbody>
             {r.details.subjects.map((s) => (
-              <tr key={s.key} className={cn("border-t", s.failed && "text-destructive")} data-subject={s.code}>
+              <tr key={s.key} className={cn("border-t", s.failed && s.kind !== "EXTRA" && "text-destructive", s.kind === "EXTRA" && "text-muted-foreground")} data-subject={s.code}>
                 <td className="py-1">
                   {name(s)} <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
                   {s.kind === "FOURTH" && <span className="ml-1 text-xs text-muted-foreground">({t("fourth")})</span>}
+                  {s.kind === "EXTRA" && <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">({t("notCounted")})</span>}
                 </td>
                 <td className="py-1 text-right tabular-nums">{num(s.obtained)} / {num(s.full)}</td>
                 <td className="py-1 text-right tabular-nums">{num(s.percent)}</td>

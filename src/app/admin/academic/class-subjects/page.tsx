@@ -150,6 +150,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                           </TableCell>
                           <TableCell>
                             <Badge variant={r.type === "COMPULSORY" ? "secondary" : "outline"}>{t(r.type === "OPTIONAL" && r.fourthOnly ? "fourthOnlyShort" : `types.${r.type}`)}</Badge>
+                            {!r.countsInResult && <Badge variant="outline" className="ml-1 border-amber-400 text-amber-700 dark:text-amber-400" data-not-counted={r.subject.code}>{t("notCounted")}</Badge>}
                             {r.fourthNeedsId && <span className="mt-0.5 block text-xs text-muted-foreground" data-needs={r.subject.code}>{t("fourthNeedsShort", { name: subjectName.get(r.fourthNeedsId) ?? "" })}</span>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">{marks(r.writtenFull, r.writtenPass)}</TableCell>
@@ -190,7 +191,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
                 subjects={subjects.map((s) => ({ id: s.id, label: `${s.code} ${name(s)}${s.isCombined ? ` (${t("twoPapers")})` : ""}`, religion: s.religion, isCombined: s.isCombined }))}
                 groups={activeGroups.map((g) => ({ id: g.id, name: name(g) }))}
                 partners={partners}
-                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", fourthOnly: "", fourthNeedsId: "", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
+                initial={{ subjectId: "", groupId: "", type: "COMPULSORY", fourthOnly: "", fourthNeedsId: "", countsInResult: "on", writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }}
               />
             </CardContent>
           </Card>
