@@ -21,6 +21,7 @@ import {
   type SessionPayload,
 } from "./session-token";
 import { can, ForbiddenError, isStaff, type Permission } from "./permissions";
+import { sessionFitsSite } from "./session-site";
 
 /** Where a user lands after login. */
 export function homePathFor(roles: Role[]): string {
@@ -54,12 +55,12 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const session = await verifySession(token);
   if (!session) return null;
 
+  // Only this site's own cookie (session-site.ts, unit tested). A suspended or closed school logs
+  // everyone out at once (T1.12).
   const tenant = await getTenantHost();
-  if (tenant.kind === "root") return session.sch === null ? session : null;
-
-  // A suspended or closed school logs everyone out at once (T1.12).
+  if (tenant.kind === "root") return sessionFitsSite(session.sch, { kind: "root" }) ? session : null;
   const school = await getCurrentSchool();
-  return school && school.status === "ACTIVE" && session.sch === school.id ? session : null;
+  return sessionFitsSite(session.sch, { kind: "school", school: school ?? null }) ? session : null;
 });
 
 /**
