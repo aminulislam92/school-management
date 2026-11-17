@@ -9,6 +9,7 @@ import { studentAttendance } from "./student";
 
 const run = Date.now().toString(36);
 let S: number;
+let other: number; // a second school of this test's own (CI starts from an empty database)
 let actor: number;
 let planId: number;
 const id: Record<string, number> = {};
@@ -27,6 +28,7 @@ beforeAll(async () => {
   );
   if (!r.ok) throw new Error("setup");
   S = r.schoolId;
+  other = (await db.school.create({ data: { code: `sa2o-${run}`, nameBn: "অন্য", nameEn: "Other", levels: ["SECONDARY"] } })).id;
   await db.academicSession.deleteMany({ where: { schoolId: S } });
   id.y25 = (await db.academicSession.create({ data: { schoolId: S, name: "2025", type: "SCHOOL", startDate: new Date("2025-01-01"), endDate: new Date("2025-12-31") } })).id;
   id.y26 = (await db.academicSession.create({ data: { schoolId: S, name: "2026", type: "SCHOOL", isCurrent: true, startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } })).id;
@@ -74,6 +76,7 @@ afterAll(async () => {
   await db.schoolClass.deleteMany({ where });
   await db.schoolSetting.deleteMany({ where });
   await db.school.delete({ where: { id: S } });
+  await db.school.delete({ where: { id: other } });
   await db.user.delete({ where: { id: actor } });
   await db.plan.delete({ where: { id: planId } });
   await db.$disconnect();
@@ -104,7 +107,6 @@ describe("one student's attendance", () => {
 
   it("not enrolled anywhere: nothing; another school's student: nothing", async () => {
     expect(await studentAttendance(sdb(), id.noEnroll, undefined, TODAY)).toBeNull();
-    const otherSchool = (await db.school.findFirstOrThrow({ where: { NOT: { id: S } }, select: { id: true } })).id;
-    expect(await studentAttendance(forSchool(otherSchool), id.student, undefined, TODAY)).toBeNull();
+    expect(await studentAttendance(forSchool(other), id.student, undefined, TODAY)).toBeNull();
   });
 });
