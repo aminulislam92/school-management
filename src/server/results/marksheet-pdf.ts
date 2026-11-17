@@ -21,7 +21,7 @@ const LABELS = [
   "title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll",
   "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing",
   "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange",
-  "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "phone",
+  "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "phone", "remark",
 ] as const satisfies readonly (keyof MarksheetLabels)[];
 
 export async function marksheetPdf(which: MarksheetWhich | null, mode: "staff" | "portal" = "staff"): Promise<Response> {

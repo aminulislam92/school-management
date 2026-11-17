@@ -3,6 +3,7 @@
 //   student   name, father, mother, ID, class, section, group, roll
 //   subjects  code, name, full marks, [each exam's marks — weighted final only], marks, grade, point
 //   summary   total, GPA, grade, result, merit in class and section; failed subjects
+//   remark    the teacher's comment, when there is one (comment-only classes: the main assessment)
 //   grades    the grade scale (a small table)
 //   signs     class teacher, guardian, head teacher (with the stored signature)
 // Not visible yet → a big "খসড়া / DRAFT" across the page.
@@ -16,7 +17,7 @@ export type MarksheetLabels = {
   sl: string; code: string; subject: string; fullMarks: string; obtained: string; weightedNote: string; grade: string; point: string; fourth: string;
   absent: string; leftOut: string; missing: string;
   total: string; gpa: string; letter: string; result: string; passed: string; failed: string; merit: string; sectionMerit: string; failedSubjects: string;
-  gradeTable: string; marksRange: string;
+  gradeTable: string; marksRange: string; remark: string;
   classTeacher: string; guardian: string; headTeacher: string;
   draft: string; draftNote: string; publishedOn: string; eiin: string; phone: string;
 };
@@ -71,6 +72,8 @@ table { width: 100%; border-collapse: collapse; }
 .summary .bad b { color: #b91c1c; }
 .summary .good b { color: #047857; }
 .failed-list { margin-top: 2mm; font-size: 8.5pt; color: #b91c1c; }
+.remark { margin-top: 2.5mm; border: 0.25mm solid #c7d2ea; border-radius: 1.5mm; padding: 1.5mm 2.5mm; font-size: 9pt; white-space: pre-line; }
+.remark b { color: #1e3a8a; }
 .signs { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 16mm; font-size: 8.5pt; }
 .signs > div { width: 42mm; text-align: center; }
 .signs img { height: 11mm; max-width: 40mm; object-fit: contain; display: block; margin: 0 auto -1mm; }
@@ -133,7 +136,7 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
         ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
         <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
         <td>${x.letter}</td>
-        <td class="num">${o.fixed2(x.point)}</td>
+        <td class="num">${x.point === null ? "—" : o.fixed2(x.point)}</td>
       </tr>`,
     )}
   </table>
@@ -146,6 +149,7 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
     <div><span>${l.merit} · ${l.sectionMerit}</span><b class="num">${s.merit ? o.number(s.merit) : "—"}</b> · ${s.sectionMerit ? o.number(s.sectionMerit) : "—"}</div>
   </div>
   ${failedNames.length ? html`<p class="failed-list">${l.failedSubjects}: ${failedNames.join(", ")}</p>` : null}
+  ${s.remark ? html`<p class="remark"><b>${l.remark}:</b> ${s.remark}</p>` : null}
 
   <div class="signs">
     <div><div class="line">${l.classTeacher}</div></div>

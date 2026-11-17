@@ -99,7 +99,7 @@ export async function promotionSetup(sdb: SchoolDb, sessionId: number, classId: 
     rows: rows.map((x) => ({
       enrollmentId: x.e.id, studentCode: x.e.student.studentCode, nameBn: x.e.student.nameBn, nameEn: x.e.student.nameEn,
       oldSection: x.e.section.name, oldRoll: x.e.roll, groupId: x.e.groupId,
-      result: x.r ? { passed: x.r.isPassed, gpa: x.r.gpa.toNumber(), letter: x.r.letterGrade || "F", merit: x.r.meritPosition } : null,
+      result: x.r ? { passed: x.r.isPassed, gpa: x.r.gpa.toNumber(), letter: x.r.letterGrade || "—", merit: x.r.meritPosition } : null,
       action: x.action, sectionId: x.section?.id ?? null, roll: rolls.get(x.e.id) ?? null,
     })),
   };

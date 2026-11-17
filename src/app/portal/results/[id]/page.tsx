@@ -65,6 +65,12 @@ async function Result({ params }: { params: Params }) {
           {r.sectionMerit ? <div className="text-xs text-muted-foreground">{t("inSection", { n: r.sectionMerit })}</div> : null}
         </div>
       </div>
+      {r.remark && (
+        <div className="rounded-lg border p-3 text-sm whitespace-pre-line" id="result-remark">
+          <div className="text-xs text-muted-foreground">{t("remark")}</div>
+          {r.remark}
+        </div>
+      )}
       <Card>
         <CardContent className="overflow-x-auto pt-6">
           <table className="w-full text-sm" id="result-subjects">

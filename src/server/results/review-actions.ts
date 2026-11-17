@@ -5,7 +5,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { cancelResultSms, moveResultSms, resultSms, tryAutoSms, type AutoSms } from "@/server/sms/auto";
 import { checkPublishTime } from "./publish-time";
-import { addAdjustment, publishBatch, removeAdjustment, rescheduleBatch, unpublishBatch } from "./review";
+import { addAdjustment, publishBatch, removeAdjustment, rescheduleBatch, saveRemark, unpublishBatch } from "./review";
 
 export type ReviewState = { error?: string; done?: boolean; sms?: AutoSms; values?: Record<string, string>; at?: number };
 
@@ -90,4 +90,15 @@ export async function sendResultSmsAction(batchId: number): Promise<ReviewState>
   const sms = await tryAutoSms(() => resultSms(sdb, school, batchId));
   refresh(batchId);
   return { done: true, sms, at: Date.now() };
+}
+
+/** A teacher's remark on one student's result (admin or the section's class teacher). Field: text. */
+export async function saveRemarkAction(batchId: number, enrollmentId: number, _prev: ReviewState, formData: FormData): Promise<ReviewState> {
+  const user = await assertPermission("result.review");
+  const { school, sdb } = await getSchoolDb();
+  const values = { text: String(formData.get("text") ?? "") };
+  const r = await saveRemark(sdb, school.id, user, { batchId, enrollmentId, text: values.text });
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  revalidatePath(`/admin/results/${batchId}`);
+  return { done: true, at: Date.now() };
 }

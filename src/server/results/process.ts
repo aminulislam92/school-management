@@ -18,6 +18,7 @@ import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
 import { meritPlaces } from "@/server/services/merit";
 import { ONLY_SELECT, onlySubjects, SITTING_WHERE } from "@/server/board/sitting";
 import { checkWeights, weightedGpa, type ExamWeight, type WeightedSubjectInput } from "@/server/services/weighted-result";
+import { scaleForClass } from "./scales";
 
 export type ProcessTarget = { sessionId: number; classId: number; kind: "EXAM" | "FINAL"; examId?: number };
 const SPLIT = { writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true } as const;
@@ -36,15 +37,12 @@ async function plan(sdb: SchoolDb, t: ProcessTarget): Promise<Plan> {
   if (!session || !cls || sessionTypeOf(cls.level as Level) !== session.type) return { ok: false, error: "class" };
   const config = await sdb.resultConfig.findUnique({
     where: { sessionId_classId: { sessionId: t.sessionId, classId: t.classId } },
-    select: { method: true, finalExamId: true, gradeScaleId: true, weights: { select: { examId: true, weightPercent: true } } },
+    select: { method: true, finalExamId: true, weights: { select: { examId: true, weightPercent: true } } },
   });
-  const scaleRow = await sdb.gradeScale.findFirst({
-    where: config ? { id: config.gradeScaleId } : { OR: [{ level: cls.level as Level }, { level: null }] },
-    orderBy: [{ isDefault: "desc" }, { id: "asc" }],
-    select: { name: true, items: { select: { minPercent: true, maxPercent: true, letter: true, point: true, isFail: true } } },
-  });
+  // the config's scale, else the class level's default … (scales.ts); no bands = comment-only
+  const scaleRow = await scaleForClass(sdb, t.sessionId, t.classId);
   if (!scaleRow) return { ok: false, error: "scale" };
-  const scale = scaleRow.items.map((i) => ({ minPercent: i.minPercent.toNumber(), maxPercent: i.maxPercent.toNumber(), letter: i.letter, point: i.point.toNumber(), isFail: i.isFail }));
+  const scale: GradeBand[] = scaleRow.bands;
 
   let method: "EXAM" | "FINAL_ONLY" | "WEIGHTED";
   let examIds: number[];

@@ -19,6 +19,7 @@ describe("automatic SMS text", () => {
   it("GPA, position, class", () => {
     expect(smsGpa("4.5", "A", "bn")).toBe("৪.৫০ (A)");
     expect(smsGpa("0.00", "F", "en")).toBe("0.00 (F)");
+    expect(smsGpa("0.00", "", "bn")).toBe("—"); // comment-only class
     expect([smsInt(3, "bn"), smsInt(null, "bn")]).toEqual(["৩", "—"]);
     expect(smsClass("ষষ্ঠ শ্রেণি", "ক")).toBe("ষষ্ঠ শ্রেণি-ক");
   });

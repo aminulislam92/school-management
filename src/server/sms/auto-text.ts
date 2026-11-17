@@ -42,6 +42,7 @@ export function smsAmount(amount: string, l: SmsLocale): string {
 
 /** GPA with its letter: "৪.৫০ (A)"; a plain number in the other cases. */
 export function smsGpa(gpa: string, letter: string, l: SmsLocale): string {
+  if (letter === "") return "—"; // comment-only class: no GPA
   const g = Number(gpa).toFixed(2);
   return `${l === "bn" ? g.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : g} (${letter})`;
 }

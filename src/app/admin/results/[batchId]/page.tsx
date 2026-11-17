@@ -1,7 +1,8 @@
 // /admin/results/[batchId]?section=12 — one processed result to review (US-7.5): numbers at a
 // glance, every student with merit, GPA and failed subjects (open a row for the subjects).
 // ADMIN: publish now or at a set time (T4.9a) / take back; for a weighted final result, leave an exam out for a student who
-// was absent in it (then process again). A class teacher sees only their own section, read-only.
+// was absent in it (then process again). Admin and class teacher: a remark on each student while not published.
+// A class teacher sees only their own section, and changes nothing else.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,12 +18,13 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { personName } from "@/server/fees/reports";
 import { defaultPublishTime, publishState, toDhakaInput } from "@/server/results/publish-time";
-import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, sendResultSmsAction, unpublishBatchAction } from "@/server/results/review-actions";
+import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, saveRemarkAction, sendResultSmsAction, unpublishBatchAction } from "@/server/results/review-actions";
 import type { SchoolDb } from "@/server/db/school-db";
 import { resultSmsSummary } from "@/server/sms/auto";
 import { batchDetail, type BatchDetail } from "@/server/results/review";
 import { AdjustForm, RemoveAdjustment } from "./adjust-form";
 import { PublishForm, RescheduleForm, ResultSmsForm, UnpublishForm } from "./publish-controls";
+import { RemarkForm } from "./remark-form";
 
 type Params = Promise<{ batchId: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -206,7 +208,7 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
         </span>
         <span className="hidden text-right tabular-nums md:inline">{num(r.totalMarks)}</span>
         <span className="text-right tabular-nums">{r.details.graded ? num(r.gpa) : "—"}</span>
-        <span className="hidden md:inline">{r.letterGrade || "F"}</span>
+        <span className="hidden md:inline">{r.letterGrade || "—"}</span>
         <span className="col-span-3 md:col-span-1">
           {r.isPassed ? (
             <span className="text-emerald-700 dark:text-emerald-400">{t("pass")}</span>
@@ -239,7 +241,7 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
                 </td>
                 <td className="py-1 text-right tabular-nums">{num(s.obtained)} / {num(s.full)}</td>
                 <td className="py-1 text-right tabular-nums">{num(s.percent)}</td>
-                <td className="py-1 pl-3">{s.letter ?? "F"}</td>
+                <td className="py-1 pl-3">{s.letter ?? "—"}</td>
                 <td className="py-1 text-xs">
                   {s.absent ? t("absent") : s.missing ? t("missing") : s.failedParts.length ? t("failedParts", { parts: s.failedParts.map((p) => t(`parts.${p}`)).join(", ") }) : ""}
                 </td>
@@ -248,6 +250,14 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
           </tbody>
         </table>
         {d.weights && <Absences r={r} d={d} t={t} examName={examName} mayAdjust={mayAdjust} />}
+        {d.canRemark ? (
+          <RemarkForm action={saveRemarkAction.bind(null, d.batch.id, r.enrollment.id)} initial={r.remark ?? ""} />
+        ) : r.remark ? (
+          <p className="rounded-md border p-2 text-sm whitespace-pre-line" data-remark>
+            <span className="block text-xs font-medium text-muted-foreground">{t("remark")}</span>
+            {r.remark}
+          </p>
+        ) : null}
       </div>
     </details>
   );

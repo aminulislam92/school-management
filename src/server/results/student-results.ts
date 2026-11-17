@@ -24,6 +24,12 @@ export async function studentResults(sdb: SchoolDb, studentId: number, now: Date
     },
   });
   const shown = rows.filter((r) => withDrafts || isVisible(r.batch, now));
+  // the teacher's remark on each result (kept apart from the snapshot, review.ts)
+  const remarks = shown.length === 0 ? [] : await sdb.resultRemark.findMany({
+    where: { OR: shown.map((r) => ({ batchId: r.batch.id, enrollmentId: r.enrollment.id })) },
+    select: { batchId: true, enrollmentId: true, text: true },
+  });
+  const remarkOf = (r: (typeof rows)[number]) => remarks.find((x) => x.batchId === r.batch.id && x.enrollmentId === r.enrollment.id)?.text ?? null;
   type Item = ReturnType<typeof item>;
   const sessions = new Map<number, { id: number; name: string; start: Date; class: { nameBn: string; nameEn: string }; section: string; roll: number; results: Item[] }>();
   function item(r: (typeof rows)[number]) {
@@ -31,9 +37,9 @@ export async function studentResults(sdb: SchoolDb, studentId: number, now: Date
     return {
       resultId: r.id, batchId: r.batch.id, kind: r.batch.kind, exam: r.batch.exam?.name ?? null, examStart: r.batch.exam?.startDate ?? null,
       state: publishState(r.batch, now), visible: isVisible(r.batch, now), publishedAt: r.batch.publishedAt,
-      gpa: r.gpa.toNumber(), graded: d.graded, letter: r.letterGrade || "F", passed: r.isPassed, total: r.totalMarks.toNumber(), fullMarks: d.fullMarks,
-      failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: d.sectionPosition,
-      subjects: d.subjects.map((s) => ({ key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH", obtained: s.obtained, full: s.full, letter: s.letter ?? "F", failed: s.failed, absent: s.absent, missing: s.missing })),
+      gpa: r.gpa.toNumber(), graded: d.graded, letter: r.letterGrade || "—", passed: r.isPassed, total: r.totalMarks.toNumber(), fullMarks: d.fullMarks,
+      failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: d.sectionPosition, remark: remarkOf(r),
+      subjects: d.subjects.map((s) => ({ key: s.key, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH", obtained: s.obtained, full: s.full, letter: s.letter ?? "—", failed: s.failed, absent: s.absent, missing: s.missing })),
     };
   }
   for (const r of shown) {

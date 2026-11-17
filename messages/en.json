@@ -2564,7 +2564,8 @@
       "locked": "Marks are locked; nothing was saved.",
       "notAllowed": "You can't enter marks for this section and subject.",
       "student": "The sheet changed meanwhile; refresh the page.",
-      "notFound": "Exam not found."
+      "notFound": "Exam not found.",
+      "closed": "Marks entry has closed; not saved. You need the admin's permission."
     },
     "rowErrors": {
       "aboveFull": "{part}: can't be above full marks ({full, number}).",
@@ -2589,7 +2590,8 @@
       "problems": {
         "unknownStudent": "This Student ID isn't on this sheet.",
         "duplicate": "The same student appears twice.",
-        "absentWithMarks": "Marked absent but also has marks."
+        "absentWithMarks": "Marked absent but also has marks.",
+        "closed": "Marks entry for this subject has closed."
       },
       "errors": {
         "noFile": "Choose an Excel file.",
@@ -2599,7 +2601,8 @@
         "partsChanged": "The subject's marks split changed after this file was downloaded. Download a new template.",
         "empty": "No marks were found in the file.",
         "notAllowed": "You can't enter marks for this section and subject.",
-        "locked": "Marks are locked."
+        "locked": "Marks are locked.",
+        "closed": "Marks entry has closed. You need the admin's permission."
       }
     },
     "section": {
@@ -2615,7 +2618,15 @@
       "save": "Save {n, number} marks",
       "saved": "{n, number} marks saved in {subjects, number} subjects."
     },
-    "irregular": "irregular"
+    "irregular": "irregular",
+    "deadlineAhead": "Marks entry closes at {time}. After that marks can't be entered or changed.",
+    "deadlinePast": "Marks entry closed at {time}. To enter or change marks you need the admin's permission.",
+    "deadlineAdmin": "Marks entry closes for teachers at {time}. You can always enter.",
+    "deadlineAdminPast": "Marks entry closed for teachers at {time}. Give permission on the exam's page. You can always enter.",
+    "closedShort": "Closed",
+    "closedHint": "Marks entry for this sheet has closed; you can only look. With the admin's permission you can enter again.",
+    "extendedHint": "With the admin's permission you can enter marks until {time}.",
+    "until": "until {time}"
   },
   "resultConfig": {
     "title": "Result rules",
@@ -2668,7 +2679,9 @@
       "examNotForClass": "A chosen exam isn't for this class.",
       "session": "Session not found.",
       "class": "Class not found."
-    }
+    },
+    "toScales": "Grade scales",
+    "commentOnly": "comment-only"
   },
   "resultProcess": {
     "title": "Process results",
@@ -2829,7 +2842,11 @@
     "unschedule": "Cancel schedule",
     "marksheets": "Marksheets (PDF)",
     "marksheetsSection": "Marksheets of section {section} (PDF)",
-    "marksheet": "Marksheet (PDF)"
+    "marksheet": "Marksheet (PDF)",
+    "remark": "Teacher's remark",
+    "remarkPlaceholder": "e.g. Very keen on drawing; needs more care with English reading.",
+    "saveRemark": "Save remark",
+    "remarkSaved": "Saved"
   },
   "marksheet": {
     "title": "Academic Transcript",
@@ -2874,7 +2891,8 @@
     "publishedOn": "Published",
     "phone": "Phone",
     "notFound": "Marksheet not found.",
-    "noEngine": "PDFs can't be made on this server yet."
+    "noEngine": "PDFs can't be made on this server yet.",
+    "remark": "Teacher's remark"
   },
   "resultSheets": {
     "titles": {
@@ -3743,7 +3761,8 @@
     "fourth": "4th",
     "absent": "Absent",
     "total": "Total {total} / {full}",
-    "pdf": "Download the marksheet PDF"
+    "pdf": "Download the marksheet PDF",
+    "remark": "Teacher's remark"
   },
   "portalFees": {
     "title": "Fees",
@@ -6000,5 +6019,105 @@
     "group": "Group",
     "phone": "Guardian's mobile",
     "feeDue": "Fee due"
+  },
+  "gradeScales": {
+    "title": "Grade scales",
+    "hint": "Which grade and point a percent of marks gives. Keep a separate scale per level (e.g. for Play–KG), or comment-only assessment without grades. A class's result rules choose its scale; without rules, its level's default scale.",
+    "back": "Result rules",
+    "new": "New scale",
+    "newTitle": "New grade scale",
+    "editTitle": "Edit grade scale",
+    "none": "No grade scales yet.",
+    "saved": "Saved: {name}",
+    "defaultBadge": "Default",
+    "commentOnlyBadge": "Comment-only",
+    "allLevels": "All levels",
+    "levels": {
+      "PRE_PRIMARY": "Play / Nursery / KG",
+      "PRIMARY": "Primary (1–5)",
+      "SECONDARY": "Secondary (6–10)",
+      "HIGHER_SECONDARY": "Higher secondary (11–12)"
+    },
+    "usedBy": "{n, plural, =0 {in no class's rules} one {in # class's rules} other {in # classes' rules}}",
+    "usedWarning": "{n, plural, one {# class's} other {# classes'}} result rules use this scale. Results already processed won't change; process those classes again to use the new scale.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete",
+    "name": "Name",
+    "namePlaceholder": "e.g. Primary scale",
+    "level": "Level",
+    "isDefault": "Default for this level",
+    "isDefaultHint": "A class without result rules uses this scale. The level's earlier default stops being default.",
+    "commentOnly": "Comment-only (no grades or GPA)",
+    "commentOnlyHint": "Results show marks and the teacher's comment, no grade, point or GPA.",
+    "bands": "Grades",
+    "bandsHint": "Write only the percent each grade starts at; where it ends is worked out (just below the grade above). The lowest grade starts at 0 and is the fail grade.",
+    "letter": "Grade",
+    "from": "Starts at (%)",
+    "range": "Percent",
+    "point": "Point",
+    "failBand": "Fail",
+    "remove": "Remove row",
+    "addRow": "Add a grade",
+    "save": "Save",
+    "saving": "Saving…",
+    "fixErrors": "Fix the fields marked red.",
+    "errors": {
+      "name": "Give a name of 2 to 60 characters.",
+      "nameTaken": "Another scale has this name.",
+      "level": "Choose a level.",
+      "letter": "Write a grade of 1 to 3 characters (e.g. A+).",
+      "letterTwice": "The same grade twice.",
+      "percent": "Write a number from 0 to 100 (up to two decimals).",
+      "percentTwice": "Two grades start at the same percent.",
+      "point": "Write a point from 0 to 5.",
+      "pointOrder": "A lower grade can't have more points than the one above it.",
+      "bottomZero": "The lowest grade (fail) must start at 0.",
+      "tooFew": "At least two grades are needed; otherwise choose \"Comment-only\".",
+      "tooMany": "At most 12 grades.",
+      "notFound": "Scale not found."
+    }
+  },
+  "gradeScaleErrors": {
+    "inUse": "A class's result rules use this scale, so it can't be deleted. Give them another scale first.",
+    "lastScale": "The last scale can't be deleted.",
+    "notFound": "Scale not found."
+  },
+  "marksTime": {
+    "title": "Marks entry time",
+    "openBadge": "Open",
+    "closedBadge": "Closed for teachers",
+    "noDeadline": "No deadline: teachers can enter marks any time (unless locked).",
+    "openUntil": "Teachers can enter and change marks until {time}.",
+    "closedSince": "Closed at {time}. Now only teachers with permission can.",
+    "deadline": "Deadline (Bangladesh time)",
+    "deadlineHint": "Save with the field empty for no deadline. The admin can always enter marks; when locked nobody can.",
+    "saveDeadline": "Save",
+    "saved": "Saved.",
+    "extensions": "Permission for a teacher",
+    "extensionsHint": "After the deadline, let one teacher enter marks until a set time: in the whole exam, or in one of their sheets.",
+    "teacher": "Teacher",
+    "pickTeacher": "Choose a teacher",
+    "sheet": "Which sheet",
+    "wholeExam": "All their sheets (whole exam)",
+    "until": "Until",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. was ill; scripts came late",
+    "grant": "Give permission",
+    "granted": "Permission given.",
+    "untilTime": "until {time}",
+    "revoke": "Take back",
+    "noTeachers": "No teacher is assigned to this exam's subjects.",
+    "ranOut": "Permissions that ran out ({n, number})",
+    "errors": {
+      "time": "Give a correct date and time.",
+      "past": "Give a time after now.",
+      "tooFar": "At most 30 days ahead.",
+      "teacher": "Choose a teacher who enters marks in this exam.",
+      "sheet": "Sheet not right.",
+      "notTheirs": "That sheet isn't this teacher's.",
+      "reason": "Write a reason (at least 3 characters).",
+      "notFound": "Not found."
+    }
   }
 }

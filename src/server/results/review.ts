@@ -5,12 +5,15 @@
 //     publish-time.ts); unpublish / cancel the schedule: back, with a reason
 //   - adjustments (weighted final results): leave one exam out for one student's subject when
 //     they were absent in it; takes effect when the result is processed again
+//   - remarks: a teacher's comment on a student's result (admin, or the section's class teacher),
+//     only while the batch isn't published; shown on the marksheet and in the portal
 // Every change is in AuditLog.
 import "server-only";
 import type { Role } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { cleanReason } from "@/server/fees/corrections";
+import { cleanRemark } from "./remark";
 
 export type Reviewer = { id: number; roles: readonly Role[] };
 const isAdmin = (u: Reviewer) => u.roles.includes("ADMIN");
@@ -83,7 +86,9 @@ export async function batchDetail(sdb: SchoolDb, user: Reviewer, batchId: number
       select: { id: true, enrollmentId: true, subjectId: true, examId: true, reason: true, createdAt: true },
     }),
   ]);
-  const all = results.map((r) => ({ ...r, gpa: r.gpa.toNumber(), totalMarks: r.totalMarks.toNumber(), details: r.details as unknown as ResultDetails }));
+  const remarks = await sdb.resultRemark.findMany({ where: { batchId, enrollmentId: { in: results.map((r) => r.enrollment.id) } }, select: { enrollmentId: true, text: true } });
+  const remarkOf = new Map(remarks.map((x) => [x.enrollmentId, x.text]));
+  const all = results.map((r) => ({ ...r, gpa: r.gpa.toNumber(), totalMarks: r.totalMarks.toNumber(), details: r.details as unknown as ResultDetails, remark: remarkOf.get(r.enrollment.id) ?? null }));
   return {
     batch,
     sections,
@@ -97,6 +102,8 @@ export async function batchDetail(sdb: SchoolDb, user: Reviewer, batchId: number
       aPlus: all.filter((r) => r.details.graded && r.gpa === 5).length,
     },
     canManage: isAdmin(user),
+    // the admin and the class teacher (their own section: only those rows are loaded) write remarks
+    canRemark: batch.status !== "PUBLISHED",
   };
 }
 export type BatchDetail = NonNullable<Awaited<ReturnType<typeof batchDetail>>>;
@@ -179,6 +186,30 @@ export async function removeAdjustment(sdb: SchoolDb, schoolId: number, adjustme
   await sdb.$transaction(async (tx) => {
     await tx.resultAdjustment.delete({ where: { id: adjustmentId } });
     await audit(tx, { schoolId, userId: actorId, action: "UNADJUST", entity: "Result", entityId: `${a.enrollment.student.studentCode} / ${a.subject.code}`, before: { leftOutExam: a.examId, reason: a.reason } });
+  });
+  return { ok: true };
+}
+
+/**
+ * Write (or with an empty text, take away) the remark on one student's result. The user must be
+ * able to see that student in the batch (batchDetail: a class teacher only their own section),
+ * and the batch must not be published (unpublish first, like any other change to a result).
+ */
+export async function saveRemark(sdb: SchoolDb, schoolId: number, user: Reviewer, input: { batchId: number; enrollmentId: number; text: string }): Promise<Change> {
+  const d = await batchDetail(sdb, user, input.batchId);
+  const r = d?.results.find((x) => x.enrollment.id === input.enrollmentId);
+  if (!d || !r) return { ok: false, error: "notFound" };
+  if (!d.canRemark) return { ok: false, error: "published" };
+  const text = cleanRemark(input.text);
+  if ((r.remark ?? "") === text) return { ok: true };
+  const where = { batchId_enrollmentId: { batchId: input.batchId, enrollmentId: input.enrollmentId } };
+  await sdb.$transaction(async (tx) => {
+    if (text === "") await tx.resultRemark.delete({ where });
+    else await tx.resultRemark.upsert({ where, update: { text, updatedById: user.id }, create: { schoolId, batchId: input.batchId, enrollmentId: input.enrollmentId, text, updatedById: user.id } });
+    await audit(tx, {
+      schoolId, userId: user.id, action: "REMARK", entity: "Result", entityId: `${r.enrollment.student.studentCode} / ${d.batch.class.nameEn} / ${d.batch.kind === "FINAL" ? "final" : (d.batch.exam?.name ?? "")}`,
+      before: { remark: r.remark ?? "" }, after: { remark: text },
+    });
   });
   return { ok: true };
 }

@@ -368,6 +368,8 @@ model School {
   auditLogs              AuditLog[]
   resultAdjustments      ResultAdjustment[]
   electiveRules          ElectiveRule[]
+  resultRemarks          ResultRemark[]
+  marksExtensions        MarksExtension[]
 }
 
 model SchoolSetting {
@@ -747,6 +749,8 @@ model User {
   admissionDecided  AdmissionApplication[] @relation("AdmissionDecidedBy")
   admissionVerified AdmissionPayment[]     @relation("AdmissionPaymentVerifiedBy")
   scanPairings      ScanPairing[]
+  resultRemarks     ResultRemark[] @relation("ResultRemarkedBy")
+  marksExtensions   MarksExtension[] @relation("MarksExtendedBy")
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -886,6 +890,7 @@ model Section {
   subjectTeachers TeacherSubjectAssignment[]
   routinePeriods  RoutinePeriod[]
   notices         Notice[]
+  marksExtensions MarksExtension[]
 
   @@unique([classId, name, version, shift])
   @@index([schoolId])
@@ -1069,6 +1074,7 @@ model Enrollment {
   electives         EnrollmentSubject[]
   resultAdjustments ResultAdjustment[]
   boardCandidate    BoardCandidate?
+  resultRemarks     ResultRemark[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -1124,6 +1130,7 @@ model Staff {
   classTeacherOf ClassTeacherAssignment[]
   subjectsTaught TeacherSubjectAssignment[]
   routinePeriods RoutinePeriod[]
+  marksExtensions MarksExtension[]
 
   @@unique([schoolId, phone])
 }
@@ -1438,6 +1445,7 @@ model Exam {
   startDate   DateTime? @db.Date
   endDate     DateTime? @db.Date
   marksLocked Boolean   @default(false)
+  marksDeadline DateTime? // after it teachers can't enter or change marks without an extension (MarksExtension); null = none
   createdAt   DateTime  @default(now())
 
   school            School               @relation(fields: [schoolId], references: [id])
@@ -1449,6 +1457,7 @@ model Exam {
   finalOf           ResultConfig[]       @relation("FinalExam")
   resultBatches     ResultBatch[]
   resultAdjustments ResultAdjustment[]
+  marksExtensions   MarksExtension[]
 
   @@index([schoolId, sessionId])
 }
@@ -1482,6 +1491,7 @@ model ExamSubject {
   class   SchoolClass @relation(fields: [classId], references: [id])
   subject Subject     @relation(fields: [subjectId], references: [id])
   marks   Mark[]
+  marksExtensions MarksExtension[]
 
   @@unique([examId, classId, subjectId])
 }
@@ -1558,6 +1568,7 @@ model ResultBatch {
   exam        Exam?           @relation(fields: [examId], references: [id])
   publishedBy User?           @relation(fields: [publishedById], references: [id])
   results     Result[]
+  remarks     ResultRemark[]
 
   @@index([schoolId, sessionId, classId])
 }
@@ -1775,6 +1786,52 @@ model AuditLog {
 
   @@index([schoolId, entity, entityId])
   @@index([schoolId, createdAt])
+}
+
+// The admin lets one teacher enter marks after the exam's marks deadline (US-7.2), until `until`:
+// for the whole exam (no section/subject), or for one sheet (one section's exam subject).
+model MarksExtension {
+  id            Int      @id @default(autoincrement())
+  schoolId      Int
+  examId        Int
+  staffId       Int
+  sectionId     Int? // with examSubjectId: one sheet; both null: every sheet of the teacher's
+  examSubjectId Int?
+  until         DateTime
+  reason        String   @db.VarChar(200)
+  createdById   Int
+  createdAt     DateTime @default(now())
+
+  school      School       @relation(fields: [schoolId], references: [id])
+  exam        Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  staff       Staff        @relation(fields: [staffId], references: [id])
+  section     Section?     @relation(fields: [sectionId], references: [id])
+  examSubject ExamSubject? @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+  createdBy   User         @relation("MarksExtendedBy", fields: [createdById], references: [id])
+
+  @@index([schoolId, examId])
+}
+
+// A teacher's comment on one student's result (US-7.3: comment-only assessment, e.g. Play–KG; any
+// class may have one). Kept apart from Result, so processing again (which rewrites the results)
+// keeps it. Written by the admin or the section's class teacher while the batch isn't published.
+model ResultRemark {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int
+  batchId      Int
+  enrollmentId Int
+  text         String   @db.VarChar(500)
+  updatedById  Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  school     School      @relation(fields: [schoolId], references: [id])
+  batch      ResultBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  enrollment Enrollment  @relation(fields: [enrollmentId], references: [id])
+  updatedBy  User        @relation("ResultRemarkedBy", fields: [updatedById], references: [id])
+
+  @@unique([batchId, enrollmentId])
+  @@index([schoolId])
 }
 
 // An admin's hand adjustment to a weighted final result (US-7.4): a student absent in one exam

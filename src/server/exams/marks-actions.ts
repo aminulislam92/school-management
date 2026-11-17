@@ -7,6 +7,8 @@ import type { MarkPart, RawMark } from "@/server/services/marks";
 import { MAX_UPLOAD_BYTES } from "./marks-excel";
 import { previewMarksUpload, saveMarks, setMarksLocked, type UploadPreview } from "./marks";
 import { MAX_SECTION_BYTES, previewSectionUpload, saveSectionUpload, type SectionPreview } from "./section-marks";
+import { grantExtension, revokeExtension, setMarksDeadline } from "./marks-time";
+import { parseDeadline, parseExtensionForm } from "./marks-window";
 
 export type MarksFormState = {
   error?: string;
@@ -77,4 +79,48 @@ export async function sectionMarksUploadAction(examId: number, sectionId: number
   if (!r.ok) return { preview: r.preview, error: r.error, fileName, at };
   revalidatePath(`/admin/exams/${examId}/marks`);
   return { saved: { n: r.saved, subjects: r.subjects }, fileName, at };
+}
+
+export type MarksTimeState = { errors?: Record<string, string>; values?: Record<string, string>; done?: boolean; at?: number };
+
+const refreshTime = (examId: number) => {
+  revalidatePath(`/admin/exams/${examId}`);
+  revalidatePath(`/admin/exams/${examId}/marks`);
+  revalidatePath("/admin/marks");
+};
+
+/** ADMIN: the exam's marks deadline. Field: deadline (Dhaka time, "" = none). */
+export async function setMarksDeadlineAction(examId: number, _prev: MarksTimeState, formData: FormData): Promise<MarksTimeState> {
+  const user = await assertPermission("exam.manage");
+  const { school, sdb } = await getSchoolDb();
+  const values = { deadline: String(formData.get("deadline") ?? "") };
+  const p = parseDeadline(values.deadline);
+  if (!p.ok) return { errors: { deadline: p.error }, values, at: Date.now() };
+  const r = await setMarksDeadline(sdb, school.id, examId, p.deadline, user.id);
+  if (!r.ok) return { errors: r.errors, values, at: Date.now() };
+  refreshTime(examId);
+  return { done: true, values, at: Date.now() };
+}
+
+/** ADMIN: let one teacher enter marks after the deadline. Fields: staffId, sheet, until, reason. */
+export async function grantExtensionAction(examId: number, _prev: MarksTimeState, formData: FormData): Promise<MarksTimeState> {
+  const user = await assertPermission("exam.manage");
+  const { school, sdb } = await getSchoolDb();
+  const values = Object.fromEntries(["staffId", "sheet", "until", "reason"].map((k) => [k, String(formData.get(k) ?? "")]));
+  const p = parseExtensionForm(values, new Date());
+  if (!p.ok) return { errors: p.errors, values, at: Date.now() };
+  const r = await grantExtension(sdb, school.id, examId, p.data, user.id);
+  if (!r.ok) return { errors: r.errors, values, at: Date.now() };
+  refreshTime(examId);
+  return { done: true, at: Date.now() };
+}
+
+/** ADMIN: take an extension back. Field: id. */
+export async function revokeExtensionAction(examId: number, _prev: { error?: string; at?: number }, formData: FormData): Promise<{ error?: string; at?: number }> {
+  const user = await assertPermission("exam.manage");
+  const { school, sdb } = await getSchoolDb();
+  const r = await revokeExtension(sdb, school.id, examId, Number(formData.get("id")), user.id);
+  if (!r.ok) return { error: r.error, at: Date.now() };
+  refreshTime(examId);
+  return { at: Date.now() };
 }

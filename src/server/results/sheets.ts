@@ -17,7 +17,7 @@ function row(r: Result) {
   return {
     resultId: r.id, studentCode: r.enrollment.student.studentCode, nameBn: r.enrollment.student.nameBn, nameEn: r.enrollment.student.nameEn,
     section: r.enrollment.section.name, roll: r.enrollment.roll,
-    total: r.totalMarks, gpa: r.gpa, graded: r.details.graded, letter: r.letterGrade || "F", passed: r.isPassed,
+    total: r.totalMarks, gpa: r.gpa, graded: r.details.graded, letter: r.letterGrade || "—", passed: r.isPassed,
     merit: r.meritPosition, sectionMerit: r.details.sectionPosition, failedCount: r.failedSubjects,
   };
 }
@@ -37,7 +37,7 @@ export function tabulation(results: readonly Result[]) {
       ...row(r),
       cells: subjects.map((sub): SheetCell => {
         const s = r.details.subjects.find((x) => x.key === sub.key);
-        return s ? { obtained: s.obtained, letter: s.letter ?? "F", failed: s.failed, absent: s.absent, missing: s.missing, fourth: s.kind === "FOURTH" } : null;
+        return s ? { obtained: s.obtained, letter: s.letter ?? "—", failed: s.failed, absent: s.absent, missing: s.missing, fourth: s.kind === "FOURTH" } : null;
       }),
     })),
   };

@@ -10,6 +10,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { fileDataUri } from "@/server/storage/data-uri";
 import { isVisible } from "./publish-time";
 import { batchDetail, type Reviewer } from "./review";
+import { scaleForClass } from "./scales";
 
 /** One PDF holds at most this many marksheets (a big class is ~200). */
 export const MARKSHEET_LIMIT = 300;
@@ -78,11 +79,11 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
         // the names kept on the student first (given on the form or the list), else the parent guardian's
         father: p?.student.fatherName ?? guardian("FATHER"), mother: p?.student.motherName ?? guardian("MOTHER"),
         section: r.enrollment.section.name, roll: r.enrollment.roll, group: p?.group ?? null,
-        gpa: r.gpa, letter: r.letterGrade || "F", graded: r.details.graded, passed: r.isPassed, total: r.totalMarks, fullMarks: r.details.fullMarks,
-        failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: r.details.sectionPosition,
+        gpa: r.gpa, letter: r.letterGrade || "—", graded: r.details.graded, passed: r.isPassed, total: r.totalMarks, fullMarks: r.details.fullMarks,
+        failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: r.details.sectionPosition, remark: r.remark,
         subjects: r.details.subjects.map((s) => ({
           code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH",
-          full: s.full, obtained: s.obtained, letter: s.letter ?? "F", point: s.point ?? 0, failed: s.failed, absent: s.absent, missing: s.missing,
+          full: s.full, obtained: s.obtained, letter: s.letter ?? "—", point: s.point, failed: s.failed, absent: s.absent, missing: s.missing,
           // weighted: what the student got in each exam (all papers together), or why not
           perExam: d.weights?.map((w) => {
             const papers = s.perExam?.[String(w.examId)] ?? [];
@@ -97,16 +98,8 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
 }
 export type MarksheetData = NonNullable<Awaited<ReturnType<typeof marksheetData>>>;
 
-/** The grade scale the class uses (same choice as processing), for the little grade table. */
+/** The grade scale the class uses (same choice as processing, scales.ts), for the little grade table. */
 async function gradeTable(sdb: SchoolDb, sessionId: number, classId: number) {
-  const [config, cls] = await Promise.all([
-    sdb.resultConfig.findUnique({ where: { sessionId_classId: { sessionId, classId } }, select: { gradeScaleId: true } }),
-    sdb.schoolClass.findUnique({ where: { id: classId }, select: { level: true } }),
-  ]);
-  const scale = await sdb.gradeScale.findFirst({
-    where: config ? { id: config.gradeScaleId } : { OR: [{ level: (cls?.level ?? null) as Level | null }, { level: null }] },
-    orderBy: [{ isDefault: "desc" }, { id: "asc" }],
-    select: { items: { orderBy: { minPercent: "desc" }, select: { minPercent: true, maxPercent: true, letter: true, point: true } } },
-  });
-  return (scale?.items ?? []).map((i) => ({ min: i.minPercent.toNumber(), max: i.maxPercent.toNumber(), letter: i.letter, point: i.point.toNumber() }));
+  const scale = await scaleForClass(sdb, sessionId, classId);
+  return (scale?.bands ?? []).map((b) => ({ min: b.minPercent, max: b.maxPercent, letter: b.letter, point: b.point }));
 }

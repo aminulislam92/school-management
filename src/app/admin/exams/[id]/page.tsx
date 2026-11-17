@@ -1,5 +1,6 @@
 // /admin/exams/12?class=9 — one exam (ADMIN, US-7.1): its details and classes, and for each
-// class the subjects with their date and marks split for this exam.
+// class the subjects with their date and marks split for this exam; the marks entry deadline
+// for teachers and the extensions (marks-time-card.tsx).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +20,7 @@ import { ExamForm } from "../_components/exam-form";
 import { examFormOptions } from "../_components/exam-options";
 import { DeleteExam } from "./delete-exam";
 import { LockButton } from "./marks/lock-button";
+import { MarksTimeCard } from "./marks-time-card";
 import { ResetButton, SubjectGrid } from "./subject-grid";
 
 type Params = Promise<{ id: string }>;
@@ -125,6 +127,9 @@ async function Exam({ params, searchParams }: { params: Params; searchParams: Se
               />
             </CardContent>
           </Card>
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <MarksTimeCard sdb={sdb} examId={exam.id} />
+          </Suspense>
           {exam.marks === 0 && exam._count.invoices === 0 && exam._count.resultBatches === 0 && <DeleteExam action={deleteExamAction.bind(null, exam.id)} />}
         </div>
       </div>

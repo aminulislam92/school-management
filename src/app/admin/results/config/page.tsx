@@ -3,7 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import type { Level } from "@prisma/client";
+import { ArrowLeft, Scale, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { configOverview } from "@/server/results/config";
 import { saveResultConfigAction } from "@/server/results/config-actions";
+import { pickScale } from "@/server/results/scale-schema";
 import { ConfigForm } from "./config-form";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -26,9 +28,15 @@ export default async function ResultConfigPage({ searchParams }: { searchParams:
         <ArrowLeft className="size-4" />
         {t("back")}
       </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("hint")}</p>
+        </div>
+        <Link href="/admin/results/scales" className="inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline" id="to-scales">
+          <Scale className="size-4" />
+          {t("toScales")}
+        </Link>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-6xl" />}>
         <Config searchParams={searchParams} />
@@ -54,7 +62,6 @@ async function Config({ searchParams }: { searchParams: SearchParams }) {
   const summary = (c: (typeof o.classes)[number]) =>
     !c.config ? null : c.config.method === "FINAL_ONLY" ? t("summaryFinal", { exam: examName(c, c.config.finalExamId ?? 0) }) : c.config.weights.map((w) => `${examName(c, w.examId)} ${format.number(w.weight)}%`).join(" + ");
   const href = (classId?: number) => `/admin/results/config?session=${session.id}${classId ? `&class=${classId}` : ""}`;
-  const defaultScale = o.scales.find((s) => s.isDefault) ?? o.scales[0];
 
   return (
     <div className="max-w-6xl space-y-4">
@@ -116,10 +123,10 @@ async function Config({ searchParams }: { searchParams: SearchParams }) {
                     key={cls.id}
                     action={saveResultConfigAction.bind(null, session.id, cls.id)}
                     exams={cls.exams.map((e) => ({ id: e.id, name: e.name }))}
-                    scales={o.scales.filter((s) => s._count.items > 0).map((s) => ({ id: s.id, name: s.name }))}
+                    scales={o.scales.map((s) => ({ id: s.id, name: s._count.items > 0 ? s.name : `${s.name} (${t("commentOnly")})` }))}
                     others={o.classes.filter((c) => c.id !== cls.id).map((c) => ({ id: c.id, name: name(c) }))}
                     classNames={Object.fromEntries(o.classes.map((c) => [c.id, name(c)]))}
-                    initial={cls.config ?? { method: cls.exams.length > 1 ? "WEIGHTED" : "FINAL_ONLY", finalExamId: cls.exams.find((e) => e.type === "ANNUAL")?.id ?? null, gradeScaleId: defaultScale?.id ?? 0, weights: [] }}
+                    initial={cls.config ?? { method: cls.exams.length > 1 ? "WEIGHTED" : "FINAL_ONLY", finalExamId: cls.exams.find((e) => e.type === "ANNUAL")?.id ?? null, gradeScaleId: pickScale(o.scales, cls.level as Level)?.id ?? 0, weights: [] }}
                   />
                 )}
               </CardContent>

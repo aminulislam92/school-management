@@ -9,7 +9,7 @@ const subject = (code: string, over: Partial<Student["subjects"][number]> = {}):
 });
 const student = (over: Partial<Student> = {}): Student => ({
   resultId: 1, studentCode: "2026-0001", nameBn: "রহিম উদ্দিন", nameEn: "Rahim Uddin", father: "<b>করিম</b>", mother: null,
-  section: "A", roll: 1, group: null, gpa: 4.5, letter: "A", graded: true, passed: true, total: 450, fullMarks: 500, failedSubjects: 0, merit: 2, sectionMerit: 1,
+  section: "A", roll: 1, group: null, gpa: 4.5, letter: "A", graded: true, passed: true, total: 450, fullMarks: 500, failedSubjects: 0, merit: 2, sectionMerit: 1, remark: null,
   subjects: [subject("101"), subject("109", { obtained: 72, letter: "A", point: 4 })], ...over,
 });
 const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
@@ -21,7 +21,7 @@ const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
   ...over,
 });
 const labels = Object.fromEntries(
-  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone"].map((k) => [k, `[${k}]`]),
+  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark"].map((k) => [k, `[${k}]`]),
 ) as MarksheetLabels;
 const make = (d = data(), fontCss = "") =>
   marksheetHtml({ data: d, labels, bn: true, fontCss, number: (n) => String(n), fixed2: (n) => n.toFixed(2), date: () => "৮ নভে ২০২৬" });
@@ -43,6 +43,17 @@ describe("marksheet HTML", () => {
     expect(h).toContain('<tr class="fail">');
     expect(h).toContain("[failedSubjects]: বিষয় 101");
     expect(h).toContain("[absent]");
+  });
+
+  it("comment-only class: no grade or point, no grade table, the teacher's remark", () => {
+    const h = make(data({ scale: [], students: [student({ graded: false, gpa: 0, letter: "—", remark: "ছবি আঁকায় খুব আগ্রহী।\nআরও পড়া দরকার।", subjects: [subject("101", { letter: "—", point: null })] })] }));
+    expect(h).toContain('<p class="remark"><b>[remark]:</b> ছবি আঁকায় খুব আগ্রহী।\nআরও পড়া দরকার।</p>');
+    expect(h).not.toContain('class="grades"');
+    expect(h).not.toContain(">0.00<");
+  });
+
+  it("no remark → no remark box", () => {
+    expect(make(data())).not.toContain('class="remark"');
   });
 
   it("weighted final: one column per exam, with absent / left out", () => {

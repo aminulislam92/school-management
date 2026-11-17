@@ -16,7 +16,7 @@ import { toEnglishDigits } from "@/lib/bangla";
 import type { SchoolDb } from "@/server/db/school-db";
 import { markLabel, parseMarkRow, type MarkPart, type RawMark } from "@/server/services/marks";
 import { partsOf } from "./marks-excel";
-import { markSheet, myMarkSheets, saveMarks, type MarkSheet, type MarksUser } from "./marks";
+import { markSheet, myMarkSheets, saveMarks, sheetKey, sheetStates, type MarkSheet, type MarksUser } from "./marks";
 
 export const MAX_SECTION_BYTES = 2 * 1024 * 1024;
 const FIRST_ROW = 5;
@@ -111,7 +111,7 @@ const cellText = (v: ExcelJS.CellValue): string => {
 export type SectionProblem = { row: number; column?: string; error: string; subject?: string; part?: MarkPart; full?: number };
 export type SectionChange = { examSubjectId: number; enrollmentId: number; before: string; after: string; raw: RawMark };
 export type SectionPreview =
-  | { ok: false; error: "notAllowed" | "locked" | "notExcel" | "tooBig" | "wrongSheet" | "partsChanged" | "empty" }
+  | { ok: false; error: "notAllowed" | "locked" | "closed" | "notExcel" | "tooBig" | "wrongSheet" | "partsChanged" | "empty" }
   | {
       ok: true;
       subjects: { examSubjectId: number; code: string; nameBn: string; nameEn: string; changes: number; unchanged: number }[];
@@ -131,6 +131,10 @@ export async function previewSectionUpload(sdb: SchoolDb, user: MarksUser, examI
   const sheets = await sectionSheets(sdb, user, examId, sectionId);
   if (!sheets) return { ok: false, error: "notAllowed" };
   if (sheets[0].exam.marksLocked) return { ok: false, error: "locked" };
+  // past the marks deadline, a subject this teacher has no extension for takes no marks
+  const states = await sheetStates(sdb, user, sheets[0].exam, sheets.map((s) => ({ sectionId, examSubjectId: s.examSubject.id })), new Date());
+  if (![...states.values()].some((x) => x.open)) return { ok: false, error: "closed" };
+  const isClosed = (s: MarkSheet) => !states.get(sheetKey(sectionId, s.examSubject.id))?.open;
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(file);
@@ -203,6 +207,10 @@ export async function previewSectionUpload(sdb: SchoolDb, user: MarksUser, examI
       }
       if (JSON.stringify(parsed.mark) === JSON.stringify(student.mark)) {
         unchanged.set(s.examSubject.id, (unchanged.get(s.examSubject.id) ?? 0) + 1);
+        continue;
+      }
+      if (isClosed(s)) {
+        problems.push({ row: r, column: letter(given[0].col), error: "closed", subject });
         continue;
       }
       changes.push({ examSubjectId: s.examSubject.id, enrollmentId: student.enrollmentId, before: markLabel(student.mark), after: markLabel(parsed.mark), raw });
