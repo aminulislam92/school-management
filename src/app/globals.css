@@ -200,3 +200,13 @@ input[type="password"]::-ms-clear {
   .site-new { animation-duration: 2.6s; }
   .site-new::after { animation-duration: 5.2s; }
 }
+
+/* The home page's signboard rises into place once as the page opens (school-home.tsx); still for
+   visitors who asked for less motion. */
+@keyframes site-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-rise { animation: site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both; }
+}

@@ -21,7 +21,7 @@ export function PersonCard({ p }: { p: CardPerson }) {
   const name = p.name;
   const photo = p.photo ? fileUrl(p.photo) : null;
   return (
-    <div className="flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center" id={p.key}>
+    <div className="flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={p.key}>
       <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--site-tint)] ring-2 ring-[var(--site-main)] ring-offset-2">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the school's own small, already-resized photo

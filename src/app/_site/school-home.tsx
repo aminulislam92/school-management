@@ -11,6 +11,8 @@ import type { PublicHome } from "@/server/school/website";
 import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
+import { AlponaFlower, AlponaMark, SectionHeading } from "./alpona";
+import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
 import { FacilitiesRow } from "./facilities";
 import { memberCards, PeopleRow, staffCards } from "./people";
@@ -45,7 +47,6 @@ export async function SchoolHome({
   const slides = home.slides.map((x) => ({ url: fileUrl(x.imageUrl)!, caption: x.caption }));
   const headPhoto = fileUrl(site?.headPhotoUrl);
   const chairPhoto = fileUrl(site?.chairPhotoUrl);
-  const n = (x: number) => format.number(x);
   const year = (y: number) => format.number(y, { useGrouping: false });
   const name = bn ? school.nameBn : school.nameEn;
   const otherName = bn ? school.nameEn : school.nameBn;
@@ -85,7 +86,8 @@ export async function SchoolHome({
           )}
         </div>
         <div className="mx-auto max-w-6xl px-4">
-          <div className="relative -mt-6 max-w-2xl border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20">
+          <div className="site-rise relative -mt-6 max-w-2xl overflow-hidden border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20">
+            <AlponaFlower className="pointer-events-none absolute -right-12 -top-12 size-48 text-white/15 sm:-right-10 sm:-top-10 sm:size-56" />
             <div className="border border-white/40 px-5 py-6 sm:px-8 sm:py-8">
               <h1
                 id="school-name"
@@ -209,9 +211,7 @@ export async function SchoolHome({
       {/* About + notice board */}
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1fr_24rem]">
         <section aria-labelledby="about-title" className="min-w-0">
-          <h2 id="about-title" className="text-2xl font-bold">
-            {t("aboutTitle")}
-          </h2>
+          <SectionHeading id="about-title">{t("aboutTitle")}</SectionHeading>
           <div className="mt-4 max-w-[68ch] text-[1.05rem] leading-8 text-[#2E3A46]">
             {site?.about ? (
               <ReadMore long={isLong(site.about)} more={t("readMore")} less={t("showLess")}>
@@ -234,16 +234,16 @@ export async function SchoolHome({
               id="site-stats"
             >
               {[
-                { k: "students", v: n(stats.students) },
-                { k: "teachers", v: n(stats.staff) },
-                { k: "classes", v: n(stats.classes) },
+                { k: "students", v: stats.students },
+                { k: "teachers", v: stats.staff },
+                { k: "classes", v: stats.classes },
                 ...(site?.foundedYear
-                  ? [{ k: "years", v: n(home.thisYear - site.foundedYear) }]
+                  ? [{ k: "years", v: home.thisYear - site.foundedYear }]
                   : []),
               ].map((s) => (
                 <div key={s.k} className="bg-white p-5">
                   <dd className="text-3xl font-bold text-[var(--site-main)]">
-                    {s.v}
+                    <CountUp value={s.v} locale={bn ? "bn" : "en"} />
                   </dd>
                   <dt className="mt-1 text-sm text-[#56616D]">
                     {t(`stats.${s.k}`)}
@@ -263,6 +263,7 @@ export async function SchoolHome({
             <h2 id="notices-title" className="text-xl font-bold">
               {t("noticesTitle")}
             </h2>
+            <AlponaMark className="mt-1.5 h-3 w-24 text-white/60" />
             {notices.length === 0 ? (
               <p className="mt-4 text-sm text-white/75">{t("noNotices")}</p>
             ) : (
@@ -329,11 +330,13 @@ export async function SchoolHome({
       {(site?.chairMessage || site?.headMessage) && (
         <section
           aria-label={t("messages")}
-          className="bg-[var(--site-tint)]"
+          className="relative overflow-hidden bg-[var(--site-tint)]"
           id="site-messages"
         >
+          <AlponaFlower className="pointer-events-none absolute -left-24 -top-24 size-72 text-[var(--site-main)] opacity-[0.07]" />
+          <AlponaFlower className="pointer-events-none absolute -bottom-28 -right-20 size-80 text-[var(--site-main)] opacity-[0.07]" />
           <div
-            className={`mx-auto grid max-w-8xl items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
+            className={`relative mx-auto grid max-w-8xl items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
           >
             {site.chairMessage && (
               <Message
@@ -373,7 +376,7 @@ export async function SchoolHome({
       {home.committee.members.length > 0 && (
         <section aria-labelledby="committee-title" className="mx-auto w-full max-w-6xl px-4 pt-12" id="site-committee">
           <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 id="committee-title" className="text-2xl font-bold">{home.committee.title || t("committee.title")}</h2>
+            <SectionHeading id="committee-title">{home.committee.title || t("committee.title")}</SectionHeading>
             {home.committee.members.length > 12 && (
               <Link href="/committee" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">
                 {t("people.all", { n: home.committee.members.length })}
@@ -391,7 +394,7 @@ export async function SchoolHome({
             people[group].length > 0 ? (
               <div key={group} id={`site-${group}`}>
                 <div className="mb-5 flex items-end justify-between gap-4">
-                  <h2 className="text-2xl font-bold">{t(`people.${group}`)}</h2>
+                  <SectionHeading>{t(`people.${group}`)}</SectionHeading>
                   {people.counts[group] > people[group].length && (
                     <Link href="/teachers" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">
                       {t("people.all", { n: people.counts[group] })}
@@ -409,7 +412,7 @@ export async function SchoolHome({
       {home.facilities.length > 0 && (
         <section aria-labelledby="facilities-title" className="mx-auto w-full max-w-6xl px-4 pb-12" id="site-facilities">
           <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 id="facilities-title" className="text-2xl font-bold">{t("facilities.title")}</h2>
+            <SectionHeading id="facilities-title">{t("facilities.title")}</SectionHeading>
             <Link href="/facilities" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">{t("facilities.more")}</Link>
           </div>
           <FacilitiesRow rows={home.facilities} />
@@ -468,9 +471,7 @@ function Message({
         />
       )}
       <figure className="max-w-[68ch]">
-        <h2 id={`${id}-title`} className="text-2xl font-bold">
-          {heading}
-        </h2>
+        <SectionHeading id={`${id}-title`}>{heading}</SectionHeading>
         <div className="mt-4 text-[1.05rem] leading-8 text-[#2E3A46]">
           <ReadMore long={isLong(message)} more={more} less={less}>
             <blockquote className="border-l-4 border-[var(--site-main)] pl-5">

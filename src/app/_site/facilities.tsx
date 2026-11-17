@@ -8,11 +8,11 @@ import { ScrollRow } from "./scroll-row";
 function FacilityCard({ f, full }: { f: FacilityRow; full?: boolean }) {
   const img = fileUrl(f.imageUrl);
   return (
-    <article className="flex h-full flex-col border border-[#E2E6EA] bg-white" id={`facility-${f.id}`}>
+    <article className="group flex h-full flex-col border border-[#E2E6EA] bg-white transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={`facility-${f.id}`}>
       <div className="aspect-[4/3] overflow-hidden bg-[var(--site-tint)]">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element -- the school's own resized picture
-          <img src={img} alt="" loading="lazy" className="size-full object-cover" />
+          <img src={img} alt="" loading="lazy" className="size-full object-cover transition duration-500 motion-safe:group-hover:scale-105" />
         ) : (
           <div className="size-full bg-[repeating-linear-gradient(135deg,var(--site-tint)_0_18px,white_18px_36px)]" aria-hidden />
         )}

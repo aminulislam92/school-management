@@ -9,6 +9,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import { siteFooter } from "@/server/school/website";
 import { mapEmbedUrl, mapOpenUrl, usefulLinks } from "@/server/school/site-links";
+import { AlponaBorder } from "./alpona";
 import { address, type SiteSchool } from "./site-chrome";
 
 export async function SiteFooter({ school, schoolId }: { school: SiteSchool; schoolId: number }) {
@@ -27,6 +28,7 @@ export async function SiteFooter({ school, schoolId }: { school: SiteSchool; sch
 
   return (
     <footer className="mt-auto bg-[var(--site-deep)] text-[0.95rem] text-white/80">
+      <div className="bg-[var(--site-main)] py-1.5 text-white/35"><AlponaBorder className="block" /></div>
       <div className={`mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 ${f.mapQuery ? "lg:grid-cols-[1.25fr_1fr_1.15fr_1.2fr]" : "lg:grid-cols-[1.4fr_1fr_1.2fr]"}`}>
         <div>
           <p className="text-lg font-semibold leading-snug text-white">{name}</p>

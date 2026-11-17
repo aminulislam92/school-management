@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { GalleryPhotoRow, GalleryVideoRow } from "@/server/school/gallery";
 import { youtubeEmbed, youtubeThumb } from "@/server/school/gallery-schema";
 import { fileUrl } from "@/server/storage";
+import { SectionHeading } from "./alpona";
 import { PhotoGallery, VideoGallery, type GalleryLabels } from "./gallery-view";
 
 export async function GallerySections({ photos, videos, layout, counts, headingLevel = "h2" }: {
@@ -17,7 +18,7 @@ export async function GallerySections({ photos, videos, layout, counts, headingL
   const H = headingLevel;
   const head = (title: string, n: number | undefined, shown: number, id: string) => (
     <div className="mb-5 flex items-end justify-between gap-4">
-      <H id={id} className={H === "h1" ? "text-3xl font-bold" : "text-2xl font-bold"}>{title}</H>
+      <SectionHeading id={id} as={H}>{title}</SectionHeading>
       {n !== undefined && n > shown && (
         <Link href="/gallery" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">{t("all", { n })}</Link>
       )}

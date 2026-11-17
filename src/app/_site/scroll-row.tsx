@@ -29,7 +29,7 @@ export function ScrollRow({ children, label, prev, next }: { children: React.Rea
   return (
     <div className="relative">
       <ul ref={list} aria-label={label} tabIndex={0}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-main)]">
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pt-2 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-main)]">
         {children}
       </ul>
       {!ends.start && (
