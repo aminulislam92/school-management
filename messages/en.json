@@ -546,7 +546,9 @@
       "streak": "Enter a number from 3 to 30."
     },
     "absentStreakDays": "Absent this many school days in a row",
-    "absentStreakHint": "They appear on the dashboard list, the guardian gets one \"please contact us\" SMS, then the daily absence SMS stops (3 to 30)."
+    "absentStreakHint": "They appear on the dashboard list, the guardian gets one \"please contact us\" SMS, then the daily absence SMS stops (3 to 30).",
+    "smsOnMarksRequest": "Teachers' requests to enter marks, and the answer",
+    "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits)."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -3488,7 +3490,8 @@
     "NOTICE": "Notice",
     "BULK": "Bulk",
     "SYSTEM": "System",
-    "ADMISSION": "Admission"
+    "ADMISSION": "Admission",
+    "STAFF": "Staff"
   },
   "smsLogs": {
     "title": "SMS log",
@@ -3544,14 +3547,20 @@
       "ABSENT_STREAK": "Absent many days",
       "RECEIPT": "Payment receipt",
       "RESULT": "Result",
-      "DUE_REMINDER": "Due reminder"
+      "DUE_REMINDER": "Due reminder",
+      "MARKS_REQUEST": "Marks request (to the admins)",
+      "MARKS_APPROVED": "Request approved (to the teacher)",
+      "MARKS_DECLINED": "Request declined (to the teacher)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
       "ABSENT_STREAK": "Once, when absent the set number of days in a row (settings).",
       "RECEIPT": "Right after a payment.",
       "RESULT": "When a result is published (at its set time if scheduled).",
-      "DUE_REMINDER": "Can be used on the Send SMS page for those who owe fees."
+      "DUE_REMINDER": "Can be used on the Send SMS page for those who owe fees.",
+      "MARKS_REQUEST": "To every admin, when a teacher asks to enter marks after the deadline.",
+      "MARKS_APPROVED": "To the teacher, when the admin approves.",
+      "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3565,7 +3574,11 @@
       "gpa": "GPA (with grade)",
       "position": "Merit position",
       "roll": "Roll",
-      "months": "Months"
+      "months": "Months",
+      "teacher_name": "Teacher's name",
+      "sheet": "Sheet (class-section, subject)",
+      "until": "Until when",
+      "note": "Reason for declining"
     },
     "errors": {
       "required": "Write the text.",

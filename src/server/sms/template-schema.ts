@@ -4,7 +4,7 @@
 // every school (security), and only the platform sets it.
 import { VARS_BY_GROUP } from "./bulk-schema";
 
-export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER"] as const;
+export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER", "MARKS_REQUEST", "MARKS_APPROVED", "MARKS_DECLINED"] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
 export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
@@ -13,6 +13,10 @@ export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
   RECEIPT: ["student_name", "class", "amount", "receipt_no", "date", "school_name"],
   RESULT: ["exam_name", "student_name", "class", "gpa", "position", "school_name"],
   DUE_REMINDER: VARS_BY_GROUP.DUES, // sent from the bulk page
+  // to staff (T4.19): a teacher's request after the marks deadline → the admins; the answer → the teacher
+  MARKS_REQUEST: ["teacher_name", "exam_name", "sheet", "school_name"],
+  MARKS_APPROVED: ["teacher_name", "exam_name", "sheet", "until", "school_name"],
+  MARKS_DECLINED: ["teacher_name", "exam_name", "sheet", "note", "school_name"],
 };
 
 export const TEMPLATE_MAX = 400; // characters (a Bangla SMS of ~6 parts)

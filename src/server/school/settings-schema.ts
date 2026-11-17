@@ -23,6 +23,7 @@ export const GeneralSettingsInput = z.object({
   smsOnAbsent: checkbox,
   smsOnPayment: checkbox,
   smsOnResult: checkbox,
+  smsOnMarksRequest: checkbox, // T4.19: marks requests to the admins, the answer to the teacher
   // T5.8a: absent this many school days in a row → dashboard list, one notice SMS, daily SMS stop
   absentStreakDays: z
     .string()
@@ -31,7 +32,7 @@ export const GeneralSettingsInput = z.object({
 });
 export type GeneralSettingsInput = z.infer<typeof GeneralSettingsInput>;
 
-export const SETTING_TOGGLES = ["studentCanSeeFees", "smsOnAbsent", "smsOnPayment", "smsOnResult"] as const;
+export const SETTING_TOGGLES = ["studentCanSeeFees", "smsOnAbsent", "smsOnPayment", "smsOnResult", "smsOnMarksRequest"] as const;
 
 const dayIndex = (d: string) => (WEEK_DAYS as readonly string[]).indexOf(d);
 

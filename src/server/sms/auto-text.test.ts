@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fillTemplate } from "./parts";
-import { absentKey, resultKey, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale } from "./auto-text";
+import { absentKey, marksDecisionKey, marksRequestKey, resultKey, smsAmount, smsClass, smsDate, smsGpa, smsInt, smsLocale, smsNote, tidySms } from "./auto-text";
 
 describe("automatic SMS text", () => {
   it("dates in the school's language", () => {
@@ -44,5 +44,19 @@ describe("a time inside an SMS", () => {
     expect(smsDateTime(new Date("2026-12-05T08:30:00Z"), "bn")).toBe("৫ ডিসেম্বর, দুপুর ২:৩০");
     expect(smsDateTime(new Date("2026-12-04T18:05:00Z"), "en")).toBe("5 December, 12:05 am");
     expect(smsDateTime(new Date("2026-12-05T10:00:00Z"), "en")).toBe("5 December, 4:00 pm");
+  });
+});
+
+describe("marks request SMS (T4.19)", () => {
+  it("keys: one per request and phone, one answer per request", () => {
+    expect(marksRequestKey(5, "01711000000")).toBe("marks-request:5:01711000000");
+    expect(marksDecisionKey(5)).toBe("marks-decision:5");
+  });
+  it("the admin's note, and no gap when there is none", () => {
+    expect(smsNote(" খাতা জমার সময় শেষ। ", "bn")).toBe("কারণ: খাতা জমার সময় শেষ।");
+    expect(smsNote("too late.", "en")).toBe("Reason: too late.");
+    expect(smsNote("", "bn")).toBe("");
+    expect(tidySms("অনুরোধ নামঞ্জুর হয়েছে।  - ডেমো স্কুল")).toBe("অনুরোধ নামঞ্জুর হয়েছে। - ডেমো স্কুল");
+    expect(tidySms("was declined.  - Demo School")).toBe("was declined. - Demo School");
   });
 });

@@ -81,6 +81,22 @@ export const DEFAULT_SMS_TEMPLATES = [
     bodyEn: "{exam_name}: {student_name} GPA {gpa}, position {position}. - {school_name}",
   },
   {
+    // T4.19: to the school's admins when a teacher asks to enter marks after the deadline
+    key: "MARKS_REQUEST",
+    bodyBn: "{teacher_name} {exam_name}-এ ({sheet}) নম্বর দেওয়ার অনুমতি চেয়েছেন। পরীক্ষার পেজে মঞ্জুর বা নামঞ্জুর করুন। - {school_name}",
+    bodyEn: "{teacher_name} asks to enter marks in {exam_name} ({sheet}). Approve or decline on the exam's page. - {school_name}",
+  },
+  {
+    key: "MARKS_APPROVED",
+    bodyBn: "{teacher_name}, {exam_name}-এ ({sheet}) {until} পর্যন্ত নম্বর দেওয়ার অনুমতি দেওয়া হয়েছে। - {school_name}",
+    bodyEn: "{teacher_name}, you may enter marks in {exam_name} ({sheet}) until {until}. - {school_name}",
+  },
+  {
+    key: "MARKS_DECLINED",
+    bodyBn: "{teacher_name}, {exam_name}-এ ({sheet}) নম্বর দেওয়ার অনুরোধ নামঞ্জুর হয়েছে। {note} - {school_name}",
+    bodyEn: "{teacher_name}, your request to enter marks in {exam_name} ({sheet}) was declined. {note} - {school_name}",
+  },
+  {
     key: "OTP",
     bodyBn: "আপনার লগইন কোড {code}। ৫ মিনিট বৈধ। কাউকে জানাবেন না।",
     bodyEn: "Your login code is {code}. Valid for 5 minutes. Do not share it.",

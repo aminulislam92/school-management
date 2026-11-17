@@ -131,7 +131,7 @@ export async function revokeExtension(sdb: SchoolDb, schoolId: number, examId: n
 /** A teacher asks for an extension, from a sheet that has closed for them (`all`: every sheet of theirs). */
 export async function requestExtension(
   sdb: SchoolDb, schoolId: number, user: MarksUser, examId: number, sheet: { sectionId: number; examSubjectId: number }, input: { all: boolean; reason: string },
-): Promise<{ ok: true } | { ok: false; error: "notAllowed" | "notClosed" | "already" | "tooMany" }> {
+): Promise<{ ok: true; requestId: number } | { ok: false; error: "notAllowed" | "notClosed" | "already" | "tooMany" }> {
   const staff = await sdb.staff.findFirst({ where: { userId: user.id, isActive: true }, select: { id: true, nameEn: true } });
   const list = await myMarkSheets(sdb, user, examId);
   const mine = list?.sheets.find((s) => s.sectionId === sheet.sectionId && s.examSubjectId === sheet.examSubjectId);
@@ -142,14 +142,15 @@ export async function requestExtension(
   const waiting = await sdb.marksExtensionRequest.findMany({ where: { examId, staffId: staff.id, status: "PENDING" }, select: { sectionId: true, examSubjectId: true } });
   if (waiting.some((w) => w.sectionId === scope.sectionId && w.examSubjectId === scope.examSubjectId)) return { ok: false, error: "already" };
   if (waiting.length >= MAX_PENDING) return { ok: false, error: "tooMany" };
-  await sdb.$transaction(async (tx) => {
+  const requestId = await sdb.$transaction(async (tx) => {
     const r = await tx.marksExtensionRequest.create({ data: { schoolId, examId, staffId: staff.id, ...scope, reason: input.reason }, select: { id: true } });
     await audit(tx, {
       schoolId, userId: user.id, action: "MARKS_REQUEST", entity: "Exam", entityId: `${examId} ${list.exam.name}`,
       after: { request: r.id, teacher: staff.nameEn, sheet: input.all ? "all" : `${mine.class.nameEn} ${mine.section} / ${mine.subject.code}`, reason: input.reason },
     });
+    return r.id;
   });
-  return { ok: true };
+  return { ok: true, requestId };
 }
 
 /** This teacher's requests in an exam, newest first (for the marks page). */

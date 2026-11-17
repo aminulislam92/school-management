@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { MarkPart, RawMark } from "@/server/services/marks";
+import { marksDecisionSms, marksRequestSms, tryAutoSms } from "@/server/sms/auto";
 import { MAX_UPLOAD_BYTES } from "./marks-excel";
 import { previewMarksUpload, saveMarks, setMarksLocked, type UploadPreview } from "./marks";
 import { MAX_SECTION_BYTES, previewSectionUpload, saveSectionUpload, type SectionPreview } from "./section-marks";
@@ -134,6 +135,8 @@ export async function requestExtensionAction(examId: number, sectionId: number, 
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };
   const r = await requestExtension(sdb, school.id, user, examId, { sectionId, examSubjectId }, p.data);
   if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
+  // the admins hear of it by SMS (when the school has it on); a problem there never undoes the request
+  await tryAutoSms(() => marksRequestSms(sdb, school, r.requestId));
   refreshTime(examId);
   revalidatePath("/admin");
   return { done: true, at: Date.now() };
@@ -155,6 +158,7 @@ export async function decideRequestAction(examId: number, requestId: number, _pr
     return { errors: { form: "decision" }, values, at: Date.now() };
   }
   if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
+  await tryAutoSms(() => marksDecisionSms(sdb, school, requestId)); // the teacher hears the answer
   refreshTime(examId);
   revalidatePath("/admin");
   return { done: true, at: Date.now() };

@@ -18,6 +18,7 @@ export async function getGeneralSettings(sdb: SchoolDb, schoolId: number) {
         smsOnAbsent: true,
         smsOnPayment: true,
         smsOnResult: true,
+        smsOnMarksRequest: true,
         absentStreakDays: true,
       },
     }),

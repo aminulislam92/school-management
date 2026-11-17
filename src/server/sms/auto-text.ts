@@ -64,3 +64,17 @@ export const receiptKey = (paymentId: number) => `receipt:${paymentId}`;
 /** GPA and position are in it: a result corrected and published again sends one new SMS; the same result never twice. */
 export const resultKey = (batchId: number, enrollmentId: number, gpa: string, position: number | null) => `result:${batchId}:${enrollmentId}:${Number(gpa).toFixed(2)}:${position ?? "-"}`;
 export const resultPrefix = (batchId: number) => `result:${batchId}:`;
+
+// T4.19: marks entry requests (to staff). One per request and phone; the answer once per request.
+export const marksRequestKey = (requestId: number, phone: string) => `marks-request:${requestId}:${phone}`;
+export const marksDecisionKey = (requestId: number) => `marks-decision:${requestId}`;
+
+/** The declining admin's note as it goes into the SMS: "কারণ: …।" — or nothing (no double spaces left). */
+export function smsNote(note: string | null, l: SmsLocale): string {
+  const n = (note ?? "").trim();
+  if (!n) return "";
+  return l === "bn" ? `কারণ: ${n.replace(/[।.]$/, "")}।` : `Reason: ${n.replace(/\.$/, "")}.`;
+}
+
+/** A filled template without the doubled spaces an empty variable leaves. */
+export const tidySms = (text: string) => text.replace(/[ \t]{2,}/g, " ").replace(/ ([।.,])/g, "$1").trim();

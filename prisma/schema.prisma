@@ -269,6 +269,7 @@ enum SmsPurpose {
   BULK
   SYSTEM
   ADMISSION // online admission: fee received, rejected (T6.10)
+  STAFF // to the school's own staff: marks entry requests and the admin's answer (T4.19)
 }
 
 enum SmsCreditType {
@@ -384,6 +385,7 @@ model SchoolSetting {
   smsOnAbsent           Boolean  @default(true)
   smsOnPayment          Boolean  @default(true)
   smsOnResult           Boolean  @default(true)
+  smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt

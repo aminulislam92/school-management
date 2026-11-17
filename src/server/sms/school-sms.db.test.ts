@@ -92,7 +92,7 @@ describe("own texts", () => {
   it("every kind is listed, the built-in text when the school has none (older schools)", async () => {
     await db.smsTemplate.deleteMany({ where: { schoolId: S, key: "ABSENT_STREAK" } });
     const t = await smsTemplates(sdb());
-    expect(t.map((x) => [x.key, x.isDefault])).toEqual([["ABSENT", true], ["ABSENT_STREAK", true], ["RECEIPT", true], ["RESULT", true], ["DUE_REMINDER", true]]);
+    expect(t.map((x) => [x.key, x.isDefault])).toEqual([["ABSENT", true], ["ABSENT_STREAK", true], ["RECEIPT", true], ["RESULT", true], ["DUE_REMINDER", true], ["MARKS_REQUEST", true], ["MARKS_APPROVED", true], ["MARKS_DECLINED", true]]);
   });
 
   it("saved: used for the next SMS, logged; back to the built-in text", async () => {

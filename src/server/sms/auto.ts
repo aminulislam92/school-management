@@ -16,13 +16,18 @@
 //   receipt   at once, with the amount and receipt number
 //   result    each student's GPA and merit position; a scheduled result's SMS waits for the
 //             publish time (moved with it, taken back if it is unpublished)
+//   staff     (T4.19, SchoolSetting.smsOnMarksRequest) a teacher's marks request → every active
+//             admin; the admin's answer → that teacher. Between 09:00 and 21:00 only (else the
+//             next morning), school credits as usual
 import "server-only";
 import { createHash } from "node:crypto";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
-import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, type SmsLocale } from "./auto-text";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, marksDecisionKey, marksRequestKey, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, smsNote, tidySms, type SmsLocale } from "./auto-text";
+import { normalizeBdPhone } from "@/lib/bangla";
+import { daytime } from "./admin-notice";
 import { absenceStreaks, streakLimit } from "@/server/attendance/streaks";
 import { streakSms } from "@/server/services/absence-streak";
 import { kickSms } from "./kick";
@@ -42,16 +47,16 @@ export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms>
   }
 }
 
-type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult";
+type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest";
 
-type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT";
+type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED";
 async function templateBody(sdb: SchoolDb, key: TemplateKey, locale: SmsLocale) {
   const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
   return locale === "bn" ? t.bodyBn : t.bodyEn;
 }
 
 async function prepare(sdb: SchoolDb, toggle: Toggle, key: TemplateKey) {
-  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true } });
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true, smsOnMarksRequest: true } });
   if (!setting?.[toggle]) return null;
   const locale = smsLocale(setting.defaultLocale);
   return { locale, body: await templateBody(sdb, key, locale) };
@@ -292,4 +297,54 @@ export async function admissionExamSms(
       ? `${name}: ${cls} ভর্তি পরীক্ষা ${when}, ${exam.place}। রোল ${smsInt(roll, locale)}। প্রবেশপত্র আবেদনের কপিতে।`
       : `${name}: ${cls} admission test ${when}, ${exam.place}. Roll ${roll}. Admit card: on your application copy.`;
   return send(sdb, school.id, "ADMISSION", items.map((i) => ({ to: i.to, body: body(i.roll), refKey: `adm-exam-${i.applicationId}:${stamp}` })), 0, null);
+}
+
+// ── To staff: marks entry requests (T4.19) ─────────────────────────────────
+
+const requestSelect = {
+  id: true, status: true, note: true, extensionId: true,
+  exam: { select: { name: true } },
+  staff: { select: { nameBn: true, nameEn: true, phone: true, user: { select: { phone: true } } } },
+  section: { select: { name: true, class: { select: { nameBn: true, nameEn: true } } } },
+  examSubject: { select: { subject: { select: { nameBn: true, nameEn: true } } } },
+} satisfies Prisma.MarksExtensionRequestSelect;
+type RequestForSms = Prisma.MarksExtensionRequestGetPayload<{ select: typeof requestSelect }>;
+
+const staffName = (x: { nameBn: string | null; nameEn: string }, l: SmsLocale) => (l === "bn" && x.nameBn ? x.nameBn : x.nameEn);
+function sheetText(r: RequestForSms, l: SmsLocale) {
+  if (!r.section || !r.examSubject) return l === "bn" ? "সব শিট" : "all sheets";
+  return `${smsClass(nameIn(r.section.class, l), r.section.name)}, ${nameIn(r.examSubject.subject, l)}`;
+}
+
+/** A teacher just asked to enter marks after the deadline: tell every active admin of the school. */
+export async function marksRequestSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnMarksRequest", "MARKS_REQUEST");
+  if (!p) return { status: "off" };
+  const r = await sdb.marksExtensionRequest.findUnique({ where: { id: requestId }, select: requestSelect });
+  if (!r || r.status !== "PENDING") return { status: "nothing" };
+  const admins = await sdb.user.findMany({
+    where: { isActive: true, roles: { some: { role: "ADMIN" } } },
+    select: { phone: true, staff: { select: { phone: true } } },
+  });
+  const phones = [...new Set(admins.map((a) => normalizeBdPhone(a.phone ?? "") ?? normalizeBdPhone(a.staff?.phone ?? "")).filter((x): x is string => !!x))];
+  const body = tidySms(fillTemplate(p.body, { teacher_name: staffName(r.staff, p.locale), exam_name: r.exam.name, sheet: sheetText(r, p.locale), school_name: nameIn(school, p.locale) }).text);
+  const items = phones.map((to) => ({ to, body, refKey: marksRequestKey(r.id, to) }));
+  return send(sdb, school.id, "STAFF", items, admins.length - phones.length, daytime(now));
+}
+
+/** The admin answered a request: tell the teacher (approved until …, or declined with the note). */
+export async function marksDecisionSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const r = await sdb.marksExtensionRequest.findUnique({ where: { id: requestId }, select: requestSelect });
+  if (!r || r.status === "PENDING") return { status: "nothing" };
+  const approved = r.status === "APPROVED";
+  const p = await prepare(sdb, "smsOnMarksRequest", approved ? "MARKS_APPROVED" : "MARKS_DECLINED");
+  if (!p) return { status: "off" };
+  const to = normalizeBdPhone(r.staff.phone ?? "") ?? normalizeBdPhone(r.staff.user?.phone ?? "");
+  if (!to) return { status: "nothing" };
+  const until = approved && r.extensionId ? (await sdb.marksExtension.findUnique({ where: { id: r.extensionId }, select: { until: true } }))?.until : null;
+  const body = tidySms(fillTemplate(p.body, {
+    teacher_name: staffName(r.staff, p.locale), exam_name: r.exam.name, sheet: sheetText(r, p.locale), school_name: nameIn(school, p.locale),
+    until: until ? smsDateTime(until, p.locale) : "", note: smsNote(r.note, p.locale),
+  }).text);
+  return send(sdb, school.id, "STAFF", [{ to, body, refKey: marksDecisionKey(r.id) }], 0, daytime(now));
 }
