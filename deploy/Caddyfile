@@ -1,0 +1,40 @@
+# The web server in front of the app (T7.8): HTTPS for every name, certificates from
+# Let's Encrypt, got the first time a name is opened ("on-demand"). Before getting one,
+# Caddy asks the app whether the name is ours or a school's (/api/tls/ask), so nobody can
+# make us request certificates for names that aren't. ROOT_DOMAIN and ACME_EMAIL come from .env.
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://app:3000/api/tls/ask
+	}
+}
+
+# every https name: our domain, www, school subdomains, schools' own domains
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	# only Caddy itself may ask (inside Docker); from outside it doesn't exist
+	respond /api/tls/* 404
+	reverse_proxy app:3000 {
+		# PDFs and the SMS queue can take a while
+		transport http {
+			read_timeout 300s
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+		level WARN
+	}
+}
+
+# plain http → https (Let's Encrypt's http check is answered by Caddy before this)
+http:// {
+	redir https://{host}{uri} permanent
+}

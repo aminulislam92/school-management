@@ -1,8 +1,8 @@
 // A school's own domain (T6.5): saved by the super admin, checked in DNS. Plain `db`.
 // Requests for the domain already reach the school: src/proxy.ts sends any host that isn't
-// ours to the school whose `customDomain` it is (lib/tenant.ts). SSL comes from Cloudflare
-// (Cloudflare for SaaS: the domain is added there as a custom hostname); see the steps on
-// the school's page.
+// ours to the school whose `customDomain` it is (lib/tenant.ts). SSL: on our Docker server Caddy
+// gets it by itself once the CNAME is in place (deploy/Caddyfile, src/server/tls-ask.ts); behind
+// Cloudflare it comes from Cloudflare for SaaS (the steps on the school's page).
 import "server-only";
 import { resolve4, resolveCname } from "node:dns/promises";
 import { Prisma } from "@prisma/client";

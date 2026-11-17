@@ -1,0 +1,17 @@
+# Kept out of the Docker build (T7.8): secrets, local data, build output, tests' leftovers.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+.next
+storage
+backups
+test-results
+playwright-report
+e2e/.state.json
+coverage
+*.log
+tsconfig.tsbuildinfo
+demo-data

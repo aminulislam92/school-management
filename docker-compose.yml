@@ -1,0 +1,98 @@
+# The whole site on one server (T7.8): MySQL, the app, the scheduler and Caddy (HTTPS).
+# Settings come from .env next to this file (copy .env.production.example). First time:
+#   docker compose up -d --build        builds, migrates the database, starts everything
+#   docker compose run --rm -e SUPER_ADMIN_EMAIL=... -e SUPER_ADMIN_PASSWORD='...' migrate node --import tsx scripts/create-super-admin.ts
+# A new version: git pull && docker compose up -d --build   (migrations run again by themselves)
+# Logs: docker compose logs -f app      Data lives in the named volumes below: back them up.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-school}
+      MYSQL_USER: ${DB_USER:-school}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=1G"]
+    volumes: [db-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    logging: *logging
+
+  # Runs the database migrations, then stops; the app waits for it. Also the image for one-off
+  # scripts (create-super-admin, storage:copy).
+  migrate:
+    build: { context: ., target: build }
+    image: school-management-tools
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql://${DB_USER:-school}:${DB_PASSWORD}@db:3306/${DB_NAME:-school}
+      STORAGE_DIR: /app/storage
+    command: ["npx", "prisma", "migrate", "deploy"]
+    volumes: [app-storage:/app/storage]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    logging: *logging
+
+  app:
+    build: { context: ., target: app }
+    image: school-management-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql://${DB_USER:-school}:${DB_PASSWORD}@db:3306/${DB_NAME:-school}
+      STORAGE_DIR: /app/storage
+    volumes: [app-storage:/app/storage]
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    # Chromium for PDFs wants a bigger /dev/shm than Docker's 64 MB
+    shm_size: 512m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+    logging: *logging
+
+  cron:
+    image: node:22-alpine
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+      CRON_BASE_URL: http://app:3000
+      TZ: Asia/Dhaka
+    volumes: ["./scripts/cron.mjs:/cron.mjs:ro"]
+    command: ["node", "/cron.mjs"]
+    depends_on: [app]
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+    logging: *logging
+
+volumes:
+  db-data:
+  app-storage:
+  caddy-data:
+  caddy-config:

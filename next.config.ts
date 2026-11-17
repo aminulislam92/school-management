@@ -17,6 +17,9 @@ const tunnelHost = (() => {
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.app", "*.ngrok.app", ...(tunnelHost ? [tunnelHost] : [])],
   cacheComponents: true,
+  // `npm run build` also writes .next/standalone: a small server.js with only the packages it
+  // uses — what the Docker image runs (T7.8, Dockerfile). `npm run start` works as before.
+  output: "standalone",
   // PDF fonts are read from disk at run time, so tell the build to ship them too.
   outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"] },
   partialPrefetching: true,

@@ -169,7 +169,7 @@
 - [x] **T7.4** GitHub Actions: lint + test প্রতিটি পুশে (`.github/workflows/ci.yml`: lint, `next typegen` + typecheck, `npm test` Chrome-সহ; খালি MySQL 8-এ সব মাইগ্রেশন + `npm run test:db`)
 - [ ] **T7.5** প্রোডাকশন MySQL, ফাইল স্টোরেজ, ডোমেইন ও wildcard সাবডোমেইন, cron সেটআপ, ডিপ্লয়
 - [ ] **T7.6** দৈনিক MySQL ব্যাকআপ ও একবার রিস্টোর টেস্ট
-- [ ] **T7.8** `next.config.ts`-এ `output: "standalone"`, `Dockerfile` ও `docker-compose.yml` (app + MySQL + Caddy, wildcard ও নিজস্ব ডোমেইনের স্বয়ংক্রিয় SSL)
+- [x] **T7.8** `next.config.ts`-এ `output: "standalone"`, `Dockerfile` ও `docker-compose.yml` (app + MySQL + Caddy, wildcard ও নিজস্ব ডোমেইনের স্বয়ংক্রিয় SSL) — on-demand SSL with `/api/tls/ask`, scheduler `scripts/cron.mjs`, guide `docs/deploy.md`
 - [x] **T7.9** ফাইল স্টোরেজ S3-সামঞ্জস্যপূর্ণ API দিয়ে (endpoint, bucket, key সব `.env`-এ), যাতে প্রোভাইডার বদলানো যায় (`STORAGE_DRIVER=s3`, `src/server/storage/s3.ts` + নিজস্ব SigV4 `sigv4.ts`, SDK ছাড়া; `npm run storage:check`, `npm run storage:copy`)
 - [ ] **T7.10** মেইনটেন্যান্স মোড: `.env` বা সুপার অ্যাডমিন থেকে চালু করলে সব স্কুলে "রক্ষণাবেক্ষণ চলছে" পেজ, নতুন এন্ট্রি বন্ধ
 - [ ] **T7.11** ব্যাকআপ ও রিস্টোর স্ক্রিপ্ট: `scripts/backup.sh` (mysqldump + ফাইল), `scripts/restore.sh`
@@ -189,5 +189,5 @@
 | ৪ পরীক্ষা ও রেজাল্ট | 22 | 22 |
 | ৫ SMS, পোর্টাল, ড্যাশবোর্ড | 21 | 21 |
 | ৬ SaaS | 11 | 11 |
-| ৭ টেস্ট ও ডিপ্লয় | 12 | 5 |
-| **মোট** | **129** | **122** |
+| ৭ টেস্ট ও ডিপ্লয় | 12 | 6 |
+| **মোট** | **129** | **123** |

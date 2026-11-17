@@ -52,9 +52,10 @@ function browser(): Promise<Browser> {
         args: [
           "--disable-dev-shm-usage", // small /dev/shm in Docker
           "--font-render-hinting=none", // same letter shapes on every server
-          // Chromium refuses to run as root without this; inside our container the
-          // pages only ever see our own HTML with the network switched off.
-          ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+          // Chromium refuses to run as root without this, and Docker's default seccomp profile
+          // doesn't let it build its sandbox either (CHROME_NO_SANDBOX=1 in the Dockerfile).
+          // The pages only ever see our own HTML with the network switched off.
+          ...(process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : []),
         ],
       })
       .then((b) => {
