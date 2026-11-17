@@ -1,0 +1,85 @@
+# CI (T7.4): on every push and pull request, the same checks as on your own computer.
+#   check  lint, types (after `next typegen`: the route types next-env.d.ts points to are not
+#          in git), unit tests (`npm test`, the PDF tests with the runner's Google Chrome)
+#   db     the database tests (`npm run test:db`) against a fresh MySQL 8 with every migration
+# Secrets below are throwaway test values: never put real ones here (use repository secrets).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# a newer push to the same branch stops the older run
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ROOT_DOMAIN: localhost
+  AUTH_SECRET: ci-only-auth-secret-not-for-any-real-server-0123456789
+  SECRET_BOX_KEY: vz+HtR6psnO5wjm3y7SEeUfX/p1JBQzPs7XpvZXQQpY=
+  CRON_SECRET: ci-only-cron-secret-0123456789abcdef
+  STORAGE_DRIVER: local
+  STORAGE_DIR: ./storage
+  CHROME_PATH: /usr/bin/google-chrome
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Route types for the type check
+        run: npx next typegen
+      - run: npm run lint
+      - run: npm run typecheck
+      # Ubuntu 24.04 stops Chrome from making its sandbox; the PDF tests need Chrome to start
+      - name: Let Chrome start
+        run: echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+      - run: npm test
+
+  db:
+    name: Database tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/school_db
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: school_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Bangla text: the same character set and order as the real database (PRD §5)
+      - name: Database in utf8mb4
+        run: mysql -h 127.0.0.1 -uroot -proot -e "ALTER DATABASE school_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+      - run: npx prisma migrate deploy
+      - run: npx prisma generate
+      - name: Let Chrome start
+        run: echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+      - run: npm run test:db

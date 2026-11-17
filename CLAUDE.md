@@ -18,6 +18,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 - Dev: `npm run dev` (school apps on `http://demo.localhost:3000`)
 - Forgot-password codes and guardian login codes go by SMS (T5.11). With the dev-log provider the SMS is printed in the `npm run dev` terminal (`[DEV] SMS to ...`); a user without a phone gets `[DEV] Password reset code ...` in development only, never in production
 - Lint / types / tests: `npm run lint`, `npm run typecheck`, `npm test` (no DB), `npm run test:db` (uses local MySQL)
+- CI (T7.4, `.github/workflows/ci.yml`): every push and PR runs lint, `next typegen` + typecheck, `npm test` (PDF tests with Chrome) and, against a fresh MySQL 8 with all migrations, `npm run test:db`. A new env var a test needs goes in the workflow's `env` too (throwaway test values only, real secrets never)
 - DB: `npm run db:migrate -- --name <name>`, `npm run db:seed`, `npm run db:studio`
 - Build: `npm run build`
 - Scheduled jobs on your own computer: `npm run cron:dev` next to `npm run dev` (calls /api/cron/sms-queue every minute and gateway-health every 5; needs CRON_SECRET in .env). The SMS gateway's webhook can't reach localhost: the queue job also asks the gateway service itself (`src/server/sms/gateway-poll.ts`).
