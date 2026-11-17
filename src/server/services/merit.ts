@@ -14,3 +14,20 @@ export function meritPlaces(rows: readonly MeritRow[]): Map<number, { class: num
   });
   return out;
 }
+
+/**
+ * The highest marks in each subject of a class (for the marksheet): among the regular students
+ * (an irregular board candidate sits some subjects only), not counting absent or missing ones.
+ * A subject nobody sat gets no entry.
+ */
+export function highestMarks(rows: readonly { irregular: boolean; subjects: readonly { key: string; obtained: number; absent: boolean; missing: boolean }[] }[]): Map<string, number> {
+  const best = new Map<string, number>();
+  for (const r of rows) {
+    if (r.irregular) continue;
+    for (const s of r.subjects) {
+      if (s.absent || s.missing) continue;
+      if (!best.has(s.key) || s.obtained > best.get(s.key)!) best.set(s.key, s.obtained);
+    }
+  }
+  return best;
+}

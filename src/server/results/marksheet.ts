@@ -81,9 +81,10 @@ export async function marksheetData(sdb: SchoolDb, user: Reviewer, which: Marksh
         section: r.enrollment.section.name, roll: r.enrollment.roll, group: p?.group ?? null,
         gpa: r.gpa, letter: r.letterGrade || "—", graded: r.details.graded, passed: r.isPassed, total: r.totalMarks, fullMarks: r.details.fullMarks,
         failedSubjects: r.failedSubjects, merit: r.meritPosition, sectionMerit: r.details.sectionPosition, remark: r.remark,
+        attendance: r.details.attendance ?? null, rounded: !!r.details.rounding,
         subjects: r.details.subjects.map((s) => ({
           code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourth: s.kind === "FOURTH",
-          full: s.full, obtained: s.obtained, letter: s.letter ?? "—", point: s.point, failed: s.failed, absent: s.absent, missing: s.missing,
+          full: s.full, obtained: s.obtained, highest: s.highest ?? null, letter: s.letter ?? "—", point: s.point, failed: s.failed, absent: s.absent, missing: s.missing,
           // weighted: what the student got in each exam (all papers together), or why not
           perExam: d.weights?.map((w) => {
             const papers = s.perExam?.[String(w.examId)] ?? [];

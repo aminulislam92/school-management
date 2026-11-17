@@ -216,7 +216,7 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | `/admin/exams/[id]/marks` | T, CT, A | সেকশন-বিষয় বেছে মার্কস এন্ট্রি; Excel টেমপ্লেট ও আপলোড; পুরো শাখার সব বিষয় এক Excel-এ (যাচাই করে সেভ); শেষ সময়ের পরে শিক্ষকের শিট শুধু দেখা (অনুমতি থাকলে খোলা), সেখান থেকে অনুমতির অনুরোধ ও তার ফল | 7.2 |
 | `/admin/exams/[id]/admit-cards` | A, O | অ্যাডমিট কার্ড ও সিট প্ল্যান | 7.6 |
 | `/admin/results/config` | A | ক্লাসভিত্তিক পদ্ধতি: শুধু বার্ষিক / ওয়েটেড, ওয়েটেজ | 7.4 |
-| `/admin/results/scales`, `/admin/results/scales/new`, `/admin/results/scales/[id]` | A | গ্রেড স্কেল: স্তরভিত্তিক, স্তরের ডিফল্ট, শুধু মন্তব্যভিত্তিক (গ্রেড নেই); ব্যবহৃত স্কেল মোছা যায় না | 7.3 |
+| `/admin/results/scales`, `/admin/results/scales/new`, `/admin/results/scales/[id]` | A | গ্রেড স্কেল: স্তরভিত্তিক, স্তরের ডিফল্ট, শুধু মন্তব্যভিত্তিক (গ্রেড নেই); ব্যবহৃত স্কেল মোছা যায় না; ভগ্নাংশ নম্বরের নিয়ম (`saveMarksRoundingAction`) | 7.3 |
 | `/admin/results` | A, CT | রেজাল্ট ব্যাচ তালিকা | 7.5 |
 | `/admin/results/[batchId]` | A, CT | প্রসেস করা রেজাল্ট রিভিউ, প্রকাশ; প্রকাশের আগে প্রত্যেকের জন্য শিক্ষকের মন্তব্য (CT শুধু নিজের সেকশন) | 7.5, 7.3 |
 | `/admin/results/[batchId]/tabulation` | A, CT | ট্যাবুলেশন শিট | 7.6 |

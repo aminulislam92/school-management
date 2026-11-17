@@ -2851,7 +2851,9 @@
     "remark": "Teacher's remark",
     "remarkPlaceholder": "e.g. Very keen on drawing; needs more care with English reading.",
     "saveRemark": "Save remark",
-    "remarkSaved": "Saved"
+    "remarkSaved": "Saved",
+    "highest": "Highest",
+    "attendanceLine": "Attendance: {attended, number} of {days, number} days{hasRate, select, yes { ({rate, number}%)} other {}}"
   },
   "marksheet": {
     "title": "Academic Transcript",
@@ -2897,7 +2899,11 @@
     "phone": "Phone",
     "notFound": "Marksheet not found.",
     "noEngine": "PDFs can't be made on this server yet.",
-    "remark": "Teacher's remark"
+    "remark": "Teacher's remark",
+    "highest": "Highest",
+    "attendance": "Attendance",
+    "attendanceDays": "days",
+    "roundingNote": "Fractional marks were made whole (the school's rule)."
   },
   "resultSheets": {
     "titles": {
@@ -6091,8 +6097,22 @@
       "bottomZero": "The lowest grade (fail) must start at 0.",
       "tooFew": "At least two grades are needed; otherwise choose \"Comment-only\".",
       "tooMany": "At most 12 grades.",
-      "notFound": "Scale not found."
-    }
+      "notFound": "Scale not found.",
+      "rounding": "Choose one."
+    },
+    "roundingTitle": "Fractional marks",
+    "roundingHint": "How fractional marks (e.g. 32.5) of written, MCQ and practical count in results — before the pass check and the grade, each part on its own (a two-paper subject: both papers added first). A change counts when a result is processed again.",
+    "roundings": {
+      "NONE": "As they are",
+      "HALF_UP": ".5 or more goes up",
+      "UP": "Any fraction goes up"
+    },
+    "roundingHints": {
+      "NONE": "32.5 stays 32.5 (fails a pass mark of 33).",
+      "HALF_UP": "32.5 → 33, 32.4 → 32.",
+      "UP": "32.1 → 33."
+    },
+    "roundingSaved": "Saved. It counts when results are processed again."
   },
   "gradeScaleErrors": {
     "inUse": "A class's result rules use this scale, so it can't be deleted. Give them another scale first.",

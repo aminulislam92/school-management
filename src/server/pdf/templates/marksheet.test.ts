@@ -5,11 +5,11 @@ import { marksheetHtml, type MarksheetLabels } from "./marksheet";
 
 type Student = MarksheetData["students"][number];
 const subject = (code: string, over: Partial<Student["subjects"][number]> = {}): Student["subjects"][number] => ({
-  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, full: 100, obtained: 85, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, ...over,
+  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, full: 100, obtained: 85, highest: null, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, ...over,
 });
 const student = (over: Partial<Student> = {}): Student => ({
   resultId: 1, studentCode: "2026-0001", nameBn: "রহিম উদ্দিন", nameEn: "Rahim Uddin", father: "<b>করিম</b>", mother: null,
-  section: "A", roll: 1, group: null, gpa: 4.5, letter: "A", graded: true, passed: true, total: 450, fullMarks: 500, failedSubjects: 0, merit: 2, sectionMerit: 1, remark: null,
+  section: "A", roll: 1, group: null, gpa: 4.5, letter: "A", graded: true, passed: true, total: 450, fullMarks: 500, failedSubjects: 0, merit: 2, sectionMerit: 1, remark: null, attendance: null, rounded: false,
   subjects: [subject("101"), subject("109", { obtained: 72, letter: "A", point: 4 })], ...over,
 });
 const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
@@ -21,7 +21,7 @@ const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
   ...over,
 });
 const labels = Object.fromEntries(
-  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark"].map((k) => [k, `[${k}]`]),
+  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark", "highest", "attendance", "attendanceDays", "roundingNote"].map((k) => [k, `[${k}]`]),
 ) as MarksheetLabels;
 const make = (d = data(), fontCss = "") =>
   marksheetHtml({ data: d, labels, bn: true, fontCss, number: (n) => String(n), fixed2: (n) => n.toFixed(2), date: () => "৮ নভে ২০২৬" });
@@ -50,6 +50,20 @@ describe("marksheet HTML", () => {
     expect(h).toContain('<p class="remark"><b>[remark]:</b> ছবি আঁকায় খুব আগ্রহী।\nআরও পড়া দরকার।</p>');
     expect(h).not.toContain('class="grades"');
     expect(h).not.toContain(">0.00<");
+  });
+
+  it("the class's highest marks, attendance and the rounding note when the result has them", () => {
+    const h = make(data({ students: [student({ attendance: { attended: 180, absent: 10, leave: 2, days: 192, rate: 95 }, rounded: true, subjects: [subject("101", { highest: 97 }), subject("109", { highest: null })] })] }));
+    expect(h).toContain("<th>[highest]</th>");
+    expect(h).toContain('<td class="num">97</td>');
+    expect(h).toContain('<td class="num">—</td>');
+    expect(h).toContain('class="summary five"');
+    expect(h).toContain("[attendance]</span><b class=\"num\">180</b> / 192 <small>[attendanceDays]</small><small> (95%)</small>");
+    expect(h).toContain("[roundingNote]");
+    const old = make(data()); // processed before: none of them
+    expect(old).not.toContain("[highest]");
+    expect(old).not.toContain("[attendance]");
+    expect(old).not.toContain("[roundingNote]");
   });
 
   it("no remark → no remark box", () => {

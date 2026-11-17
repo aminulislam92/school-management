@@ -66,3 +66,27 @@ describe("GPA", () => {
     expect(gpaResult([subj("a", [paper(60, 25)])], []).gpa).toBeNull();
   });
 });
+
+describe("rounding fractional marks (the school's choice)", () => {
+  // 70 written (pass 23) + 30 MCQ (pass 10)
+  it("NONE keeps them as they are: 79.5% stays A", () => {
+    expect(subjectResult(subj("a", [paper(59.5, 20)]), S)).toMatchObject({ obtained: 79.5, letter: "A" });
+  });
+  it("HALF_UP: .5 and above go up, below .5 down — per part, before the pass check", () => {
+    expect(subjectResult(subj("a", [paper(59.5, 20)]), S, "HALF_UP")).toMatchObject({ obtained: 80, letter: "A+" });
+    expect(subjectResult(subj("a", [paper(59.4, 20)]), S, "HALF_UP")).toMatchObject({ obtained: 79, letter: "A" });
+    expect(subjectResult(subj("a", [paper(22.5, 25)]), S, "HALF_UP")).toMatchObject({ obtained: 48, failed: false }); // 22.5 → 23 = pass mark
+    expect(subjectResult(subj("a", [paper(22.5, 25)]), S)).toMatchObject({ failed: true, failedParts: ["written"] });
+  });
+  it("UP: any fraction goes up; two papers are added first, then made whole", () => {
+    expect(subjectResult(subj("a", [paper(22.1, 25)]), S, "UP")).toMatchObject({ obtained: 48, failed: false });
+    // written 10.25 + 12.25 = 22.5 → 23; MCQ 5.5 + 5 = 10.5 → 11
+    expect(subjectResult(subj("b", [paper(10.25, 5.5), paper(12.25, 5)]), S, "UP")).toMatchObject({ obtained: 34 });
+    expect(subjectResult(subj("b", [paper(10.25, 5.5), paper(12.25, 5)]), S, "HALF_UP")).toMatchObject({ obtained: 34 });
+  });
+  it("whole marks never change; the GPA follows the rounded grades", () => {
+    expect(subjectResult(subj("a", [paper(60, 25)]), S, "UP")).toMatchObject({ obtained: 85 });
+    expect(gpaResult([subj("a", [paper(59.5, 20)])], S, "HALF_UP")).toMatchObject({ gpa: 5, letter: "A+" });
+    expect(gpaResult([subj("a", [paper(59.5, 20)])], S)).toMatchObject({ gpa: 4, letter: "A" });
+  });
+});

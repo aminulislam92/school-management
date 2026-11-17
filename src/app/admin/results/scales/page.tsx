@@ -1,5 +1,6 @@
 // /admin/results/scales — the school's grade scales (ADMIN, US-7.3): each with its bands, its
-// level, whether it is the default for that level, and how many classes' result rules use it.
+// level, whether it is the default for that level, and how many classes' result rules use it;
+// and the school's rule for fractional marks (T4.20).
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -10,9 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { deleteScaleAction } from "@/server/results/scale-actions";
-import { listScales } from "@/server/results/scales";
+import { deleteScaleAction, saveMarksRoundingAction } from "@/server/results/scale-actions";
+import { listScales, marksRounding } from "@/server/results/scales";
 import { RowActionButton } from "../../academic/_components/row-action-button";
+import { RoundingForm } from "./rounding-form";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -46,7 +48,7 @@ async function Scales({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("gradeScales");
   const format = await getFormatter();
   const { sdb } = await getSchoolDb();
-  const scales = await listScales(sdb);
+  const [scales, rounding] = await Promise.all([listScales(sdb), marksRounding(sdb)]);
   const saved = Number((await searchParams).saved);
   const savedName = scales.find((s) => s.id === saved)?.name;
 
@@ -58,6 +60,15 @@ async function Scales({ searchParams }: { searchParams: SearchParams }) {
           {t("saved", { name: savedName })}
         </p>
       )}
+      <Card id="rounding">
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-base">{t("roundingTitle")}</CardTitle>
+          <p className="text-sm text-muted-foreground">{t("roundingHint")}</p>
+        </CardHeader>
+        <CardContent>
+          <RoundingForm action={saveMarksRoundingAction} initial={rounding} />
+        </CardContent>
+      </Card>
       {scales.length === 0 ? (
         <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("none")}</p>
       ) : (

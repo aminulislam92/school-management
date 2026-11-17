@@ -10,6 +10,19 @@
 //            the 4th subject adds only what is above 2 (A+ 5 → +3, B 3 → +1, F → nothing);
 //            GPA = points ÷ number of compulsory subjects, at most 5.00, two decimals.
 // Marks may have two decimals (৩৫.৫); everything is counted in hundredths, so no float drift.
+// Rounding (the school's choice, SchoolSetting.marksRounding): each part's marks of a subject
+// (both papers added) are made whole before the pass check and the grade — HALF_UP: 32.5 → 33,
+// 32.4 → 32; UP: any fraction up (32.1 → 33); NONE (default): kept as they are.
+
+export const MARKS_ROUNDINGS = ["NONE", "HALF_UP", "UP"] as const;
+export type MarksRounding = (typeof MARKS_ROUNDINGS)[number];
+
+/** A part's marks (in hundredths) made whole by the school's rule. */
+function roundPart(got: number, rounding: MarksRounding): number {
+  if (rounding === "HALF_UP") return Math.floor((got + 50) / 100) * 100;
+  if (rounding === "UP") return Math.ceil(got / 100) * 100;
+  return got;
+}
 
 export type GradeBand = { minPercent: number; maxPercent: number; letter: string; point: number; isFail: boolean };
 
@@ -61,7 +74,7 @@ export type SubjectResult = {
   missing: boolean; // a paper without any marks
 };
 
-export function subjectResult(s: SubjectInput, scale: readonly GradeBand[]): SubjectResult {
+export function subjectResult(s: SubjectInput, scale: readonly GradeBand[], rounding: MarksRounding = "NONE"): SubjectResult {
   let obtained = 0;
   let full = 0;
   const partGot: Record<Part, number> = { written: 0, mcq: 0, practical: 0 };
@@ -83,11 +96,11 @@ export function subjectResult(s: SubjectInput, scale: readonly GradeBand[]): Sub
       absent = true;
       continue;
     }
-    for (const part of PARTS) {
-      const got = h(p.marks[part] ?? 0);
-      partGot[part] += got;
-      obtained += got;
-    }
+    for (const part of PARTS) partGot[part] += h(p.marks[part] ?? 0);
+  }
+  for (const part of PARTS) {
+    partGot[part] = roundPart(partGot[part], rounding);
+    obtained += partGot[part];
   }
   const failedParts = PARTS.filter((part) => partFull[part] > 0 && partGot[part] < partPass[part]);
   const percent = full === 0 ? 0 : Math.round((obtained * 10000) / full) / 100;
@@ -113,8 +126,8 @@ export type GpaResult = {
   failedCount: number; // compulsory subjects failed
 };
 
-export function gpaResult(subjects: readonly SubjectInput[], scale: readonly GradeBand[]): GpaResult {
-  const results = subjects.map((s) => subjectResult(s, scale));
+export function gpaResult(subjects: readonly SubjectInput[], scale: readonly GradeBand[], rounding: MarksRounding = "NONE"): GpaResult {
+  const results = subjects.map((s) => subjectResult(s, scale, rounding));
   const compulsory = results.filter((r) => r.kind === "COMPULSORY");
   const fourth = results.filter((r) => r.kind === "FOURTH");
   const failedCount = compulsory.filter((r) => r.failed).length;

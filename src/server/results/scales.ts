@@ -7,6 +7,7 @@ import "server-only";
 import { Prisma, type Level } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import type { MarksRounding } from "@/server/services/gpa";
 import { describeBands, pickScale, type ScaleInput } from "./scale-schema";
 
 const ITEMS = { orderBy: { minPercent: "desc" }, select: { minPercent: true, maxPercent: true, letter: true, point: true, isFail: true } } as const;
@@ -87,4 +88,19 @@ export async function scaleForClass(sdb: SchoolDb, sessionId: number, classId: n
   ]);
   const s = config ? scales.find((x) => x.id === config.gradeScaleId) : pickScale(scales, (cls?.level ?? null) as Level | null);
   return s ? { id: s.id, name: s.name, bands: bandsOf(s.items) } : null;
+}
+
+/** The school's rule for fractional marks in results (T4.20). Takes effect when a result is processed. */
+export async function marksRounding(sdb: SchoolDb): Promise<MarksRounding> {
+  return (await sdb.schoolSetting.findFirst({ select: { marksRounding: true } }))?.marksRounding ?? "NONE";
+}
+
+export async function saveMarksRounding(sdb: SchoolDb, schoolId: number, rounding: MarksRounding, actorId: number): Promise<{ changed: boolean }> {
+  const before = await marksRounding(sdb);
+  if (before === rounding) return { changed: false };
+  await sdb.$transaction(async (tx) => {
+    await tx.schoolSetting.update({ where: { schoolId }, data: { marksRounding: rounding } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SchoolSetting", entityId: String(schoolId), before: { marksRounding: before }, after: { marksRounding: rounding } });
+  });
+  return { changed: true };
 }

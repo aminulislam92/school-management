@@ -1,8 +1,9 @@
 // A marksheet (US-7.6, T4.10): A4 portrait, one page per student.
 //   head      logo, school, address · EIIN; title; exam (or "final result") and session
 //   student   name, father, mother, ID, class, section, group, roll
-//   subjects  code, name, full marks, [each exam's marks — weighted final only], marks, grade, point
-//   summary   total, GPA, grade, result, merit in class and section; failed subjects
+//   subjects  code, name, full marks, [each exam's marks — weighted final only], marks, the class's
+//             highest marks (results processed since T4.20), grade, point
+//   summary   total, GPA, grade, result, merit in class and section; attendance; failed subjects
 //   remark    the teacher's comment, when there is one (comment-only classes: the main assessment)
 //   grades    the grade scale (a small table)
 //   signs     class teacher, guardian, head teacher (with the stored signature)
@@ -18,6 +19,7 @@ export type MarksheetLabels = {
   absent: string; leftOut: string; missing: string;
   total: string; gpa: string; letter: string; result: string; passed: string; failed: string; merit: string; sectionMerit: string; failedSubjects: string;
   gradeTable: string; marksRange: string; remark: string;
+  highest: string; attendance: string; attendanceDays: string; roundingNote: string;
   classTeacher: string; guardian: string; headTeacher: string;
   draft: string; draftNote: string; publishedOn: string; eiin: string; phone: string;
 };
@@ -71,6 +73,8 @@ table { width: 100%; border-collapse: collapse; }
 .summary b { font-size: 12pt; }
 .summary .bad b { color: #b91c1c; }
 .summary .good b { color: #047857; }
+.summary.five { grid-template-columns: repeat(5, 1fr); }
+.summary small { font-size: 8pt; color: #555; }
 .failed-list { margin-top: 2mm; font-size: 8.5pt; color: #b91c1c; }
 .remark { margin-top: 2.5mm; border: 0.25mm solid #c7d2ea; border-radius: 1.5mm; padding: 1.5mm 2.5mm; font-size: 9pt; white-space: pre-line; }
 .remark b { color: #1e3a8a; }
@@ -86,6 +90,7 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
   const { data: d, labels: l, bn } = o;
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn && x.nameBn ? x.nameBn : x.nameEn);
   const weights = d.weights;
+  const hasHighest = s.subjects.some((x) => x.highest !== null); // results processed before T4.20 have none
   const meta = [d.school.address, d.school.phone ? `${l.phone}: ${d.school.phone}` : null, d.school.eiin ? `${l.eiin}: ${d.school.eiin}` : null].filter(Boolean).join(" · ");
   const row = (k: string, v: string | SafeHtml | null) => (v ? html`<tr><td class="k">${k}</td><td>: ${v}</td></tr>` : null);
   const failedNames = s.subjects.filter((x) => x.failed).map((x) => name(x));
@@ -125,7 +130,7 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
     <tr>
       <th>${l.sl}</th><th>${l.code}</th><th>${l.subject}</th><th>${l.fullMarks}</th>
       ${weights?.map((w) => html`<th>${w.exam}<br><span class="tag">${o.number(w.weight)}%</span></th>`)}
-      <th>${l.obtained}</th><th>${l.grade}</th><th>${l.point}</th>
+      <th>${l.obtained}</th>${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
     </tr>
     ${s.subjects.map(
       (x, i) => html`<tr class="${x.failed ? "fail" : ""}">
@@ -135,18 +140,23 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
         <td class="num">${o.number(x.full)}</td>
         ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
         <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
+        ${hasHighest ? html`<td class="num">${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}
         <td>${x.letter}</td>
         <td class="num">${x.point === null ? "—" : o.fixed2(x.point)}</td>
       </tr>`,
     )}
   </table>
   ${weights ? html`<p class="weighted-note">${l.weightedNote}</p>` : null}
+  ${s.rounded ? html`<p class="weighted-note">${l.roundingNote}</p>` : null}
 
-  <div class="summary">
+  <div class="summary${s.attendance ? " five" : ""}">
     <div><span>${l.total}</span><b class="num">${o.number(s.total)}</b> / ${o.number(s.fullMarks)}</div>
     <div class="${s.passed ? "good" : "bad"}"><span>${l.gpa} · ${l.letter}</span><b class="num">${s.graded ? o.fixed2(s.gpa) : "—"}</b> · ${s.letter}</div>
     <div class="${s.passed ? "good" : "bad"}"><span>${l.result}</span><b>${s.passed ? l.passed : l.failed}</b></div>
     <div><span>${l.merit} · ${l.sectionMerit}</span><b class="num">${s.merit ? o.number(s.merit) : "—"}</b> · ${s.sectionMerit ? o.number(s.sectionMerit) : "—"}</div>
+    ${s.attendance
+      ? html`<div><span>${l.attendance}</span><b class="num">${o.number(s.attendance.attended)}</b> / ${o.number(s.attendance.days)} <small>${l.attendanceDays}</small>${s.attendance.rate !== null ? html`<small> (${o.number(s.attendance.rate)}%)</small>` : null}</div>`
+      : null}
   </div>
   ${failedNames.length ? html`<p class="failed-list">${l.failedSubjects}: ${failedNames.join(", ")}</p>` : null}
   ${s.remark ? html`<p class="remark"><b>${l.remark}:</b> ${s.remark}</p>` : null}

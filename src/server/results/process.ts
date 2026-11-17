@@ -8,14 +8,18 @@
 // mark later doesn't change a result until it is processed again. A published batch can't be
 // processed again (unpublish first, T4.9). Marks still to be entered are listed first; the admin
 // can process anyway (those count as missing → F).
+// Also in the snapshot (T4.20): the school's rounding of fractional marks (services/gpa.ts), the
+// class's highest marks in each subject (regular students), and each student's attendance in the
+// session up to the exam's last day (a final result: up to today) — for the marksheet.
 import "server-only";
 import { Prisma, type Level } from "@prisma/client";
 import { audit } from "@/server/audit";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import type { SchoolDb } from "@/server/db/school-db";
-import { gpaResult, type GpaResult, type GradeBand, type PaperInput, type SubjectInput } from "@/server/services/gpa";
+import { gpaResult, type GpaResult, type GradeBand, type MarksRounding, type PaperInput, type SubjectInput } from "@/server/services/gpa";
+import { tally } from "@/server/services/attendance";
 import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
-import { meritPlaces } from "@/server/services/merit";
+import { highestMarks, meritPlaces } from "@/server/services/merit";
 import { ONLY_SELECT, onlySubjects, SITTING_WHERE } from "@/server/board/sitting";
 import { checkWeights, weightedGpa, type ExamWeight, type WeightedSubjectInput } from "@/server/services/weighted-result";
 import { scaleForClass } from "./scales";
@@ -176,6 +180,8 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     ? await sdb.resultAdjustment.findMany({ where: { sessionId: t.sessionId, enrollmentId: { in: d.enrollments.map((e) => e.id) }, examId: { in: p.examIds } }, select: { enrollmentId: true, subjectId: true, examId: true } })
     : [];
   const leftOut = new Set(adjustments.map((a) => `${a.enrollmentId}:${a.subjectId}:${a.examId}`));
+  const rounding: MarksRounding = (await sdb.schoolSetting.findFirst({ select: { marksRounding: true } }))?.marksRounding ?? "NONE";
+  const attendance = await attendanceUpTo(sdb, d.enrollments.map((e) => e.id), t.kind === "EXAM" ? t.examId! : null);
   const rows = d.enrollments.map((s) => {
     const { groups, paperInput } = studentSubjects(s, d);
     let r: GpaResult;
@@ -185,18 +191,19 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
         key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY",
         papers: [...g.papers.values()].map((byExam) => ({ byExam: Object.fromEntries([...byExam].filter(([eid]) => !leftOut.has(`${s.id}:${g.key}:${eid}`)).map(([eid, es]) => [eid, paperInput(es)])) })),
       }));
-      const w = weightedGpa(input, p.weights, p.scale);
+      const w = weightedGpa(input, p.weights, p.scale, rounding);
       r = w;
       perExam = Object.fromEntries(w.weighted.map((x) => [x.key, Object.fromEntries(p.weights.map((ew) => [ew.examId, x.papers.map((pp) => pp.perExam.find((e) => e.examId === ew.examId)!)]))]));
     } else {
       const input: SubjectInput[] = groups.map((g) => ({ key: String(g.key), kind: g.fourth ? "FOURTH" : "COMPULSORY", papers: [...g.papers.values()].map((byExam) => paperInput(byExam.get(p.examIds[0])!)) }));
-      r = gpaResult(input, p.scale);
+      r = gpaResult(input, p.scale, rounding);
     }
     const names = new Map(groups.map((g) => [String(g.key), g]));
     return { s, r, names, perExam };
   });
   // the merit list is the regulars' (an irregular sits some subjects only)
   const places = meritPlaces(rows.filter(({ s }) => s.status !== "IRREGULAR").map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
+  const highest = highestMarks(rows.map(({ s, r }) => ({ irregular: s.status === "IRREGULAR", subjects: r.subjects })));
 
   const batchId = await sdb.$transaction(async (tx) => {
     const batch = existing
@@ -211,21 +218,42 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
         details: {
           graded: r.gpa !== null, uncapped: r.uncapped, fullMarks: r.fullMarks, sectionPosition: places.get(s.id)?.section ?? null,
           ...(s.status === "IRREGULAR" ? { irregular: true } : {}),
+          ...(rounding !== "NONE" ? { rounding } : {}),
+          attendance: attendance.get(s.id) ?? null,
           subjects: r.subjects.map((x) => {
             const g = names.get(x.key)!;
             const adjusted = p.examIds.filter((eid) => leftOut.has(`${s.id}:${g.key}:${eid}`));
-            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}), ...(adjusted.length ? { leftOut: adjusted } : {}) };
+            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, highest: highest.get(x.key) ?? null, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}), ...(adjusted.length ? { leftOut: adjusted } : {}) };
           }),
         } as Prisma.InputJsonValue,
       })),
     });
     await audit(tx, {
       schoolId, userId: actorId, action: "PROCESS", entity: "ResultBatch", entityId: batch.id,
-      after: { kind: t.kind, method: p.method, exams: p.examIds.map((id) => p.examNames[id]).join(" + "), scale: p.scaleName, students: rows.length, passed: rows.filter((x) => x.r.passed).length, missingMarks: missingCount },
+      after: { kind: t.kind, method: p.method, exams: p.examIds.map((id) => p.examNames[id]).join(" + "), scale: p.scaleName, rounding, students: rows.length, passed: rows.filter((x) => x.r.passed).length, missingMarks: missingCount },
     });
     return batch.id;
   });
   return { ok: true, batchId, students: rows.length, passed: rows.filter((x) => x.r.passed).length, missing: missingCount };
+}
+
+/**
+ * Each student's attendance in this session up to the exam's last day (`examId`; an exam without
+ * dates, or a final result: up to today), counted like everywhere else (services/attendance.ts:
+ * late counts as attended, leave is left out of the rate). No attendance taken → no entry.
+ */
+async function attendanceUpTo(sdb: SchoolDb, enrollmentIds: number[], examId: number | null) {
+  const exam = examId ? await sdb.exam.findUnique({ where: { id: examId }, select: { endDate: true, startDate: true } }) : null;
+  const until = exam?.endDate ?? exam?.startDate ?? new Date();
+  const rows = await sdb.attendance.groupBy({ by: ["enrollmentId", "status"], where: { enrollmentId: { in: enrollmentIds }, date: { lte: until } }, _count: { _all: true } });
+  const out = new Map<number, { attended: number; absent: number; leave: number; days: number; rate: number | null }>();
+  for (const id of enrollmentIds) {
+    const mine = rows.filter((r) => r.enrollmentId === id);
+    if (mine.length === 0) continue;
+    const t = tally(mine.flatMap((r) => Array<typeof r.status>(r._count._all).fill(r.status)));
+    out.set(id, { attended: t.present + t.late, absent: t.absent, leave: t.leave, days: t.marked, rate: t.rate });
+  }
+  return out;
 }
 
 /** The batches of a session + class, newest first, with how many passed. */

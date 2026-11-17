@@ -11,7 +11,7 @@
 //   a paper or part not in an exam (e.g. a class test without MCQ) → the weights of the exams
 //            that have it are scaled up to 100 for that paper / part (`reweighted`).
 // The weighted papers then go through the usual GPA rules (services/gpa.ts).
-import { gpaResult, type GpaResult, type GradeBand, type PaperInput, type SubjectInput } from "./gpa";
+import { gpaResult, type GpaResult, type GradeBand, type MarksRounding, type PaperInput, type SubjectInput } from "./gpa";
 
 export type ExamWeight = { examId: number; weight: number };
 
@@ -76,11 +76,12 @@ export type WeightedResult = GpaResult & {
 };
 
 /** The final result from several exams: weighted papers, then the usual GPA rules. */
-export function weightedGpa(subjects: readonly WeightedSubjectInput[], weights: readonly ExamWeight[], scale: readonly GradeBand[]): WeightedResult {
+export function weightedGpa(subjects: readonly WeightedSubjectInput[], weights: readonly ExamWeight[], scale: readonly GradeBand[], rounding: MarksRounding = "NONE"): WeightedResult {
   const weighted = subjects.map((s) => ({ key: s.key, papers: s.papers.map((p) => weightedPaper(p, weights)) }));
   const gpa = gpaResult(
     subjects.map((s, i) => ({ key: s.key, kind: s.kind, papers: weighted[i].papers.map((p) => p.paper) })),
     scale,
+    rounding, // the weighted marks of each part are made whole like any other marks
   );
   // A subject the student had no marks for in ANY exam stays "missing" (F), like the plain rule.
   for (const sub of gpa.subjects) {

@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parseScaleForm } from "./scale-schema";
-import { deleteScale, saveScale } from "./scales";
+import { MARKS_ROUNDINGS, type MarksRounding } from "@/server/services/gpa";
+import { deleteScale, saveMarksRounding, saveScale } from "./scales";
 
 export type ScaleFormState = { errors?: Record<string, string>; values?: Record<string, string>; at?: number };
 export type ScaleRowState = { error?: string; at?: number };
@@ -35,4 +36,17 @@ export async function deleteScaleAction(_prev: ScaleRowState, formData: FormData
   if (!r.ok) return { error: r.error, at: Date.now() };
   revalidatePath(LIST);
   return { at: Date.now() };
+}
+
+export type RoundingState = { error?: string; saved?: boolean; at?: number };
+
+/** The school's rule for fractional marks. Field: rounding (NONE | HALF_UP | UP). */
+export async function saveMarksRoundingAction(_prev: RoundingState, formData: FormData): Promise<RoundingState> {
+  const user = await assertPermission("result.process");
+  const { school, sdb } = await getSchoolDb();
+  const rounding = String(formData.get("rounding") ?? "") as MarksRounding;
+  if (!MARKS_ROUNDINGS.includes(rounding)) return { error: "rounding", at: Date.now() };
+  await saveMarksRounding(sdb, school.id, rounding, user.id);
+  revalidatePath(LIST);
+  return { saved: true, at: Date.now() };
 }

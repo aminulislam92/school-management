@@ -48,9 +48,15 @@ export type SubjectDetail = {
   failed: boolean; failedParts: string[]; absent: boolean; missing: boolean;
   perExam?: Record<string, { examId: number; obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>;
   leftOut?: number[];
+  highest?: number | null; // the class's highest marks in this subject (T4.20; older results: none)
 };
 /** `irregular`: an irregular board candidate (only their own subjects, no merit place). */
-export type ResultDetails = { graded: boolean; uncapped: number | null; fullMarks: number; sectionPosition: number | null; irregular?: boolean; subjects: SubjectDetail[] };
+export type AttendanceDetail = { attended: number; absent: number; leave: number; days: number; rate: number | null };
+export type ResultDetails = {
+  graded: boolean; uncapped: number | null; fullMarks: number; sectionPosition: number | null; irregular?: boolean; subjects: SubjectDetail[];
+  rounding?: "HALF_UP" | "UP"; // fractional marks made whole (T4.20)
+  attendance?: AttendanceDetail | null; // in the session up to the exam (T4.20; older results: none)
+};
 
 /** One batch with its results, or null when this user may not see it. */
 export async function batchDetail(sdb: SchoolDb, user: Reviewer, batchId: number, sectionId?: number) {

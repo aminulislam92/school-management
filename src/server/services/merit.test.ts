@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meritPlaces } from "./merit";
+import { highestMarks, meritPlaces } from "./merit";
 
 describe("merit list", () => {
   it("GPA, then total marks, then roll; places in the class and in the section", () => {
@@ -21,5 +21,18 @@ describe("merit list", () => {
 
   it("no GPA (comment-only): no place", () => {
     expect(meritPlaces([{ id: 1, gpa: null, total: 0, roll: 1, sectionId: 1 }]).get(1)).toEqual({ class: null, section: null });
+  });
+});
+
+describe("highestMarks", () => {
+  const sub = (key: string, obtained: number, absent = false, missing = false) => ({ key, obtained, absent, missing });
+  it("the best marks per subject among regular students who sat it", () => {
+    const m = highestMarks([
+      { irregular: false, subjects: [sub("101", 78.5), sub("109", 60)] },
+      { irregular: false, subjects: [sub("101", 91), sub("109", 0, true)] },
+      { irregular: true, subjects: [sub("101", 99)] }, // a board candidate: not counted
+      { irregular: false, subjects: [sub("109", 55), sub("134", 0, false, true)] },
+    ]);
+    expect(Object.fromEntries(m)).toEqual({ "101": 91, "109": 60 });
   });
 });

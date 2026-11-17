@@ -386,6 +386,7 @@ model SchoolSetting {
   smsOnPayment          Boolean  @default(true)
   smsOnResult           Boolean  @default(true)
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
+  marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt
@@ -1818,6 +1819,13 @@ model MarksExtension {
   createdBy   User         @relation("MarksExtendedBy", fields: [createdById], references: [id])
 
   @@index([schoolId, examId])
+}
+
+// How results treat fractional marks (T4.20, services/gpa.ts): each part of a subject made whole.
+enum MarksRounding {
+  NONE // as they are (32.5 stays 32.5)
+  HALF_UP // .5 and above up, below .5 down (32.5 → 33, 32.4 → 32)
+  UP // any fraction up (32.1 → 33)
 }
 
 enum MarksRequestStatus {

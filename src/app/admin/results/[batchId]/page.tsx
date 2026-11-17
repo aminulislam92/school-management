@@ -194,6 +194,8 @@ type T = Awaited<ReturnType<typeof getTranslations<"resultReview">>>;
 
 function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: BatchDetail; t: T; num: (n: number) => string; name: (x: { nameBn: string | null; nameEn: string }) => string; examName: (id: number) => string; mayAdjust: boolean }) {
   const failedNames = r.details.subjects.filter((s) => s.failed).map((s) => s.code);
+  const hasHighest = r.details.subjects.some((s) => s.highest != null); // processed since T4.20
+  const att = r.details.attendance;
   return (
     <details className="border-b last:border-b-0" data-result={r.enrollment.student.studentCode}>
       <summary className="grid cursor-pointer grid-cols-[3rem_1fr_auto] gap-2 px-3 py-2 text-sm hover:bg-muted/50 md:grid-cols-[3rem_3rem_1fr_5rem_4rem_4rem_7rem]">
@@ -222,12 +224,18 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
           <FileText className="size-3.5" />
           {t("marksheet")}
         </a>
+        {att && (
+          <p className="text-xs text-muted-foreground" data-attendance>
+            {t("attendanceLine", { attended: att.attended, days: att.days, rate: att.rate ?? 0, hasRate: att.rate === null ? "no" : "yes" })}
+          </p>
+        )}
         <table className="w-full min-w-[34rem] text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="text-left">
               <th className="py-1 font-medium">{t("subject")}</th>
               <th className="py-1 text-right font-medium">{t("marks")}</th>
               <th className="py-1 text-right font-medium">%</th>
+              {hasHighest && <th className="py-1 text-right font-medium">{t("highest")}</th>}
               <th className="py-1 pl-3 font-medium">{t("grade")}</th>
               <th className="py-1 font-medium">{t("note")}</th>
             </tr>
@@ -241,6 +249,7 @@ function StudentRow({ r, d, t, num, name, examName, mayAdjust }: { r: Row; d: Ba
                 </td>
                 <td className="py-1 text-right tabular-nums">{num(s.obtained)} / {num(s.full)}</td>
                 <td className="py-1 text-right tabular-nums">{num(s.percent)}</td>
+                {hasHighest && <td className="py-1 text-right tabular-nums text-muted-foreground">{s.highest != null ? num(s.highest) : "—"}</td>}
                 <td className="py-1 pl-3">{s.letter ?? "—"}</td>
                 <td className="py-1 text-xs">
                   {s.absent ? t("absent") : s.missing ? t("missing") : s.failedParts.length ? t("failedParts", { parts: s.failedParts.map((p) => t(`parts.${p}`)).join(", ") }) : ""}
