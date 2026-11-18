@@ -1,1 +1,0 @@
-{ "extends": "./tsconfig.json", "compilerOptions": { "incremental": false, "noEmit": true }, "include": ["next-env.d.ts", "src/server/tls-ask.ts", "src/server/tls-ask.test.ts", "src/app/api/tls/ask/route.ts", "scripts/create-super-admin.ts", "src/server/pdf/engine.ts", "next.config.ts", "src/server/storage/*.ts", "scripts/storage-copy.ts"] }
