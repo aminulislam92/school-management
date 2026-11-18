@@ -89,9 +89,41 @@ docker compose up -d --build       # নতুন মাইগ্রেশন �
 docker image prune -f              # পুরনো ইমেজ মুছে জায়গা খালি
 ```
 
+## ব্যাকআপ (T7.11, T7.6)
+
+প্রতি রাতে ডেটাবেস আর আপলোড করা ফাইল একটা `.tar`-এ (`scripts/backup.sh`), সার্ভারে শেষ ১৪ দিনের
+(`/opt/backups`)। `.env`-এ `BACKUP_S3_*` দিলে একটা কপি সার্ভারের বাইরে যায়, `BACKUP_PASSPHRASE` দিয়ে
+এনক্রিপ্ট করা। `.env` নিজে ব্যাকআপে থাকে না: `SECRET_BOX_KEY` আর `BACKUP_PASSPHRASE`-এর কপি আলাদা রাখুন।
+
+```bash
+chmod +x scripts/backup.sh scripts/restore.sh
+scripts/backup.sh                                   # এখনই একবার
+ls -lh /opt/backups
+# প্রতি রাতে ০২:৩০ (সার্ভারের সময় ঢাকা) — রাতের কাজগুলোর (০০:১৫–০১:০০) পরে
+(crontab -l 2>/dev/null; echo '30 2 * * * /opt/school-management/scripts/backup.sh >> /var/log/school-backup.log 2>&1') | crontab -
+crontab -l
+```
+
+**রিস্টোর পরীক্ষা (নিরাপদ, সাইটে কিছু বদলায় না):** আলাদা একটা অস্থায়ী MySQL-এ পুরো ডেটাবেস লোড করে সারি গোনে।
+মাসে একবার করুন — কাজ করে কিনা না দেখা ব্যাকআপ ব্যাকআপ না।
+
+```bash
+scripts/restore.sh --check /opt/backups/school-backup-YYYYMMDD-HHMM.tar
+```
+
+**আসল রিস্টোর** (সব ডেটা ব্যাকআপের সময়ে ফিরে যায়; আগে বর্তমান অবস্থার একটা ব্যাকআপ নিজে থেকে নেয়):
+
+```bash
+scripts/restore.sh /opt/backups/school-backup-YYYYMMDD-HHMM.tar     # RESTORE লিখে নিশ্চিত করতে হয়
+```
+
+বাকেট থেকে আনা `.tar.enc` কপিও একইভাবে দেওয়া যায় (`BACKUP_PASSPHRASE` চায়)। বাকেটে পুরনো কপি মুছতে
+Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` ৩০ দিন পরে মুছে দিন।
+ব্যাকআপ লগ: `tail -50 /var/log/school-backup.log`।
+
 ## কী কোথায়
 
-- **ডেটা:** Docker volume `db-data` (MySQL) আর `app-storage` (আপলোড করা ফাইল)। কনটেইনার মুছলেও থাকে; `docker compose down -v` দিলে মুছে যায় — কখনো `-v` দেবেন না। ব্যাকআপ: T7.11।
+- **ডেটা:** Docker volume `db-data` (MySQL) আর `app-storage` (আপলোড করা ফাইল)। কনটেইনার মুছলেও থাকে; `docker compose down -v` দিলে মুছে যায় — কখনো `-v` দেবেন না। ব্যাকআপ: উপরে।
 - **শিডিউল:** `cron` সার্ভিস (`scripts/cron.mjs`): SMS কিউ প্রতি মিনিটে, গেটওয়ে ফোন প্রতি ৫ মিনিটে, সাবস্ক্রিপশন ০০:১৫, লেট ফি ০০:৩০, মাসিক বিল মাসের ১–৩ তারিখ ০১:০০ (ঢাকার সময়)।
 - **SSL:** Caddy, Let's Encrypt থেকে। কোন নামের সার্টিফিকেট নেবে তা আগে অ্যাপকে জিজ্ঞেস করে (`/api/tls/ask`): আমাদের ডোমেইন, চালু স্কুলের সাবডোমেইন আর স্কুলের নিজস্ব ডোমেইন — আর কিছু না। তাই স্কুলের নিজস্ব ডোমেইনে Cloudflare for SaaS লাগে না: স্কুল CNAME দিলেই হলো।
 - **PDF:** অ্যাপ ইমেজে Chromium আছে।

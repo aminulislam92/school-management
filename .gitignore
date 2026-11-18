@@ -50,3 +50,6 @@ next-env.d.ts
 /e2e/.state.json
 /test-results/
 /playwright-report/
+
+# backups made by scripts/backup.sh on a computer (never commit)
+/backups/
