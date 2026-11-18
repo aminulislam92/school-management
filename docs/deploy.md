@@ -24,16 +24,42 @@ curl -fsSL https://get.docker.com | sh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp && ufw --force enable
 # সময় অঞ্চল (লগ পড়তে সুবিধা; অ্যাপ নিজে ঢাকার সময় হিসাব করে)
 timedatectl set-timezone Asia/Dhaka
+# লগইন করলেই প্রজেক্ট ফোল্ডারে (docker compose শুধু সেখানে চলে)
+echo 'cd /opt/school-management' >> ~/.bashrc
 ```
 
-কোড আনা (GitHub রিপো private হলে আগে সার্ভারে একটা deploy key বা token লাগবে):
+SSH শুধু key দিয়ে: key দিয়ে ঢুকতে পারার পরে চালান, তারপর পুরনো উইন্ডো খোলা রেখে নতুন উইন্ডোতে আবার ঢুকে দেখুন
+(key হারালে Hostinger প্যানেলের Browser terminal দিয়ে ঢোকা যায়):
+
+```bash
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/99-keys-only.conf
+sshd -t && systemctl reload ssh
+```
+
+GitHub থেকে কোড আনার জন্য সার্ভারের নিজের **deploy key** (শুধু পড়ার, শুধু এই রিপোর):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C "vps-deploy"
+printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+cat ~/.ssh/github_deploy.pub    # GitHub → রিপো → Settings → Deploy keys → Add (write access ছাড়া)
+ssh -T git@github.com
+```
+
+কোড আনা:
 
 ```bash
 mkdir -p /opt && cd /opt
-git clone https://github.com/<you>/school-management.git
+git clone git@github.com:<you>/school-management.git
 cd school-management
 cp .env.production.example .env
-nano .env        # ROOT_DOMAIN, ACME_EMAIL আর সব গোপন মান (ফাইলের ভেতরে কমান্ড লেখা আছে)
+# নিজের ডোমেইন আর ইমেইল, আর গোপন মানগুলো সার্ভারেই তৈরি:
+sed -i 's|^ROOT_DOMAIN=.*|ROOT_DOMAIN="edu.example.com"|' .env
+sed -i 's|^ACME_EMAIL=.*|ACME_EMAIL="you@example.com"|' .env
+for k in DB_PASSWORD DB_ROOT_PASSWORD CRON_SECRET; do sed -i "s|^$k=.*|$k=\"$(openssl rand -hex 24)\"|" .env; done
+sed -i "s|^AUTH_SECRET=.*|AUTH_SECRET=\"$(openssl rand -hex 48)\"|" .env
+sed -i "s|^SECRET_BOX_KEY=.*|SECRET_BOX_KEY=\"$(openssl rand -base64 32)\"|" .env
+chmod 600 .env
+grep SECRET_BOX_KEY .env   # এর কপি পাসওয়ার্ড ম্যানেজারে রাখুন
 ```
 
 ## ৩. চালু করা

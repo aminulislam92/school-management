@@ -167,7 +167,7 @@
 - [x] **T7.2** Playwright E2E: পরীক্ষা → মার্কস → রেজাল্ট প্রকাশ → পোর্টালে মার্কশিট (`e2e/results.spec.ts`)
 - [x] **T7.3** নিরাপত্তা টেস্ট: অন্য স্কুলের ID দিয়ে ডেটা চাওয়া, শিক্ষক অন্য সেকশনে, অভিভাবক অন্যের সন্তান — সব আটকায় (`src/server/security/isolation.db.test.ts`; কুকি অন্য সাবডোমেইনে: `auth/session-site.ts` + টেস্ট)
 - [x] **T7.4** GitHub Actions: lint + test প্রতিটি পুশে (`.github/workflows/ci.yml`: lint, `next typegen` + typecheck, `npm test` Chrome-সহ; খালি MySQL 8-এ সব মাইগ্রেশন + `npm run test:db`)
-- [ ] **T7.5** প্রোডাকশন MySQL, ফাইল স্টোরেজ, ডোমেইন ও wildcard সাবডোমেইন, cron সেটআপ, ডিপ্লয়
+- [x] **T7.5** প্রোডাকশন MySQL, ফাইল স্টোরেজ, ডোমেইন ও wildcard সাবডোমেইন, cron সেটআপ, ডিপ্লয় — Hostinger VPS (Ubuntu 24.04, Docker), `edu.diverceit.com` + `*.edu` (Namecheap BasicDNS), Caddy on-demand SSL; super admin, test school, PDF, upload and cron checked on the server (`docs/deploy.md`)
 - [ ] **T7.6** দৈনিক MySQL ব্যাকআপ ও একবার রিস্টোর টেস্ট
 - [x] **T7.8** `next.config.ts`-এ `output: "standalone"`, `Dockerfile` ও `docker-compose.yml` (app + MySQL + Caddy, wildcard ও নিজস্ব ডোমেইনের স্বয়ংক্রিয় SSL) — on-demand SSL with `/api/tls/ask`, scheduler `scripts/cron.mjs`, guide `docs/deploy.md`
 - [x] **T7.9** ফাইল স্টোরেজ S3-সামঞ্জস্যপূর্ণ API দিয়ে (endpoint, bucket, key সব `.env`-এ), যাতে প্রোভাইডার বদলানো যায় (`STORAGE_DRIVER=s3`, `src/server/storage/s3.ts` + নিজস্ব SigV4 `sigv4.ts`, SDK ছাড়া; `npm run storage:check`, `npm run storage:copy`)
@@ -189,5 +189,5 @@
 | ৪ পরীক্ষা ও রেজাল্ট | 22 | 22 |
 | ৫ SMS, পোর্টাল, ড্যাশবোর্ড | 21 | 21 |
 | ৬ SaaS | 11 | 11 |
-| ৭ টেস্ট ও ডিপ্লয় | 12 | 6 |
-| **মোট** | **129** | **123** |
+| ৭ টেস্ট ও ডিপ্লয় | 12 | 7 |
+| **মোট** | **129** | **124** |
