@@ -62,7 +62,9 @@ if [ -n "$(env_value BACKUP_S3_BUCKET)" ]; then
   else
     echo "  ! BACKUP_PASSPHRASE is empty: the off-server copy is NOT encrypted"
   fi
-  docker compose run --rm --no-deps -T -v "$(dirname "$file"):/upload:ro" migrate \
+  # the checked-out scripts/ and src/ go in too: the image may be older than a `git pull`
+  docker compose run --rm --no-deps -T -v "$(dirname "$file"):/upload:ro" \
+    -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/src:/app/src:ro" migrate \
     node --import tsx scripts/backup-upload.ts "/upload/$(basename "$file")"
 fi
 
