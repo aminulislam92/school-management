@@ -6,9 +6,54 @@ import { CheckCircle2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { PdfCreditState } from "@/server/super/platform-settings-actions";
+import { MAINTENANCE_NOTE_MAX } from "@/server/super/maintenance-schema";
+import type { MaintenanceState, PdfCreditState } from "@/server/super/platform-settings-actions";
 
 type Action = (prev: PdfCreditState, formData: FormData) => Promise<PdfCreditState>;
+type MaintenanceAction = (prev: MaintenanceState, formData: FormData) => Promise<MaintenanceState>;
+
+/** Maintenance mode (T7.10): on/off, a note for the page and an expected end. */
+export function MaintenanceForm({ action, saved }: { action: MaintenanceAction; saved: { on: boolean; note: string; until: string } }) {
+  const t = useTranslations("superSettings.maintenance");
+  const [state, formAction, pending] = useActionState(action, {});
+  const start = state.values ?? saved;
+  const [on, setOn] = useState(start.on);
+  return (
+    <form action={formAction} className="space-y-3" id="maintenance-form">
+      <label className="flex items-start gap-2 text-sm">
+        <input key={`on-${state.at ?? 0}`} type="checkbox" name="on" id="maintenance-on" defaultChecked={start.on} onChange={(e) => setOn(e.target.checked)} className="mt-0.5 size-4" />
+        <span>
+          <span className="font-medium">{t("on")}</span>
+          <span className="block text-xs text-muted-foreground">{t("onHint")}</span>
+        </span>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
+        <div className="space-y-1.5">
+          <Label htmlFor="maintenance-note">{t("note")}</Label>
+          <Input key={`note-${state.at ?? 0}`} id="maintenance-note" name="note" defaultValue={start.note} maxLength={MAINTENANCE_NOTE_MAX} placeholder={t("notePlaceholder")} disabled={!on} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="maintenance-until">{t("until")}</Label>
+          <Input key={`until-${state.at ?? 0}`} id="maintenance-until" name="until" type="datetime-local" defaultValue={start.until} disabled={!on} />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("untilHint")}</p>
+      {state.error && <p role="alert" className="text-xs text-destructive">{t(`errors.${state.error}`)}</p>}
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending} variant={on ? "destructive" : "default"}>
+          <Save className="size-3.5" />
+          {on ? t("saveOn") : t("save")}
+        </Button>
+        {state.done && (
+          <span role="status" className="inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="size-4" />
+            {t("saved")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
 
 /** The PDF credit line, with a preview of how it sits at the bottom of a page. */
 export function PdfCreditForm({ action, saved }: { action: Action; saved: string }) {

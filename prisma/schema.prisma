@@ -1726,6 +1726,11 @@ model PlatformSetting {
   creditPricePaisa Int       @default(40) // what one credit is worth (the price a school pays per SMS part), for the profit report
   // the small line at the bottom of every PDF the app makes, e.g. "Developed by …"; empty = none
   pdfCredit        String?   @default("Developed by diverceit.com") @db.VarChar(120)
+  // Maintenance mode (T7.10): every school site shows "under maintenance" and saves nothing.
+  // The super admin's switch; MAINTENANCE_MODE=1 in .env does the same without the database.
+  maintenanceOn    Boolean   @default(false)
+  maintenanceNote  String?   @db.VarChar(200) // shown on the page, e.g. what is being done
+  maintenanceUntil DateTime? // shown as "expected back at"; nothing switches off by itself
   updatedAt        DateTime  @updatedAt
 }
 

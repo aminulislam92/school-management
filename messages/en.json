@@ -5557,6 +5557,25 @@
         "long": "More than 120 characters.",
         "html": "< and > can't be used."
       }
+    },
+    "maintenance": {
+      "title": "Maintenance mode",
+      "hint": "When on, every school's website, admin and portal shows an \"under maintenance\" page, nobody can save anything, and the scheduled jobs (SMS queue, bills, late fees) wait. Online payment callbacks and the SMS gateway's reports still come in. This super admin panel keeps working. Takes effect within 10 seconds.",
+      "on": "Maintenance mode on",
+      "onHint": "When the work is done, untick and save again — it never switches off by itself.",
+      "note": "Text on the page (optional)",
+      "notePlaceholder": "e.g. New features are being added",
+      "until": "Expected end (optional)",
+      "untilHint": "Dhaka time, at most 7 days ahead. Only shown on the page.",
+      "save": "Save",
+      "saveOn": "Save — every school closes",
+      "saved": "Saved. Every school follows within 10 seconds.",
+      "fromEnv": "MAINTENANCE_MODE is on in the server's .env, so every school is in maintenance whatever this says. To switch it off, remove the line from .env on the server and run `docker compose up -d app`.",
+      "errors": {
+        "noteLong": "The text is longer than 200 characters.",
+        "noteHtml": "The text can't contain < or >.",
+        "until": "The time must be in the future, within 7 days."
+      }
     }
   },
   "scanner": {
@@ -6188,5 +6207,11 @@
       "APPROVED": "Approved",
       "DECLINED": "Declined"
     }
+  },
+  "maintenancePage": {
+    "title": "Under maintenance",
+    "body": "We are working on the system, so the site is closed for a little while. All your data is safe. Please try again a bit later.",
+    "until": "Expected back by {time}.",
+    "note": "What is happening:"
   }
 }

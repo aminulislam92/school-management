@@ -124,6 +124,17 @@ scripts/restore.sh /opt/backups/school-backup-YYYYMMDD-HHMM.tar     # RESTORE �
 Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` ৩০ দিন পরে মুছে দিন।
 ব্যাকআপ লগ: `tail -50 /var/log/school-backup.log`।
 
+## রক্ষণাবেক্ষণ মোড (T7.10)
+
+- **বড় কাজের আগে** (ডেটাবেসে হাত, বড় আপডেট, রিস্টোর): `/super/settings` → রক্ষণাবেক্ষণ মোড চালু, পেজের লেখা আর আনুমানিক
+  শেষ সময় দিয়ে সেভ। ১০ সেকেন্ডে সব স্কুলের সাইট "রক্ষণাবেক্ষণ চলছে" দেখায়, কেউ কিছু সেভ করতে পারে না, নির্ধারিত কাজ থামে।
+  `/super` চালু থাকে। কাজ শেষে টিক তুলে সেভ — নিজে থেকে বন্ধ হয় না।
+- **ডেটাবেসই যখন বন্ধ বা নষ্ট:** সার্ভারের `.env`-এ `MAINTENANCE_MODE="1"`, তারপর `docker compose up -d app`; বন্ধ করতে লাইনটা
+  সরিয়ে আবার একই কমান্ড।
+- **অ্যাপ নিজেই বন্ধ থাকলে** (`docker compose up -d --build`-এর কয়েক সেকেন্ড, `scripts/restore.sh`): Caddy নিজে থেকে
+  `deploy/maintenance.html` দেখায়, কিছু করতে হয় না।
+- অনলাইন পেমেন্টের ফেরত-বার্তা (bKash, SSLCommerz) রক্ষণাবেক্ষণের সময়ও নেওয়া হয়: অভিভাবকের কাটা টাকা হারায় না।
+
 ## কী কোথায়
 
 - **ডেটা:** Docker volume `db-data` (MySQL) আর `app-storage` (আপলোড করা ফাইল)। কনটেইনার মুছলেও থাকে; `docker compose down -v` দিলে মুছে যায় — কখনো `-v` দেবেন না। ব্যাকআপ: উপরে।

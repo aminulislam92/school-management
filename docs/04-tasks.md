@@ -171,7 +171,7 @@
 - [x] **T7.6** দৈনিক MySQL ব্যাকআপ ও একবার রিস্টোর টেস্ট — root's crontab 02:30 Dhaka; `scripts/restore.sh --check` on the server 2026-11-18: 1 school, 3 users, 1 student, 49 migrations, 1 file
 - [x] **T7.8** `next.config.ts`-এ `output: "standalone"`, `Dockerfile` ও `docker-compose.yml` (app + MySQL + Caddy, wildcard ও নিজস্ব ডোমেইনের স্বয়ংক্রিয় SSL) — on-demand SSL with `/api/tls/ask`, scheduler `scripts/cron.mjs`, guide `docs/deploy.md`
 - [x] **T7.9** ফাইল স্টোরেজ S3-সামঞ্জস্যপূর্ণ API দিয়ে (endpoint, bucket, key সব `.env`-এ), যাতে প্রোভাইডার বদলানো যায় (`STORAGE_DRIVER=s3`, `src/server/storage/s3.ts` + নিজস্ব SigV4 `sigv4.ts`, SDK ছাড়া; `npm run storage:check`, `npm run storage:copy`)
-- [ ] **T7.10** মেইনটেন্যান্স মোড: `.env` বা সুপার অ্যাডমিন থেকে চালু করলে সব স্কুলে "রক্ষণাবেক্ষণ চলছে" পেজ, নতুন এন্ট্রি বন্ধ
+- [x] **T7.10** মেইনটেন্যান্স মোড: `.env` বা সুপার অ্যাডমিন থেকে চালু করলে সব স্কুলে "রক্ষণাবেক্ষণ চলছে" পেজ, নতুন এন্ট্রি বন্ধ — `src/proxy.ts` + `src/lib/maintenance.ts` (503 page, Bangla and English; payment callbacks, SMS webhooks and TLS stay open; cron waits), switch on `/super/settings`, `MAINTENANCE_MODE`, Caddy's `deploy/maintenance.html` while the app is stopped
 - [x] **T7.11** ব্যাকআপ ও রিস্টোর স্ক্রিপ্ট: `scripts/backup.sh` (mysqldump + ফাইল), `scripts/restore.sh` — `scripts/backup.sh` (DB + uploads, checksums, 14 days, encrypted off-server copy with `BACKUP_S3_*`), `scripts/restore.sh`
 - [ ] **T7.12** `docs/hosting-migration.md`: সার্ভার বদলের ধাপে ধাপে চেকলিস্ট; একবার টেস্ট সার্ভারে পুরো মাইগ্রেশন অনুশীলন
 - [ ] **T7.7** আসল একটা স্কুলে পাইলট শুরু; ফিডব্যাক `docs/feedback.md`-এ
@@ -189,5 +189,5 @@
 | ৪ পরীক্ষা ও রেজাল্ট | 22 | 22 |
 | ৫ SMS, পোর্টাল, ড্যাশবোর্ড | 21 | 21 |
 | ৬ SaaS | 11 | 11 |
-| ৭ টেস্ট ও ডিপ্লয় | 12 | 9 |
-| **মোট** | **129** | **126** |
+| ৭ টেস্ট ও ডিপ্লয় | 12 | 10 |
+| **মোট** | **129** | **127** |

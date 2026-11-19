@@ -17,6 +17,7 @@
 - `src/proxy.ts` (Next.js 16; পুরনো ভার্সনে `middleware.ts`) হোস্টনেম থেকে `schoolCode` বের করে রিকোয়েস্ট হেডারে বসাবে।
 - `getCurrentSchool()` হেডার থেকে কোড নিয়ে ডাটাবেস থেকে স্কুল আনবে; স্কুল না পেলে বা SUSPENDED/CLOSED হলে নির্দিষ্ট পেজ দেখাবে।
 - লোকাল ডেভেলপমেন্টে: `demo.localhost:3000` (ব্রাউজার `*.localhost` নিজেই চেনে)।
+- রক্ষণাবেক্ষণ মোড (T7.10) এখানেই: চালু থাকলে স্কুলের হোস্টে `proxy.ts` নিজেই "রক্ষণাবেক্ষণ চলছে" পেজ (503) দেয়, পাতা পর্যন্ত যায় না (§৭-এর শেষে কী খোলা থাকে)।
 - লগইন করা ইউজারের `schoolId` আর সাবডোমেইনের স্কুল না মিললে সেশন বাতিল।
 
 ---
@@ -85,7 +86,7 @@ src/
 | `/super/subscriptions` | মেয়াদ শেষের পথে ও GRACE অবস্থার স্কুল | 0.3 |
 | `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
-| `/super/settings` | প্ল্যাটফর্ম সেটিংস: সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই) | — |
+| `/super/settings` | প্ল্যাটফর্ম সেটিংস: রক্ষণাবেক্ষণ মোড (চালু/বন্ধ, পেজের লেখা, আনুমানিক শেষ; `.env`-এর `MAINTENANCE_MODE` চালু থাকলে জানায়); সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই) | 7.10 |
 | `/scan/<token>` | মোবাইল স্ক্যানার (পাবলিক, QR-এর টোকেনই প্রমাণ): ক্যামেরায় বারকোড/QR পড়ে কম্পিউটারে পাঠায়, হাতে কোডও লেখা যায় | — |
 | `/admin/settings/payments` | অভিভাবকের পেমেন্ট (ADMIN): SSLCommerz, বিকাশ মার্চেন্ট, অফিসে নগদ — প্রতিটি ভর্তি ফি আর মাসিক/অন্যান্য ফি-র জন্য আলাদা চালু (`/admin/admission/payment` এখানে চলে আসে) | — |
 | `/admin/fees/online` | অনলাইনে আসা ফি (ACCOUNTANT/ADMIN): সব চেষ্টা, রিসিট; টাকা এসেছে কিন্তু রিসিট হয়নি এমনগুলো আলাদা করে দেখায় | — |
@@ -105,6 +106,7 @@ src/
 | `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
 | `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice`, `removeDeviceAction`, `removeSimAction` (শুধু যে ফোন/সিম দিয়ে কোনো SMS যায়নি; ইতিহাস থাকলে বন্ধ করুন) | `/super/sms/devices` |
 | `savePdfCreditAction` | `/super/settings` |
+| `saveMaintenanceAction` | `/super/settings` |
 | `startScannerAction`, `endScannerAction`, `removeScannerPhoneAction` (student.read) | স্কুল প্যানেলের হেডার: মোবাইল স্ক্যানার |
 | API: `POST /api/scan/join`, `POST /api/scan/send` (ফোন, টোকেন/কী দিয়ে), `GET /api/scan/stream` (কম্পিউটার, SSE) | মোবাইল স্ক্যানার |
 
@@ -337,6 +339,10 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | **প্রতিদিন** (যেমন রাত ১২:১৫): মেয়াদ শেষ → GRACE (৭ দিন) → SUSPENDED (শুধু দেখা), অডিট লগে "system"; অ্যাডমিনদের SMS সতর্কতা (৭ দিন বাকি / GRACE / SUSPENDED), প্রতিটি একবার, স্কুলের ক্রেডিট লাগে না, রাতে নয় (সকাল ৯টায়); SMS ক্রেডিট ৫০-এর কম হলে অ্যাডমিনদের একটি ফ্রি SMS, প্রতি কেনার পর একবার |
 | `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | **প্রতি মিনিটে**: কিউ রাউট (ফোনে / প্রোভাইডারে / সকাল ৯টার অপেক্ষা), প্রোভাইডারে পাঠানো, রিট্রাই (১, ৫, ১৫ মিনিট), শেষে ব্যর্থ হলে ক্রেডিট ফেরত |
 | `/api/cron/gateway-health` | POST | Scheduler | `CRON_SECRET` | **প্রতি ৫ মিনিটে**: ১০ মিনিট নীরব ফোন বা বিশ্রামে যাওয়া সিম → সুপার অ্যাডমিনের সতর্কতা নম্বরে একটি SMS (প্রোভাইডার দিয়ে), সমস্যা প্রতি একবার |
+| `/api/tls/ask` | GET | Caddy (Docker-এর ভেতরে) | — (বাইরে থেকে Caddy 404 দেয়) | `?domain=` নামটা আমাদের বা চালু স্কুলের হলে 200, নইলে 404: তবেই SSL সার্টিফিকেট (T7.8) |
+| `/api/maintenance/state` | GET | `src/proxy.ts` (একই সার্ভার, ১০ সেকেন্ড পরপর) | — (বাইরে থেকে Caddy 404 দেয়) | সুপার অ্যাডমিনের রক্ষণাবেক্ষণ সুইচ: `{ on, note, until }` (T7.10) |
+
+রক্ষণাবেক্ষণ মোড চালু থাকলে (`src/lib/maintenance.ts`) স্কুলের সাইটের সব পাতা আর ফর্ম 503 পেজ পায়, `/api/cron/*` সব হোস্টে থেমে থাকে; খোলা থাকে শুধু পেমেন্ট গেটওয়ের callback, SMS গেটওয়ে/webhook, `/api/tls/ask` আর মূল সাইট ও `/super`।
 
 ---
 

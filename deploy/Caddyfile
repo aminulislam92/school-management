@@ -15,8 +15,9 @@ https:// {
 		on_demand
 	}
 	encode zstd gzip
-	# only Caddy itself may ask (inside Docker); from outside it doesn't exist
+	# only Caddy itself may ask (inside Docker); from outside they don't exist
 	respond /api/tls/* 404
+	respond /api/maintenance/* 404
 	reverse_proxy app:3000 {
 		# PDFs and the SMS queue can take a while
 		transport http {
@@ -26,6 +27,16 @@ https:// {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
+	}
+	# the app is stopped (an update, a restore): a plain "under maintenance" page instead of
+	# Caddy's empty 502 (T7.10). The app's own 503 page passes through untouched.
+	handle_errors 502 503 504 {
+		root * /srv
+		rewrite * /maintenance.html
+		header Retry-After 120
+		file_server {
+			status 503
+		}
 	}
 	log {
 		output stdout

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { maintenancePage, stoppedByMaintenance } from "@/lib/maintenance";
+import { currentMaintenance } from "@/lib/maintenance-state";
 import { resolveTenantHost, TENANT_KIND_HEADER, TENANT_VALUE_HEADER } from "@/lib/tenant-host";
 import { SESSION_COOKIE } from "@/server/auth/session-token";
+import bn from "../messages/bn.json";
+import en from "../messages/en.json";
 
 // Runs before every request: works out the school from the Host header and
 // passes it to the app in request headers. Those headers are always
@@ -15,12 +19,23 @@ function startsWithAny(path: string, prefixes: string[]) {
   return prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const tenant = resolveTenantHost(
     request.headers.get("host"),
     process.env.ROOT_DOMAIN ?? "localhost",
   );
   const path = request.nextUrl.pathname;
+
+  // Maintenance mode (T7.10): schools' sites show the page and save nothing; /super still works.
+  if (stoppedByMaintenance(path, tenant.kind !== "root")) {
+    const m = await currentMaintenance();
+    if (m.on) {
+      return new NextResponse(maintenancePage(m, { bn: bn.maintenancePage, en: en.maintenancePage }), {
+        status: 503,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "600" },
+      });
+    }
+  }
 
   // A school site has no super-admin panel, and the main site has no school panel.
   const isRoot = tenant.kind === "root";
