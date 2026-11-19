@@ -54,7 +54,7 @@ async function ClassSubjects({ searchParams }: { searchParams: SearchParams }) {
 
   const [rows, subjects, groups, counts, rules] = await Promise.all([
     listClassSubjects(sdb, cls.id),
-    pickableSubjects(sdb),
+    pickableSubjects(sdb, cls.level), // only this class's stage and every class's
     listGroups(sdb),
     sdb.classSubject.groupBy({ by: ["classId"], _count: { _all: true } }),
     listElectiveRules(sdb, cls.id),

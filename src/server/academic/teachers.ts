@@ -9,6 +9,7 @@ import type { Level, Role, SessionType } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { looseName } from "./class-subject-import-schema";
+import { pickByCode } from "./subject-schema";
 import type { TeacherLine } from "./teacher-import-schema";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -246,11 +247,10 @@ export async function planTeacherImport(sdb: SchoolDb, lines: TeacherLine[]) {
     sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true, level: true, hasGroups: true } }),
     sdb.section.findMany({ where: { isActive: true }, select: { id: true, classId: true, name: true, shift: true, version: true, groupId: true } }),
     sdb.academicSession.findMany({ select: { id: true, name: true, type: true, isCurrent: true } }),
-    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
+    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, stage: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
     sdb.classSubject.findMany({ where: { subject: { isActive: true } }, select: { classId: true, groupId: true, subject: { select: { id: true } } } }),
     sdb.staff.findMany({ select: { id: true, nameBn: true, nameEn: true, designation: true, phone: true, isActive: true, user: { select: { roles: { select: { role: true } } } } } }),
   ]);
-  const byCode = new Map(subjects.map((s) => [s.code.toUpperCase(), s]));
   const subjectById = new Map(subjects.map((s) => [s.id, s]));
   const staffById = new Map(staff.map((s) => [s.id, s]));
   const studies = (sec: (typeof sections)[number], cls: (typeof classes)[number]) =>
@@ -292,9 +292,13 @@ export async function planTeacherImport(sdb: SchoolDb, lines: TeacherLine[]) {
     let subjectIds: number[] = [];
     let subject: (typeof subjects)[number] | undefined;
     if (!l.classTeacher && l.code) {
-      subject = byCode.get(l.code);
-      if (!subject) errors.push("subjectUnknown");
-      else if (!subject.isActive) errors.push("subjectOff");
+      // the code in the class's own stage (SSC 109 for Class Nine, HSC 109 for Class Eleven), else ALL
+      const found = cls ? pickByCode(subjects, l.code, cls.level) : null;
+      subject = found && found !== "wrongStage" ? found : undefined;
+      if (found === "wrongStage") errors.push("subjectWrongStage");
+      else if (!subject) {
+        if (cls) errors.push("subjectUnknown"); // no class, no stage: the class's error says it
+      } else if (!subject.isActive) errors.push("subjectOff");
       else subjectIds = subject.isCombined ? subject.papers.map((p) => p.id) : [subject.id];
       if (section && cls && subjectIds.length && subjectIds.some((id) => !studies(section, cls).has(id))) errors.push("notStudied");
     }

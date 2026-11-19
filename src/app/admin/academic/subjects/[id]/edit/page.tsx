@@ -42,9 +42,10 @@ async function EditSubject({ params }: { params: Params }) {
       <CardContent>
         <EditSubjectForm
           id={s.id}
-          initial={{ nameBn: s.nameBn, nameEn: s.nameEn, code: s.code, religion: s.religion ?? "" }}
+          initial={{ nameBn: s.nameBn, nameEn: s.nameEn, code: s.code, religion: s.religion ?? "", stage: s.stage }}
           showCode={!s.isCombined}
           showReligion={single}
+          showStage={!s.paperOfId}
         />
       </CardContent>
     </Card>

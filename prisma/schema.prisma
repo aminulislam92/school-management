@@ -52,6 +52,17 @@ enum Level {
   HIGHER_SECONDARY // 11-12
 }
 
+// Which classes a subject is for. A code is unique within its stage, as on the boards' own
+// lists (SSC 109 = Mathematics, HSC 109 = Economics); ALL = every class, and its code is then
+// taken in every stage. A class only takes subjects of its own level or ALL.
+enum SubjectStage {
+  ALL
+  PRE_PRIMARY
+  PRIMARY
+  SECONDARY
+  HIGHER_SECONDARY
+}
+
 enum SessionType {
   SCHOOL // Play-10, usually Jan-Dec
   COLLEGE // 11-12, dates set by the school
@@ -911,6 +922,7 @@ model Subject {
   isCombined Boolean   @default(false) // e.g. "Bangla" = 1st + 2nd paper
   paperOfId  Int? // paper subject points to its combined parent
   religion   Religion? // set for religion subjects
+  stage      SubjectStage @default(ALL) // a paper has its parent's
   isActive   Boolean   @default(true)
 
   school            School                     @relation(fields: [schoolId], references: [id])
@@ -925,7 +937,7 @@ model Subject {
   resultAdjustments ResultAdjustment[]
   boardCandidates   BoardCandidateSubject[]
 
-  @@unique([schoolId, code])
+  @@unique([schoolId, stage, code])
 }
 
 // Which subject is taught in which class (and group), with default marks split

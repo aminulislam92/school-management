@@ -65,6 +65,11 @@ async function Subjects() {
                   <TableCell>
                     <span className={s.isPaper ? undefined : "font-medium"}>{bn ? s.nameBn : s.nameEn}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{bn ? s.nameEn : s.nameBn}</span>
+                    {!s.isPaper && s.stage !== "ALL" && (
+                      <Badge variant="outline" className="ml-2" data-stage={s.stage}>
+                        {t(`stages.${s.stage}`)}
+                      </Badge>
+                    )}
                     {s.isCombined && (
                       <Badge variant="secondary" className="ml-2">
                         {t("twoPapers")}

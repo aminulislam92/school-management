@@ -54,7 +54,7 @@ export function SubjectImportForm() {
         className="space-y-4"
         id="subject-import"
       >
-        <CsvPicker text={text} onText={setText} placeholder={"code,name_bn,name_en,paper2_code,religion\n109,গণিত,Mathematics,,"} />
+        <CsvPicker text={text} onText={setText} placeholder={"code,name_bn,name_en,paper2_code,religion,stage\n109,গণিত,Mathematics,,,মাধ্যমিক"} />
         {state.error && (
           <p role="alert" className="text-sm text-destructive" id="import-error">
             {t(`errors.${state.error}`, { max: IMPORT_MAX_ROWS, missing: (state.missing ?? []).map((m) => t(`columns.${m}`)).join(", ") })}
@@ -90,6 +90,7 @@ export function SubjectImportForm() {
                   <TableHead>{t("columns.code")}</TableHead>
                   <TableHead>{t("subject")}</TableHead>
                   <TableHead>{t("columns.religion")}</TableHead>
+                  <TableHead>{t("columns.stage")}</TableHead>
                   <TableHead>{t("result")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -104,6 +105,7 @@ export function SubjectImportForm() {
                       {l.code2 && <Badge variant="secondary" className="ml-2">{tp("twoPapers")}</Badge>}
                     </TableCell>
                     <TableCell className="text-sm">{l.input?.kind === "SINGLE" && l.input.religion ? tp(`religions.${l.input.religion}`) : l.religion}</TableCell>
+                    <TableCell className="text-sm">{l.input ? tp(`stages.${l.input.stage}`) : l.stage}</TableCell>
                     <TableCell className="whitespace-normal">
                       <Badge variant="outline" className={TONE[l.status]}>{t(`status.${state.saved && l.status === "new" ? "added" : l.status}`)}</Badge>
                       {l.status === "exists" && <span className="ml-2 font-mono text-xs">{l.here.join(", ")}</span>}

@@ -1,0 +1,65 @@
+﻿code,name_bn,name_en,paper2_code,religion,stage
+101,বাংলা,Bangla,,,প্রাক-প্রাথমিক
+107,ইংরেজি,English,,,প্রাক-প্রাথমিক
+109,গণিত,Mathematics,,,প্রাক-প্রাথমিক
+148,অঙ্কন ও রং,Drawing and Colouring,,,প্রাক-প্রাথমিক
+101,বাংলা,Bangla,,,প্রাথমিক
+107,ইংরেজি,English,,,প্রাথমিক
+109,গণিত,Mathematics,,,প্রাথমিক
+150,বাংলাদেশ ও বিশ্বপরিচয়,Bangladesh and Global Studies,,,প্রাথমিক
+127,প্রাথমিক বিজ্ঞান,Elementary Science,,,প্রাথমিক
+111,ইসলাম ও নৈতিক শিক্ষা,Islam and Moral Education,,ইসলাম,প্রাথমিক
+112,হিন্দুধর্ম ও নৈতিক শিক্ষা,Hinduism and Moral Education,,হিন্দু,প্রাথমিক
+113,বৌদ্ধধর্ম ও নৈতিক শিক্ষা,Buddhism and Moral Education,,বৌদ্ধ,প্রাথমিক
+114,খ্রিষ্টধর্ম ও নৈতিক শিক্ষা,Christianity and Moral Education,,খ্রিস্টান,প্রাথমিক
+101,বাংলা,Bangla,102,,মাধ্যমিক
+107,ইংরেজি,English,108,,মাধ্যমিক
+109,গণিত,Mathematics,,,মাধ্যমিক
+127,বিজ্ঞান,Science,,,মাধ্যমিক
+150,বাংলাদেশ ও বিশ্বপরিচয়,Bangladesh and Global Studies,,,মাধ্যমিক
+111,ইসলাম ও নৈতিক শিক্ষা,Islam and Moral Education,,ইসলাম,মাধ্যমিক
+112,হিন্দুধর্ম ও নৈতিক শিক্ষা,Hinduism and Moral Education,,হিন্দু,মাধ্যমিক
+113,বৌদ্ধধর্ম ও নৈতিক শিক্ষা,Buddhism and Moral Education,,বৌদ্ধ,মাধ্যমিক
+114,খ্রিষ্টধর্ম ও নৈতিক শিক্ষা,Christianity and Moral Education,,খ্রিস্টান,মাধ্যমিক
+154,তথ্য ও যোগাযোগ প্রযুক্তি,Information and Communication Technology,,,মাধ্যমিক
+134,কৃষিশিক্ষা,Agriculture Studies,,,মাধ্যমিক
+151,গার্হস্থ্য বিজ্ঞান,Home Science,,,মাধ্যমিক
+147,"শারীরিক শিক্ষা, স্বাস্থ্যবিজ্ঞান ও খেলাধুলা","Physical Education, Health and Sports",,,মাধ্যমিক
+148,চারু ও কারুকলা,Arts and Crafts,,,মাধ্যমিক
+157,কর্ম ও জীবনমুখী শিক্ষা,Work and Life Oriented Education,,,মাধ্যমিক
+156,ক্যারিয়ার শিক্ষা,Career Education,,,মাধ্যমিক
+136,পদার্থবিজ্ঞান,Physics,,,মাধ্যমিক
+137,রসায়ন,Chemistry,,,মাধ্যমিক
+138,জীববিজ্ঞান,Biology,,,মাধ্যমিক
+126,উচ্চতর গণিত,Higher Mathematics,,,মাধ্যমিক
+146,হিসাববিজ্ঞান,Accounting,,,মাধ্যমিক
+152,ফিন্যান্স ও ব্যাংকিং,Finance and Banking,,,মাধ্যমিক
+143,ব্যবসায় উদ্যোগ,Business Entrepreneurship,,,মাধ্যমিক
+153,বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা,History of Bangladesh and World Civilisation,,,মাধ্যমিক
+110,ভূগোল ও পরিবেশ,Geography and Environment,,,মাধ্যমিক
+140,পৌরনীতি ও নাগরিকতা,Civics and Citizenship,,,মাধ্যমিক
+141,অর্থনীতি,Economics,,,মাধ্যমিক
+101,বাংলা,Bangla,102,,উচ্চ মাধ্যমিক
+107,ইংরেজি,English,108,,উচ্চ মাধ্যমিক
+275,তথ্য ও যোগাযোগ প্রযুক্তি,Information and Communication Technology,,,উচ্চ মাধ্যমিক
+174,পদার্থবিজ্ঞান,Physics,175,,উচ্চ মাধ্যমিক
+176,রসায়ন,Chemistry,177,,উচ্চ মাধ্যমিক
+178,জীববিজ্ঞান,Biology,179,,উচ্চ মাধ্যমিক
+265,উচ্চতর গণিত,Higher Mathematics,266,,উচ্চ মাধ্যমিক
+129,পরিসংখ্যান,Statistics,130,,উচ্চ মাধ্যমিক
+123,মনোবিজ্ঞান,Psychology,124,,উচ্চ মাধ্যমিক
+239,কৃষিশিক্ষা,Agriculture Studies,240,,উচ্চ মাধ্যমিক
+253,হিসাববিজ্ঞান,Accounting,254,,উচ্চ মাধ্যমিক
+277,ব্যবসায় সংগঠন ও ব্যবস্থাপনা,Business Organisation and Management,278,,উচ্চ মাধ্যমিক
+292,"ফিন্যান্স, ব্যাংকিং ও বিমা","Finance, Banking and Insurance",293,,উচ্চ মাধ্যমিক
+286,উৎপাদন ব্যবস্থাপনা ও বিপণন,Production Management and Marketing,287,,উচ্চ মাধ্যমিক
+109,অর্থনীতি,Economics,110,,উচ্চ মাধ্যমিক
+269,পৌরনীতি ও সুশাসন,Civics and Good Governance,270,,উচ্চ মাধ্যমিক
+121,যুক্তিবিদ্যা,Logic,122,,উচ্চ মাধ্যমিক
+117,সমাজবিজ্ঞান,Sociology,118,,উচ্চ মাধ্যমিক
+271,সমাজকর্ম,Social Work,272,,উচ্চ মাধ্যমিক
+304,ইতিহাস,History,305,,উচ্চ মাধ্যমিক
+267,ইসলামের ইতিহাস ও সংস্কৃতি,Islamic History and Culture,268,,উচ্চ মাধ্যমিক
+125,ভূগোল,Geography,126,,উচ্চ মাধ্যমিক
+249,ইসলাম শিক্ষা,Islamic Studies,250,,উচ্চ মাধ্যমিক
+273,গার্হস্থ্য বিজ্ঞান,Home Science,274,,উচ্চ মাধ্যমিক

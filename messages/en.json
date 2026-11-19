@@ -826,9 +826,21 @@
       "codeTaken": "Code already used: {codes}",
       "religion": "Pick a religion from the list.",
       "kind": "Pick a type.",
-      "notFound": "Subject not found."
+      "notFound": "Subject not found.",
+      "stage": "Pick a stage from the list.",
+      "codeTakenInStage": "Another subject in that stage has this code.",
+      "stageUsedElsewhere": "A class of another stage has this subject — remove it there first."
     },
-    "importCsv": "Add many from CSV"
+    "importCsv": "Add many from CSV",
+    "stage": "Stage",
+    "stageHint": "A code only has to be unique within its stage, as on the boards' lists: SSC 109 is Mathematics, HSC 109 is Economics. A class takes only its own stage's subjects and \"All classes\" ones.",
+    "stages": {
+      "ALL": "All classes",
+      "PRE_PRIMARY": "Pre-primary (Play–KG)",
+      "PRIMARY": "Primary (1–5)",
+      "SECONDARY": "Secondary (6–10)",
+      "HIGHER_SECONDARY": "Higher secondary (11–12)"
+    }
   },
   "classSubjects": {
     "title": "Class subjects and marks",
@@ -905,7 +917,8 @@
       "notFound": "Not found.",
       "sameClass": "Can't copy a class onto itself.",
       "nothingToCopy": "Nothing new to copy.",
-      "fourthNeeds": "Pick an elective of this class (same group) that can be a main subject."
+      "fourthNeeds": "Pick an elective of this class (same group) that can be a main subject.",
+      "stageMismatch": "This subject belongs to another stage — pick one of this class's stage or an \"All classes\" one."
     },
     "importCsv": "Add many from CSV",
     "fourthOnly": "Can only be taken as the 4th subject",
@@ -5241,7 +5254,7 @@
     "hint": "Add many subjects at once: make the list in Excel or Google Sheets, save it as CSV and give it here. You see what happens to each line before anything is added.",
     "step1": "Download the sample file, open it in Excel/Google Sheets and write one subject per line.",
     "sample": "Sample CSV file",
-    "step2": "For a two-paper subject (e.g. Bangla) put the 2nd paper's code in paper2_code; for a religion subject write the religion in the religion column (Islam, Hindu, Buddhist, Christian).",
+    "step2": "For a two-paper subject (e.g. Bangla) put the 2nd paper's code in paper2_code; for a religion subject write the religion in the religion column (Islam, Hindu, Buddhist, Christian); the stage column takes pre-primary, primary, secondary or higher secondary — empty means all classes. The same code may be used in two stages (SSC 109 Mathematics, HSC 109 Economics).",
     "step3": "Save as \"CSV UTF-8\" and give the file (at most {max, number} lines at once). Codes already here are skipped; nothing is deleted.",
     "check": "Check",
     "save": "Add {n, number} subjects",
@@ -5255,7 +5268,8 @@
       "nameBn": "Bangla name (name_bn)",
       "nameEn": "English name (name_en)",
       "code2": "2nd paper code",
-      "religion": "Religion"
+      "religion": "Religion",
+      "stage": "Stage"
     },
     "status": {
       "new": "New — will be added",
@@ -5270,7 +5284,8 @@
       "religion": "Religion not understood (Islam, Hindu, Buddhist, Christian, Other).",
       "religionTwoPaper": "A two-paper subject can't have a religion.",
       "dupInFile": "Code {code} is already in this file (line {line, number}).",
-      "tooBig": "The file is too big."
+      "tooBig": "The file is too big.",
+      "stage": "Stage not understood (pre-primary, primary, secondary, higher secondary, or empty = all classes)."
     }
   },
   "csvImport": {
@@ -5314,7 +5329,8 @@
       "subjectUnknown": "No subject has this code — add it on the Subjects page first.",
       "subjectOff": "The subject is switched off.",
       "groupUnknown": "No open group has this name.",
-      "dupInFile": "This subject is already in this class earlier in the file (line {line, number})."
+      "dupInFile": "This subject is already in this class earlier in the file (line {line, number}).",
+      "subjectWrongStage": "The subject with this code is only for classes of another stage — add the code in this class's stage."
     }
   },
   "admissionSelect": {
@@ -5502,7 +5518,8 @@
       "teacherUnknown": "No staff member with this mobile/name.",
       "teacherAmbiguous": "Several staff by this name: use the mobile number.",
       "staffOff": "This staff member is inactive.",
-      "dupInFile": "Line {line, number} gives the same slot another teacher."
+      "dupInFile": "Line {line, number} gives the same slot another teacher.",
+      "subjectWrongStage": "The subject with this code is only for classes of another stage — add the code in this class's stage."
     }
   },
   "staffImport": {

@@ -2,7 +2,7 @@
 import "server-only";
 import type { SchoolDb } from "@/server/db/school-db";
 import { codesOf, type ImportLine } from "./subject-import-schema";
-import { combinedCode, paperNames, type EditSubjectInput, type NewSubjectInput } from "./subject-schema";
+import { clashingStages, combinedCode, fitsLevel, paperNames, type EditSubjectInput, type NewSubjectInput, type SubjectStage } from "./subject-schema";
 
 export * from "./subject-schema";
 
@@ -13,8 +13,8 @@ const usage = { classSubjects: true, optionalFor: true, subjectTeachers: true, r
 /** Parents/single subjects in code order, each with its papers right after it. */
 export async function listSubjects(sdb: SchoolDb) {
   const rows = await sdb.subject.findMany({
-    orderBy: { code: "asc" },
-    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, isActive: true, _count: { select: usage } },
+    orderBy: [{ stage: "asc" }, { code: "asc" }], // every class's first, then Play → Class 12
+    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, stage: true, isActive: true, _count: { select: usage } },
   });
   const flat = rows.map(({ _count, ...s }) => ({
     ...s,
@@ -34,36 +34,40 @@ export type SubjectRow = Awaited<ReturnType<typeof listSubjects>>[number];
 export function getSubject(sdb: SchoolDb, id: number) {
   return sdb.subject.findUnique({
     where: { id },
-    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, isActive: true },
+    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, stage: true, isActive: true },
   });
 }
 
-async function codesTaken(sdb: SchoolDb, codes: string[], exceptId?: number) {
-  const rows = await sdb.subject.findMany({ where: { code: { in: codes }, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { code: true } });
+/** Which of these codes another subject already has in a stage that clashes with `stage`. */
+async function codesTaken(sdb: SchoolDb, codes: string[], stage: SubjectStage, exceptIds: number[] = []) {
+  const rows = await sdb.subject.findMany({
+    where: { code: { in: codes }, stage: { in: clashingStages(stage) }, ...(exceptIds.length ? { id: { notIn: exceptIds } } : {}) },
+    select: { code: true },
+  });
   return rows.map((r) => r.code);
 }
 
 export async function createSubject(sdb: SchoolDb, schoolId: number, input: NewSubjectInput, actorId: number): Promise<Result> {
   if (input.kind === "SINGLE") {
-    if ((await codesTaken(sdb, [input.code])).length) return { ok: false, error: "codeTaken", field: "code" };
+    if ((await codesTaken(sdb, [input.code], input.stage)).length) return { ok: false, error: "codeTaken", field: "code" };
     await sdb.$transaction(async (tx) => {
-      const s = await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: input.code, religion: input.religion } });
+      const s = await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: input.code, religion: input.religion, stage: input.stage } });
       await tx.auditLog.create({ data: { schoolId, userId: actorId, action: "CREATE", entity: "Subject", entityId: String(s.id), after: input } });
     });
     return { ok: true };
   }
 
   const codes = [input.code1, input.code2];
-  const taken = await codesTaken(sdb, [...codes, combinedCode(codes)]);
+  const taken = await codesTaken(sdb, [...codes, combinedCode(codes)], input.stage);
   if (taken.length) return { ok: false, error: `codeTaken:${taken.join(", ")}`, field: taken.includes(input.code1) ? "code1" : "code2" };
 
   await sdb.$transaction(async (tx) => {
     const parent = await tx.subject.create({
-      data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: combinedCode(codes), isCombined: true },
+      data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: combinedCode(codes), isCombined: true, stage: input.stage },
     });
     const names = paperNames(input.nameBn, input.nameEn);
     for (const [i, c] of codes.entries()) {
-      await tx.subject.create({ data: { schoolId, ...names[i], code: c, paperOfId: parent.id } });
+      await tx.subject.create({ data: { schoolId, ...names[i], code: c, paperOfId: parent.id, stage: input.stage } });
     }
     await tx.auditLog.create({ data: { schoolId, userId: actorId, action: "CREATE", entity: "Subject", entityId: String(parent.id), after: input } });
   });
@@ -73,16 +77,30 @@ export async function createSubject(sdb: SchoolDb, schoolId: number, input: NewS
 /**
  * Rename / re-code one subject. A combined parent's code isn't typed: it
  * follows its papers ("101+102"). Religion only on single subjects.
+ * The stage is changed on a single subject or a combined parent (its papers follow), only
+ * while every class that has it fits the new stage and its codes are free there.
  */
 export async function updateSubject(sdb: SchoolDb, schoolId: number, id: number, input: EditSubjectInput, actorId: number): Promise<Result> {
   const before = await getSubject(sdb, id);
   if (!before) return { ok: false, error: "notFound" };
   const code = before.isCombined ? before.code : (input.code ?? before.code);
-  if (code !== before.code && (await codesTaken(sdb, [code], id)).length) return { ok: false, error: "codeTaken", field: "code" };
+  const stage = before.paperOfId ? before.stage : (input.stage ?? before.stage);
+  const family = before.isCombined ? await sdb.subject.findMany({ where: { paperOfId: id }, select: { id: true, code: true } }) : [];
+  const familyIds = [id, ...family.map((p) => p.id)];
+  if (code !== before.code && (await codesTaken(sdb, [code], stage, familyIds)).length) return { ok: false, error: "codeTaken", field: "code" };
+  if (stage !== before.stage) {
+    const codes = [code, ...family.map((p) => p.code)];
+    if ((await codesTaken(sdb, codes, stage, familyIds)).length) return { ok: false, error: "codeTakenInStage", field: "stage" };
+    if (stage !== "ALL") {
+      const levels = await sdb.classSubject.findMany({ where: { subjectId: { in: familyIds } }, select: { class: { select: { level: true } } } });
+      if (levels.some((l) => !fitsLevel(stage, l.class.level))) return { ok: false, error: "stageUsedElsewhere", field: "stage" };
+    }
+  }
   const religion = before.isCombined || before.paperOfId ? null : (input.religion ?? null);
 
   await sdb.$transaction(async (tx) => {
-    await tx.subject.update({ where: { id }, data: { nameBn: input.nameBn, nameEn: input.nameEn, code, religion } });
+    await tx.subject.update({ where: { id }, data: { nameBn: input.nameBn, nameEn: input.nameEn, code, religion, stage } });
+    if (stage !== before.stage && family.length) await tx.subject.updateMany({ where: { paperOfId: id }, data: { stage } });
     // A paper's code changed → its parent's combined code follows.
     if (before.paperOfId && code !== before.code) {
       const papers = await tx.subject.findMany({ where: { paperOfId: before.paperOfId }, orderBy: { id: "asc" }, select: { code: true } });
@@ -91,8 +109,8 @@ export async function updateSubject(sdb: SchoolDb, schoolId: number, id: number,
     await tx.auditLog.create({
       data: {
         schoolId, userId: actorId, action: "UPDATE", entity: "Subject", entityId: String(id),
-        before: { nameBn: before.nameBn, nameEn: before.nameEn, code: before.code, religion: before.religion },
-        after: { nameBn: input.nameBn, nameEn: input.nameEn, code, religion },
+        before: { nameBn: before.nameBn, nameEn: before.nameEn, code: before.code, religion: before.religion, stage: before.stage },
+        after: { nameBn: input.nameBn, nameEn: input.nameEn, code, religion, stage },
       },
     });
   });
@@ -145,10 +163,12 @@ export async function deleteSubject(sdb: SchoolDb, schoolId: number, id: number,
 
 /** Each line of the file, as it will be saved: new, already here (skipped), or wrong (with why). */
 export async function planSubjectImport(sdb: SchoolDb, lines: ImportLine[]) {
-  const taken = new Set(await codesTaken(sdb, lines.flatMap((l) => (l.input ? codesOf(l.input) : []))));
+  const codes = lines.flatMap((l) => (l.input ? codesOf(l.input) : []));
+  const existing = codes.length ? await sdb.subject.findMany({ where: { code: { in: codes } }, select: { code: true, stage: true } }) : [];
   return lines.map((l) => {
     if (!l.input) return { ...l, status: "error" as const, here: [] as string[] };
-    const here = codesOf(l.input).filter((c) => taken.has(c));
+    const clash = clashingStages(l.input.stage);
+    const here = codesOf(l.input).filter((c) => existing.some((e) => e.code === c && clash.includes(e.stage)));
     // the same code with the same names is simply already here; another subject's code is a clash
     return here.length ? { ...l, status: "exists" as const, here } : { ...l, status: "new" as const, here };
   });
@@ -166,16 +186,16 @@ export async function importSubjects(sdb: SchoolDb, schoolId: number, lines: Imp
   await sdb.$transaction(async (tx) => {
     for (const input of fresh) {
       if (input.kind === "SINGLE") {
-        await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: input.code, religion: input.religion } });
+        await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: input.code, religion: input.religion, stage: input.stage } });
         continue;
       }
       const codes = [input.code1, input.code2];
-      const parent = await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: combinedCode(codes), isCombined: true } });
+      const parent = await tx.subject.create({ data: { schoolId, nameBn: input.nameBn, nameEn: input.nameEn, code: combinedCode(codes), isCombined: true, stage: input.stage } });
       const names = paperNames(input.nameBn, input.nameEn);
-      for (const [i, c] of codes.entries()) await tx.subject.create({ data: { schoolId, ...names[i], code: c, paperOfId: parent.id } });
+      for (const [i, c] of codes.entries()) await tx.subject.create({ data: { schoolId, ...names[i], code: c, paperOfId: parent.id, stage: input.stage } });
     }
     await tx.auditLog.create({
-      data: { schoolId, userId: actorId, action: "IMPORT", entity: "Subject", entityId: "csv", after: { added: fresh.length, codes: fresh.map((i) => (i.kind === "SINGLE" ? i.code : combinedCode([i.code1, i.code2]))).join(", ") } },
+      data: { schoolId, userId: actorId, action: "IMPORT", entity: "Subject", entityId: "csv", after: { added: fresh.length, codes: fresh.map((i) => `${i.kind === "SINGLE" ? i.code : combinedCode([i.code1, i.code2])}${i.stage === "ALL" ? "" : ` (${i.stage})`}`).join(", ") } },
     });
   }, { timeout: 30_000 });
   return { added: fresh.length, plan };

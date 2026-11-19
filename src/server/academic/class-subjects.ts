@@ -5,7 +5,7 @@
 //   - In a class with groups, a subject is for all groups OR for chosen groups, not both.
 //   - Electives (OPTIONAL; one may be the 4th subject) only from Class Nine; RELIGION type ⇔ the subject has a religion.
 import "server-only";
-import type { SubjectType } from "@prisma/client";
+import type { Level, SubjectType } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { audit } from "@/server/audit";
 import { PICK_MAX } from "@/server/services/electives";
@@ -13,6 +13,7 @@ import { checkSplit, withPass } from "@/server/services/marks-split";
 import { canHaveGroups } from "./class-schema";
 import { looseName, type CsLine } from "./class-subject-import-schema";
 import { countsFor, type ClassSubjectInput } from "./class-subject-schema";
+import { fitsLevel, pickByCode } from "./subject-schema";
 
 export * from "./class-subject-schema";
 
@@ -25,7 +26,7 @@ export async function listClassSubjects(sdb: SchoolDb, classId: number) {
     select: {
       id: true, groupId: true, type: true, fourthOnly: true, fourthNeedsId: true, countsInResult: true, sortOrder: true,
       writtenFull: true, writtenPass: true, mcqFull: true, mcqPass: true, practicalFull: true, practicalPass: true,
-      subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, isActive: true } },
+      subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, stage: true, isActive: true } },
       group: { select: { nameBn: true, nameEn: true } },
     },
   });
@@ -45,12 +46,15 @@ export function getClassSubject(sdb: SchoolDb, id: number) {
   });
 }
 
-/** Subjects that can be picked: single subjects and two-paper parents (not papers, not switched off). */
-export async function pickableSubjects(sdb: SchoolDb) {
+/**
+ * Subjects that can be picked: single subjects and two-paper parents (not papers, not switched
+ * off) — for a class of `level`, only its own stage's and every class's (ALL).
+ */
+export async function pickableSubjects(sdb: SchoolDb, level?: Level) {
   return sdb.subject.findMany({
-    where: { isActive: true, paperOfId: null },
-    orderBy: { code: "asc" },
-    select: { id: true, code: true, nameBn: true, nameEn: true, isCombined: true, religion: true },
+    where: { isActive: true, paperOfId: null, ...(level ? { stage: { in: ["ALL", level] } } : {}) },
+    orderBy: [{ stage: "asc" }, { code: "asc" }],
+    select: { id: true, code: true, nameBn: true, nameEn: true, isCombined: true, religion: true, stage: true },
   });
 }
 
@@ -58,10 +62,10 @@ export async function pickableSubjects(sdb: SchoolDb) {
 async function rowsFor(sdb: SchoolDb, subjectId: number) {
   const s = await sdb.subject.findUnique({
     where: { id: subjectId },
-    select: { id: true, isActive: true, isCombined: true, paperOfId: true, religion: true, papers: { orderBy: { id: "asc" }, select: { id: true } } },
+    select: { id: true, isActive: true, isCombined: true, paperOfId: true, religion: true, stage: true, papers: { orderBy: { id: "asc" }, select: { id: true } } },
   });
   if (!s || !s.isActive || s.paperOfId !== null) return null;
-  return { religion: s.religion, ids: s.isCombined ? s.papers.map((p) => p.id) : [s.id] };
+  return { religion: s.religion, stage: s.stage, ids: s.isCombined ? s.papers.map((p) => p.id) : [s.id] };
 }
 
 /** Class + group + type rules shared by add, edit and copy. */
@@ -115,6 +119,9 @@ export async function addClassSubject(sdb: SchoolDb, schoolId: number, input: Cl
   if (!picked) return { ok: false, error: "subject", field: "subjectId" };
   const bad = await checkPlace(sdb, input.classId, input.groupId, input.type, picked.religion);
   if (bad) return { ok: false, ...bad };
+  // a subject of another stage (an HSC subject for Class Nine) doesn't go into this class
+  const level = (await sdb.schoolClass.findUnique({ where: { id: input.classId }, select: { level: true } }))?.level;
+  if (!level || !fitsLevel(picked.stage, level)) return { ok: false, error: "stageMismatch", field: "subjectId" };
 
   const split = withPass(input, input);
   const wrong = checkSplit(split);
@@ -198,13 +205,13 @@ export async function removeClassSubject(sdb: SchoolDb, schoolId: number, id: nu
 /**
  * Copy another class's subjects (type, group, marks) into this class. Subjects already
  * here are skipped; group subjects are skipped if this class has no groups; 4th subjects
- * are skipped below Class Nine.
+ * are skipped below Class Nine; another stage's subjects (Class Ten's into Class Eleven) too.
  */
 export async function copyClassSubjects(sdb: SchoolDb, schoolId: number, fromClassId: number, toClassId: number, actorId: number): Promise<Result> {
   if (fromClassId === toClassId) return { ok: false, error: "sameClass" };
   const [from, to] = await Promise.all([
     sdb.schoolClass.findUnique({ where: { id: fromClassId }, select: { id: true } }),
-    sdb.schoolClass.findUnique({ where: { id: toClassId }, select: { isActive: true, hasGroups: true, order: true } }),
+    sdb.schoolClass.findUnique({ where: { id: toClassId }, select: { isActive: true, hasGroups: true, order: true, level: true } }),
   ]);
   if (!from || !to?.isActive) return { ok: false, error: "class" };
 
@@ -213,7 +220,8 @@ export async function copyClassSubjects(sdb: SchoolDb, schoolId: number, fromCla
   const hereSubjects = new Set(here.map((h) => h.subject.id));
   let order = Math.max(0, ...here.map((h) => h.sortOrder));
   const copy = source.filter(
-    (s) => s.subject.isActive && !hereSubjects.has(s.subject.id) && (s.groupId === null || to.hasGroups) && (s.type !== "OPTIONAL" || canHaveGroups(to.order)),
+    (s) =>
+      s.subject.isActive && !hereSubjects.has(s.subject.id) && (s.groupId === null || to.hasGroups) && (s.type !== "OPTIONAL" || canHaveGroups(to.order)) && fitsLevel(s.subject.stage, to.level),
   );
   if (copy.length === 0) return { ok: false, error: "nothingToCopy" };
 
@@ -241,12 +249,11 @@ const same = (a: string, b: string) => looseName(a) === looseName(b);
  */
 export async function planClassSubjectImport(sdb: SchoolDb, lines: CsLine[]) {
   const [classes, groups, subjects, existing] = await Promise.all([
-    sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true, order: true, hasGroups: true } }),
+    sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true, order: true, hasGroups: true, level: true } }),
     sdb.group.findMany({ where: { isActive: true }, select: { id: true, nameBn: true, nameEn: true } }),
-    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, paperOfId: true, religion: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
+    sdb.subject.findMany({ select: { id: true, code: true, nameBn: true, nameEn: true, isActive: true, isCombined: true, paperOfId: true, religion: true, stage: true, papers: { orderBy: { id: "asc" }, select: { id: true } } } }),
     sdb.classSubject.findMany({ select: { classId: true, subjectId: true, groupId: true } }),
   ]);
-  const byCode = new Map(subjects.map((s) => [s.code.toUpperCase(), s]));
   const byId = new Map(subjects.map((s) => [s.id, s]));
   // what is (or will be) in each class: from the database, then from earlier lines of the file
   const taken = existing.map((e) => ({ classId: e.classId, subjectId: e.subjectId, groupId: e.groupId, line: 0 }));
@@ -257,9 +264,12 @@ export async function planClassSubjectImport(sdb: SchoolDb, lines: CsLine[]) {
     const errors = [...l.errors];
     const cls = l.className ? classes.find((c) => same(c.nameBn, l.className) || same(c.nameEn, l.className)) : undefined;
     if (l.className && !cls) errors.push("classUnknown");
-    let subject = l.code ? byCode.get(l.code) : undefined;
+    // the code in the class's own stage (SSC 109 for Class Nine, HSC 109 for Class Eleven), else ALL
+    const found = l.code && cls ? pickByCode(subjects, l.code, cls.level) : null;
+    let subject = found && found !== "wrongStage" ? found : undefined;
     if (subject?.paperOfId) subject = byId.get(subject.paperOfId); // a paper's code means its whole subject
-    if (l.code && !subject) errors.push("subjectUnknown");
+    if (found === "wrongStage") errors.push("subjectWrongStage");
+    else if (l.code && cls && !subject) errors.push("subjectUnknown");
     else if (subject && !subject.isActive) errors.push("subjectOff");
     const group = l.group ? groups.find((g) => same(g.nameBn, l.group) || same(g.nameEn, l.group)) : null;
     if (l.group && !group) errors.push("groupUnknown");

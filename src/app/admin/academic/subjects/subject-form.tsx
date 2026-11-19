@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { NamedFormState } from "@/server/academic/class-actions";
 import { createSubjectAction, updateSubjectAction } from "@/server/academic/subject-actions";
-import { paperNames, RELIGIONS, SUBJECT_KINDS } from "@/server/academic/subject-schema";
+import { paperNames, RELIGIONS, SUBJECT_KINDS, SUBJECT_STAGES } from "@/server/academic/subject-schema";
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -57,6 +57,28 @@ function ReligionSelect({ values }: { values: Values }) {
   );
 }
 
+/** Which classes the subject is for; its code only has to be unique within the stage. */
+function StageSelect({ values, errors }: { values: Values; errors: Record<string, string> }) {
+  const t = useTranslations("subjectsPage");
+  const error = useFieldError(errors);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="stage">{t("stage")}</Label>
+      <select id="stage" name="stage" defaultValue={values.stage || "ALL"} className={selectClass} aria-invalid={!!errors.stage} aria-describedby="stage-hint">
+        {SUBJECT_STAGES.map((s) => (
+          <option key={s} value={s}>
+            {t(`stages.${s}`)}
+          </option>
+        ))}
+      </select>
+      <p id="stage-hint" className="text-xs text-muted-foreground">
+        {t("stageHint")}
+      </p>
+      {error("stage")}
+    </div>
+  );
+}
+
 export function NewSubjectForm() {
   const t = useTranslations("subjectsPage");
   const [state, formAction, pending] = useActionState<NamedFormState, FormData>(createSubjectAction, {});
@@ -96,6 +118,7 @@ function NewFields({ values, errors }: { values: Values; errors: Record<string, 
       </fieldset>
       <Text name="nameBn" label={t("nameBn")} placeholder={kind === "TWO_PAPER" ? "বাংলা" : "গণিত"} onChange={(e) => setNames((n) => ({ ...n, bn: e.target.value }))} {...fieldProps} />
       <Text name="nameEn" label={t("nameEn")} placeholder={kind === "TWO_PAPER" ? "Bangla" : "Mathematics"} onChange={(e) => setNames((n) => ({ ...n, en: e.target.value }))} {...fieldProps} />
+      <StageSelect {...fieldProps} />
       {kind === "SINGLE" ? (
         <>
           <Text name="code" label={t("code")} placeholder="109" className="max-w-32" {...fieldProps} />
@@ -117,7 +140,7 @@ function NewFields({ values, errors }: { values: Values; errors: Record<string, 
 }
 
 /** Edit one subject. Combined parents have no code box (it follows the papers); only single subjects have a religion. */
-export function EditSubjectForm({ id, initial, showCode, showReligion }: { id: number; initial: Values; showCode: boolean; showReligion: boolean }) {
+export function EditSubjectForm({ id, initial, showCode, showReligion, showStage }: { id: number; initial: Values; showCode: boolean; showReligion: boolean; showStage: boolean }) {
   const t = useTranslations("subjectsPage");
   const [state, formAction, pending] = useActionState<NamedFormState, FormData>(updateSubjectAction, {});
   const values = state.values ?? initial;
@@ -130,6 +153,7 @@ export function EditSubjectForm({ id, initial, showCode, showReligion }: { id: n
         <Text name="nameBn" label={t("nameBn")} values={values} errors={errors} />
         <Text name="nameEn" label={t("nameEn")} values={values} errors={errors} />
         {showCode && <Text name="code" label={t("code")} className="max-w-32" values={values} errors={errors} />}
+        {showStage && <StageSelect values={values} errors={errors} />}
         {showReligion && <ReligionSelect values={values} />}
       </div>
       {error("form")}
