@@ -117,7 +117,10 @@ scripts/restore.sh --check /opt/backups/school-backup-YYYYMMDD-HHMM.tar
 scripts/restore.sh /opt/backups/school-backup-YYYYMMDD-HHMM.tar     # RESTORE লিখে নিশ্চিত করতে হয়
 ```
 
-বাকেট থেকে আনা `.tar.enc` কপিও একইভাবে দেওয়া যায় (`BACKUP_PASSPHRASE` চায়)। বাকেটে পুরনো কপি মুছতে
+বাকেট থেকে আনা `.tar.enc` কপিও একইভাবে দেওয়া যায় (`BACKUP_PASSPHRASE` চায়)। R2 থেকে ফেরত আনার পরীক্ষা
+(২০২৬-১১-১৯-এ একবার করা হয়েছে): Cloudflare-এ ফাইলটা Download করুন (নামের শুরুতে `backups_` যোগ হয়), নিজের কম্পিউটার
+থেকে `scp ~/Downloads/backups_school-backup-....tar.enc root@<IP>:/tmp/` (Git Bash-এ `/`, `\` না), তারপর সার্ভারে
+`scripts/restore.sh --check /tmp/backups_school-backup-....tar.enc` আর `rm /tmp/backups_*.enc`। বাকেটে পুরনো কপি মুছতে
 Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` ৩০ দিন পরে মুছে দিন।
 ব্যাকআপ লগ: `tail -50 /var/log/school-backup.log`।
 
