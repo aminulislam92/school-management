@@ -50,11 +50,16 @@ function whenText(iso: string, locale: "bn" | "en"): string | null {
   return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(d);
 }
 
-/** The page every school's site shows: plain HTML, no scripts, no database; Bangla and English. */
-export function maintenancePage(m: Pick<Maintenance, "note" | "until">, texts: { bn: MaintenanceTexts; en: MaintenanceTexts }): string {
+/**
+ * The page every school's site shows: plain HTML, no scripts, no database; Bangla and English.
+ * An expected end that has already passed isn't shown (the work took longer: "back by 8:54"
+ * at 9 o'clock would only confuse).
+ */
+export function maintenancePage(m: Pick<Maintenance, "note" | "until">, texts: { bn: MaintenanceTexts; en: MaintenanceTexts }, now = new Date()): string {
+  const ahead = m.until && new Date(m.until).getTime() > now.getTime() ? m.until : null;
   const block = (locale: "bn" | "en") => {
     const t = texts[locale];
-    const when = m.until ? whenText(m.until, locale) : null;
+    const when = ahead ? whenText(ahead, locale) : null;
     return [
       `<section lang="${locale}">`,
       `<h1>${escapeHtml(t.title)}</h1>`,

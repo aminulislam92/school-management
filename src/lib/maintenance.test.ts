@@ -34,13 +34,19 @@ describe("what maintenance stops", () => {
 
 describe("the maintenance page", () => {
   it("both languages, the end in Dhaka time, the note escaped", () => {
-    const html = maintenancePage({ note: "<script>x</script> & update", until: "2026-11-19T16:00:00.000Z" }, texts);
+    const html = maintenancePage({ note: "<script>x</script> & update", until: "2026-11-19T16:00:00.000Z" }, texts, new Date("2026-11-19T14:00:00Z"));
     expect(html).toContain("রক্ষণাবেক্ষণ চলছে");
     expect(html).toContain("Under maintenance");
     expect(html).toContain("22:00"); // 16:00 UTC = 22:00 in Dhaka
     expect(html).toContain("১০:০০"); // the same in Bangla digits (10:00 PM)
     expect(html).toContain("&lt;script&gt;x&lt;/script&gt; &amp; update");
     expect(html.includes("<script>")).toBe(false);
+  });
+
+  it("an end that has passed isn't shown", () => {
+    const html = maintenancePage({ note: null, until: "2026-11-19T14:54:00.000Z" }, texts, new Date("2026-11-19T14:56:00Z"));
+    expect(html.includes("Back by")).toBe(false);
+    expect(html.includes("আনুমানিক")).toBe(false);
   });
 
   it("without a note or an end", () => {
