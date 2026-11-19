@@ -5285,8 +5285,10 @@
       "religionTwoPaper": "A two-paper subject can't have a religion.",
       "dupInFile": "Code {code} is already in this file (line {line, number}).",
       "tooBig": "The file is too big.",
-      "stage": "Stage not understood (pre-primary, primary, secondary, higher secondary, or empty = all classes)."
-    }
+      "stage": "Stage not understood (pre-primary, primary, secondary, higher secondary, or empty = all classes).",
+      "classSubjectsFile": "This looks like a class subjects file (class, subject_code …) — give it on Academic setup → Class subjects → Add from CSV. This page takes the list of subjects (code, name_bn, name_en …)."
+    },
+    "viaAll": "This code belongs to a subject for all classes, so {stage} can't have its own. If it should, give the old subject its stage on the Subjects page, then give this file again."
   },
   "csvImport": {
     "choose": "Choose a CSV file",
@@ -5330,7 +5332,8 @@
       "subjectOff": "The subject is switched off.",
       "groupUnknown": "No open group has this name.",
       "dupInFile": "This subject is already in this class earlier in the file (line {line, number}).",
-      "subjectWrongStage": "The subject with this code is only for classes of another stage — add the code in this class's stage."
+      "subjectWrongStage": "The subject with this code is only for classes of another stage — add the code in this class's stage.",
+      "subjectsFile": "This looks like the subjects list (code, name_bn, name_en …) — give it first on Academic setup → Subjects → Add from CSV. This page takes the class subjects file (class, subject_code …)."
     }
   },
   "admissionSelect": {

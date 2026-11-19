@@ -109,6 +109,11 @@ export function SubjectImportForm() {
                     <TableCell className="whitespace-normal">
                       <Badge variant="outline" className={TONE[l.status]}>{t(`status.${state.saved && l.status === "new" ? "added" : l.status}`)}</Badge>
                       {l.status === "exists" && <span className="ml-2 font-mono text-xs">{l.here.join(", ")}</span>}
+                      {l.viaAll && (
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400" data-via-all>
+                          {t("viaAll", { stage: tp(`stages.${l.input!.stage}`) })}
+                        </p>
+                      )}
                       {l.errors.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-destructive">{l.errors.map((e) => <li key={e}>{why(e)}</li>)}</ul>}
                     </TableCell>
                   </TableRow>

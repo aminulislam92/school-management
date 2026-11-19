@@ -46,7 +46,7 @@ export type CsLine = {
   split: MarksSplit | null;
   errors: string[];
 };
-export type ParsedCsImport = { ok: true; lines: CsLine[] } | { ok: false; error: "empty" | "header" | "tooMany"; missing?: string[] };
+export type ParsedCsImport = { ok: true; lines: CsLine[] } | { ok: false; error: "empty" | "header" | "tooMany" | "subjectsFile"; missing?: string[] };
 
 /** Names are compared without case, spaces or the "শ্রেণি"/"Class" words people add or leave out. */
 export const looseName = (s: string) =>
@@ -58,6 +58,11 @@ export function parseClassSubjectCsv(text: string): ParsedCsImport {
   const head = rows[0].map((h) => HEADERS[h.trim().replace(/\s+/g, " ")] ?? HEADERS[h.trim().toLowerCase().replace(/\s+/g, " ")] ?? null);
   const missing = (["class", "code"] as const).filter((k) => !head.includes(k));
   if (!PARTS.some((p) => head.includes(`${p}Full`))) missing.push("writtenFull" as never);
+  // the subjects file (code, name_bn, name_en …) given here by mistake: say where it goes
+  const raw = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, " "));
+  if (missing.length && raw.some((h) => ["name_bn", "name bn", "বাংলা নাম"].includes(h)) && raw.some((h) => ["name_en", "name en", "ইংরেজি নাম"].includes(h))) {
+    return { ok: false, error: "subjectsFile" };
+  }
   if (missing.length) return { ok: false, error: "header", missing };
   if (rows.length - 1 > CS_IMPORT_MAX_ROWS) return { ok: false, error: "tooMany" };
   const at = (r: string[], k: Key) => {

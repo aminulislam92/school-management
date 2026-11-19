@@ -24,6 +24,8 @@ describe("class subjects from CSV", () => {
   it("needs class, code and some full marks in the header", () => {
     expect(parseClassSubjectCsv("class,subject_code\nx,1")).toEqual({ ok: false, error: "header", missing: ["writtenFull"] });
     expect(parseClassSubjectCsv("subject_code,written_full\n1,100")).toEqual({ ok: false, error: "header", missing: ["class"] });
+    // the subjects list given here by mistake
+    expect(parseClassSubjectCsv("code,name_bn,name_en,paper2_code,religion,stage\n109,গণিত,Mathematics,,,মাধ্যমিক\n")).toEqual({ ok: false, error: "subjectsFile" });
   });
   it("each line's own mistakes", () => {
     const r = parseClassSubjectCsv("class,subject_code,type,written_full,written_pass,mcq_full\n,109,,100,,\nষষ্ঠ,,ঐচ্ছিকতা,0,,0\nষষ্ঠ,109,,250,,\nষষ্ঠ,109,,50,60,\n");

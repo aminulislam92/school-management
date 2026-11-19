@@ -166,11 +166,14 @@ export async function planSubjectImport(sdb: SchoolDb, lines: ImportLine[]) {
   const codes = lines.flatMap((l) => (l.input ? codesOf(l.input) : []));
   const existing = codes.length ? await sdb.subject.findMany({ where: { code: { in: codes } }, select: { code: true, stage: true } }) : [];
   return lines.map((l) => {
-    if (!l.input) return { ...l, status: "error" as const, here: [] as string[] };
+    if (!l.input) return { ...l, status: "error" as const, here: [] as string[], viaAll: false };
     const clash = clashingStages(l.input.stage);
     const here = codesOf(l.input).filter((c) => existing.some((e) => e.code === c && clash.includes(e.stage)));
+    // taken by a subject for every class (ALL, e.g. one made before stages): this stage can't have
+    // its own until that subject gets a stage — the page says so
+    const viaAll = l.input.stage !== "ALL" && existing.some((e) => here.includes(e.code) && e.stage === "ALL");
     // the same code with the same names is simply already here; another subject's code is a clash
-    return here.length ? { ...l, status: "exists" as const, here } : { ...l, status: "new" as const, here };
+    return here.length ? { ...l, status: "exists" as const, here, viaAll } : { ...l, status: "new" as const, here, viaAll: false };
   });
 }
 export type PlannedLine = Awaited<ReturnType<typeof planSubjectImport>>[number];

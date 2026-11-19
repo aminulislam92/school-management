@@ -42,6 +42,7 @@ describe("CSV import", () => {
     // 107 is here for every class (ALL), so the secondary 107 clashes; HSC 109+110 sits beside SSC 109
     expect(plan.map((l) => [l.code, l.status])).toEqual([["101", "new"], ["107", "exists"], ["109", "new"], ["111", "new"], ["112", "new"], ["109", "new"], ["abc", "error"]]);
     expect(plan[1].here).toEqual(["107", "108", "107+108"]);
+    expect(plan.map((l) => l.viaAll)).toEqual([false, true, false, false, false, false, false]); // 107 is taken by the ALL English: the page says so
     expect(await db.subject.count({ where: { schoolId: S } })).toBe(3);
   });
 

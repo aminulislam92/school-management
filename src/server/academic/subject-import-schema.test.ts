@@ -18,6 +18,8 @@ describe("subjects from CSV", () => {
   it("a header without the needed columns", () => {
     expect(parseSubjectCsv("code,name\n1,a")).toEqual({ ok: false, error: "header", missing: ["nameBn", "nameEn"] });
     expect(parseSubjectCsv("code,name_bn,name_en\n")).toEqual({ ok: false, error: "empty" });
+    // the class subjects file given here by mistake
+    expect(parseSubjectCsv("class,subject_code,group,type,written_full\nষষ্ঠ শ্রেণি,109,,,70\n")).toEqual({ ok: false, error: "classSubjectsFile" });
   });
   it("each line says what is wrong; a code twice in the file", () => {
     const r = parseSubjectCsv("code,name_bn,name_en,paper2_code,religion\n109,গণিত,Mathematics,,\n109,আবার,Again,,\n10 9,,X,,\n101,বাংলা,Bangla,101,\n150,বিজ্ঞান,Science,,জৈন\n101,বাংলা,Bangla,102,ইসলাম\n");

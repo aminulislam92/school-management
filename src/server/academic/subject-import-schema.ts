@@ -45,7 +45,7 @@ export type ImportLine = {
   input: NewSubjectInput | null;
   errors: string[]; // message keys
 };
-export type ParsedImport = { ok: true; lines: ImportLine[] } | { ok: false; error: "empty" | "header" | "tooMany"; missing?: string[] };
+export type ParsedImport = { ok: true; lines: ImportLine[] } | { ok: false; error: "empty" | "header" | "tooMany" | "classSubjectsFile"; missing?: string[] };
 
 /** The codes a line will take: the code, or both papers and their combined code. */
 export const codesOf = (i: NewSubjectInput) => (i.kind === "SINGLE" ? [i.code] : [i.code1, i.code2, combinedCode([i.code1, i.code2])]);
@@ -55,6 +55,11 @@ export function parseSubjectCsv(text: string): ParsedImport {
   if (rows.length < 2) return { ok: false, error: "empty" };
   const head = rows[0].map((h) => HEADERS[h.trim().toLowerCase().replace(/\s+/g, " ")] ?? null);
   const missing = (["code", "nameBn", "nameEn"] as const).filter((k) => !head.includes(k));
+  // the other importer's file (class, subject_code …) given here by mistake: say where it goes
+  const raw = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, " "));
+  if (missing.length && raw.some((h) => ["class", "শ্রেণি", "ক্লাস"].includes(h)) && raw.some((h) => ["subject_code", "subject code", "বিষয় কোড", "বিষয়ের কোড"].includes(h))) {
+    return { ok: false, error: "classSubjectsFile" };
+  }
   if (missing.length) return { ok: false, error: "header", missing };
   if (rows.length - 1 > IMPORT_MAX_ROWS) return { ok: false, error: "tooMany" };
   const at = (r: string[], k: string) => {
