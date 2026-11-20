@@ -72,6 +72,8 @@ export const marksDecisionKey = (requestId: number) => `marks-decision:${request
 // T8: staff leave. One per request and admin phone; the answer once per request.
 export const leaveRequestKey = (requestId: number, phone: string) => `leave-request:${requestId}:${phone}`;
 export const leaveDecisionKey = (requestId: number) => `leave-decision:${requestId}`;
+export const studentLeaveRequestKey = (requestId: number, phone: string) => `student-leave-request:${requestId}:${phone}`;
+export const studentLeaveDecisionKey = (requestId: number) => `student-leave-decision:${requestId}`;
 
 /** The declining admin's note as it goes into the SMS: "কারণ: …।" — or nothing (no double spaces left). */
 export function smsNote(note: string | null, l: SmsLocale): string {

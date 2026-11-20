@@ -124,6 +124,22 @@ export const DEFAULT_SMS_TEMPLATES = [
     bodyEn: "{staff_name}, your {leave_type} request ({from} to {to}) was declined. {note} - {school_name}",
   },
   {
+    // T8.6: to the class teacher (no class teacher: the admins) when a guardian applies; the answer → the guardian
+    key: "STUDENT_LEAVE_REQUEST",
+    bodyBn: "{student_name} ({class}) {from} থেকে {to} ({leave_days} দিন) ছুটির আবেদন এসেছে। ছাত্র-ছাত্রীর ছুটি পেজে মঞ্জুর বা নামঞ্জুর করুন। - {school_name}",
+    bodyEn: "Leave application for {student_name} ({class}) from {from} to {to} ({leave_days} days). Approve or decline on the student leave page. - {school_name}",
+  },
+  {
+    key: "STUDENT_LEAVE_APPROVED",
+    bodyBn: "{student_name}-এর {from} থেকে {to} ({leave_days} দিন) ছুটি মঞ্জুর হয়েছে। - {school_name}",
+    bodyEn: "Leave for {student_name} from {from} to {to} ({leave_days} days) is approved. - {school_name}",
+  },
+  {
+    key: "STUDENT_LEAVE_DECLINED",
+    bodyBn: "{student_name}-এর ছুটির আবেদন ({from} থেকে {to}) নামঞ্জুর হয়েছে। {note} - {school_name}",
+    bodyEn: "The leave application for {student_name} ({from} to {to}) was declined. {note} - {school_name}",
+  },
+  {
     key: "OTP",
     bodyBn: "আপনার লগইন কোড {code}। ৫ মিনিট বৈধ। কাউকে জানাবেন না।",
     bodyEn: "Your login code is {code}. Valid for 5 minutes. Do not share it.",

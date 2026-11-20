@@ -98,7 +98,8 @@
       "admission": "Online admission",
       "superSettings": "Platform settings",
       "boardExams": "Board exams (irregular)",
-      "leave": "Leave"
+      "leave": "Leave",
+      "studentLeave": "Student leave"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -140,7 +141,8 @@
     "leaveTitle": "Staff leave",
     "leavePending": "{n, number} waiting for an answer — see them",
     "leaveToday": "On leave today: {n, number}",
-    "leaveUntil": "{type}, until {date}"
+    "leaveUntil": "{type}, until {date}",
+    "studentLeavePending": "{n, number} student leave applications waiting — see them"
   },
   "changePassword": {
     "title": "Change password",
@@ -555,7 +557,9 @@
     "smsOnMarksRequest": "Teachers' requests to enter marks, and the answer",
     "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits).",
     "smsOnLeaveRequest": "Staff leave applications, and the answer",
-    "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits)."
+    "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnStudentLeave": "Student leave applications, and the answer",
+    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits)."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -3526,7 +3530,8 @@
     "BULK": "Bulk",
     "SYSTEM": "System",
     "ADMISSION": "Admission",
-    "STAFF": "Staff"
+    "STAFF": "Staff",
+    "LEAVE": "Leave"
   },
   "smsLogs": {
     "title": "SMS log",
@@ -3588,7 +3593,10 @@
       "MARKS_DECLINED": "Request declined (to the teacher)",
       "LEAVE_REQUEST": "Leave application (to the admins)",
       "LEAVE_APPROVED": "Leave approved (to the staff member)",
-      "LEAVE_DECLINED": "Leave declined (to the staff member)"
+      "LEAVE_DECLINED": "Leave declined (to the staff member)",
+      "STUDENT_LEAVE_REQUEST": "Student leave application (to the class teacher)",
+      "STUDENT_LEAVE_APPROVED": "Student leave approved (to the guardian)",
+      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3601,7 +3609,10 @@
       "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one.",
       "LEAVE_REQUEST": "To every admin, when a teacher or staff member applies for leave.",
       "LEAVE_APPROVED": "To them, when the admin approves (or saves it as approved for them).",
-      "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one."
+      "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one.",
+      "STUDENT_LEAVE_REQUEST": "To the section's class teacher (or the admins when it has none), when a guardian applies in the portal.",
+      "STUDENT_LEAVE_APPROVED": "To the guardian, when the leave is approved.",
+      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3801,7 +3812,8 @@
     "todayMark": "Today",
     "noClasses": "No classes this day.",
     "free": "Free period",
-    "roomLine": "Room {room}"
+    "roomLine": "Room {room}",
+    "leaveLink": "Apply for leave"
   },
   "portalResults": {
     "title": "Results",
@@ -4044,7 +4056,8 @@
       "TeacherSubjectAssignment": "Subject teacher",
       "User": "User / login",
       "LeaveType": "Leave type",
-      "LeaveRequest": "Leave request"
+      "LeaveRequest": "Leave request",
+      "StudentLeave": "Student leave"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -6371,7 +6384,44 @@
       "notApproved": "Only approved leave can be taken back.",
       "cannotCancel": "The leave has started or was decided; ask the admin.",
       "decision": "Pick approve or decline.",
-      "leaveTypeUsed": "There are applications of this type, so it can't be deleted; switch it off."
+      "leaveTypeUsed": "There are applications of this type, so it can't be deleted; switch it off.",
+      "student": "No current student with this ID this year, or not in your section.",
+      "session": "The dates must be inside the school year.",
+      "noChild": "This child is not in a class right now."
     }
+  },
+  "studentLeave": {
+    "title": "Student leave",
+    "hintAdmin": "Guardians' leave applications, every section. Approved days show as \"leave\" in attendance.",
+    "hintTeacher": "Leave applications of the sections you are class teacher of. Approved days show as \"leave\" in attendance.",
+    "noSections": "You are not the class teacher of any section this year.",
+    "section": "Section",
+    "allSections": "All sections",
+    "student": "Student",
+    "classRoll": "{class} — {section}, roll {roll, number}",
+    "appliedBy": "Applied by {name}",
+    "forTitle": "Apply for a guardian",
+    "forHint": "For a paper application or a phone call: write it here with the student's ID.",
+    "studentCode": "Student ID",
+    "studentCodeHint": "e.g. 2026-0012",
+    "from": "From",
+    "to": "To",
+    "toHint": "Leave empty for one day.",
+    "reason": "Reason",
+    "reasonHint": "e.g. fever, a family event",
+    "note": "Note",
+    "approveNow": "Approve now",
+    "approveNowHint": "The guardian gets an SMS.",
+    "submit": "Send the application",
+    "submitFor": "Save",
+    "saved": "Application sent ({days, number} days). You'll get an SMS when the class teacher decides.",
+    "savedApproved": "Saved as approved ({days, number} days).",
+    "portalTitle": "Leave applications",
+    "portalHint": "Only school days count. After an illness you can apply up to {past, number} days back; for older days please contact the school.",
+    "portalHintStudent": "Your leave applications. Your guardian applies.",
+    "applyTitle": "New application",
+    "applyHint": "The class teacher approves or declines it.",
+    "daysN": "{n, number} days",
+    "noteFromSchool": "The school's note: {note}"
   }
 }

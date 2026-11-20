@@ -281,6 +281,7 @@ enum SmsPurpose {
   SYSTEM
   ADMISSION // online admission: fee received, rejected (T6.10)
   STAFF // to the school's own staff: marks entry requests and the admin's answer (T4.19)
+  LEAVE // to a guardian: the answer to a student leave application (T8.6)
 }
 
 enum SmsCreditType {
@@ -384,6 +385,7 @@ model School {
   marksExtensions        MarksExtension[]
   marksRequests          MarksExtensionRequest[]
   leaveTypes             LeaveType[]
+  studentLeaves          StudentLeave[]
   leaveRequests          LeaveRequest[]
 }
 
@@ -399,6 +401,7 @@ model SchoolSetting {
   smsOnPayment          Boolean  @default(true)
   smsOnResult           Boolean  @default(true)
   smsOnLeaveRequest Boolean @default(true) // T8.3: leave applications to the admins, the answer to the staff member
+  smsOnStudentLeave Boolean @default(true) // T8.6: a guardian's leave application to the class teacher, the answer to the guardian
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
@@ -772,6 +775,8 @@ model User {
   marksRequestsDecided MarksExtensionRequest[] @relation("MarksRequestDecidedBy")
   leaveRequested    LeaveRequest[]         @relation("LeaveRequestedBy")
   leaveDecided      LeaveRequest[]         @relation("LeaveDecidedBy")
+  studentLeaveRequested StudentLeave[]     @relation("StudentLeaveRequestedBy")
+  studentLeaveDecided   StudentLeave[]     @relation("StudentLeaveDecidedBy")
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -1099,6 +1104,7 @@ model Enrollment {
   resultAdjustments ResultAdjustment[]
   boardCandidate    BoardCandidate?
   resultRemarks     ResultRemark[]
+  leaves            StudentLeave[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -2236,4 +2242,32 @@ model LeaveRequest {
 
   @@index([schoolId, status])
   @@index([staffId, from])
+}
+
+// A student's leave (T8.6): a guardian applies in the portal (or the office writes it for them),
+// the class teacher or the admin decides. Tied to the year's enrollment (its section decides who
+// may answer). Approved leave shows in attendance without rows written ahead (overlay).
+model StudentLeave {
+  id            Int         @id @default(autoincrement())
+  schoolId      Int
+  enrollmentId  Int
+  from          DateTime    @db.Date
+  to            DateTime    @db.Date
+  days          Int // school days in the range (weekly days off and holidays left out)
+  reason        String      @db.VarChar(500)
+  status        LeaveStatus @default(PENDING)
+  requestedById Int // the guardian, or the staff member writing it for them
+  decidedById   Int?
+  decidedAt     DateTime?
+  note          String?     @db.VarChar(300)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  school      School     @relation(fields: [schoolId], references: [id])
+  enrollment  Enrollment @relation(fields: [enrollmentId], references: [id])
+  requestedBy User       @relation("StudentLeaveRequestedBy", fields: [requestedById], references: [id])
+  decidedBy   User?      @relation("StudentLeaveDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([schoolId, status])
+  @@index([enrollmentId, from])
 }

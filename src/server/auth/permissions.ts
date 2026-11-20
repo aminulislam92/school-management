@@ -42,6 +42,9 @@ export const PERMISSIONS = {
   // applies on someone's behalf and sees everyone's balance.
   "leave.apply": [...STAFF_ROLES],
   "leave.approve": ["ADMIN"],
+  // Student leave (T8.6): a guardian applies in the portal; the class teacher (own section,
+  // row check) or the admin decides and may write one for a guardian
+  "studentLeave.decide": ["ADMIN", "CLASS_TEACHER"],
 
   // Fees and accounts
   "fee.setup": ["ADMIN"],
@@ -69,6 +72,7 @@ export const PERMISSIONS = {
   // Portal (students and guardians)
   "portal.view": [...PORTAL_ROLES],
   "portal.fees": ["GUARDIAN"], // students too when the school setting allows it (checked in the page)
+  "portal.leave": ["GUARDIAN"], // apply for the chosen child's leave (T8.6); a student only sees it
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

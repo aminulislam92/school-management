@@ -5,6 +5,7 @@
 //   - not on a weekly day off or a holiday, not in the future
 //   - an earlier day (inside the current session) only with "attendance.editPast" (ADMIN),
 //     and every such change is written to the AuditLog (US-5.1, T3.2)
+//   - approved student leave (T8.6): the sheet marks those students `onLeave` (they start as LEAVE)
 import "server-only";
 import type { AttendanceStatus, Role } from "@prisma/client";
 import { dateOnly, isYmd, ymdOf } from "@/lib/dates";
@@ -14,6 +15,7 @@ import { can } from "@/server/auth/permissions";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays } from "@/server/school/off-days";
 import { isAttendanceStatus, tally } from "@/server/services/attendance";
+import { approvedStudentLeaveDays } from "./student-leave";
 
 export type Taker = { id: number; roles: readonly Role[] };
 
@@ -79,13 +81,14 @@ export async function attendanceSheet(sdb: SchoolDb, section: { id: number; sess
       },
     }),
   ]);
+  const leave = await approvedStudentLeaveDays(sdb, rows.map((r) => r.id), ymd, ymd);
   const saved = rows.flatMap((r) => r.attendances);
   const last = saved.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
   return {
     off: off.get(ymd) ?? null,
     taken: saved.length > 0,
     lastSaved: last ? { at: last.updatedAt, by: last.takenBy.staff ?? { nameBn: null, nameEn: last.takenBy.email ?? last.takenBy.phone ?? "—" } } : null,
-    students: rows.map((r) => ({ enrollmentId: r.id, roll: r.roll, ...r.student, status: r.attendances[0]?.status ?? null })),
+    students: rows.map((r) => ({ enrollmentId: r.id, roll: r.roll, ...r.student, status: r.attendances[0]?.status ?? null, onLeave: leave.has(r.id) })),
     tally: tally(rows.map((r) => r.attendances[0]?.status ?? null)),
   };
 }

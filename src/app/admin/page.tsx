@@ -13,6 +13,7 @@ import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { waitingRequests } from "@/server/exams/marks-time";
 import { leaveToday } from "@/server/staff/leave";
+import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
 import { schoolFeatures } from "@/server/school/plan-access";
@@ -25,7 +26,8 @@ import { can, STAFF_ROLES } from "@/server/auth/permissions";
 // subscription (admin, T5.18), money (report.finance), today's attendance still to take
 // (attendance.take), the latest notices (T5.12), students absent many days in a row and who
 // left this session (T5.8a), teachers' requests to enter marks after the deadline (T4.18),
-// staff leave waiting for an answer and who is on leave today (admin, T8).
+// staff leave waiting for an answer and who is on leave today (admin, T8), students' leave
+// applications waiting (class teacher: own sections; admin, T8.6).
 export default function AdminHomePage() {
   return (
     <Suspense fallback={<Skeleton className="h-24 w-full max-w-2xl" />}>
@@ -70,6 +72,11 @@ async function Welcome() {
           <StaffLeave />
         </Suspense>
       )}
+      {can(user.roles, "studentLeave.decide") && on("attendance") && (
+        <Suspense fallback={null}>
+          <StudentLeaveWaiting user={{ id: user.id, roles: user.roles }} />
+        </Suspense>
+      )}
       {can(user.roles, "report.finance") && on("fees") && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <Money />
@@ -98,6 +105,20 @@ async function Welcome() {
 }
 
 const SHOW = 20;
+
+/** Students' leave applications waiting for this user's answer. None → no card. */
+async function StudentLeaveWaiting({ user }: { user: Parameters<typeof deciderSections>[1] }) {
+  const t = await getTranslations("dashboard");
+  const { sdb } = await getSchoolDb();
+  const n = await pendingStudentLeave(sdb, await deciderSections(sdb, user));
+  if (n === 0) return null;
+  return (
+    <Link id="student-leave-card" href="/admin/student-leave" className="flex items-center gap-2 rounded-lg border border-amber-300 p-4 text-sm hover:bg-muted/50 dark:border-amber-800">
+      <CalendarClock className="size-4" />
+      <span className="font-medium">{t("studentLeavePending", { n })}</span>
+    </Link>
+  );
+}
 
 /** Leave requests waiting for the admin, and who is on approved leave today. Neither → no card. */
 async function StaffLeave() {

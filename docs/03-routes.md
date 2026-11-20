@@ -205,6 +205,16 @@ Actions: `applyLeaveAction`, `applyForStaffAction`, `cancelLeaveAction`, `decide
 
 Actions: `saveAttendance(sectionId, date, entries)` → সেভের পর আজকের নতুন অনুপস্থিতদের SMS কিউতে (১০ মিনিট পর যায়; এর মধ্যে উপস্থিত করলে বাতিল, ক্রেডিট ফেরত) (5.2)
 
+
+### 5.6a শিক্ষার্থীর ছুটি (T8.6) — `server/attendance/student-leave-actions.ts`
+
+| পেজ | রোল | কাজ | US |
+| --- | --- | --- | --- |
+| `/admin/student-leave?status=&section=&year=` | CT (নিজের সেকশন), A (`studentLeave.decide`) | অভিভাবকদের আবেদন (ডিফল্ট: অপেক্ষায়, পুরনোটা আগে); মন্তব্যসহ মঞ্জুর/নামঞ্জুর; মঞ্জুর বাতিল (হাজিরার "ছুটি" মুছে যায়); শিক্ষার্থীর আইডি দিয়ে অভিভাবকের হয়ে আবেদন, চাইলে সাথে সাথে মঞ্জুর | T8.6 |
+
+নিয়ম (`server/attendance/student-leave-schema.ts`, টেস্টসহ): দিন গোনা, একই দিনে দুটো নয়, তুলে নেওয়া — স্টাফের ছুটির মতো; ধরন ও বছরের সীমা নেই। মঞ্জুর হলে আজ পর্যন্ত দেওয়া হাজিরা LEAVE হয় (অডিটসহ) আর সেই দিনগুলোর অপেক্ষার "অনুপস্থিত" SMS বাতিল হয়; হাজিরার শিটে সেই শিক্ষার্থী "ছুটি" দিয়ে শুরু, মাসের রিপোর্ট/Excel ও পোর্টালের ক্যালেন্ডারে আজ পর্যন্ত "ছুটি" (সারি আগাম লেখা হয় না; "হাজিরা নেওয়া হয়নি" দিন আগের মতোই)। টানা অনুপস্থিতির হিসাবে ছুটি আগের মতোই ধারা ভাঙে। SMS (`smsOnStudentLeave`): আবেদনে শ্রেণি শিক্ষককে (না থাকলে অ্যাডমিনদের) `STUDENT_LEAVE_REQUEST`, সিদ্ধান্তে অভিভাবককে `STUDENT_LEAVE_APPROVED`/`STUDENT_LEAVE_DECLINED` (SMS লগে উদ্দেশ্য "ছুটি", `LEAVE`)। ড্যাশবোর্ডে অপেক্ষার সংখ্যা।
+
+Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টাল), `applyForStudentAction`, `decideStudentLeaveAction`, `revokeStudentLeaveAction`
 ### 5.7 ফি ও হিসাব — `server/actions/fees.ts`
 
 | পেজ | রোল | কাজ | US |
@@ -300,7 +310,8 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/portal` | উভয় | সারাংশ: আজকের হাজিরা, বকেয়া, সর্বশেষ নোটিশ ও রেজাল্ট | 9.1, 9.2 |
 | `/portal/switch` | অভিভাবক | সন্তান বদল | 1.2 |
 | `/portal/profile` | উভয় | শিক্ষার্থীর প্রোফাইল (শুধু দেখা) | 9.1, 9.2 |
-| `/portal/attendance` | উভয় | মাসিক হাজিরা ক্যালেন্ডার | 9.1, 9.2 |
+| `/portal/attendance` | উভয় | মাসিক হাজিরা ক্যালেন্ডার (মঞ্জুর ছুটির দিন "ছুটি"); "ছুটির আবেদন" লিংক | 9.1, 9.2 |
+| `/portal/leave` | উভয় (আবেদন শুধু GUARDIAN, `portal.leave`) | বাছাই করা সন্তানের ছুটির আবেদন: কবে থেকে–কবে পর্যন্ত, কারণ (৭ দিন আগে পর্যন্ত, ৯০ দিন পরে পর্যন্ত, এক আবেদনে ৩০ দিন, শিক্ষাবর্ষের ভেতরে); আগের আবেদন ও স্কুলের মন্তব্য; অপেক্ষায় বা শুরু না হওয়া মঞ্জুর ছুটি তুলে নেওয়া। শিক্ষার্থী নিজে শুধু দেখে | T8.6 |
 | `/portal/routine` | উভয় | ক্লাস রুটিন | 9.2 |
 | `/portal/results` | উভয় | প্রকাশিত রেজাল্ট তালিকা | 9.1, 9.2 |
 | `/portal/results/[id]` | উভয় | মার্কশিট ও PDF ডাউনলোড (`/portal/results/[id]/pdf`); নিজের সন্তানের নয় বা সময় না হলে 404 | 9.1, 9.2 |
@@ -373,6 +384,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | attendance.editPast | ✔ | | | | | | |
 | leave.apply | ✔ | ✔ | ✔ | নিজের ছুটি | নিজের ছুটি | | |
 | leave.approve | ✔ | | | | | | |
+| studentLeave.decide | ✔ | | | | নিজের সেকশন | | |
+| portal.leave | | | | | | দেখা | নিজের সন্তান |
 | fee.setup | ✔ | | | | | | |
 | fee.collect | ✔ | | ✔ | | | | |
 | payment.void | ✔ | | | | | | |

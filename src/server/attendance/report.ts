@@ -3,6 +3,8 @@
 //     (this session's assignment); checked here, next to the data
 //   - rows: this session's students of the section (also those who left, if they have days in
 //     the month), roll order; columns: every day of the month, days off / outside the session marked
+//   - approved leave (T8.6) shows as LEAVE on unmarked school days up to today; "taken" and
+//     "missed" days still come from what was actually saved
 import "server-only";
 import type { Role } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
@@ -10,6 +12,7 @@ import { sessionTypeOf } from "@/server/academic/teachers";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays, type OffDay } from "@/server/school/off-days";
 import { daysOfMonth, tally } from "@/server/services/attendance";
+import { approvedStudentLeaveDays } from "./student-leave";
 
 type Viewer = { id: number; roles: readonly Role[] };
 
@@ -66,9 +69,12 @@ export async function monthReport(sdb: SchoolDb, section: ReportSection, ym: str
     }),
   ]);
 
+  const leave = await approvedStudentLeaveDays(sdb, enrollments.map((e) => e.id), from, to);
+  const savedOn = new Set(enrollments.flatMap((e) => e.attendances.map((a) => ymdOf(a.date))));
   const rows = enrollments.map((e) => {
     const byDay = new Map(e.attendances.map((a) => [ymdOf(a.date), a.status]));
-    const statuses = days.map((d) => byDay.get(d) ?? null);
+    const onLeave = leave.get(e.id);
+    const statuses = days.map((d) => byDay.get(d) ?? (onLeave?.has(d) && d <= today && !off.has(d) ? ("LEAVE" as const) : null));
     return {
       enrollmentId: e.id, roll: e.roll, ...e.student,
       left: e.status !== "ACTIVE" || e.student.status !== "ACTIVE",
@@ -82,7 +88,7 @@ export async function monthReport(sdb: SchoolDb, section: ReportSection, ym: str
     outside: d < section.session.startDate || d > section.session.endDate,
     future: d > today,
     present: rows.filter((r) => r.statuses[i] === "PRESENT" || r.statuses[i] === "LATE").length,
-    marked: rows.filter((r) => r.statuses[i] !== null).length,
+    marked: savedOn.has(d) ? rows.filter((r) => r.statuses[i] !== null).length : 0, // a day nobody took stays "not taken"
   }));
   // School days with no attendance at all for this section — counted from the first day it was
   // ever taken (before that, the school simply wasn't using attendance yet).

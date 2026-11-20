@@ -102,7 +102,7 @@ describe("createSchool", () => {
     ]);
     expect(await db.group.count({ where: { schoolId } })).toBe(3);
     expect(await db.feeType.count({ where: { schoolId } })).toBe(4);
-    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(12); // incl. ABSENT_STREAK (T5.8a), the 3 marks-request texts (T4.19) and the 3 leave texts (T8)
+    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(15); // incl. ABSENT_STREAK (T5.8a), the 3 marks-request texts (T4.19), 3 staff and 3 student leave texts (T8)
     expect(await db.leaveType.count({ where: { schoolId } })).toBe(5); // casual, sick, maternity, without pay, other (T8)
     expect(await db.gradeScaleItem.count({ where: { gradeScale: { schoolId } } })).toBe(7);
     // Play–10 only: one school session, no college one

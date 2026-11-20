@@ -15,6 +15,8 @@ const EXPECTED: Record<string, Role[]> = {
   "attendance.editPast": ["ADMIN"],
   "leave.apply": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"],
   "leave.approve": ["ADMIN"],
+  "studentLeave.decide": ["ADMIN", "CLASS_TEACHER"],
+  "portal.leave": ["GUARDIAN"],
   "fee.setup": ["ADMIN"],
   "fee.collect": ["ADMIN", "ACCOUNTANT"],
   "payment.void": ["ADMIN"],
