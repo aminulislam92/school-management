@@ -189,15 +189,26 @@ export async function removeClassSubject(sdb: SchoolDb, schoolId: number, id: nu
     : [{ id, subjectId: row.subject.id }];
   const subjectIds = family.map((f) => f.subjectId);
 
+  // An exam that copied the subject but has no marks in it yet doesn't hold it back: the subject
+  // leaves that exam too (a subject added twice by mistake). Marks entered → refused, naming the
+  // exams (clear those marks first); a student's 4th-subject choice → refused.
   const [exams, chosen] = await Promise.all([
-    sdb.examSubject.count({ where: { classId: row.classId, subjectId: { in: subjectIds } } }),
+    sdb.examSubject.findMany({ where: { classId: row.classId, subjectId: { in: subjectIds } }, select: { id: true, exam: { select: { name: true } }, _count: { select: { marks: true } } } }),
     sdb.enrollment.count({ where: { classId: row.classId, optionalSubjectId: { in: subjectIds } } }),
   ]);
-  if (exams > 0 || chosen > 0) return { ok: false, error: "classSubjectUsed" };
+  const marked = [...new Set(exams.filter((e) => e._count.marks > 0).map((e) => e.exam.name))];
+  if (marked.length) return { ok: false, error: `classSubjectMarks:${marked.join(", ").replace(/:/g, " ")}` };
+  if (chosen > 0) return { ok: false, error: "classSubjectChosen" };
 
   await sdb.$transaction([
+    sdb.examSubject.deleteMany({ where: { id: { in: exams.map((e) => e.id) } } }),
     sdb.classSubject.deleteMany({ where: { id: { in: family.map((f) => f.id) } } }),
-    sdb.auditLog.create({ data: { schoolId, userId: actorId, action: "DELETE", entity: "ClassSubject", entityId: `${row.classId}:${subjectIds.join(",")}`, before: { type: row.type, groupId: row.groupId } } }),
+    sdb.auditLog.create({
+      data: {
+        schoolId, userId: actorId, action: "DELETE", entity: "ClassSubject", entityId: `${row.classId}:${subjectIds.join(",")}`,
+        before: { type: row.type, groupId: row.groupId, ...(exams.length ? { exams: [...new Set(exams.map((e) => e.exam.name))].join(", ") } : {}) },
+      },
+    }),
   ]);
   return { ok: true };
 }

@@ -729,7 +729,9 @@
       "type": "Pick a kind.",
       "oldSession": "An earlier session’s discount can’t be changed."
     },
-    "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on."
+    "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on.",
+    "classSubjectMarks": "Marks are entered for this subject in {n}, so it can't be removed. Clear those marks on the exam's marks entry and save, then remove it.",
+    "classSubjectChosen": "A student chose it as their 4th subject, so it can't be removed."
   },
   "sectionsPage": {
     "title": "Sections",

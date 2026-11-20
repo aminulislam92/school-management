@@ -142,7 +142,7 @@ describe("editing, removing, copying", () => {
     expect((await show(id.six)).filter((x) => /^10[12] /.test(x))).toEqual(["101 COMPULSORY 100/33+0/0+0/0", "102 COMPULSORY 50/0+50/17+0/0"]);
   });
 
-  it("removes both papers together; refuses once an exam uses the subject", async () => {
+  it("removes both papers together; refuses once an exam has marks in it", async () => {
     const rows = await listClassSubjects(sdb(), id.six);
     const first = rows.find((r) => r.subject.code === "101")!;
     expect(await removeClassSubject(sdb(), S, first.id, actor)).toEqual({ ok: true });
@@ -150,9 +150,20 @@ describe("editing, removing, copying", () => {
 
     const session = await db.academicSession.findFirstOrThrow({ where: { schoolId: S, isCurrent: true } });
     const exam = await db.exam.create({ data: { schoolId: S, sessionId: session.id, name: "Half yearly", type: "HALF_YEARLY" } });
-    await db.examSubject.create({ data: { examId: exam.id, classId: id.six, subjectId: id.math } });
+    const es = await db.examSubject.create({ data: { examId: exam.id, classId: id.six, subjectId: id.math } });
     const math = (await listClassSubjects(sdb(), id.six)).find((r) => r.subject.code === "109")!;
-    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: false, error: "classSubjectUsed" });
+    const student = await db.student.create({ data: { schoolId: S, studentCode: "CS-1", nameBn: "ক", nameEn: "K", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2026-01-05") } });
+    const section = await db.section.create({ data: { schoolId: S, classId: id.six, name: "Z" } });
+    const enrollment = await db.enrollment.create({ data: { schoolId: S, studentId: student.id, sessionId: session.id, classId: id.six, sectionId: section.id, roll: 1 } });
+    const mark = await db.mark.create({ data: { schoolId: S, examSubjectId: es.id, enrollmentId: enrollment.id, written: "50", enteredById: actor } });
+    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: false, error: "classSubjectMarks:Half yearly" });
+    // the marks cleared: the subject leaves the class and the exam
+    await db.mark.delete({ where: { id: mark.id } });
+    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: true });
+    expect(await db.examSubject.count({ where: { examId: exam.id } })).toBe(0);
+    await db.enrollment.delete({ where: { id: enrollment.id } });
+    await db.section.delete({ where: { id: section.id } });
+    await db.student.delete({ where: { id: student.id } });
     await db.exam.delete({ where: { id: exam.id } });
   });
 
