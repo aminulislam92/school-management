@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { deleteCircularAction, publishCircularAction, saveCircularAction, setSeatOpenAction } from "@/server/admission/admission-actions";
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { waitingPayments } from "@/server/admission/applications";
@@ -38,7 +39,7 @@ export default async function CircularPage({ params, searchParams }: { params: P
 }
 
 async function Circular({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  await requirePermission("admission.manage");
+  const user = await requirePermission("admission.manage");
   const { sdb } = await getSchoolDb();
   const id = Number((await params).id);
   const c = Number.isInteger(id) && id > 0 ? await getCircular(sdb, id) : null;
@@ -90,6 +91,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
           <CardTitle className="text-base">{t("summaryTitle", { n: c.applications })}</CardTitle>
           <span className="flex flex-wrap gap-2">
             {waiting > 0 && <Link href={`/admin/admission/${c.id}/applications?fee=waiting`} className={buttonVariants({ size: "sm", variant: "outline", className: "border-amber-500/60 text-amber-800 dark:text-amber-300" })} id="waiting-link">{t("waitingN", { n: waiting })}</Link>}
+            {can(user.roles, "sms.send") && c.applications > 0 && <Link href={`/admin/admission/${c.id}/sms`} className={buttonVariants({ size: "sm", variant: "outline" })} id="applicant-sms">{t("smsApplicants")}</Link>}
             <Link href={`/admin/admission/${c.id}/applications`} className={buttonVariants({ size: "sm" })} id="see-applications">{t("seeApplications")}<ArrowRight className="size-4" /></Link>
           </span>
         </CardHeader>

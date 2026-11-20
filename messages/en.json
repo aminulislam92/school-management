@@ -5047,7 +5047,8 @@
     "admissionFee": "Admission fee",
     "admissionFeeReceipt": "The student's receipt is made.",
     "admissionFeeNoReceipt": "The receipt couldn't be made by itself — make it for this money on the fee collection page.",
-    "admissionFeeLater": "Admission confirmed. The receipt is made when the child is admitted as a student."
+    "admissionFeeLater": "Admission confirmed. The receipt is made when the child is admitted as a student.",
+    "smsApplicants": "SMS to applicants"
   },
   "apply": {
     "backHome": "Home",
@@ -6689,5 +6690,61 @@
     "noArea": "No address was picked in the applications.",
     "otherAreas": "Other upazilas",
     "unknownArea": "No address picked"
+  },
+  "applicantSms": {
+    "title": "SMS to applicants",
+    "hint": "One SMS to this circular's applicants by where they stand. Preview first — how many, the credits, samples — then send. The same send never goes twice.",
+    "class": "Class",
+    "allClasses": "All classes",
+    "useTemplate": "Use this group's template",
+    "people": "{n, number} in this group",
+    "groups": {
+      "FEE_DUE": "Application fee owed",
+      "ACCEPTED": "Accepted (waiting for the result)",
+      "EXAM": "Given an admission-test roll",
+      "SELECTED": "Chosen, not yet admitted",
+      "WAITING": "Waiting list",
+      "NOT_SELECTED": "Not chosen",
+      "ADMITTED": "Admitted",
+      "ALL": "Everyone (but the rejected)"
+    },
+    "groupHints": {
+      "FEE_DUE": "Applied, but the application fee isn't in yet.",
+      "ACCEPTED": "The fee is in, or accepted free; the result isn't out yet.",
+      "EXAM": "Admission-test classes: those with a roll — with the date, the centre and the roll.",
+      "SELECTED": "Chosen in the result or called from the waiting list, not yet admitted as a student — with the last day.",
+      "WAITING": "On the waiting list — their number in their class.",
+      "NOT_SELECTED": "Not chosen this time (those taken off for not coming in time too).",
+      "ADMITTED": "Already admitted as students.",
+      "ALL": "Everyone but the rejected applications."
+    },
+    "vars": {
+      "name": "Child's name",
+      "app_no": "Application number",
+      "class": "Class",
+      "school_name": "School name",
+      "date": "Today's date",
+      "amount": "Application fee",
+      "exam_date": "Test date and time",
+      "exam_place": "Test centre",
+      "roll": "Test roll",
+      "last_day": "Last day to get admitted",
+      "place": "Place on the waiting list"
+    },
+    "templates": {
+      "FEE_DUE": "{school_name}: the application fee {amount} for application {app_no} ({class}) isn't in yet. Pay online from your copy or at the office.",
+      "ACCEPTED": "{school_name}: application {app_no} ({class}) is accepted. You will get an SMS when the result is out.",
+      "EXAM": "{school_name}: {name}'s admission test is on {exam_date} at {exam_place}, roll {roll}. Download the admit card from your copy.",
+      "SELECTED": "{school_name}: application {app_no} ({class}) is chosen. Last day to get admitted: {last_day}. Bring the papers to the office.",
+      "WAITING": "{school_name}: application {app_no} ({class}) is number {place} on the waiting list. We will tell you if a seat frees up.",
+      "NOT_SELECTED": "{school_name}: application {app_no} ({class}) was not chosen this time. Thank you for your interest.",
+      "ADMITTED": "{school_name}: {name} is admitted to {class}. Welcome!",
+      "ALL": "{school_name}: application {app_no} ({class}) — "
+    },
+    "historyTitle": "SMS sent for this circular",
+    "noHistory": "No SMS sent yet.",
+    "historyLine": "{n, number} SMS, {credits, number} credits — {who}",
+    "logsHint": "To see whether each SMS arrived:",
+    "logsLink": "SMS logs"
   }
 }
