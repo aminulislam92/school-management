@@ -37,6 +37,7 @@ afterAll(async () => {
   await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
   await db.gradeScale.deleteMany({ where });
   await db.smsTemplate.deleteMany({ where });
+  await db.leaveType.deleteMany({ where });
   await db.feeType.deleteMany({ where });
   await db.group.deleteMany({ where });
   await db.schoolClass.deleteMany({ where });

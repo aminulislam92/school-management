@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, IdCard, Lock, PencilLine } from "lucide-react";
+import { ArrowLeft, CalendarDays, IdCard, Lock, PencilLine } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +51,7 @@ async function Exam({ params, searchParams }: { params: Params; searchParams: Se
   const lockedClassIds = [...new Set(exam.subjects.filter((s) => s.marks > 0).map((s) => s.classId))];
   const rows = exam.subjects
     .filter((s) => s.classId === cls?.id)
-    .map((s) => ({ id: s.id, code: s.subject.code, name: name(s.subject), examDate: s.examDate, marks: s.marks, writtenFull: s.writtenFull, writtenPass: s.writtenPass, mcqFull: s.mcqFull, mcqPass: s.mcqPass, practicalFull: s.practicalFull, practicalPass: s.practicalPass }));
+    .map((s) => ({ id: s.id, code: s.subject.code, name: name(s.subject), irregularOnly: s.irregularOnly, compulsory: s.compulsory, marksMode: s.marksMode, counts: s.counts, inRoutine: s.inRoutine, examDate: s.examDate, marks: s.marks, writtenFull: s.writtenFull, writtenPass: s.writtenPass, mcqFull: s.mcqFull, mcqPass: s.mcqPass, practicalFull: s.practicalFull, practicalPass: s.practicalPass }));
 
   return (
     <div className="max-w-6xl space-y-4">
@@ -81,6 +81,10 @@ async function Exam({ params, searchParams }: { params: Params; searchParams: Se
         <Link href={`/admin/exams/${exam.id}/admit-cards`} className={buttonVariants({ size: "sm", variant: "outline" })} id="to-admit-cards">
           <IdCard className="size-3.5" />
           {t("toAdmitCards")}
+        </Link>
+        <Link href={`/admin/exams/${exam.id}/routine`} className={buttonVariants({ size: "sm", variant: "outline" })} id="to-routine">
+          <CalendarDays className="size-3.5" />
+          {t("toRoutine")}
         </Link>
         <LockButton action={setMarksLockedAction.bind(null, exam.id, !exam.marksLocked)} locked={exam.marksLocked} />
       </div>

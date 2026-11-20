@@ -17,6 +17,7 @@ import { publicCircular } from "@/server/admission/circulars";
 import { SiteFrame } from "../../_site/site-frame";
 import { ApplyForm } from "../_components/apply-form";
 import { PhaseTag } from "../_components/phase-tag";
+import { askedKinds, readSeatDocs } from "@/server/admission/admission-docs-schema";
 
 export default function CircularPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -37,6 +38,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
   const [online, c, groups] = await Promise.all([admissionOnline(school.id, now), publicCircular(sdb, id, now), sdb.group.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } })]);
   if (!online || !c) notFound();
   const t = await getTranslations("apply");
+  const td = await getTranslations("apply.docs");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const phase = overallPhase(c, c.seats, now);
@@ -74,6 +76,11 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
                 <td className="py-2.5 pr-4">
                   <span className="font-semibold">{className(s)}</span>
                   {ageHint(s) && <span className="block text-xs text-[#56616D]">{ageHint(s)}</span>}
+                  {askedKinds(readSeatDocs(s.docs)).length > 0 && (
+                    <span className="block text-xs text-[#56616D]" data-seat-docs={s.id}>
+                      {td("listLabel")}: {askedKinds(readSeatDocs(s.docs)).map((k) => `${td(`kinds.${k}`)}${readSeatDocs(s.docs)[k] === "REQUIRED" ? "*" : ""}`).join(", ")}
+                    </span>
+                  )}
                 </td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{format.number(s.seats)}</td>
                 <td className="py-2.5 pr-4 text-right tabular-nums">{taka(s.fee)}</td>

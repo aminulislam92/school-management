@@ -59,6 +59,7 @@ afterAll(async () => {
     await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
     await db.gradeScale.deleteMany({ where });
     await db.smsTemplate.deleteMany({ where });
+    await db.leaveType.deleteMany({ where });
     await db.feeType.deleteMany({ where });
     await db.group.deleteMany({ where });
     await db.schoolClass.deleteMany({ where });
@@ -101,7 +102,8 @@ describe("createSchool", () => {
     ]);
     expect(await db.group.count({ where: { schoolId } })).toBe(3);
     expect(await db.feeType.count({ where: { schoolId } })).toBe(4);
-    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(9); // incl. ABSENT_STREAK (T5.8a) and the 3 marks-request texts (T4.19)
+    expect(await db.smsTemplate.count({ where: { schoolId } })).toBe(15); // incl. ABSENT_STREAK (T5.8a), the 3 marks-request texts (T4.19), 3 staff and 3 student leave texts (T8)
+    expect(await db.leaveType.count({ where: { schoolId } })).toBe(5); // casual, sick, maternity, without pay, other (T8)
     expect(await db.gradeScaleItem.count({ where: { gradeScale: { schoolId } } })).toBe(7);
     // Play–10 only: one school session, no college one
     expect(await db.academicSession.findMany({ where: { schoolId, isCurrent: true }, select: { type: true } })).toEqual([{ type: "SCHOOL" }]);

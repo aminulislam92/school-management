@@ -29,6 +29,13 @@ describe("one class's subject grid", () => {
     });
   });
 
+  it("the switches (T9.1) only when the grid sent them", () => {
+    const r = parseSubjectGrid({ "5:writtenFull": "50", "5:rules": "1", "5:marksMode": "OPTIONAL", "5:inRoutine": "on", "6:writtenFull": "50" }, [5, 6]);
+    expect(r.ok && r.rows.map((x) => x.rules)).toEqual([{ marksMode: "OPTIONAL", counts: false, inRoutine: true }, undefined]);
+    const bad = parseSubjectGrid({ "5:writtenFull": "50", "5:rules": "1", "5:marksMode": "X" }, [5]);
+    expect(bad.ok && bad.rows[0].rules).toEqual({ marksMode: "REQUIRED", counts: false, inRoutine: false });
+  });
+
   it("reports each bad row", () => {
     expect(parseSubjectGrid({ "1:writtenFull": "50", "1:writtenPass": "60", "2:writtenFull": "", "3:writtenFull": "x", "4:writtenFull": "150", "4:mcqFull": "60" }, [1, 2, 3, 4])).toEqual({
       ok: false, errors: { 1: "passAboveFull", 2: "noMarks", 3: "negative", 4: "tooMany" },

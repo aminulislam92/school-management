@@ -17,11 +17,18 @@ import { requirePermission } from "@/server/auth/dal";
 import { getCircular } from "@/server/admission/circulars";
 import { closedFor, selectionBoard } from "@/server/admission/selection";
 import {
-  admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
-  saveExamScheduleAction, undoSelectionAction,
+  admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, lapseAndCallAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
+  saveExamRoomsAction, saveExamScheduleAction, saveExamSubjectsAction, setAdmitByAction, setAdmitFeeOnlineAction, undoSelectionAction,
 } from "@/server/admission/selection-actions";
 import { dhakaLocalInput } from "@/server/admission/admission-schema";
-import { AdmitAllForm, CallNextForm, CancelForm, ExamScheduleForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
+import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
+import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-deadline";
+import { seatFeePreview } from "@/server/admission/admission-fee";
+import { docsFor, readSeatDocs, requiredNotSeen } from "@/server/admission/admission-docs-schema";
+import { gatewaysReady, paySettings } from "@/server/admission/payments";
+import { seatPlaces } from "@/server/admission/admission-exam";
+import { capacity, marksInOrder, readExamSubjects, readRooms, roomsText, subjectsText } from "@/server/services/admission-exam-plan";
+import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamListForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -60,11 +67,27 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
   const t = await getTranslations("admissionSelect");
   const ts = await getTranslations("apply.statuses");
   const to = await getTranslations("onlineAdmission");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   await connection();
   const closed = closedFor(seat, new Date());
+  const today = toDhakaYmd(new Date());
+  const calledBy = addDays(today, CALLED_DAYS);
+  const overdue = lapsed(rows, today);
+  const day = (ymd: string) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "long", timeZone: "UTC" });
+  const taka = (x: string) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const published = !!seat.resultAt;
+  const feePreview = published ? await seatFeePreview(sdb, seat.id) : null;
+  const gateways = published ? gatewaysReady(await paySettings(sdb)) : [];
+  // T10.7: the test's rooms (where each roll sits) and subjects
+  const examRooms = readRooms(seat.examRooms);
+  const examSubjects = readExamSubjects(seat.examSubjects);
+  const places = seat.selection === "EXAM" && !published ? await seatPlaces(sdb, seat.id, examRooms) : null;
+  const placeOf = (roll: number | null) => {
+    const p = roll === null ? undefined : places?.get(roll);
+    return p ? t("exam.seatAt", { room: p.room, seat: p.seat }) : null;
+  };
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
   const accepted = rows.filter((r) => r.status !== "ADMITTED");
   const nextWaiting = rows.find((r) => r.status === "WAITING")?.appNo ?? null;
@@ -134,6 +157,35 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
               </div>
             )}
             {seat.examAt && <p className="text-xs text-muted-foreground">{t("exam.parentsHint")}</p>}
+            {seat.examAt && (
+              <div className="grid gap-6 border-t pt-4 md:grid-cols-2" id="exam-plan">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t("exam.roomsTitle")}</p>
+                  <ExamListForm action={saveExamRoomsAction.bind(null, seat.id)} kind="rooms" initial={roomsText(examRooms)} />
+                  {examRooms.length > 0 && places && (
+                    <>
+                      <p className="text-xs text-muted-foreground" id="exam-capacity">{t("exam.capacity", { rooms: examRooms.length, seats: capacity(examRooms), rolled: places.rolled })}</p>
+                      {places.short > 0 && <p role="alert" className="text-sm text-destructive" id="exam-short">{t("exam.roomsShortNow", { n: places.short })}</p>}
+                      {places.rolled > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          <a href={`/api/pdf/admission-seat-plan/${seat.id}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="exam-seat-plan-pdf">
+                            <ExternalLink className="size-4" />{t("exam.seatPlanPdf")}
+                          </a>
+                          <a href={`/api/pdf/admission-seat-plan/${seat.id}?sheet=attendance`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="exam-attendance-pdf">
+                            <ExternalLink className="size-4" />{t("exam.attendancePdf")}
+                          </a>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t("exam.subjectsTitle")}</p>
+                  <ExamListForm action={saveExamSubjectsAction.bind(null, seat.id)} kind="subjects" initial={subjectsText(examSubjects)} />
+                  {examSubjects.length === 0 && <p className="text-xs text-muted-foreground">{t("exam.totalOnly")}</p>}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -144,9 +196,13 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
           <CardContent>
             <MarksForm
               action={saveExamMarksAction.bind(null, seat.id)}
+              subjects={examSubjects}
               rows={[...accepted]
                 .sort((a, b) => (a.examRoll ?? 1e9) - (b.examRoll ?? 1e9) || a.appNo.localeCompare(b.appNo))
-                .map((r) => ({ id: r.id, appNo: r.appNo, roll: r.examRoll === null ? null : format.number(r.examRoll), name: name(r), marks: r.examMarks, absent: r.examAbsent }))}
+                .map((r) => ({
+                  id: r.id, appNo: r.appNo, roll: r.examRoll === null ? null : format.number(r.examRoll), place: placeOf(r.examRoll), name: name(r),
+                  marks: r.examMarks, absent: r.examAbsent, subjects: marksInOrder(examSubjects, r.examSubjectMarks),
+                }))}
             />
           </CardContent>
         </Card>
@@ -196,7 +252,29 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                       <td className="px-3 py-2">
                         {name(r)}
                         <span className="block text-xs text-muted-foreground">{r.fatherName}{r.group ? ` · ${name(r.group)}` : ""}</span>
+                        {(r.quota || r.selectedVia || r.twinAppNo) && (
+                          <span className="block text-xs text-muted-foreground" data-quota={r.quota ?? ""} data-via={r.selectedVia ?? ""}>
+                            {r.quota && <>{tq(`kinds.${r.quota}`)}{r.quotaRefused ? ` (${tq("refused")})` : ""}</>}
+                            {r.twinAppNo && <> · {tq("twinOf", { appNo: r.twinAppNo })}</>}
+                            {r.selectedVia && <> · <span className="font-medium text-foreground">{tq("via", { how: r.selectedVia === "TWIN" ? tq("twinSeat") : tq(`kinds.${r.selectedVia}`) })}</span></>}
+                          </span>
+                        )}
                         {r.decisionNote && r.status === "NOT_SELECTED" && <span className="block text-xs text-destructive">{r.decisionNote}</span>}
+                        {published && r.status === "SELECTED" && (() => {
+                          const missing = requiredNotSeen(docsFor(readSeatDocs(seat.docs), r), r.documents);
+                          return missing.length > 0 && <span className="block text-xs text-amber-700 dark:text-amber-400" data-docs-missing={missing.length}>{t("docsMissing", { n: missing.length })}</span>;
+                        })()}
+                        {published && r.status === "SELECTED" && r.confirmedAt && (
+                          <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400" data-confirmed>{t("fee.confirmed")}</span>
+                        )}
+                        {published && r.status === "SELECTED" && !r.confirmedAt && r.admitBy && (() => {
+                          const st = deadlineState(r.admitBy, today);
+                          return (
+                            <span className={cn("block text-xs", st === "over" ? "font-medium text-destructive" : st === "lastDay" || st === "soon" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")} data-deadline={st}>
+                              {t(`deadline.${st}`, { day: day(r.admitBy) })}
+                            </span>
+                          );
+                        })()}
                       </td>
                       {seat.selection !== "LOTTERY" && <td className="px-3 py-2 text-right tabular-nums">{score(r)}</td>}
                       <td className="px-3 py-2">
@@ -241,9 +319,46 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                 <OneClick action={resendResultSmsAction.bind(null, seat.id)} label={t("resendSms")} id="resend-sms" />
               </div>
               <p className="text-xs text-muted-foreground">{t("resendHint")}</p>
-              <CallNextForm action={callNextAction.bind(null, seat.id)} next={nextWaiting} />
+              <AdmitByForm action={setAdmitByAction.bind(null, seat.id)} initial={seat.admitBy ? ymdOf(seat.admitBy) : ""} />
+              <CallNextForm action={callNextAction.bind(null, seat.id)} next={nextWaiting} calledBy={calledBy} />
             </CardContent>
           </Card>
+          {feePreview && (
+            <Card id="admit-fee-card">
+              <CardHeader>
+                <CardTitle className="text-base">{t("fee.title")}</CardTitle>
+                <CardDescription>{t(feePreview.on ? "fee.onHint" : "fee.offHint")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {feePreview.rows.map((row, i) => (
+                  <div key={i} data-fee-group={row.group ? name(row.group) : ""}>
+                    {row.group && <p className="font-medium">{name(row.group)}</p>}
+                    {row.lines.length === 0 ? (
+                      <p className="text-muted-foreground">{t("fee.none")}</p>
+                    ) : (
+                      <p>
+                        {row.lines.map((l) => `${name(l)} ${taka(l.amount)}`).join(" + ")} = <span className="font-semibold">{taka(row.total)}</span>
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">{t("fee.setupHint")} <Link href="/admin/fees/structures" className="underline underline-offset-4">{t("fee.setupLink")}</Link></p>
+                {gateways.length === 0 && <p className="rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100" id="no-gateway">{t("fee.noGateway")} <Link href="/admin/admission/payment" className="underline underline-offset-4">{t("fee.gatewayLink")}</Link></p>}
+                <AdmitFeeToggle action={setAdmitFeeOnlineAction.bind(null, seat.id)} on={feePreview.on} disabled={gateways.length === 0 || feePreview.rows.every((r) => r.lines.length === 0)} />
+              </CardContent>
+            </Card>
+          )}
+          {overdue.length > 0 && (
+            <Card className="border-destructive/40" id="lapsed-card">
+              <CardHeader>
+                <CardTitle className="text-base">{t("lapsedTitle", { n: overdue.length })}</CardTitle>
+                <CardDescription>{overdue.map((r) => r.appNo).join(", ")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <LapseForm action={lapseAndCallAction.bind(null, seat.id)} lapsedCount={overdue.length} waitingCount={rows.filter((r) => r.status === "WAITING").length} calledBy={calledBy} />
+              </CardContent>
+            </Card>
+          )}
           {/* stays after everyone is admitted, so the form can say how it went */}
           {rows.some((r) => r.status === "SELECTED" || r.status === "ADMITTED") && (
             <Card>

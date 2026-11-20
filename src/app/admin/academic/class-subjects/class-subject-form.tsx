@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import type { NamedFormState } from "@/server/academic/class-actions";
 import { addClassSubjectAction, copyClassSubjectsAction, type CopyState, type RuleState, saveElectiveRuleAction, updateClassSubjectAction } from "@/server/academic/class-subject-actions";
 import { SUBJECT_TYPES } from "@/server/academic/class-subject-schema";
+import { MARKS_MODES } from "@/server/services/exam-rules";
 import { PARTS, PRESETS } from "@/server/services/marks-split";
 
 export type SubjectChoice = { id: number; label: string; religion: string | null; isCombined: boolean };
@@ -92,6 +93,8 @@ function Fields({
 }) {
   const t = useTranslations("classSubjects");
   const [fourthOnly, setFourthOnly] = useState(values.fourthOnly === "on");
+  // T9.1: only marks that are needed can count (the select is uncontrolled; this follows it)
+  const [marksMode, setMarksMode] = useState(values.marksMode || "REQUIRED");
   const [subjectId, setSubjectId] = useState(values.subjectId ?? "");
   const religion = id ? (subjectReligion ?? null) : (subjects.find((s) => String(s.id) === subjectId)?.religion ?? null);
   // A religion subject is always type RELIGION; others can't be.
@@ -167,14 +170,35 @@ function Fields({
       </div>
 
       {typeNow === "COMPULSORY" && (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="countsInResult" defaultChecked={values.countsInResult !== ""} className="mt-1" id="counts-in-result" />
+        <div className="space-y-2">
+          <Label htmlFor="marksMode">{t("marksMode")}</Label>
+          <select id="marksMode" name="marksMode" defaultValue={values.marksMode || "REQUIRED"} onChange={(e) => setMarksMode(e.target.value)} className={selectClass}>
+            {MARKS_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`marksModes.${m}`)}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t(`marksModeHints.${marksMode}`)}</p>
+        </div>
+      )}
+      {typeNow === "COMPULSORY" && (
+        <label className={`flex items-start gap-2 text-sm ${marksMode !== "REQUIRED" ? "opacity-50" : ""}`}>
+          {/* a disabled box isn't sent: optional or no marks never count */}
+          <input type="checkbox" name="countsInResult" defaultChecked={values.countsInResult !== ""} disabled={marksMode !== "REQUIRED"} className="mt-1" id="counts-in-result" />
           <span>
             {t("countsInResult")}
-            <span className="block text-xs text-muted-foreground">{t("countsInResultHint")}</span>
+            <span className="block text-xs text-muted-foreground">{marksMode !== "REQUIRED" ? t("countsNeedsMarks") : t("countsInResultHint")}</span>
           </span>
         </label>
       )}
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="inRoutine" defaultChecked={values.inRoutine !== ""} className="mt-1" id="in-routine" />
+        <span>
+          {t("inRoutine")}
+          <span className="block text-xs text-muted-foreground">{t("inRoutineHint")}</span>
+        </span>
+      </label>
       {canOptional && typeNow === "OPTIONAL" && (
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="fourthOnly" defaultChecked={values.fourthOnly === "on"} onChange={(e) => setFourthOnly(e.target.checked)} className="mt-1" />

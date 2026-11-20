@@ -15,6 +15,12 @@ import { requirePermission } from "@/server/auth/dal";
 import { applicationDetail } from "@/server/admission/applications";
 import { acceptAction, cashAction, rejectApplicationAction, rejectPaymentAction, reopenAction, verifyPaymentAction } from "@/server/admission/pay-actions";
 import { feeState } from "@/server/admission/payments";
+import { applicationDocs } from "@/server/admission/admission-docs";
+import { saveDocChecksAction } from "@/server/admission/admission-docs-actions";
+import { DocChecksForm } from "../../../_components/docs-forms";
+import { QuotaClaimForm } from "../../../_components/quota-forms";
+import { setQuotaAction } from "@/server/admission/quota-actions";
+import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { personName } from "@/server/fees/reports";
 import { DecideButton, ReasonForm } from "../../../_components/decision-forms";
@@ -48,9 +54,11 @@ async function Application({ params }: { params: Params }) {
   if (!a) notFound();
   await connection(); // the photo's address is signed for a short time
   const photo = signedFileUrl(a.photoKey);
+  const docs = await applicationDocs(sdb, a.id); // T10.4
   const t = await getTranslations("onlineAdmission");
   const ta = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const st = feeState(a);
@@ -147,6 +155,37 @@ async function Application({ params }: { params: Params }) {
             </CardContent>
           </Card>
 
+          {quotasOn(readQuotas(a.circular.quotas)) && (
+            <Card id="quota">
+              <CardHeader><CardTitle className="text-base">{t("quotaTitle")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {a.selectedVia && <p className="text-sm font-medium" id="selected-via">{t("selectedVia", { how: a.selectedVia === "TWIN" ? tq("twinSeat") : tq(`kinds.${a.selectedVia}`) })}</p>}
+                <QuotaClaimForm
+                  action={setQuotaAction.bind(null, a.id)}
+                  kinds={readQuotas(a.circular.quotas).list.map((r) => r.kind)}
+                  twins={readQuotas(a.circular.quotas).twins}
+                  quota={a.quota} twin={a.twinAppNo} refused={a.quotaRefused} locked={!!a.seat.resultAt}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {docs && docs.rows.length > 0 && (
+            <Card id="docs">
+              <CardHeader><CardTitle className="text-base">{t("docsTitle")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {docs.notSeen.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400" id="docs-not-seen">{t("docsNotSeen", { n: docs.notSeen.length })}</p>}
+                <DocChecksForm
+                  action={saveDocChecksAction.bind(null, a.id)}
+                  rows={docs.rows.map((r) => ({
+                    kind: r.kind, need: r.need, fileUrl: signedFileUrl(r.fileKey), uploaded: r.uploadedAt ? when(r.uploadedAt) : null, seen: !!r.seenAt,
+                    seenLine: r.seenAt ? t("docSeenBy", { who: who(r.seenBy) ?? "—", when: when(r.seenAt) }) : null,
+                  }))}
+                />
+              </CardContent>
+            </Card>
+          )}
+
           <Card id="fee">
             <CardHeader><CardTitle className="text-base">{t("feeTitle", { fee: st.free ? t("free") : taka(st.fee) })}</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
@@ -156,7 +195,10 @@ async function Application({ params }: { params: Params }) {
                 {a.payments.map((pay) => (
                   <li key={pay.id} className="space-y-2 rounded-md border p-3" data-payment={pay.id} data-pay-status={pay.status}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium">{ta(`pay.methods.${pay.method}`)} · {taka(pay.amount.toString())}</span>
+                      <span className="font-medium">
+                        {pay.purpose === "ADMISSION" && <Badge variant="secondary" className="mr-1" data-admission-fee>{t("admissionFee")}</Badge>}
+                        {ta(`pay.methods.${pay.method}`)} · {taka(pay.amount.toString())}
+                      </span>
                       <Badge variant="outline" className={PAY_TONE[pay.status]}>{t(`payStatus.${pay.status}`)}</Badge>
                     </div>
                     {pay.trxId && <div><span className="text-muted-foreground">{pay.method === "SSLCOMMERZ" ? t("bankTrx") : "TrxID"}: </span><span className="font-mono font-semibold">{pay.trxId}</span></div>}
@@ -165,6 +207,9 @@ async function Application({ params }: { params: Params }) {
                       {when(pay.createdAt)}
                       {pay.verifiedAt && pay.status !== "PENDING" && <> · {t("checkedBy", { who: who(pay.verifiedBy) ?? t("gateway"), when: when(pay.verifiedAt) })}</>}
                     </div>
+                    {pay.purpose === "ADMISSION" && pay.status === "VERIFIED" && (
+                      <p className="text-xs" data-admission-receipt>{pay.receiptId ? t("admissionFeeReceipt") : pay.note?.startsWith("noReceipt:") ? t("admissionFeeNoReceipt") : t("admissionFeeLater")}</p>
+                    )}
                     {pay.note && pay.status !== "VERIFIED" && <p className="text-xs">{pay.note === "cash" ? t("setAsideCash") : pay.note}</p>}
                     {pay.status === "VERIFIED" && pay.method === "CASH" && pay.note && <p className="text-xs">{pay.note}</p>}
                     {pay.status === "PENDING" && pay.method !== "SSLCOMMERZ" && (

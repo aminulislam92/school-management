@@ -154,6 +154,7 @@ async function Marks({ params, searchParams }: { params: Params; searchParams: S
                   <CardTitle className="text-base" id="sheet-title">
                     {name(sheet.section.class)} ({sheet.section.name}) · {name(sheet.examSubject.subject)} <span className="font-mono text-sm font-normal text-muted-foreground">{sheet.examSubject.subject.code}</span>
                   </CardTitle>
+                  {sheet.examSubject.marksMode === "OPTIONAL" && <p className="text-sm text-muted-foreground" id="optional-hint">{t("optionalHint")}</p>}
                   {list.exam.marksLocked && <p className="text-sm text-muted-foreground">{t("lockedHint")}</p>}
                   {sheetState?.open === false && sheetState.why === "closed" && <p className="text-sm text-amber-700 dark:text-amber-400" id="closed-hint">{t("closedHint")}</p>}
                   {waiting && <p className="text-sm text-muted-foreground" id="request-waiting">{tt("requestWaiting", { time: when(waiting.createdAt) })}</p>}

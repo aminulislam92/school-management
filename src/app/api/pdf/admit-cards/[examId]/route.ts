@@ -12,6 +12,7 @@ import { forSchool } from "@/server/db/school-db";
 import { admitCardData, type AdmitWhich } from "@/server/exams/admit-cards";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { admitCardsHtml } from "@/server/pdf/templates/admit-card";
+import { clockLabel } from "@/server/services/exam-routine";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 const posInt = (v: string | null) => {
@@ -48,9 +49,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ exam
         fontCss: await pdfFontCss(),
         number: (n) => format.number(n),
         day: (ymd) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" }),
+        clock: (hhmm) => clockLabel(hhmm, bn),
         labels: {
           title: t("title"), session: t("session"), student: t("student"), studentId: t("studentId"), class: t("class"), section: t("section"), group: t("group"), roll: t("roll"),
-          routine: t("routine"), date: t("date"), subject: t("subject"), code: t("code"), noDate: t("noDate"), photo: t("photo"),
+          routine: t("routine"), date: t("date"), subject: t("subject"), code: t("code"), noDate: t("noDate"), photo: t("photo"), time: t("time"),
           rules: [t("rules.one"), t("rules.two"), t("rules.three")], classTeacher: t("classTeacher"), headTeacher: t("headTeacher"), eiin: "EIIN",
         },
       }),

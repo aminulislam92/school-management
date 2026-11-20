@@ -14,6 +14,7 @@ describe("navFor", () => {
     expect(keys(["ACCOUNTANT"])).toEqual([
       "dashboard",
       "students",
+      "leave",
       "collectFees",
       "reports",
       "financeReports",
@@ -21,8 +22,8 @@ describe("navFor", () => {
     ]);
   });
 
-  it("teacher sees students, attendance, marks and the reports page only", () => {
-    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "marks", "reports"]);
+  it("teacher sees students, attendance, their own leave, marks and the reports page only", () => {
+    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "leave", "marks", "reports"]);
   });
 
   it("class teacher also sees results", () => {

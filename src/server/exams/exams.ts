@@ -5,6 +5,9 @@
 // A subject that already has marks keeps them: its full marks can't drop below a mark entered,
 // and a class with marks can't be taken out of the exam.
 import "server-only";
+import { addIrregularSubjects } from "./irregular-subjects";
+import type { MarksMode, Prisma, SubjectType } from "@prisma/client";
+import { isCompulsory, normalRules, readSits, snapshotSits, withCounts, type SitRow } from "@/server/services/exam-rules";
 import type { Level } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
@@ -41,7 +44,7 @@ export async function getExam(sdb: SchoolDb, id: number) {
       classes: { orderBy: { class: { order: "asc" } }, select: { class: { select: { id: true, nameBn: true, nameEn: true, level: true } } } },
       subjects: {
         orderBy: [{ id: "asc" }],
-        select: { id: true, classId: true, examDate: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true } }, _count: { select: { marks: true } } },
+        select: { id: true, classId: true, examDate: true, irregularOnly: true, sits: true, marksMode: true, inRoutine: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true } }, _count: { select: { marks: true } } },
       },
       _count: { select: { invoices: true, resultBatches: true } },
     },
@@ -52,11 +55,40 @@ export async function getExam(sdb: SchoolDb, id: number) {
     startDate: e.startDate && ymdOf(e.startDate),
     endDate: e.endDate && ymdOf(e.endDate),
     classes: e.classes.map((c) => c.class),
-    subjects: e.subjects.map(({ _count, ...s }) => ({ ...s, examDate: s.examDate && ymdOf(s.examDate), marks: _count.marks })),
+    subjects: e.subjects.map(({ _count, sits, ...s }) => {
+      const rows = readSits(sits);
+      return { ...s, examDate: s.examDate && ymdOf(s.examDate), marks: _count.marks, compulsory: rows ? isCompulsory(rows) : false, counts: rows ? rows.some((r) => r.counts) : true };
+    }),
     marks: e.subjects.reduce((n, s) => n + s._count.marks, 0),
   };
 }
 export type ExamDetail = NonNullable<Awaited<ReturnType<typeof getExam>>>;
+
+const SETUP_RULES = { type: true, groupId: true, countsInResult: true, marksMode: true, inRoutine: true } as const;
+type SetupRow = { classId: number; subjectId: number; type: SubjectType; groupId: number | null; countsInResult: boolean; marksMode: MarksMode; inRoutine: boolean } & Record<keyof typeof SPLIT, number>;
+
+/**
+ * The class's setup → one exam subject per (class, subject): the first row's split and switches
+ * (T9.1), and a copy of every row's "who sits" (type, group, counts) — so a later change to the
+ * setup never changes this exam. A subject with marks "none" is copied too (it can be switched on
+ * for this exam); it just has no sheet.
+ */
+function examSubjectsFrom(rows: readonly SetupRow[]) {
+  const by = new Map<string, SetupRow[]>();
+  for (const r of rows) (by.get(`${r.classId}:${r.subjectId}`) ?? by.set(`${r.classId}:${r.subjectId}`, []).get(`${r.classId}:${r.subjectId}`)!).push(r);
+  return [...by.values()].map((group) => {
+    const f = group[0];
+    const rules = normalRules(f.type, { marksMode: f.marksMode, countsInResult: f.countsInResult, inRoutine: f.inRoutine });
+    return {
+      classId: f.classId, subjectId: f.subjectId,
+      data: {
+        writtenFull: f.writtenFull, writtenPass: f.writtenPass, mcqFull: f.mcqFull, mcqPass: f.mcqPass, practicalFull: f.practicalFull, practicalPass: f.practicalPass,
+        marksMode: rules.marksMode, inRoutine: rules.inRoutine,
+        sits: snapshotSits(group) as unknown as Prisma.InputJsonValue,
+      },
+    };
+  });
+}
 
 /** Session and classes through sdb (never trust ids from a form); classes must fit the session. */
 async function checkSessionAndClasses(sdb: SchoolDb, input: ExamInput) {
@@ -67,18 +99,20 @@ async function checkSessionAndClasses(sdb: SchoolDb, input: ExamInput) {
   return { session, classes };
 }
 
-/** The class's subjects from academic setup, one per subject (a subject set for several groups once). */
+/**
+ * The class's subjects from academic setup, one per subject (a subject set for several groups
+ * once), and the old-curriculum subjects its irregular board candidates sit (T8.8).
+ */
 async function copySubjects(tx: Tx, examId: number, classIds: number[]) {
   if (classIds.length === 0) return 0;
   const rows = await tx.classSubject.findMany({
     where: { classId: { in: classIds }, subject: { isActive: true } },
     orderBy: [{ classId: "asc" }, { sortOrder: "asc" }, { groupId: "asc" }, { id: "asc" }],
-    select: { classId: true, subjectId: true, ...SPLIT },
+    select: { classId: true, subjectId: true, ...SETUP_RULES, ...SPLIT },
   });
-  const seen = new Set<string>();
-  const data = rows.filter((r) => !seen.has(`${r.classId}:${r.subjectId}`) && seen.add(`${r.classId}:${r.subjectId}`)).map((r) => ({ examId, ...r }));
+  const data = examSubjectsFrom(rows).map((r) => ({ examId, classId: r.classId, subjectId: r.subjectId, ...r.data }));
   if (data.length) await tx.examSubject.createMany({ data });
-  return data.length;
+  return data.length + (await addIrregularSubjects(tx, examId, classIds));
 }
 
 export async function createExam(sdb: SchoolDb, schoolId: number, input: ExamInput, actorId: number): Promise<ExamResult> {
@@ -152,15 +186,18 @@ export async function deleteExam(sdb: SchoolDb, schoolId: number, id: number, ac
 }
 
 /**
- * Save one class's marks split. A subject with marks entered can't get a part's full marks
- * below the highest mark already given in that part.
+ * Save one class's marks split, dates and switches (T9.1). A subject with marks entered can't get
+ * a part's full marks below the highest mark already given in that part, nor "no marks". Only a
+ * compulsory subject has switches; optional / no marks never count.
  */
 export async function saveExamSubjects(sdb: SchoolDb, schoolId: number, examId: number, classId: number, rows: ExamSubjectRow[], actorId: number): Promise<{ ok: true; changed: number } | { ok: false; errors: Record<number, string> }> {
   const current = await sdb.examSubject.findMany({
     where: { examId, classId, id: { in: rows.map((r) => r.id) } },
-    select: { id: true, examDate: true, ...SPLIT, subject: { select: { code: true } } },
+    select: { id: true, examDate: true, subjectId: true, sits: true, marksMode: true, inRoutine: true, ...SPLIT, subject: { select: { code: true } }, _count: { select: { marks: true } } },
   });
   if (current.length !== rows.length) return { ok: false, errors: { 0: "changed" } };
+  const setup = await sdb.classSubject.findMany({ where: { classId, subjectId: { in: current.map((c) => c.subjectId) } }, select: { subjectId: true, type: true, groupId: true, countsInResult: true, marksMode: true } });
+  const sitsOf = (c: (typeof current)[number]): SitRow[] => readSits(c.sits) ?? snapshotSits(setup.filter((x) => x.subjectId === c.subjectId));
   const highest = await sdb.mark.groupBy({ by: ["examSubjectId"], where: { examSubjectId: { in: rows.map((r) => r.id) } }, _max: { written: true, mcq: true, practical: true } });
   const errors: Record<number, string> = {};
   for (const h of highest) {
@@ -168,17 +205,33 @@ export async function saveExamSubjects(sdb: SchoolDb, schoolId: number, examId: 
     const over = (m: { toNumber(): number } | null, full: number) => m !== null && m.toNumber() > full;
     if (over(h._max.written, r.writtenFull) || over(h._max.mcq, r.mcqFull) || over(h._max.practical, r.practicalFull)) errors[r.id] = "belowEntered";
   }
+  for (const r of rows) {
+    const c = current.find((x) => x.id === r.id)!;
+    if (r.rules?.marksMode === "NONE" && isCompulsory(sitsOf(c)) && c._count.marks > 0) errors[r.id] = "noneWithMarks";
+  }
   if (Object.keys(errors).length) return { ok: false, errors };
 
   let changed = 0;
   await sdb.$transaction(async (tx) => {
     for (const r of rows) {
       const c = current.find((x) => x.id === r.id)!;
-      const { id, examDate, ...split } = r;
-      const was = { examDate: c.examDate && ymdOf(c.examDate), writtenFull: c.writtenFull, writtenPass: c.writtenPass, mcqFull: c.mcqFull, mcqPass: c.mcqPass, practicalFull: c.practicalFull, practicalPass: c.practicalPass };
-      const now = { examDate, ...split };
-      if (JSON.stringify(was) === JSON.stringify(now)) continue;
-      await tx.examSubject.update({ where: { id }, data: { ...split, examDate: examDate ? dateOnly(examDate) : null } });
+      const { id, examDate, rules, ...split } = r;
+      const sits = sitsOf(c);
+      // the switches: only a compulsory subject has them; missing = keep
+      let next = { marksMode: c.marksMode, inRoutine: c.inRoutine, sits };
+      if (rules) {
+        const compulsory = isCompulsory(sits);
+        const n = normalRules(compulsory ? "COMPULSORY" : "OPTIONAL", { marksMode: rules.marksMode, countsInResult: rules.counts, inRoutine: rules.inRoutine });
+        next = { marksMode: n.marksMode, inRoutine: n.inRoutine, sits: compulsory ? withCounts(sits, n.countsInResult, n.marksMode) : sits };
+      }
+      const was = { examDate: c.examDate && ymdOf(c.examDate), writtenFull: c.writtenFull, writtenPass: c.writtenPass, mcqFull: c.mcqFull, mcqPass: c.mcqPass, practicalFull: c.practicalFull, practicalPass: c.practicalPass, marksMode: c.marksMode, inRoutine: c.inRoutine, counts: sits.some((x) => x.counts) };
+      const now = { examDate, ...split, marksMode: next.marksMode, inRoutine: next.inRoutine, counts: next.sits.some((x) => x.counts) };
+      if (JSON.stringify(was) === JSON.stringify(now) && c.sits !== null) continue;
+      await tx.examSubject.update({
+        where: { id },
+        data: { ...split, examDate: examDate ? dateOnly(examDate) : null, marksMode: next.marksMode, inRoutine: next.inRoutine, sits: next.sits as unknown as Prisma.InputJsonValue },
+      });
+      if (JSON.stringify(was) === JSON.stringify(now)) continue; // an older row only got its own copy of who sits
       await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "ExamSubject", entityId: id, before: { subject: c.subject.code, ...was }, after: { subject: c.subject.code, ...now } });
       changed++;
     }
@@ -186,7 +239,10 @@ export async function saveExamSubjects(sdb: SchoolDb, schoolId: number, examId: 
   return { ok: true, changed };
 }
 
-/** Bring one class back in line with academic setup: subjects without marks take the setup's split; missing subjects are added. */
+/**
+ * Bring one class back in line with academic setup: subjects without marks take the setup's split,
+ * switches and who sits (T9.1); missing subjects are added. A subject with marks keeps its own.
+ */
 export async function resetExamSubjects(sdb: SchoolDb, schoolId: number, examId: number, classId: number, actorId: number) {
   const e = await getExam(sdb, examId);
   if (!e || !e.classes.some((c) => c.id === classId)) return { ok: false as const, error: "notFound" };
@@ -197,22 +253,23 @@ export async function resetExamSubjects(sdb: SchoolDb, schoolId: number, examId:
     const setup = await tx.classSubject.findMany({
       where: { classId, subject: { isActive: true } },
       orderBy: [{ sortOrder: "asc" }, { groupId: "asc" }, { id: "asc" }],
-      select: { subjectId: true, ...SPLIT },
+      select: { classId: true, subjectId: true, ...SETUP_RULES, ...SPLIT },
     });
-    const seen = new Set<number>();
-    for (const s of setup) {
-      if (seen.has(s.subjectId)) continue;
-      seen.add(s.subjectId);
-      const { subjectId, ...split } = s;
+    for (const { subjectId, data } of examSubjectsFrom(setup)) {
       const have = mine.find((m) => m.subject.id === subjectId);
       if (!have) {
-        await tx.examSubject.create({ data: { examId, classId, subjectId, ...split } });
+        await tx.examSubject.create({ data: { examId, classId, subjectId, ...data } });
         added++;
-      } else if (have.marks === 0 && (Object.keys(split) as (keyof typeof split)[]).some((k) => have[k] !== split[k])) {
-        await tx.examSubject.update({ where: { id: have.id }, data: split });
+      } else if (have.marks === 0 && !have.irregularOnly) {
+        const before = await tx.examSubject.findUniqueOrThrow({ where: { id: have.id }, select: { ...SPLIT, marksMode: true, inRoutine: true, sits: true } });
+        const { sits: oldSits, ...rest } = before;
+        const { sits: newSits, ...plain } = data;
+        if (JSON.stringify(rest) === JSON.stringify(plain) && JSON.stringify(oldSits) === JSON.stringify(newSits)) continue;
+        await tx.examSubject.update({ where: { id: have.id }, data });
         updated++;
       }
     }
+    added += await addIrregularSubjects(tx, examId, [classId]); // irregular candidates' old-curriculum subjects (T8.8)
     await audit(tx, { schoolId, userId: actorId, action: "RESET", entity: "ExamSubject", entityId: `${examId}:${classId}`, after: { exam: e.name, classId, updated, added } });
   });
   return { ok: true as const, updated, added };

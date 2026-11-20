@@ -46,6 +46,8 @@ async function Candidate({ params, searchParams }: Props) {
   const initial = {
     kind: c.kind, examYear: String(c.examYear), prevYear: c.prevYear ? String(c.prevYear) : "", prevRoll: c.prevRoll ?? "", regNo: c.regNo ?? "", regSession: c.regSession ?? "",
     prevGpa: c.prevGpa ?? "", allSubjects: c.allSubjects && c.kind === "FAILED" ? "on" : "", subjectIds: c.subjects.map((x) => String(x.subject.id)),
+    // their own list although their kind sits everything, or a subject of the old curriculum (T8.8)
+    oldList: (!c.allSubjects && c.kind !== "FAILED") || c.subjects.some((x) => setup.subjects.find((s) => s.id === x.subject.id)?.old) ? "on" : "",
     sectionId: String(c.enrollment.sectionId), feeAmount: c.feeAmount, note: c.note ?? "",
   };
   return (

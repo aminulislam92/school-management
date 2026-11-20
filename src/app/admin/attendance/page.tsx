@@ -206,7 +206,7 @@ async function Sheet({ section, date, today, canPickDate }: { section: MySection
         <AttendanceSheetForm
           key={`${section.id}:${date}`}
           action={saveAttendanceAction.bind(null, { sectionId: section.id, date })}
-          rows={sheet.students.map((s) => ({ enrollmentId: s.enrollmentId, roll: s.roll, name: bn ? s.nameBn : s.nameEn, studentCode: s.studentCode, status: s.status }))}
+          rows={sheet.students.map((s) => ({ enrollmentId: s.enrollmentId, roll: s.roll, name: bn ? s.nameBn : s.nameEn, studentCode: s.studentCode, status: s.status, onLeave: s.onLeave }))}
         />
       )}
     </div>

@@ -1,6 +1,7 @@
 // Rules for the class-subject form. No database access, so the browser form can import it.
-import type { SubjectType } from "@prisma/client";
+import type { MarksMode, SubjectType } from "@prisma/client";
 import { z } from "zod";
+import { isMarksMode, normalRules } from "@/server/services/exam-rules";
 
 export const SUBJECT_TYPES = ["COMPULSORY", "OPTIONAL", "RELIGION"] as const satisfies readonly SubjectType[];
 
@@ -38,16 +39,21 @@ export const ClassSubjectInput = z.object({
   // COMPULSORY only (T4.21): off = taught and marked, but outside GPA, pass/fail, total and merit.
   // Missing (an import, an older caller) = counts; the form sends "" when unticked.
   countsInResult: z.union([z.boolean(), z.string()]).optional().transform((v) => v === undefined || v === true || v === "on" || v === "true"),
+  // T9.1 (COMPULSORY only): marks needed / optional / none; in the exam routine and admit card.
+  // Missing (an import) = REQUIRED and in the routine; the form sends "" when unticked.
+  marksMode: z.string().optional().transform((v): MarksMode => (isMarksMode(v) ? v : "REQUIRED")),
+  inRoutine: z.union([z.boolean(), z.string()]).optional().transform((v) => v === undefined || v === true || v === "on" || v === "true"),
 });
 export type ClassSubjectInput = z.infer<typeof ClassSubjectInput>;
 
 export const CLASS_SUBJECT_FIELDS = [
   "classId", "subjectId", "groupId", "type",
-  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder", "fourthOnly", "fourthNeedsId", "countsInResult",
+  "writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass", "sortOrder", "fourthOnly", "fourthNeedsId", "countsInResult", "marksMode", "inRoutine",
 ] as const;
 
-/** Only a compulsory subject can be left out of results; every other kind always counts. */
-export const countsFor = (input: { type: string; countsInResult: boolean }) => input.type !== "COMPULSORY" || input.countsInResult;
+/** The three switches as stored (T9.1). */
+export const rulesFor = (input: { type: SubjectType; countsInResult: boolean; marksMode: MarksMode; inRoutine: boolean }) =>
+  normalRules(input.type, { marksMode: input.marksMode, countsInResult: input.countsInResult, inRoutine: input.inRoutine });
 
 export function parseClassSubjectForm(formData: FormData) {
   return ClassSubjectInput.safeParse(Object.fromEntries(CLASS_SUBJECT_FIELDS.map((k) => [k, String(formData.get(k) ?? "")])));

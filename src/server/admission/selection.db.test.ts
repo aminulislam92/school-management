@@ -110,6 +110,7 @@ afterAll(async () => {
     await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
     await db.gradeScale.deleteMany({ where });
     await db.smsTemplate.deleteMany({ where });
+    await db.leaveType.deleteMany({ where });
     await db.feeType.deleteMany({ where });
     await db.group.deleteMany({ where });
     await db.schoolClass.deleteMany({ where });
@@ -205,7 +206,7 @@ describe("the admission test: date, rolls, admit cards, SMS", () => {
     expect((await examCardData(sdb(), examSeat, apps.y.id))?.cards.map((c) => c.roll)).toEqual([2]);
     expect(await examCardData(sdb(), lotterySeat)).toBeNull();
     expect(await examCardData(forSchool(other), examSeat)).toBeNull();
-    const html = admissionCardsHtml({ data: all!, bn: true, fontCss: "", number: String, when: "৫ ডিসেম্বর", labels: { title: "প্রবেশপত্র", test: "ভর্তি পরীক্ষা", session: "শিক্ষাবর্ষ", roll: "রোল", name: "নাম", father: "পিতা", mother: "মাতা", class: "শ্রেণি", appNo: "আবেদন", when: "সময়", where: "কেন্দ্র", photo: "ছবি", rulesTitle: "নির্দেশনা", rules: ["প্রবেশপত্র আনুন"], headTeacher: "প্রধান শিক্ষক", eiin: "EIIN" } });
+    const html = admissionCardsHtml({ data: all!, bn: true, fontCss: "", number: String, when: "৫ ডিসেম্বর", labels: { title: "প্রবেশপত্র", test: "ভর্তি পরীক্ষা", session: "শিক্ষাবর্ষ", roll: "রোল", name: "নাম", father: "পিতা", mother: "মাতা", class: "শ্রেণি", appNo: "আবেদন", when: "সময়", where: "কেন্দ্র", room: "কক্ষ", seat: "আসন", photo: "ছবি", rulesTitle: "নির্দেশনা", rules: ["প্রবেশপত্র আনুন"], headTeacher: "প্রধান শিক্ষক", eiin: "EIIN" } });
     expect(html.match(/class="card"/g)).toHaveLength(3);
     expect(html.match(/class="sheet"/g)).toHaveLength(2); // two to a page
     expect(html).toContain("<li>কলম আনতে হবে</li><li>প্রবেশপত্র আনুন</li>");

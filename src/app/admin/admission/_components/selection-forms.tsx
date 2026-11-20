@@ -1,8 +1,9 @@
 "use client";
 
 // The choosing page's forms (T6.11): exam marks, run / again / take back, publish, the waiting
-// list, taking a chosen child off, and admitting the chosen into a section.
-import { useActionState } from "react";
+// list, taking a chosen child off, and admitting the chosen into a section; T10.2: the last day to
+// get admitted (on publishing, changed later, a called child's own) and taking off those past it.
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AutoSmsNote } from "@/components/auto-sms-note";
@@ -14,6 +15,20 @@ import type { SelectState } from "@/server/admission/selection-actions";
 
 type Action = (prev: SelectState, f: FormData) => Promise<SelectState>;
 
+/** A "last day to get admitted" date field (empty = none). */
+function AdmitByField({ state, initial, id, hint }: { state: SelectState; initial: string; id: string; hint?: string }) {
+  const t = useTranslations("admissionSelect");
+  const err = state.errors?.admitBy;
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>{t("admitBy")}</Label>
+      <Input key={state.at ?? 0} id={id} name="admitBy" type="date" defaultValue={state.values?.admitBy ?? initial} className="w-44" aria-invalid={!!err} />
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {err && <p role="alert" className="text-xs text-destructive">{t(`errors.${err === "past" ? "admitByPast" : "admitByDate"}`)}</p>}
+    </div>
+  );
+}
+
 function ErrorLine({ state }: { state: SelectState }) {
   const t = useTranslations("admissionSelect.errors");
   if (!state.error) return null;
@@ -21,27 +36,88 @@ function ErrorLine({ state }: { state: SelectState }) {
   return <p role="alert" className="text-sm text-destructive" data-error={key}>{t(key, { n: Number(n) || 0 })}</p>;
 }
 
-/** The admission test's marks, one row per accepted child. */
-export function MarksForm({ action, rows }: { action: Action; rows: { id: number; appNo: string; roll: string | null; name: string; marks: string | null; absent: boolean }[] }) {
+type MarkRow = { id: number; appNo: string; roll: string | null; place: string | null; name: string; marks: string | null; absent: boolean; subjects: string[] };
+
+/** "৩৯.৫" + "40" → "79.5" for the live total (display only: the server works it out again). */
+function liveTotal(texts: string[]): string | null {
+  let sum = 0;
+  for (const t of texts) {
+    const e = t.trim().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+    if (e === "") return null;
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(e)) return null;
+    sum += Math.round(Number(e) * 100);
+  }
+  return String(sum / 100);
+}
+
+/**
+ * The admission test's marks, one row per accepted child. T10.7: with subjects, a box per
+ * subject and the total beside them (worked out as you type; saved by the server).
+ */
+export function MarksForm({ action, rows, subjects }: { action: Action; rows: MarkRow[]; subjects: { name: string; full: number }[] }) {
   const t = useTranslations("admissionSelect");
   const [state, formAction, pending] = useActionState(action, {});
   const v = (id: number, k: "marks" | "absent") => state.values?.[`${k}_${id}`];
+  const sub = (id: number, i: number) => state.values?.[`sub_${id}_${i}`];
+  // live totals as typed (fields stay uncontrolled; this only follows them)
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const subText = (r: MarkRow, i: number) => typed[`sub_${r.id}_${i}`] ?? sub(r.id, i) ?? r.subjects[i] ?? "";
   return (
-    <form action={formAction} className="space-y-3" id="marks-form">
+    <form
+      action={formAction}
+      className="space-y-3"
+      id="marks-form"
+      onChange={(e) => {
+        const el = e.target as unknown as HTMLInputElement;
+        if (el.name?.startsWith("sub_")) setTyped((m) => ({ ...m, [el.name]: el.value }));
+      }}
+    >
       <input type="hidden" name="ids" value={rows.map((r) => r.id).join(",")} />
+      <input type="hidden" name="subjects" value={subjects.length} />
       <div key={state.at ?? 0} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
-            <tr><th className="px-3 py-2 text-right font-medium">{t("exam.roll")}</th><th className="px-3 py-2 font-medium">{t("appNo")}</th><th className="px-3 py-2 font-medium">{t("child")}</th><th className="px-3 py-2 font-medium">{t("marks")}</th><th className="px-3 py-2 font-medium">{t("absent")}</th></tr>
+            <tr>
+              <th className="px-3 py-2 text-right font-medium">{t("exam.roll")}</th>
+              <th className="px-3 py-2 font-medium">{t("appNo")}</th>
+              <th className="px-3 py-2 font-medium">{t("child")}</th>
+              {subjects.map((s) => (
+                <th key={s.name} className="px-2 py-2 font-medium">
+                  {s.name}
+                  <span className="block text-xs font-normal text-muted-foreground">{t("exam.fullMarks", { n: s.full })}</span>
+                </th>
+              ))}
+              <th className="px-3 py-2 font-medium">{subjects.length ? t("total") : t("marks")}</th>
+              <th className="px-3 py-2 font-medium">{t("absent")}</th>
+            </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t" data-marks={r.appNo}>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.roll ?? "—"}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {r.roll ?? "—"}
+                  {r.place && <span className="block text-xs text-muted-foreground">{r.place}</span>}
+                </td>
                 <td className="px-3 py-1.5 font-mono">{r.appNo}</td>
                 <td className="px-3 py-1.5">{r.name}</td>
+                {subjects.map((s, i) => (
+                  <td key={s.name} className="px-2 py-1.5">
+                    <Input
+                      name={`sub_${r.id}_${i}`}
+                      inputMode="decimal"
+                      defaultValue={sub(r.id, i) ?? r.subjects[i] ?? ""}
+                      className="h-7 w-16"
+                      aria-label={`${r.appNo} ${s.name}`}
+                      aria-invalid={!!state.errors?.[`sub_${r.id}_${i}`]}
+                    />
+                  </td>
+                ))}
                 <td className="px-3 py-1.5">
-                  <Input name={`marks_${r.id}`} inputMode="decimal" defaultValue={v(r.id, "marks") ?? r.marks ?? ""} className="h-7 w-24" aria-label={`${r.appNo} ${t("marks")}`} aria-invalid={!!state.errors?.[`marks_${r.id}`]} />
+                  {subjects.length ? (
+                    <span className="font-semibold tabular-nums" data-total={r.appNo}>{liveTotal(subjects.map((_, i) => subText(r, i))) ?? (r.marks ?? "—")}</span>
+                  ) : (
+                    <Input name={`marks_${r.id}`} inputMode="decimal" defaultValue={v(r.id, "marks") ?? r.marks ?? ""} className="h-7 w-24" aria-label={`${r.appNo} ${t("marks")}`} aria-invalid={!!state.errors?.[`marks_${r.id}`]} />
+                  )}
                 </td>
                 <td className="px-3 py-1.5">
                   <input type="checkbox" name={`absent_${r.id}`} defaultChecked={v(r.id, "absent") !== undefined ? v(r.id, "absent") === "on" : r.absent} className="size-4 accent-primary" aria-label={`${r.appNo} ${t("absent")}`} />
@@ -53,8 +129,38 @@ export function MarksForm({ action, rows }: { action: Action; rows: { id: number
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending} id="marks-save">{pending ? t("saving") : t("saveMarks")}</Button>
-        <span className="text-xs text-muted-foreground">{t("marksHint")}</span>
+        <span className="text-xs text-muted-foreground">{subjects.length ? t("marksHintSubjects") : t("marksHint")}</span>
         {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("marksSaved")}</span>}
+      </div>
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** T10.7: a list typed one item per line (the test's rooms, or its subjects). */
+export function ExamListForm({ action, kind, initial }: { action: Action; kind: "rooms" | "subjects"; initial: string }) {
+  const t = useTranslations("admissionSelect.exam");
+  const [state, formAction, pending] = useActionState(action, {});
+  const field = kind === "rooms" ? "rooms" : "examSubjects";
+  return (
+    <form action={formAction} className="space-y-2" id={`exam-${kind}-form`}>
+      <div className="space-y-1">
+        <Label htmlFor={`exam-${kind}`}>{t(`${kind}Label`)}</Label>
+        <Textarea
+          key={state.at ?? 0}
+          id={`exam-${kind}`}
+          name={field}
+          rows={4}
+          defaultValue={state.values?.[field] ?? initial}
+          placeholder={t(`${kind}Placeholder`)}
+          className="font-mono"
+          aria-invalid={!!state.error}
+        />
+        <p className="text-xs text-muted-foreground">{t(`${kind}Help`)}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="outline" disabled={pending} id={`exam-${kind}-save`}>{pending ? t("saving") : t(`${kind}Save`)}</Button>
+        {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t(`${kind}Saved`)}</span>}
       </div>
       <ErrorLine state={state} />
     </form>
@@ -103,6 +209,7 @@ export function PublishForm({ action }: { action: Action }) {
         <Label htmlFor="note">{t("note")}</Label>
         <Textarea id="note" name="note" defaultValue={state.values?.note ?? ""} placeholder={t("notePlaceholder")} maxLength={1000} rows={3} />
       </div>
+      <AdmitByField state={state} initial="" id="publish-admit-by" hint={t("admitByHint")} />
       <Label className="flex items-center gap-2 text-sm font-normal">
         <input type="checkbox" name="sms" defaultChecked className="size-4 accent-primary" />{t("smsAll")}
       </Label>
@@ -117,11 +224,12 @@ export function PublishForm({ action }: { action: Action }) {
 }
 
 /** The first child on the waiting list gets the seat. */
-export function CallNextForm({ action, next }: { action: Action; next: string | null }) {
+export function CallNextForm({ action, next, calledBy }: { action: Action; next: string | null; calledBy: string }) {
   const t = useTranslations("admissionSelect");
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="space-y-2" id="call-next">
+      {next && <AdmitByField state={state} initial={calledBy} id="call-admit-by" />}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={pending || !next}>{next ? t("callNext", { appNo: next }) : t("noneWaiting")}</Button>
         <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
@@ -130,6 +238,62 @@ export function CallNextForm({ action, next }: { action: Action; next: string | 
       </div>
       {state.done && state.values?.called && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("called", { appNo: state.values.called })}</p>}
       {state.sms && <AutoSmsNote sms={state.sms} kind="admission" />}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** The class's last day, after publishing: the chosen still on the class's day move with it. */
+export function AdmitByForm({ action, initial }: { action: Action; initial: string }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-2" id="admit-by-form" noValidate>
+      <div className="flex flex-wrap items-end gap-3">
+        <AdmitByField state={state} initial={initial} id="seat-admit-by" />
+        <Button type="submit" size="sm" variant="outline" disabled={pending}>{t("saveAdmitBy")}</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("admitByMoveHint")}</p>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("admitBySaved", { n: state.counts?.moved ?? 0 })}</p>}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** Those past their last day: off the list, and as many called from the waiting list. */
+export function LapseForm({ action, lapsedCount, waitingCount, calledBy }: { action: Action; lapsedCount: number; waitingCount: number; calledBy: string }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-3" id="lapse-form" noValidate>
+      <p className="text-sm">{t("lapseExplain", { lapsed: lapsedCount, called: Math.min(lapsedCount, waitingCount) })}</p>
+      {waitingCount > 0 && <AdmitByField state={state} initial={calledBy} id="lapse-admit-by" hint={t("calledByHint")} />}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="destructive" disabled={pending} id="lapse-submit">{pending ? t("lapsing") : t("lapse", { n: lapsedCount })}</Button>
+        {waitingCount > 0 && (
+          <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+            <input type="checkbox" name="sms" defaultChecked className="size-4 accent-primary" />{t("smsCalled")}
+          </Label>
+        )}
+      </div>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("lapsedDone", { lapsed: state.counts?.lapsed ?? 0, called: state.counts?.called ?? 0 })}</p>}
+      {state.sms && <AutoSmsNote sms={state.sms} kind="admission" />}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** T10.3: switch the online admission fee on or off for the class. */
+export function AdmitFeeToggle({ action, on, disabled }: { action: Action; on: boolean; disabled: boolean }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-2" id="admit-fee-toggle">
+      <input type="hidden" name="on" value={on ? "" : "1"} />
+      <Button type="submit" size="sm" variant={on ? "outline" : "default"} disabled={pending || (!on && disabled)}>
+        {on ? t("fee.turnOff") : t("fee.turnOn")}
+      </Button>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("saved")}</p>}
       <ErrorLine state={state} />
     </form>
   );

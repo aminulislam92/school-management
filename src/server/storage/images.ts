@@ -19,6 +19,7 @@ export const IMAGE_SIZES = {
   gallery: { width: 1600, height: 1600, crop: false, jpeg: true }, // a gallery photo, whole (fits inside), JPEG
   thumb: { width: 600, height: 450, crop: true }, // its small 4:3 copy for the gallery's grid
   facility: { width: 1200, height: 900, crop: true }, // a facility's picture on the website, 4:3 JPEG
+  document: { width: 2000, height: 2000, crop: false, jpeg: true }, // a photo of a paper (birth registration …, T10.4): readable, whole, JPEG
 } as const;
 export type ImageKind = keyof typeof IMAGE_SIZES;
 export type SchoolImageKind = "logo" | "signature";

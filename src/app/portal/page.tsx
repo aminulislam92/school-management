@@ -92,6 +92,11 @@ async function Home() {
         <Link href="/portal/routine" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-routine">
           {t("routineLink")}<ChevronRight className="size-4" />
         </Link>
+        {p.features.has("exams") && (
+          <Link href="/portal/exam-routine" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-exam-routine">
+            {t("examRoutineLink")}<ChevronRight className="size-4" />
+          </Link>
+        )}
         <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
           {t("profileLink")}<ChevronRight className="size-4" />
         </Link>

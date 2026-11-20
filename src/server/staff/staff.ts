@@ -47,7 +47,7 @@ const activeAdminIds = async (sdb: SchoolDb) =>
 
 const data = (i: StaffInput) => ({
   nameBn: i.nameBn, nameEn: i.nameEn, designation: i.designation, phone: i.phone, email: i.email,
-  joiningDate: i.joiningDate ? dateOnly(i.joiningDate) : null, qualification: i.qualification, indexNo: i.indexNo,
+  joiningDate: i.joiningDate ? dateOnly(i.joiningDate) : null, qualification: i.qualification, indexNo: i.indexNo, grade: i.grade ?? null,
 });
 
 /** Two staff rows with one phone number are almost always the same person added twice. */

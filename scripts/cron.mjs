@@ -16,6 +16,7 @@ export const JOBS = [
   { path: "/api/cron/gateway-health", every: 5 },
   { path: "/api/cron/subscriptions", at: [0, 15] }, // daily
   { path: "/api/cron/late-fees", at: [0, 30] },
+  { path: "/api/cron/admission-reminders", at: [10, 0] }, // the chosen's last day to get admitted (T10.2): a daytime SMS
   // the 1st, and the 2nd and 3rd in case the server was down: a month is never billed twice
   { path: "/api/cron/monthly-invoices", at: [1, 0], days: [1, 2, 3] },
 ];

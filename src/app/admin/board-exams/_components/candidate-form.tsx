@@ -18,7 +18,7 @@ import type { CandidateFormState } from "@/server/board/board-actions";
 import { candidateFee, candidateWarnings, CANDIDATE_KINDS, sitsAll } from "@/server/services/board";
 
 type Named = { nameBn: string; nameEn: string };
-export type FormSubject = Named & { id: number; code: string; type: string };
+export type FormSubject = Named & { id: number; code: string; type: string; old?: boolean };
 type Values = Record<string, string | string[]>;
 
 const selectClass = "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
@@ -45,6 +45,7 @@ export function CandidateForm({
 
   const [kind, setKind] = useState<BoardCandidateKind>((one("kind") || "FAILED") as BoardCandidateKind);
   const [all, setAll] = useState(one("allSubjects") === "on");
+  const [oldList, setOldList] = useState(one("oldList") === "on");
   const [ticked, setTicked] = useState<number[]>([v.subjectIds ?? []].flat().map(Number));
   const [prevYear, setPrevYear] = useState(one("prevYear"));
   const [examYear, setExamYear] = useState(one("examYear"));
@@ -52,12 +53,17 @@ export function CandidateForm({
   const fee = useRef<HTMLInputElement>(null);
   const feeTouched = useRef(mode === "edit");
 
-  const everything = sitsAll(kind) || all;
-  const suggested = candidateFee(rules[kind] ?? null, everything, ticked.length);
+  // every subject of the current curriculum, without a list (unless on the old one, T8.8)
+  const everything = !oldList && (sitsAll(kind) || all);
+  // the fee: a kind that sits everything pays the whole amount, also on the old curriculum
+  const whole = (k: BoardCandidateKind, allNow: boolean, oldNow: boolean) => sitsAll(k) || (allNow && !oldNow);
+  const suggested = candidateFee(rules[kind] ?? null, whole(kind, all, oldList), ticked.length);
   // the fee follows the rule until it is typed over
-  const follow = (k: BoardCandidateKind, allNow: boolean, n: number) => {
-    if (!feeTouched.current && fee.current) fee.current.value = candidateFee(rules[k] ?? null, sitsAll(k) || allNow, n);
+  const follow = (k: BoardCandidateKind, allNow: boolean, n: number, oldNow = oldList) => {
+    if (!feeTouched.current && fee.current) fee.current.value = candidateFee(rules[k] ?? null, whole(k, allNow, oldNow), n);
   };
+  const current = subjects.filter((s) => !s.old);
+  const old = subjects.filter((s) => s.old);
   const year = (s: string) => (/^\d{4}$/.test(s) ? Number(s) : null);
   const warnings = candidateWarnings({ kind, examYear: year(examYear) ?? 0, prevYear: year(prevYear), allSubjects: everything, subjectIds: ticked, fourthId, regNo: regNo.trim() || null });
   const name = (x: Named) => (bn ? x.nameBn : x.nameEn);
@@ -108,26 +114,49 @@ export function CandidateForm({
         <Card>
           <CardHeader><CardTitle className="text-base">{t("subjectsPart")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {sitsAll(kind) ? (
+            {sitsAll(kind) && !oldList ? (
               <p className="text-sm" id="sits-all">{t("sitsAllNote")}</p>
             ) : (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="allSubjects" defaultChecked={all} onChange={(e) => { setAll(e.target.checked); follow(kind, e.target.checked, ticked.length); }} className="size-4 accent-primary" id="all-subjects" />
-                {t("allSubjectsChoice")}
+              !oldList && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="allSubjects" defaultChecked={all} onChange={(e) => { setAll(e.target.checked); follow(kind, e.target.checked, ticked.length); }} className="size-4 accent-primary" id="all-subjects" />
+                  {t("allSubjectsChoice")}
+                </label>
+              )
+            )}
+            {old.length > 0 && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="oldList" defaultChecked={oldList} onChange={(e) => {
+                    const next = e.target.checked ? ticked : ticked.filter((id) => !old.some((o) => o.id === id)); // the old ticks go with the list
+                    setOldList(e.target.checked);
+                    setTicked(next);
+                    follow(kind, all, next.length, e.target.checked);
+                  }} className="mt-0.5 size-4 accent-primary" id="old-list" />
+                <span>
+                  {t("oldList")}
+                  <span className="block text-xs text-muted-foreground">{t("oldListHint")}</span>
+                </span>
               </label>
             )}
             {!everything && (
-              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3" id="subject-ticks">
-                {subjects.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5">
-                    <input
-                      type="checkbox" name="subjectIds" value={s.id} defaultChecked={ticked.includes(s.id)} className="size-4 accent-primary" data-subject={s.code}
-                      onChange={(e) => { const next = e.target.checked ? [...ticked, s.id] : ticked.filter((x) => x !== s.id); setTicked(next); follow(kind, all, next.length); }}
-                    />
-                    <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
-                    <span className="min-w-0 truncate">{name(s)}</span>
-                    {s.id === fourthId && <span className="ml-auto rounded bg-muted px-1 text-xs text-muted-foreground">{t("fourth")}</span>}
-                  </label>
+              <div className="space-y-3" id="subject-ticks">
+                {[{ key: "current", list: current }, ...(oldList ? [{ key: "old", list: old }] : [])].map((part) => (
+                  <div key={part.key} className="space-y-1.5" data-part={part.key}>
+                    {part.key === "old" && <p className="text-sm font-medium">{t("oldSubjects")}</p>}
+                    <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {part.list.map((s) => (
+                        <label key={s.id} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5">
+                          <input
+                            type="checkbox" name="subjectIds" value={s.id} defaultChecked={ticked.includes(s.id)} className="size-4 accent-primary" data-subject={s.code}
+                            onChange={(e) => { const next = e.target.checked ? [...ticked, s.id] : ticked.filter((x) => x !== s.id); setTicked(next); follow(kind, all, next.length); }}
+                          />
+                          <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
+                          <span className="min-w-0 truncate">{name(s)}</span>
+                          {s.id === fourthId && <span className="ml-auto rounded bg-muted px-1 text-xs text-muted-foreground">{t("fourth")}</span>}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             )}

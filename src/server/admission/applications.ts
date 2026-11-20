@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, type ApplicationStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { toEnglishDigits } from "@/lib/bangla";
-import { dateOnly } from "@/lib/dates";
+import { dateOnly, ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
@@ -118,9 +118,9 @@ const fullSelect = {
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
   guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
-  circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
-  meritPos: true, examRoll: true,
+  seat: { select: { id: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examRooms: true, class: { select: { nameBn: true, nameEn: true } } } },
+  circular: { select: { id: true, title: true, notes: true, applyTo: true, quotas: true, session: { select: { name: true } } } },
+  meritPos: true, examRoll: true, admitBy: true, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true,
 } as const;
 
 /**
@@ -145,6 +145,8 @@ export async function applicationByToken(sdb: SchoolDb, token: string) {
     decisionNote: hidden ? null : a.decisionNote,
     waitingPlace,
     sscGpa: a.sscGpa?.toFixed(2) ?? null,
+    // T10.2: a chosen child's last day to get admitted
+    admitBy: !hidden && a.status === "SELECTED" && a.admitBy ? ymdOf(a.admitBy) : null,
     seat: { ...a.seat, fee: a.seat.fee.toString(), resultNote: a.seat.resultAt ? a.seat.resultNote : null },
   };
 }
@@ -204,7 +206,7 @@ const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
   fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, fee: true, class: { select: { nameBn: true, nameEn: true } } } },
   group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
-  payments: { select: { method: true, status: true } },
+  payments: { select: { method: true, status: true, purpose: true } },
 } as const;
 
 export async function listApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter) {
@@ -230,7 +232,7 @@ export async function applicationDetail(sdb: SchoolDb, circularId: number, id: n
     where: { id, circularId },
     select: {
       ...fullSelect, decidedAt: true, decidedBy: { select: whoSelect },
-      payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, tranId: true, note: true, createdAt: true, verifiedAt: true, verifiedBy: { select: whoSelect } } },
+      payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, tranId: true, note: true, createdAt: true, verifiedAt: true, purpose: true, receiptId: true, verifiedBy: { select: whoSelect } } },
     },
   });
 }

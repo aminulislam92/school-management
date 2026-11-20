@@ -75,6 +75,7 @@ afterAll(async () => {
     await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
     await db.gradeScale.deleteMany({ where });
     await db.smsTemplate.deleteMany({ where });
+    await db.leaveType.deleteMany({ where });
     await db.feeType.deleteMany({ where });
     await db.group.deleteMany({ where });
     await db.schoolClass.deleteMany({ where });
@@ -141,7 +142,7 @@ describe("editing, removing, copying", () => {
     expect((await show(id.six)).filter((x) => /^10[12] /.test(x))).toEqual(["101 COMPULSORY 100/33+0/0+0/0", "102 COMPULSORY 50/0+50/17+0/0"]);
   });
 
-  it("removes both papers together; refuses once an exam uses the subject", async () => {
+  it("removes both papers together; an exam with marks keeps the subject (its own copy, T9.1)", async () => {
     const rows = await listClassSubjects(sdb(), id.six);
     const first = rows.find((r) => r.subject.code === "101")!;
     expect(await removeClassSubject(sdb(), S, first.id, actor)).toEqual({ ok: true });
@@ -149,9 +150,22 @@ describe("editing, removing, copying", () => {
 
     const session = await db.academicSession.findFirstOrThrow({ where: { schoolId: S, isCurrent: true } });
     const exam = await db.exam.create({ data: { schoolId: S, sessionId: session.id, name: "Half yearly", type: "HALF_YEARLY" } });
-    await db.examSubject.create({ data: { examId: exam.id, classId: id.six, subjectId: id.math } });
+    const es = await db.examSubject.create({ data: { examId: exam.id, classId: id.six, subjectId: id.math } }); // no copy of who sits it (as before T9.1)
     const math = (await listClassSubjects(sdb(), id.six)).find((r) => r.subject.code === "109")!;
-    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: false, error: "classSubjectUsed" });
+    const student = await db.student.create({ data: { schoolId: S, studentCode: "CS-1", nameBn: "ক", nameEn: "K", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2026-01-05") } });
+    const section = await db.section.create({ data: { schoolId: S, classId: id.six, name: "Z" } });
+    const enrollment = await db.enrollment.create({ data: { schoolId: S, studentId: student.id, sessionId: session.id, classId: id.six, sectionId: section.id, roll: 1 } });
+    const mark = await db.mark.create({ data: { schoolId: S, examSubjectId: es.id, enrollmentId: enrollment.id, written: "50", enteredById: actor } });
+    // an older exam subject without its own copy of who sits it: still held back
+    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: false, error: "classSubjectMarks:Half yearly" });
+    // with its copy: the class loses the subject, the exam with marks keeps it
+    await db.examSubject.update({ where: { id: es.id }, data: { sits: [{ type: "COMPULSORY", groupId: null, counts: true }] } });
+    expect(await removeClassSubject(sdb(), S, math.id, actor)).toEqual({ ok: true });
+    expect(await db.examSubject.count({ where: { examId: exam.id } })).toBe(1);
+    await db.mark.delete({ where: { id: mark.id } });
+    await db.enrollment.delete({ where: { id: enrollment.id } });
+    await db.section.delete({ where: { id: section.id } });
+    await db.student.delete({ where: { id: student.id } });
     await db.exam.delete({ where: { id: exam.id } });
   });
 

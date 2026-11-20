@@ -1,7 +1,8 @@
 "use client";
 
 // The day sheet: one row per staff member with four choices. Everyone starts as
-// "present" (when nothing is saved yet), so the admin only changes the exceptions.
+// "present" (when nothing is saved yet), so the admin only changes the exceptions. Staff with
+// approved leave that day (T8) start as "leave" and keep it when "all present" is clicked.
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, CheckCheck } from "lucide-react";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { StaffAttendanceState } from "@/server/staff/attendance-actions";
 import { ATTENDANCE_STATUSES } from "@/server/services/attendance";
 
-type Row = { id: number; name: string; designation: string; isActive: boolean; status: string | null };
+type Row = { id: number; name: string; designation: string; isActive: boolean; status: string | null; onLeave: boolean };
 
 // Colour of the chosen status.
 const STATUS_STYLE: Record<string, string> = {
@@ -24,7 +25,7 @@ export function StaffDayForm({ action, rows }: { action: (prev: StaffAttendanceS
   const t = useTranslations("staffAttendance");
   const [state, formAction, pending] = useActionState(action, {});
   // After a failed save, put back what was picked; otherwise what is saved (or "present").
-  const picked = (r: Row) => (state.error ? state.values?.[`s:${r.id}`] : undefined) ?? r.status ?? "PRESENT";
+  const picked = (r: Row) => (state.error ? state.values?.[`s:${r.id}`] : undefined) ?? r.status ?? (r.onLeave ? "LEAVE" : "PRESENT");
 
   return (
     <form action={formAction} className="space-y-3" id="day-form">
@@ -36,7 +37,7 @@ export function StaffDayForm({ action, rows }: { action: (prev: StaffAttendanceS
           variant="outline"
           onClick={(e) => {
             // Radios are uncontrolled (see CLAUDE.md), so set them on the page directly.
-            e.currentTarget.form?.querySelectorAll<HTMLInputElement>('input[type=radio][value="PRESENT"]').forEach((r) => (r.checked = true));
+            e.currentTarget.form?.querySelectorAll<HTMLInputElement>('li:not([data-on-leave]) input[type=radio][value="PRESENT"]').forEach((r) => (r.checked = true));
           }}
         >
           <CheckCheck className="size-4" />
@@ -46,11 +47,12 @@ export function StaffDayForm({ action, rows }: { action: (prev: StaffAttendanceS
 
       <ul className="divide-y rounded-md border">
         {rows.map((r) => (
-          <li key={r.id} data-staff={r.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <li key={r.id} data-staff={r.id} data-on-leave={r.onLeave ? "" : undefined} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="font-medium">
                 {r.name}
                 {!r.isActive && <span className="ml-2 text-xs font-normal text-muted-foreground">({t("inactive")})</span>}
+                {r.onLeave && <span className="ml-2 rounded bg-sky-100 px-1.5 py-0.5 text-xs font-normal text-sky-800 dark:bg-sky-950 dark:text-sky-200">{t("onLeave")}</span>}
               </p>
               <p className="text-xs text-muted-foreground">{r.designation}</p>
             </div>

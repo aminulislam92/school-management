@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Download } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
@@ -14,8 +15,13 @@ import { forSchool } from "@/server/db/school-db";
 import { fileDataUri } from "@/server/storage/data-uri";
 import { applicationByToken } from "@/server/admission/applications";
 import { GATEWAY_MIN } from "@/server/admission/pay-schema";
-import { examReady } from "@/server/admission/admission-exam";
+import { examReady, seatPlaces } from "@/server/admission/admission-exam";
+import { readRooms } from "@/server/services/admission-exam-plan";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
+import { admissionFeeState } from "@/server/admission/admission-fee";
+import { applicationDocs } from "@/server/admission/admission-docs";
+import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
+import { toDhakaYmd } from "@/lib/dates";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
 
@@ -45,6 +51,19 @@ async function Copy({ params, searchParams }: Props) {
   const landed = typeof sp.pay === "string" ? sp.pay : null; // back from the gateway
   const st = feeState(pays);
   const gateways = Number(st.fee) >= GATEWAY_MIN ? gatewaysReady(settings) : [];
+  // T10.3: a chosen child's admission fee (only after the result, for a class that takes it online)
+  if (a.status === "SELECTED" || a.status === "ADMITTED") await connection(); // today, for the last day
+  const admitFee = a.status === "SELECTED" || a.status === "ADMITTED" ? await admissionFeeState(sdb, a.id, toDhakaYmd(new Date())) : null;
+  const admitGateways = admitFee?.canPay ? gatewaysReady(settings) : [];
+  const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
+  const docs = await applicationDocs(sdb, a.id); // T10.4
+  // T10.7: the room and seat of the test, when the office has set the rooms
+  const examSeat = examReady(a.seat, a) && !a.seat.resultAt ? (await seatPlaces(sdb, a.seat.id, readRooms(a.seat.examRooms))).get(a.examRoll!) : undefined;
+  const docLanded = typeof sp.doc === "string" ? sp.doc : null;
+  // T10.5: a quota and a twin, claimed until the class is chosen (a claim the office refused stays)
+  const quotas = readQuotas(a.circular.quotas);
+  const canClaim = quotasOn(quotas) && (a.status === "SUBMITTED" || a.status === "PAID") && !a.seat.selectedAt && !a.quotaRefused;
+  const quotaLanded = typeof sp.quota === "string" ? sp.quota : null;
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
@@ -102,7 +121,7 @@ async function Copy({ params, searchParams }: Props) {
 
       {landed && (
         <p role="status" className={`mb-6 border-l-4 p-4 print:hidden ${landed === "done" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="pay-landed" data-landed={landed}>
-          {t.has(`pay.landed.${landed}`) ? t(`pay.landed.${landed}`) : t("pay.landed.unconfirmed")}
+          {t.has(`${landedNs}.landed.${landed}`) ? t(`${landedNs}.landed.${landed}`) : t.has(`pay.landed.${landed}`) ? t(`pay.landed.${landed}`) : t("pay.landed.unconfirmed")}
         </p>
       )}
 
@@ -146,6 +165,7 @@ async function Copy({ params, searchParams }: Props) {
               <div><dt className="text-[#56616D]">{t("exam.roll")}</dt><dd className="text-2xl font-bold" id="copy-exam-roll">{format.number(a.examRoll!)}</dd></div>
               <div><dt className="text-[#56616D]">{t("exam.when")}</dt><dd className="font-semibold">{dhakaWhen(a.seat.examAt!, bn)}</dd></div>
               <div><dt className="text-[#56616D]">{t("exam.where")}</dt><dd className="font-semibold">{a.seat.examPlace}</dd></div>
+              {examSeat && <div><dt className="text-[#56616D]">{t("exam.room")}</dt><dd className="font-semibold" id="copy-exam-room">{t("exam.roomSeat", { room: examSeat.room, seat: examSeat.seat })}</dd></div>}
             </dl>
             <a href={`/admission/a/${a.token}/admit-card`} target="_blank" rel="noopener" className="mt-3 inline-flex h-10 items-center gap-1.5 bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)] print:hidden" id="copy-admit-card">
               {t("exam.download")}
@@ -161,6 +181,8 @@ async function Copy({ params, searchParams }: Props) {
             <p className="mt-1 text-sm text-[#2E3A46]">{t(`statusHints.${a.status}`)}</p>
             {(a.status === "REJECTED" || a.status === "NOT_SELECTED") && a.decisionNote && <p className="mt-2 text-sm font-medium text-[#7A271A]" id="copy-reason">{t("reason", { reason: a.decisionNote })}</p>}
             {a.status === "WAITING" && a.waitingPlace !== null && <p className="mt-2 text-sm font-semibold" id="copy-waiting">{t("waitingPlace", { n: a.waitingPlace })}</p>}
+            {a.status === "SELECTED" && admitFee?.confirmedAt && <p className="mt-2 text-sm font-semibold text-[var(--site-main)]" id="copy-confirmed">{t("admitPay.confirmed")}</p>}
+            {a.status === "SELECTED" && !admitFee?.confirmedAt && a.admitBy && <p className="mt-2 text-sm font-semibold text-[#7A271A]" id="copy-admit-by">{t("admitBy", { day: format.dateTime(new Date(`${a.admitBy}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}</p>}
             {a.status === "SELECTED" && a.seat.resultNote && <p className="mt-2 whitespace-pre-line border-l-4 border-[var(--site-main)] bg-[var(--site-tint)] p-2 text-sm" id="copy-result-note">{a.seat.resultNote}</p>}
             {a.seat.resultAt && <Link href={`/admission/${a.circular.id}/result/${a.seat.id}`} className="mt-2 inline-block text-sm text-[var(--site-main)] underline underline-offset-4 print:hidden" id="copy-result-link">{t("seeResult")}</Link>}
           </div>
@@ -189,6 +211,102 @@ async function Copy({ params, searchParams }: Props) {
           <div className="mt-4">
             <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} />
           </div>
+        </section>
+      )}
+
+      {/* Quota and twin (T10.5) */}
+      {quotasOn(quotas) && (canClaim || a.quota || a.twinAppNo) && (
+        <section aria-labelledby="quota-title" className="mt-8 print:hidden" id="quota">
+          <h2 id="quota-title" className="text-2xl font-bold">{t("quota.title")}</h2>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("quota.hint")}</p>
+          {quotaLanded && (
+            <p role="status" className={`mt-3 border-l-4 p-3 text-sm ${quotaLanded === "ok" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="quota-landed" data-landed={quotaLanded}>
+              {t.has(`quota.landed.${quotaLanded}`) ? t(`quota.landed.${quotaLanded}`) : t("quota.landed.quota")}
+            </p>
+          )}
+          {(a.quota || a.twinAppNo) && (
+            <p className="mt-3 text-sm" id="quota-now">
+              {a.quota && <>{t("quota.claimed", { kind: t(`quota.kinds.${a.quota}`) })}{a.quotaRefused ? ` — ${t("quota.refused")}` : ""} </>}
+              {a.twinAppNo && t("quota.twinNamed", { appNo: a.twinAppNo })}
+            </p>
+          )}
+          {canClaim && (
+            <form action={`/api/admission/quota/${encodeURIComponent(token)}`} method="post" className="mt-4 flex flex-wrap items-end gap-3">
+              {quotas.list.length > 0 && (
+                <label className="space-y-1 text-sm">
+                  <span className="block font-medium">{t("quota.pick")}</span>
+                  <select name="quota" defaultValue={a.quota ?? ""} className="h-10 border border-[#AEB7C0] bg-white px-2">
+                    <option value="">{t("quota.none")}</option>
+                    {quotas.list.map((r) => <option key={r.kind} value={r.kind}>{t(`quota.kinds.${r.kind}`)}</option>)}
+                  </select>
+                </label>
+              )}
+              {quotas.twins && (
+                <label className="space-y-1 text-sm">
+                  <span className="block font-medium">{t("quota.twinField")}</span>
+                  <input name="twin" defaultValue={a.twinAppNo ?? ""} placeholder="2027-0012" className="h-10 w-40 border border-[#AEB7C0] bg-white px-2 font-mono" />
+                </label>
+              )}
+              <button type="submit" className="inline-flex h-10 items-center bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)]">{t("quota.save")}</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {/* The papers (T10.4): what the class asks for; upload a photo or scan, or bring it */}
+      {docs && docs.rows.length > 0 && (
+        <section aria-labelledby="docs-title" className="mt-8 print:hidden" id="docs">
+          <h2 id="docs-title" className="text-2xl font-bold">{t("docs.title")}</h2>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("docs.hint")}</p>
+          {docLanded && (
+            <p role="status" className={`mt-3 border-l-4 p-3 text-sm ${docLanded === "ok" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="doc-landed" data-landed={docLanded}>
+              {t.has(`docs.landed.${docLanded}`) ? t(`docs.landed.${docLanded}`) : t("docs.landed.type")}
+            </p>
+          )}
+          <ul className="mt-4 divide-y border border-[#E2E6EA]">
+            {docs.rows.map((r) => (
+              <li key={r.kind} className="space-y-2 p-4" data-doc={r.kind} data-doc-state={r.fileKey ? "uploaded" : "missing"}>
+                <p className="font-semibold">
+                  {t(`docs.kinds.${r.kind}`)}
+                  <span className={`ml-2 text-xs font-normal ${r.need === "REQUIRED" ? "text-[#7A271A]" : "text-[#56616D]"}`}>{t(`docs.need.${r.need}`)}</span>
+                </p>
+                <p className="text-sm text-[#2E3A46]">
+                  {r.seenAt ? t("docs.seen") : r.fileKey && r.uploadedAt ? t("docs.uploaded", { when: when(r.uploadedAt) }) : t("docs.missing")}
+                </p>
+                {docs.canUpload && !r.seenAt && (
+                  <form action={`/api/admission/docs/${encodeURIComponent(token)}`} method="post" encType="multipart/form-data" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="kind" value={r.kind} />
+                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" required className="max-w-full text-sm" aria-label={t(`docs.kinds.${r.kind}`)} />
+                    <button type="submit" className="inline-flex h-9 items-center bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)]">{r.fileKey ? t("docs.replace") : t("docs.upload")}</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* The admission fee (T10.3): a chosen child's class's one-time fees, online */}
+      {admitFee?.on && admitFee.fee.lines.length > 0 && (a.status === "SELECTED" || admitFee.paid) && (
+        <section aria-labelledby="admit-pay-title" className="mt-8 print:hidden" id="admit-pay-section">
+          <h2 id="admit-pay-title" className="text-2xl font-bold">{t("admitPay.title", { amount: taka(admitFee.paid?.amount ?? admitFee.fee.total) })}</h2>
+          <ul className="mt-3 divide-y border border-[#E2E6EA] text-sm" id="admit-fee-lines">
+            {admitFee.fee.lines.map((l) => (
+              <li key={l.feeTypeId} className="flex justify-between p-2"><span>{bn ? l.nameBn : l.nameEn}</span><span className="tabular-nums">{taka(l.amount)}</span></li>
+            ))}
+          </ul>
+          {admitFee.paid ? (
+            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-[var(--site-main)]" id="admit-fee-paid">
+              <CheckCircle2 className="size-4" />{admitFee.paid.verifiedAt ? t("admitPay.paidBy", { method: t(`pay.methods.${admitFee.paid.method}`), when: when(admitFee.paid.verifiedAt) }) : t("admitPay.confirmed")}
+            </p>
+          ) : admitFee.late ? (
+            <p className="mt-3 text-sm font-medium text-[#7A271A]" id="admit-fee-late">{t("admitPay.late")}</p>
+          ) : admitFee.canPay ? (
+            <div className="mt-4">
+              <FeePay token={token} appNo={a.appNo} amount={taka(admitFee.fee.total)} gateways={admitGateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} kind="admission" />
+            </div>
+          ) : null}
+          <p className="mt-3 text-sm text-[#2E3A46]">{t("admitPay.papers")}</p>
         </section>
       )}
 

@@ -21,7 +21,7 @@ type SeatLike = { classId: number; seats: number; fee: string | { toString(): st
 const ymd = (d: string | Date | null) => (d === null ? "" : typeof d === "string" ? d : toDhakaYmd(d));
 const seatText = (s: SeatLike) => `${s.classId}:${s.seats}:${s.fee.toString()}:${s.selection}${s.isOpen ? "" : ":CLOSED"}${s.applyFrom || s.applyTo ? `:${ymd(s.applyFrom)}..${ymd(s.applyTo)}` : ""}${s.minAge !== null || s.maxAge !== null ? `:age ${s.minAge ?? ""}-${s.maxAge ?? ""}` : ""}`;
 
-const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, selectedAt: true, resultAt: true, class: { select: { nameBn: true, nameEn: true, order: true, level: true, hasGroups: true } } } as const;
+const seatSelect = { id: true, classId: true, seats: true, fee: true, selection: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, selectedAt: true, resultAt: true, docs: true, class: { select: { nameBn: true, nameEn: true, order: true, level: true, hasGroups: true } } } as const;
 
 export async function listCirculars(sdb: SchoolDb) {
   const rows = await sdb.admissionCircular.findMany({
@@ -34,7 +34,7 @@ export async function listCirculars(sdb: SchoolDb) {
 export async function getCircular(sdb: SchoolDb, id: number) {
   const c = await sdb.admissionCircular.findUnique({
     where: { id },
-    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } },
+    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, quotas: true, session: { select: { name: true } }, seats: { select: seatSelect } },
   });
   if (!c) return null;
   const counts = await sdb.admissionApplication.groupBy({ by: ["seatId", "status"], where: { circularId: id }, _count: { _all: true } });

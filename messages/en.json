@@ -97,7 +97,9 @@
       "reports": "Reports",
       "admission": "Online admission",
       "superSettings": "Platform settings",
-      "boardExams": "Board exams (irregular)"
+      "boardExams": "Board exams (irregular)",
+      "leave": "Leave",
+      "studentLeave": "Student leave"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -135,7 +137,12 @@
     "pendingTitle": "Attendance still to take today: {n, number} sections",
     "marksRequestsTitle": "Requests to enter marks ({n, number})",
     "marksRequestsHint": "Teachers asked to enter marks after the deadline. Approve or decline on the exam's page.",
-    "marksRequestsN": "{n, plural, one {# request} other {# requests}}"
+    "marksRequestsN": "{n, plural, one {# request} other {# requests}}",
+    "leaveTitle": "Staff leave",
+    "leavePending": "{n, number} waiting for an answer — see them",
+    "leaveToday": "On leave today: {n, number}",
+    "leaveUntil": "{type}, until {date}",
+    "studentLeavePending": "{n, number} student leave applications waiting — see them"
   },
   "changePassword": {
     "title": "Change password",
@@ -548,7 +555,11 @@
     "absentStreakDays": "Absent this many school days in a row",
     "absentStreakHint": "They appear on the dashboard list, the guardian gets one \"please contact us\" SMS, then the daily absence SMS stops (3 to 30).",
     "smsOnMarksRequest": "Teachers' requests to enter marks, and the answer",
-    "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits)."
+    "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnLeaveRequest": "Staff leave applications, and the answer",
+    "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnStudentLeave": "Student leave applications, and the answer",
+    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits)."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -718,7 +729,9 @@
       "type": "Pick a kind.",
       "oldSession": "An earlier session’s discount can’t be changed."
     },
-    "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on."
+    "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on.",
+    "classSubjectMarks": "{n} has marks in this subject and is an older exam (no copy of who sits it). Press \"Save\" once on that exam's page, then remove it.",
+    "classSubjectChosen": "A student chose it as their 4th subject, so it can't be removed."
   },
   "sectionsPage": {
     "title": "Sections",
@@ -840,6 +853,26 @@
       "PRIMARY": "Primary (1–5)",
       "SECONDARY": "Secondary (6–10)",
       "HIGHER_SECONDARY": "Higher secondary (11–12)"
+    },
+    "oldSplit": {
+      "title": "Marks split on the old curriculum (irregular candidates)",
+      "hint": "When the subject is in no class's setup but an irregular candidate sits it, the school's exams use this split. Empty: the split it last had in an exam, else 100 written. Empty pass = 33%.",
+      "full": "Full marks",
+      "pass": "Pass",
+      "parts": {
+        "written": "Written/creative",
+        "mcq": "MCQ",
+        "practical": "Practical"
+      },
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "noMarks": "Give marks to at least one part.",
+        "tooMany": "The total can't be above 200.",
+        "passAboveFull": "A pass mark can't be above the full marks.",
+        "negative": "Whole numbers from 0 only.",
+        "notFound": "Subject not found."
+      }
     }
   },
   "classSubjects": {
@@ -943,7 +976,26 @@
     "fourthNeedsShort": "As 4th, with: {name}",
     "countsInResult": "Counts in results (GPA and pass/fail)",
     "countsInResultHint": "Untick: the subject is taught, examined and marked, its marks and grade show in a separate part of the marksheet — but it stays out of GPA, pass/fail, total marks and merit (e.g. Physical Education). After a change, process results again; published results don't change.",
-    "notCounted": "not counted"
+    "notCounted": "not counted",
+    "marksMode": "Marks",
+    "marksModes": {
+      "REQUIRED": "Marks needed",
+      "OPTIONAL": "Marks optional",
+      "NONE": "No marks"
+    },
+    "marksModeHints": {
+      "REQUIRED": "Everyone's marks; missing ones make the result \"marks not entered\" (F).",
+      "OPTIONAL": "A marks sheet; marks given show on the marksheet apart, none given is fine. Never in pass/fail.",
+      "NONE": "Taught, but no marks sheet and not in results."
+    },
+    "countsNeedsMarks": "Only a subject with marks needed can count in pass/fail and GPA.",
+    "inRoutine": "In the exam routine and admit card",
+    "inRoutineHint": "Untick for a subject without a written exam.",
+    "marksModeShort": {
+      "OPTIONAL": "marks optional",
+      "NONE": "no marks"
+    },
+    "notInRoutine": "not in routine"
   },
   "holidays": {
     "title": "Holidays",
@@ -1027,7 +1079,8 @@
       "parentName": "Write the parent's name in 100 characters or fewer.",
       "fourthNeeds": "With this 4th subject, subject {code} must be taken as a main subject.",
       "photo": "That photo isn't usable; use a JPG or PNG.",
-      "deadGuardian": "A parent who has died can't be the guardian; pick someone else."
+      "deadGuardian": "A parent who has died can't be the guardian; pick someone else.",
+      "docsNotSeen": "{n, number} required originals not seen — tick them on the application's page."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1560,7 +1613,8 @@
     "classTeacherOf": "Class teacher",
     "subjectsOf": "Subjects",
     "attendance": "Staff attendance",
-    "importCsv": "Add from CSV"
+    "importCsv": "Add from CSV",
+    "leaveRegister": "Leave register"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1587,7 +1641,9 @@
       "librarian": "Librarian",
       "lab": "Lab Assistant",
       "guard": "Night Guard"
-    }
+    },
+    "grade": "Grade (optional)",
+    "gradeHint": "e.g. 10"
   },
   "staffLogin": {
     "title": "Login account & roles",
@@ -1641,7 +1697,8 @@
     "selfAdmin": "You can't remove your own admin role.",
     "lastAdmin": "The school needs at least one active admin. Make someone else admin first.",
     "self": "You can't switch yourself off.",
-    "notFound": "Not found."
+    "notFound": "Not found.",
+    "grade": "Write the grade in 20 characters or fewer."
   },
   "usersPage": {
     "title": "Users (logins)",
@@ -1783,7 +1840,8 @@
     },
     "name": "Name",
     "missed": "{n, number} school days this month without attendance:",
-    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day."
+    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day.",
+    "onLeave": "On approved leave"
   },
   "studentLogin": {
     "title": "Portal login",
@@ -2539,12 +2597,27 @@
       "negative": "Whole numbers 0–200 only.",
       "date": "Enter a valid date.",
       "belowEntered": "Higher marks are already entered in this subject.",
-      "changed": "The exam changed meanwhile; refresh the page."
+      "changed": "The exam changed meanwhile; refresh the page.",
+      "noneWithMarks": "Marks are entered, so it can't be \"no marks\"."
     },
     "toMarks": "Enter marks",
     "resultConfig": "Result rules",
     "resultProcess": "Process results",
-    "toAdmitCards": "Admit cards & seat plan"
+    "toAdmitCards": "Admit cards & seat plan",
+    "irregularOnly": "irregular only",
+    "irregularOnlyHint": "An old-curriculum subject: only on the sheets and results of the irregular candidates who sit it.",
+    "rules": "In this exam",
+    "marksMode": "Marks",
+    "marksModes": {
+      "REQUIRED": "Marks needed",
+      "OPTIONAL": "Marks optional",
+      "NONE": "No marks"
+    },
+    "countsShort": "Counts in result",
+    "countsHint": "In pass/fail, GPA, total and merit (only with marks needed).",
+    "inRoutineShort": "In routine",
+    "inRoutineHint": "In the exam routine and on the admit card.",
+    "toRoutine": "Exam routine"
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -2647,7 +2720,8 @@
     "closedShort": "Closed",
     "closedHint": "Marks entry for this sheet has closed; you can only look. With the admin's permission you can enter again.",
     "extendedHint": "With the admin's permission you can enter marks until {time}.",
-    "until": "until {time}"
+    "until": "until {time}",
+    "optionalHint": "Marks are optional for this subject in this exam: leave blank if none, the result won't be F."
   },
   "resultConfig": {
     "title": "Result rules",
@@ -3009,7 +3083,8 @@
     "headTeacher": "Head teacher",
     "choose": "Choose a class, a section or a student.",
     "none": "No students found for this exam.",
-    "noEngine": "PDFs can't be made on this server yet."
+    "noEngine": "PDFs can't be made on this server yet.",
+    "time": "Exam time"
   },
   "seatPlan": {
     "title": "Seat plan",
@@ -3518,7 +3593,8 @@
     "BULK": "Bulk",
     "SYSTEM": "System",
     "ADMISSION": "Admission",
-    "STAFF": "Staff"
+    "STAFF": "Staff",
+    "LEAVE": "Leave"
   },
   "smsLogs": {
     "title": "SMS log",
@@ -3577,7 +3653,13 @@
       "DUE_REMINDER": "Due reminder",
       "MARKS_REQUEST": "Marks request (to the admins)",
       "MARKS_APPROVED": "Request approved (to the teacher)",
-      "MARKS_DECLINED": "Request declined (to the teacher)"
+      "MARKS_DECLINED": "Request declined (to the teacher)",
+      "LEAVE_REQUEST": "Leave application (to the admins)",
+      "LEAVE_APPROVED": "Leave approved (to the staff member)",
+      "LEAVE_DECLINED": "Leave declined (to the staff member)",
+      "STUDENT_LEAVE_REQUEST": "Student leave application (to the class teacher)",
+      "STUDENT_LEAVE_APPROVED": "Student leave approved (to the guardian)",
+      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3587,7 +3669,13 @@
       "DUE_REMINDER": "Can be used on the Send SMS page for those who owe fees.",
       "MARKS_REQUEST": "To every admin, when a teacher asks to enter marks after the deadline.",
       "MARKS_APPROVED": "To the teacher, when the admin approves.",
-      "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one."
+      "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one.",
+      "LEAVE_REQUEST": "To every admin, when a teacher or staff member applies for leave.",
+      "LEAVE_APPROVED": "To them, when the admin approves (or saves it as approved for them).",
+      "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one.",
+      "STUDENT_LEAVE_REQUEST": "To the section's class teacher (or the admins when it has none), when a guardian applies in the portal.",
+      "STUDENT_LEAVE_APPROVED": "To the guardian, when the leave is approved.",
+      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3605,7 +3693,12 @@
       "teacher_name": "Teacher's name",
       "sheet": "Sheet (class-section, subject)",
       "until": "Until when",
-      "note": "Reason for declining"
+      "note": "Reason for declining",
+      "staff_name": "Teacher / staff name",
+      "leave_type": "Kind of leave",
+      "from": "From",
+      "to": "To",
+      "leave_days": "How many days (school days)"
     },
     "errors": {
       "required": "Write the text.",
@@ -3782,7 +3875,12 @@
     "todayMark": "Today",
     "noClasses": "No classes this day.",
     "free": "Free period",
-    "roomLine": "Room {room}"
+    "roomLine": "Room {room}",
+    "leaveLink": "Apply for leave",
+    "examRoutineTitle": "Exam routine",
+    "examRoutineLink": "Exam routine",
+    "noExamRoutine": "No exam routine coming up.",
+    "examUndated": "Date to be announced"
   },
   "portalResults": {
     "title": "Results",
@@ -4023,7 +4121,11 @@
       "Subscription": "Subscription",
       "SubscriptionPayment": "Subscription payment",
       "TeacherSubjectAssignment": "Subject teacher",
-      "User": "User / login"
+      "User": "User / login",
+      "LeaveType": "Leave type",
+      "LeaveRequest": "Leave request",
+      "StudentLeave": "Student leave",
+      "LeaveOpening": "Leave brought forward"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4069,7 +4171,13 @@
       "UNSCHEDULE": "Unscheduled",
       "UPDATE": "Changed",
       "VOID": "Voided",
-      "WAIVE": "Waived"
+      "WAIVE": "Waived",
+      "LEAVE_APPLY": "Leave applied",
+      "LEAVE_APPROVE": "Leave approved",
+      "LEAVE_DECLINE": "Leave declined",
+      "LEAVE_CANCEL": "Application withdrawn",
+      "LEAVE_REVOKE": "Approval taken back",
+      "LEAVE_OPENING": "Brought forward changed"
     }
   },
   "reportsHub": {
@@ -4936,7 +5044,17 @@
     "choose": "Choose",
     "chosenDraft": "Draft lists",
     "resultOut": "Result out",
-    "applicationPdf": "Application form (PDF)"
+    "applicationPdf": "Application form (PDF)",
+    "admissionFee": "Admission fee",
+    "admissionFeeReceipt": "The student's receipt is made.",
+    "admissionFeeNoReceipt": "The receipt couldn't be made by itself — make it for this money on the fee collection page.",
+    "admissionFeeLater": "Admission confirmed. The receipt is made when the child is admitted as a student.",
+    "smsApplicants": "SMS to applicants",
+    "docsTitle": "Papers",
+    "docsNotSeen": "{n, number} required originals not seen yet — the child can't be admitted until they are.",
+    "docSeenBy": "Original seen by {who}, {when}",
+    "quotaTitle": "Quota and twin",
+    "selectedVia": "Got the seat: {how}"
   },
   "apply": {
     "backHome": "Home",
@@ -5242,11 +5360,91 @@
       "when": "Date and time",
       "where": "Venue",
       "download": "Download admit card (PDF)",
-      "bring": "Print the admit card and bring it on the day of the test."
+      "bring": "Print the admit card and bring it on the day of the test.",
+      "room": "Room and seat",
+      "roomSeat": "Room {room}, seat {seat, number}"
     },
     "appNoOrBirthReg": "Application no. or birth registration no.",
     "appNoOrBirthRegHint": "e.g. 2027-0012, or the 17 digits",
-    "downloadForm": "Download the application (PDF)"
+    "downloadForm": "Download the application (PDF)",
+    "admitBy": "Last day to get admitted: {day}. Otherwise the seat goes to the next on the waiting list.",
+    "admitPay": {
+      "title": "Pay the admission fee: {amount}",
+      "onlineTitle": "Pay online by card or other ways",
+      "onlineHint": "Card, Nagad, Rocket, bKash or internet banking — the admission is confirmed once the payment is.",
+      "payOnline": "Pay {amount} online",
+      "bkashTitle": "Pay with bKash",
+      "bkashHint": "Give your number, OTP and PIN on bKash's own page — the admission is confirmed once the payment is.",
+      "payBkash": "Pay {amount} with bKash",
+      "cashTitle": "Pay in cash at the office",
+      "cashHint": "Pay {amount} at the school office and quote application {appNo}. The office admits the child after seeing the papers.",
+      "noWay": "There's no way to pay online right now. Please contact the school's office.",
+      "paidBy": "Admission fee paid ({method}), {when}",
+      "confirmed": "Admission confirmed — the admission fee is paid.",
+      "late": "The last day to get admitted is over; it can't be paid online any more. Please contact the school.",
+      "papers": "After paying, bring the original papers (birth registration etc.) to the school office. The office completes the admission and gives the receipt.",
+      "landed": {
+        "done": "Payment done — admission confirmed. Bring the papers to the school.",
+        "late": "The last day to get admitted is over; it can't be paid online any more.",
+        "notOwed": "The admission fee can't be paid online now."
+      }
+    },
+    "docs": {
+      "title": "Papers",
+      "hint": "Give a photo or scan of the papers below here (JPEG, PNG or PDF, up to 5 MB). On admission day the originals must be shown at the office; without the required originals seen the child can't be admitted.",
+      "listLabel": "Papers (* required)",
+      "kinds": {
+        "BIRTH_REG": "Birth registration certificate",
+        "PREV_RESULT": "Last class's result / mark sheet",
+        "TC": "Transfer certificate (TC)",
+        "QUOTA_PROOF": "Proof for a quota"
+      },
+      "need": {
+        "OPTIONAL": "Optional",
+        "REQUIRED": "Required"
+      },
+      "uploaded": "Given, {when}",
+      "missing": "Not given yet",
+      "seen": "The office has seen the original",
+      "upload": "Upload",
+      "replace": "Give a new file",
+      "landed": {
+        "ok": "The file is in.",
+        "tooBig": "The file is over 5 MB. Give a smaller photo or scan.",
+        "type": "Only a picture (JPEG, PNG) or a PDF can be given.",
+        "empty": "No file was picked.",
+        "kind": "This class doesn't ask for this paper.",
+        "closed": "Papers can't be given for this application any more.",
+        "notFound": "Application not found."
+      }
+    },
+    "quota": {
+      "title": "Quota and twin",
+      "hint": "Pick a quota if one applies, and give a twin's or a brother's or sister's application number if they applied together. Give the quota's proof under \"Papers\"; the school checks it.",
+      "pick": "Quota",
+      "none": "No quota",
+      "twinField": "Twin's/sibling's application number",
+      "save": "Save",
+      "claimed": "Quota claimed: {kind}",
+      "refused": "the school didn't accept the claim",
+      "twinNamed": "Twin's/sibling's application: {appNo}",
+      "kinds": {
+        "CATCHMENT": "Catchment area",
+        "FREEDOM_FIGHTER": "Freedom fighter's child",
+        "SIBLING": "Sibling (a brother or sister studies here)",
+        "STAFF_CHILD": "Teacher's or staff member's child",
+        "DISABLED": "Disability"
+      },
+      "landed": {
+        "ok": "Saved.",
+        "quota": "This circular has no such quota.",
+        "twin": "No application of the same class has this number.",
+        "closed": "This can't change any more.",
+        "refused": "The school checked the claim and didn't accept it; contact the school to change it.",
+        "off": "This circular has no quotas.",
+        "notFound": "Application not found."
+      }
+    }
   },
   "subjectImport": {
     "title": "Add subjects from a CSV file",
@@ -5429,7 +5627,27 @@
       "guardianForm": "the guardian isn't a parent; their name goes in the form",
       "noSchedule": "Save the test's date, time and venue first.",
       "noRolls": "Give the rolls first.",
-      "noneToRoll": "Every accepted application already has a roll."
+      "noneToRoll": "Every accepted application already has a roll.",
+      "admitByDate": "Not a valid date",
+      "admitByPast": "The last day must be today or later",
+      "noneLapsed": "Nobody is past their last day",
+      "rooms": {
+        "empty": "Type at least one room.",
+        "line": "Line {n, number}: write \"room, seats\".",
+        "seats": "Line {n, number}: seats must be 1 to 500.",
+        "duplicate": "Line {n, number}: this room is already listed.",
+        "tooMany": "At most 60 rooms."
+      },
+      "roomsShort": "Not everyone with a roll gets a seat: {n, number} more seats needed.",
+      "subjects": {
+        "line": "Line {n, number}: write \"subject, full marks\".",
+        "full": "Line {n, number}: full marks must be 1 to 999.",
+        "duplicate": "Line {n, number}: this subject is already listed.",
+        "tooMany": "At most 10 subjects.",
+        "total": "All subjects together can't be more than 999 marks."
+      },
+      "marksGiven": "{n, number} children already have marks. To change the subjects, clear their marks and save first.",
+      "subjectMarks": "Check the red boxes: each subject's marks must be 0 to its full marks, and a child gets marks in every subject or in none."
     },
     "exam": {
       "title": "Admission test and admit cards",
@@ -5453,8 +5671,63 @@
       "rollsGiven": "Rolls {from, number} to {to, number} given.",
       "cardsPdf": "All admit cards ({n, number}, PDF)",
       "sms": "Send the test SMS",
-      "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out."
-    }
+      "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out.",
+      "roomsTitle": "Rooms and seat plan",
+      "roomsLabel": "Rooms (one per line: \"room, seats\")",
+      "roomsPlaceholder": "101, 40\n102, 40\nHall, 80",
+      "roomsHelp": "Children sit by roll: seats 1, 2, 3 … of the first room, then the next. The room and seat are printed on the admit card. Leave empty for no seat plan.",
+      "roomsSave": "Save rooms",
+      "roomsSaved": "Rooms saved.",
+      "capacity": "{seats, number} seats in {rooms, number} rooms · {rolled, number} children have a roll",
+      "roomsShortNow": "{n, number} children have no seat: add rooms or seats, then print the admit cards.",
+      "seatPlanPdf": "Seat plan (PDF)",
+      "attendancePdf": "Attendance sheet (PDF)",
+      "subjectsTitle": "Test subjects and full marks",
+      "subjectsLabel": "Subjects (one per line: \"subject, full marks\")",
+      "subjectsPlaceholder": "Bangla, 30\nEnglish, 30\nMathematics, 40",
+      "subjectsHelp": "With subjects, marks are typed per subject and the total is worked out; the attendance sheet gets a signature box per subject. Empty = the total only. Once marks are typed the subjects can't change.",
+      "subjectsSave": "Save subjects",
+      "subjectsSaved": "Subjects saved.",
+      "totalOnly": "Marks are typed as a total only.",
+      "fullMarks": "Full marks {n, number}",
+      "seatAt": "Room {room}, seat {seat, number}"
+    },
+    "admitBy": "Last day to get admitted",
+    "admitByHint": "Optional. The chosen get the date by SMS, and a reminder 2 days before and on the day.",
+    "saveAdmitBy": "Save last day",
+    "admitByMoveHint": "Moves the day of everyone on the class's day; a child called from the waiting list keeps their own.",
+    "admitBySaved": "Saved ({n, number} moved)",
+    "deadline": {
+      "none": "",
+      "open": "Last day to get admitted: {day}",
+      "soon": "Last day to get admitted: {day} — soon",
+      "lastDay": "Today is the last day to get admitted",
+      "over": "Not admitted in time (last day was {day})"
+    },
+    "lapsedTitle": "Not admitted in time ({n, number})",
+    "lapseExplain": "{lapsed, number} did not get admitted by their last day. One click takes them off the list (the parent's copy shows why) and chooses the next {called, number} from the waiting list.",
+    "calledByHint": "The newly chosen's last day. Empty: 3 days from today.",
+    "lapse": "Take off {n, number} and call the next ones",
+    "lapsing": "Working…",
+    "smsCalled": "SMS the newly chosen",
+    "lapsedDone": "{lapsed, number} taken off, {called, number} chosen from the waiting list",
+    "lapsedNote": "Not admitted by the last day",
+    "fee": {
+      "title": "Admission fee online",
+      "onHint": "On: the chosen can pay the admission fee from their copy by bKash or SSLCommerz. Paid = \"admission confirmed\" (no more reminders, never taken off for lateness); the student is made when the office admits them, with the receipt.",
+      "offHint": "Switch it on and the chosen can pay the fees below online from their copy. Paying in cash at the office works as before.",
+      "none": "The fee setup has no one-time fee for this class.",
+      "setupHint": "The amounts come from the fee setup's one-time fees (admission fee, session fee …).",
+      "setupLink": "Fee setup",
+      "noGateway": "bKash or SSLCommerz isn't switched on yet.",
+      "gatewayLink": "Payment settings",
+      "turnOn": "Take the admission fee online",
+      "turnOff": "Stop the admission fee online",
+      "confirmed": "Admission confirmed — paid online"
+    },
+    "docsMissing": "Papers to see ({n, number})",
+    "total": "Total",
+    "marksHintSubjects": "Type each subject's marks; the total is worked out. Tick absent and leave the subjects empty."
   },
   "admissionResult": {
     "title": "{cls}: admission result",
@@ -5765,7 +6038,9 @@
       "devices": "No mobile phone or other electronic device."
     },
     "headTeacher": "Head teacher",
-    "noEngine": "PDFs can't be made on this server yet."
+    "noEngine": "PDFs can't be made on this server yet.",
+    "room": "Room",
+    "seat": "Seat"
   },
   "subjectList": {
     "back": "Students",
@@ -6088,7 +6363,10 @@
     "studentId": "Student ID",
     "group": "Group",
     "phone": "Guardian's mobile",
-    "feeDue": "Fee due"
+    "feeDue": "Fee due",
+    "oldList": "On the old curriculum (tick the subjects)",
+    "oldListHint": "A student of the earlier curriculum: switched-off subjects, or ones the class doesn't have, can be ticked too. Even when they sit everything, tick each; the whole fee still applies.",
+    "oldSubjects": "Old curriculum subjects"
   },
   "gradeScales": {
     "title": "Grade scales",
@@ -6233,5 +6511,437 @@
     "body": "We are working on the system, so the site is closed for a little while. All your data is safe. Please try again a bit later.",
     "until": "Expected back by {time}.",
     "note": "What is happening:"
+  },
+  "leave": {
+    "tabs": {
+      "label": "Leave",
+      "mine": "My leave",
+      "requests": "Requests",
+      "balances": "Balances",
+      "types": "Leave types"
+    },
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled"
+    },
+    "mineTitle": "My leave",
+    "mineHint": "What is left of each kind of leave this year, your requests, and a new application.",
+    "noStaffRecord": "Your login has no staff profile, so you can't apply for leave yourself.",
+    "goRequests": "See everyone's leave requests",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "leftOf": "{left, number} of {quota, number} days left",
+    "takenN": "{n, number} days taken",
+    "waitingN": "{n, number} days waiting",
+    "noLimit": "No limit",
+    "quotaN": "{n, number} days a year",
+    "noRequests": "No requests yet.",
+    "nothingWaiting": "No requests waiting.",
+    "dates": "Dates",
+    "type": "Leave type",
+    "days": "Days",
+    "statusLabel": "Status",
+    "staff": "Teacher / staff",
+    "year": "Year",
+    "all": "All",
+    "everyone": "Everyone",
+    "show": "Show",
+    "cancel": "Withdraw",
+    "cancelConfirm": "Yes, withdraw",
+    "applyTitle": "Apply for leave",
+    "applyHint": "Only school days count (weekly days off and holidays are left out). Sick leave can be asked afterwards, up to {past, number} days back.",
+    "pickType": "Pick the kind of leave",
+    "pickStaff": "Whose leave",
+    "from": "From",
+    "to": "To",
+    "toHint": "Leave empty for one day.",
+    "reason": "Reason",
+    "note": "Note",
+    "notePlaceholder": "Note (optional)",
+    "submit": "Send the application",
+    "submitFor": "Save",
+    "approveNow": "Approve now",
+    "approveNowHint": "Got the application on paper? Approve it here; they get an SMS.",
+    "saved": "Application sent ({days, number} days). You'll hear when the admin decides.",
+    "savedApproved": "Saved as approved ({days, number} days).",
+    "overQuota": "{n, number} days over this year's limit.",
+    "requestsTitle": "Leave requests",
+    "requestsHint": "Approve or decline the waiting ones. Approved days show as \"leave\" in staff attendance.",
+    "appliedBy": "Applied by {name}",
+    "decidedBy": "Decided by {name}",
+    "approve": "Approve",
+    "decline": "Decline",
+    "revoke": "Take the approval back",
+    "revokeConfirm": "Take back",
+    "revokeHint": "The \"leave\" marks this leave put in staff attendance are removed; mark those days again.",
+    "forTitle": "Apply for someone",
+    "forHint": "For a paper application, or someone without a login.",
+    "balancesTitle": "Leave balances",
+    "balancesHint": "How many days of each kind everyone has taken this year (approved days), and the yearly limit.",
+    "balancesLegend": "Taken / limit. Red = over the limit. Click a name for their leave register.",
+    "balancesExcelHint": "Approved days (the yearly limit in brackets)",
+    "totalTaken": "Total",
+    "noStaff": "No staff.",
+    "typesTitle": "Leave types",
+    "typesHint": "Casual, sick, maternity ... and how many days a year each. Going over only warns, it doesn't stop.",
+    "addType": "New leave type",
+    "addTypeHint": "Leave the yearly limit empty for no limit.",
+    "editType": "Edit leave type",
+    "typeNameBnHint": "e.g. নৈমিত্তিক ছুটি",
+    "typeNameEnHint": "e.g. Casual leave",
+    "daysPerYear": "Days a year",
+    "daysPerYearHint": "Empty = no limit",
+    "sortOrder": "Order",
+    "off": "Off",
+    "edit": "Edit",
+    "activate": "Switch on",
+    "deactivate": "Switch off",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete",
+    "add": "Add",
+    "save": "Save",
+    "errors": {
+      "name": "Enter a name (up to 60 characters).",
+      "nameTaken": "A leave type with this name already exists.",
+      "days": "A number from 1 to 366, or empty.",
+      "order": "Enter a number.",
+      "type": "Pick the kind of leave.",
+      "staff": "Pick whose leave it is.",
+      "date": "Enter a valid date.",
+      "tooOld": "Leave this far back can't be asked for here; ask the admin.",
+      "tooFar": "Leave more than a year ahead can't be asked for yet.",
+      "beforeFrom": "The last day can't be before the first.",
+      "tooLong": "At most 200 days in one application.",
+      "reason": "Write the reason (3–500 characters).",
+      "noSchoolDays": "The school is closed on all these days — no leave needed.",
+      "overlap": "Some of these days already have a leave application.",
+      "noStaff": "Your login has no staff profile.",
+      "notFound": "Request not found.",
+      "notPending": "This one has already been decided.",
+      "notApproved": "Only approved leave can be taken back.",
+      "cannotCancel": "The leave has started or was decided; ask the admin.",
+      "decision": "Pick approve or decline.",
+      "leaveTypeUsed": "There are applications of this type, so it can't be deleted; switch it off.",
+      "student": "No current student with this ID this year, or not in your section.",
+      "session": "The dates must be inside the school year.",
+      "noChild": "This child is not in a class right now.",
+      "openingDays": "Enter a number from 0 to 366 in each box."
+    },
+    "reg": {
+      "title": "Leave register",
+      "open": "Leave register",
+      "name": "Name",
+      "designation": "Designation",
+      "grade": "Grade",
+      "indexNo": "Index no.",
+      "joining": "Joined",
+      "qualification": "Qualification",
+      "month": "Month",
+      "dates": "Dates of leave (from – to)",
+      "approvedBy": "Approved by",
+      "sign": "Signature",
+      "due": "Due",
+      "taken": "Taken",
+      "left": "Left",
+      "soFar": "Taken so far",
+      "opening": "Brought forward",
+      "total": "Total",
+      "legend": "Due = left when the month began, taken = school days taken this month, left = left at the month's end (red = over the limit). For kinds without a limit: taken so far this year. Only approved leave counts; leave across months or years is split by its dates.",
+      "waiting": "Waiting for an answer (not counted):",
+      "signStaff": "Staff member's signature",
+      "signHead": "Head teacher's signature",
+      "openingTitle": "Brought forward: leave taken before the app",
+      "openingHint": "Days of each kind already taken this year in the paper register. They count as taken. 0 or empty = none."
+    },
+    "daysN": "{n, number} days",
+    "openingNoteHint": "e.g. from the paper register, January–June",
+    "openingSaved": "Saved",
+    "unchanged": "Nothing changed",
+    "prorate": "Fewer days in the joining year",
+    "prorateHint": "Someone who joins mid-year gets the months left that year (joined in July: half of 20, 10).",
+    "prorateShort": "pro rata in the joining year"
+  },
+  "studentLeave": {
+    "title": "Student leave",
+    "hintAdmin": "Guardians' leave applications, every section. Approved days show as \"leave\" in attendance.",
+    "hintTeacher": "Leave applications of the sections you are class teacher of. Approved days show as \"leave\" in attendance.",
+    "noSections": "You are not the class teacher of any section this year.",
+    "section": "Section",
+    "allSections": "All sections",
+    "student": "Student",
+    "classRoll": "{class} — {section}, roll {roll, number}",
+    "appliedBy": "Applied by {name}",
+    "forTitle": "Apply for a guardian",
+    "forHint": "For a paper application or a phone call: write it here with the student's ID.",
+    "studentCode": "Student ID",
+    "studentCodeHint": "e.g. 2026-0012",
+    "from": "From",
+    "to": "To",
+    "toHint": "Leave empty for one day.",
+    "reason": "Reason",
+    "reasonHint": "e.g. fever, a family event",
+    "note": "Note",
+    "approveNow": "Approve now",
+    "approveNowHint": "The guardian gets an SMS.",
+    "submit": "Send the application",
+    "submitFor": "Save",
+    "saved": "Application sent ({days, number} days). You'll get an SMS when the class teacher decides.",
+    "savedApproved": "Saved as approved ({days, number} days).",
+    "portalTitle": "Leave applications",
+    "portalHint": "Only school days count. After an illness you can apply up to {past, number} days back; for older days please contact the school.",
+    "portalHintStudent": "Your leave applications. Your guardian applies.",
+    "applyTitle": "New application",
+    "applyHint": "The class teacher approves or declines it.",
+    "daysN": "{n, number} days",
+    "noteFromSchool": "The school's note: {note}"
+  },
+  "examRoutine": {
+    "title": "Exam routine",
+    "date": "Date",
+    "usual": "Usual time",
+    "undated": "No date yet",
+    "irregularShort": "Irregular",
+    "headTeacher": "Head teacher",
+    "printed": "Printed",
+    "emptyPdf": "No subject of this exam has a date yet.",
+    "noEngine": "This server can't make PDFs.",
+    "noSubjects": "This exam has no subject with \"in routine\" on. See the subject switches on the exam page.",
+    "sittingTitle": "Usual exam time",
+    "start": "Start",
+    "end": "End",
+    "saveSitting": "Save time",
+    "sittingHint": "Every subject uses this time unless it has its own below. Leave both empty for no time.",
+    "saved": "Saved",
+    "shareTitle": "PDF and notice",
+    "pdf": "PDF / print",
+    "onWebsite": "Show on the school website too",
+    "publish": "Publish as a notice",
+    "publishing": "Publishing…",
+    "publishHint": "Publishes a new notice to everyone with the routine's PDF attached. Publish again after changing the routine.",
+    "published": "Notice published.",
+    "openNotice": "Open the notice",
+    "noticeTitle": "{exam} — exam routine",
+    "noticeBody": "{exam} runs from {from} to {to}. See the attached PDF for the full routine.",
+    "warningsTitle": "Warnings ({n, number})",
+    "weeklyOff": "weekly day off",
+    "warn": {
+      "clash": "{cls}: {a} and {b} overlap on {date}.",
+      "offDay": "{cls}: {code} is on {date}, a day off ({why}).",
+      "outside": "{cls}: {code} is on {date}, outside the exam dates.",
+      "undated": "{cls}: {code} has no date.",
+      "badTime": "{cls}: {code}'s time is wrong (ends before it starts)."
+    },
+    "gridTitle": "Routine (dates × classes)",
+    "noDates": "No subject has a date yet. Set dates below.",
+    "bulkTitle": "Date and time by subject (all classes at once)",
+    "subject": "Subject",
+    "classes": "Classes",
+    "ownSitting": "Own time (optional)",
+    "dateOf": "Date of {code}",
+    "startOf": "{code} start",
+    "endOf": "{code} end",
+    "mixedDate": "Classes have different dates — leave empty to keep them.",
+    "mixedTime": "Classes have different times — leave empty to keep them.",
+    "saveRoutine": "Save routine",
+    "routineHint": "A subject's date goes to every class of this exam. To give one class a different date, set it in that class's subject list on the exam page.",
+    "routineSaved": "{n, plural, =0 {Nothing changed} one {# entry changed} other {# entries changed}}",
+    "errors": {
+      "time": "Not a valid time",
+      "endBeforeStart": "The end must be after the start",
+      "date": "Not a valid date",
+      "notFound": "Exam not found",
+      "empty": "Give a subject a date first",
+      "noEngine": "This server can't make PDFs",
+      "notice": "Couldn't save the notice",
+      "tooBig": "The PDF is too big",
+      "notPdf": "The PDF wasn't made"
+    }
+  },
+  "admissionDash": {
+    "title": "Admission dashboard",
+    "class": "Class",
+    "seats": "Seats",
+    "left": "Seats left",
+    "total": "Total",
+    "cols": {
+      "applied": "Applied",
+      "feePaid": "Fee paid",
+      "accepted": "Accepted",
+      "chosen": "Chosen",
+      "confirmed": "Confirmed",
+      "admitted": "Admitted"
+    },
+    "funnelHint": "Fee paid: the application fee is in (free seats not counted). Chosen and confirmed count those already admitted too. Seats left = seats − admitted.",
+    "money": {
+      "online": "Application fee — online",
+      "cash": "Application fee — cash at the office",
+      "due": "Application fee — owed",
+      "dueCount": "{n, number} applications",
+      "admission": "Admission fee — online",
+      "admissionCount": "{n, number} children"
+    },
+    "dailyTitle": "Applications per day ({n, number} in all)",
+    "dailyAria": "Applications each day from {from} to {to}, at most {max, number}",
+    "dailyMax": "Most {n, number}",
+    "genderTitle": "Boys and girls",
+    "gender": {
+      "MALE": "Boys",
+      "FEMALE": "Girls",
+      "OTHER": "Other"
+    },
+    "areaTitle": "Where they live (present address, upazila)",
+    "noArea": "No address was picked in the applications.",
+    "otherAreas": "Other upazilas",
+    "unknownArea": "No address picked"
+  },
+  "applicantSms": {
+    "title": "SMS to applicants",
+    "hint": "One SMS to this circular's applicants by where they stand. Preview first — how many, the credits, samples — then send. The same send never goes twice.",
+    "class": "Class",
+    "allClasses": "All classes",
+    "useTemplate": "Use this group's template",
+    "people": "{n, number} in this group",
+    "groups": {
+      "FEE_DUE": "Application fee owed",
+      "ACCEPTED": "Accepted (waiting for the result)",
+      "EXAM": "Given an admission-test roll",
+      "SELECTED": "Chosen, not yet admitted",
+      "WAITING": "Waiting list",
+      "NOT_SELECTED": "Not chosen",
+      "ADMITTED": "Admitted",
+      "ALL": "Everyone (but the rejected)"
+    },
+    "groupHints": {
+      "FEE_DUE": "Applied, but the application fee isn't in yet.",
+      "ACCEPTED": "The fee is in, or accepted free; the result isn't out yet.",
+      "EXAM": "Admission-test classes: those with a roll — with the date, the centre and the roll.",
+      "SELECTED": "Chosen in the result or called from the waiting list, not yet admitted as a student — with the last day.",
+      "WAITING": "On the waiting list — their number in their class.",
+      "NOT_SELECTED": "Not chosen this time (those taken off for not coming in time too).",
+      "ADMITTED": "Already admitted as students.",
+      "ALL": "Everyone but the rejected applications."
+    },
+    "vars": {
+      "name": "Child's name",
+      "app_no": "Application number",
+      "class": "Class",
+      "school_name": "School name",
+      "date": "Today's date",
+      "amount": "Application fee",
+      "exam_date": "Test date and time",
+      "exam_place": "Test centre",
+      "roll": "Test roll",
+      "last_day": "Last day to get admitted",
+      "place": "Place on the waiting list"
+    },
+    "templates": {
+      "FEE_DUE": "{school_name}: the application fee {amount} for application {app_no} ({class}) isn't in yet. Pay online from your copy or at the office.",
+      "ACCEPTED": "{school_name}: application {app_no} ({class}) is accepted. You will get an SMS when the result is out.",
+      "EXAM": "{school_name}: {name}'s admission test is on {exam_date} at {exam_place}, roll {roll}. Download the admit card from your copy.",
+      "SELECTED": "{school_name}: application {app_no} ({class}) is chosen. Last day to get admitted: {last_day}. Bring the papers to the office.",
+      "WAITING": "{school_name}: application {app_no} ({class}) is number {place} on the waiting list. We will tell you if a seat frees up.",
+      "NOT_SELECTED": "{school_name}: application {app_no} ({class}) was not chosen this time. Thank you for your interest.",
+      "ADMITTED": "{school_name}: {name} is admitted to {class}. Welcome!",
+      "ALL": "{school_name}: application {app_no} ({class}) — "
+    },
+    "historyTitle": "SMS sent for this circular",
+    "noHistory": "No SMS sent yet.",
+    "historyLine": "{n, number} SMS, {credits, number} credits — {who}",
+    "logsHint": "To see whether each SMS arrived:",
+    "logsLink": "SMS logs"
+  },
+  "admissionDocs": {
+    "class": "Class",
+    "kinds": {
+      "BIRTH_REG": "Birth registration certificate",
+      "PREV_RESULT": "Last class's result / mark sheet",
+      "TC": "Transfer certificate (TC)",
+      "QUOTA_PROOF": "Proof for a quota"
+    },
+    "need": {
+      "NONE": "Not asked",
+      "OPTIONAL": "Optional",
+      "REQUIRED": "Required"
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "seatHint": "Until the office ticks that it has seen a required paper's original, the child can't be admitted as a student. Parents can give a photo or scan from their copy.",
+    "openUpload": "Open the upload ({when})",
+    "notUploaded": "Not uploaded by the parent",
+    "originalSeen": "Original seen",
+    "saveChecks": "Save ticks",
+    "errors": {
+      "notFound": "Not found"
+    }
+  },
+  "admissionQuota": {
+    "title": "Quotas",
+    "kinds": {
+      "CATCHMENT": "Catchment area",
+      "FREEDOM_FIGHTER": "Freedom fighter's child",
+      "SIBLING": "Sibling (a brother or sister studies here)",
+      "STAFF_CHILD": "Teacher's or staff member's child",
+      "DISABLED": "Disability"
+    },
+    "value": "Amount",
+    "mode": "As",
+    "modes": {
+      "PERCENT": "% of seats",
+      "SEATS": "seats"
+    },
+    "twins": "Twins / brothers and sisters who applied together are chosen together (one chosen, the other too, a seat more)",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "hint": "A percent is of each class's seats (rounded down). A quota's seats go first to its claimants, in order; any left go to the general list. Can be changed until the choosing is run.",
+    "locked": "A class's result is published, so the quotas can't change any more.",
+    "seatsOf": "{kind} {n, number}",
+    "claim": "Quota claimed",
+    "noQuota": "No quota",
+    "twinField": "Twin's / sibling's application number",
+    "refuse": "Claim not accepted",
+    "saveClaim": "Save",
+    "claimHint": "A quota's proof becomes a required paper. If the proof isn't right, tick \"claim not accepted\" — the child stays in the general list.",
+    "claimLocked": "The result is published; this can't change any more.",
+    "refused": "not accepted",
+    "twinOf": "Twin/sibling: {appNo}",
+    "via": "Seat: {how}",
+    "twinSeat": "with the twin/sibling",
+    "errors": {
+      "value": "Give a number of 1 or more (a percent up to 100)",
+      "over100": "All quotas together can't be over 100%",
+      "published": "The result is published; it can't change",
+      "notFound": "Not found",
+      "quota": "This circular has no such quota",
+      "twin": "No application of the same class has this number"
+    }
+  },
+  "admissionSeatPlan": {
+    "plan": "Admission test seat plan",
+    "attendance": "Admission test attendance sheet",
+    "summary": "All rooms",
+    "room": "Room",
+    "seats": "Seats",
+    "rolls": "Rolls",
+    "seat": "Seat",
+    "roll": "Roll",
+    "name": "Candidate",
+    "appNo": "Application no.",
+    "signature": "Candidate's signature",
+    "present": "Present",
+    "absent": "Absent",
+    "invigilator": "Invigilator's signature",
+    "count": "{n, number} children",
+    "short": "{n, number} children have no seat: add rooms or seats.",
+    "when": "Date and time",
+    "where": "Centre",
+    "class": "Class",
+    "printed": "Printed",
+    "noEngine": "This server can't make PDFs yet.",
+    "none": "No seat plan: set the test's date, rooms and rolls first.",
+    "noSeat": "No seat"
   }
 }

@@ -4,7 +4,7 @@
 // every school (security), and only the platform sets it.
 import { VARS_BY_GROUP } from "./bulk-schema";
 
-export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER", "MARKS_REQUEST", "MARKS_APPROVED", "MARKS_DECLINED"] as const;
+export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER", "MARKS_REQUEST", "MARKS_APPROVED", "MARKS_DECLINED", "LEAVE_REQUEST", "LEAVE_APPROVED", "LEAVE_DECLINED", "STUDENT_LEAVE_REQUEST", "STUDENT_LEAVE_APPROVED", "STUDENT_LEAVE_DECLINED"] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
 export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
@@ -17,6 +17,14 @@ export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
   MARKS_REQUEST: ["teacher_name", "exam_name", "sheet", "school_name"],
   MARKS_APPROVED: ["teacher_name", "exam_name", "sheet", "until", "school_name"],
   MARKS_DECLINED: ["teacher_name", "exam_name", "sheet", "note", "school_name"],
+  // staff leave (T8): an application → the admins; the answer → the staff member
+  LEAVE_REQUEST: ["staff_name", "leave_type", "from", "to", "leave_days", "school_name"],
+  LEAVE_APPROVED: ["staff_name", "leave_type", "from", "to", "leave_days", "school_name"],
+  LEAVE_DECLINED: ["staff_name", "leave_type", "from", "to", "note", "school_name"],
+  // student leave (T8.6): a guardian's application → the class teacher; the answer → the guardian
+  STUDENT_LEAVE_REQUEST: ["student_name", "class", "from", "to", "leave_days", "school_name"],
+  STUDENT_LEAVE_APPROVED: ["student_name", "class", "from", "to", "leave_days", "school_name"],
+  STUDENT_LEAVE_DECLINED: ["student_name", "class", "from", "to", "note", "school_name"],
 };
 
 export const TEMPLATE_MAX = 400; // characters (a Bangla SMS of ~6 parts)

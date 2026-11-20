@@ -1,5 +1,5 @@
-// /admin/admission/[id] — one admission circular (T6.9): publish or take back, seats and
-// applications per class, edit, and (a draft nobody applied to) delete.
+// /admin/admission/[id] — one admission circular (T6.9): the dashboard (T10.1), publish or take
+// back, seats and applications per class, edit, and (a draft nobody applied to) delete.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,10 +12,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { deleteCircularAction, publishCircularAction, saveCircularAction, setSeatOpenAction } from "@/server/admission/admission-actions";
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { waitingPayments } from "@/server/admission/applications";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
+import { admissionDashboard } from "@/server/admission/dashboard";
+import { AdmissionDashboardCard } from "../_components/admission-dashboard";
+import { SeatDocsForm } from "../_components/docs-forms";
+import { saveSeatDocsAction } from "@/server/admission/admission-docs-actions";
+import { readSeatDocs } from "@/server/admission/admission-docs-schema";
+import { saveQuotasAction } from "@/server/admission/quota-actions";
+import { quotaSeats, readQuotas } from "@/server/admission/quota-schema";
+import { QuotaRulesForm } from "../_components/quota-forms";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
 import { PublishButton } from "../_components/publish-button";
@@ -36,18 +45,20 @@ export default async function CircularPage({ params, searchParams }: { params: P
 }
 
 async function Circular({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  await requirePermission("admission.manage");
+  const user = await requirePermission("admission.manage");
   const { sdb } = await getSchoolDb();
   const id = Number((await params).id);
   const c = Number.isInteger(id) && id > 0 ? await getCircular(sdb, id) : null;
   if (!c) notFound();
   const t = await getTranslations("onlineAdmission");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const [{ sessions, classes }, waiting] = await Promise.all([circularChoices(sdb), waitingPayments(sdb, c.id)]);
   await connection();
   const now = new Date();
   const phase = overallPhase(c, c.seats, now);
+  const dash = c.applications > 0 ? await admissionDashboard(sdb, c.id, toDhakaYmd(now)) : null;
   const ageText = (min: number | null, max: number | null) => (min !== null && max !== null ? t("ageRange", { min, max }) : min !== null ? t("ageFrom", { min }) : t("ageUpTo", { max: max ?? 0 }));
   const day = (d: Date) => format.dateTime(d, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
   const saved = (await searchParams).saved === "new";
@@ -69,6 +80,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
         {t("sessionN", { name: c.session.name })} · {format.dateTime(c.applyFrom, { dateStyle: "long", timeZone: "Asia/Dhaka" })} – {format.dateTime(c.applyTo, { dateStyle: "long", timeZone: "Asia/Dhaka" })}
       </p>
       {saved && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400" id="circular-created">{t("created")}</p>}
+      {dash && <AdmissionDashboardCard d={dash} />}
 
       <Card>
         <CardHeader><CardTitle className="text-base">{t("publishTitle")}</CardTitle></CardHeader>
@@ -86,6 +98,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
           <CardTitle className="text-base">{t("summaryTitle", { n: c.applications })}</CardTitle>
           <span className="flex flex-wrap gap-2">
             {waiting > 0 && <Link href={`/admin/admission/${c.id}/applications?fee=waiting`} className={buttonVariants({ size: "sm", variant: "outline", className: "border-amber-500/60 text-amber-800 dark:text-amber-300" })} id="waiting-link">{t("waitingN", { n: waiting })}</Link>}
+            {can(user.roles, "sms.send") && c.applications > 0 && <Link href={`/admin/admission/${c.id}/sms`} className={buttonVariants({ size: "sm", variant: "outline" })} id="applicant-sms">{t("smsApplicants")}</Link>}
             <Link href={`/admin/admission/${c.id}/applications`} className={buttonVariants({ size: "sm" })} id="see-applications">{t("seeApplications")}<ArrowRight className="size-4" /></Link>
           </span>
         </CardHeader>
@@ -121,6 +134,34 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
           {c.seats.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{t("totalSeats", { n: n(c.seats.reduce((x, s) => x + s.seats, 0)) })}</p>}
         </CardContent>
       </Card>
+
+      {c.seats.length > 0 && (() => {
+        const rules = readQuotas(c.quotas);
+        return (
+          <Card id="quota-card">
+            <CardHeader><CardTitle className="text-base">{tq("title")}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <QuotaRulesForm action={saveQuotasAction.bind(null, c.id)} rules={rules} locked={c.seats.some((s) => !!s.resultAt)} />
+              {rules.list.length > 0 && (
+                <ul className="space-y-0.5 text-xs text-muted-foreground" id="quota-seats">
+                  {c.seats.map((s) => (
+                    <li key={s.id}>{bn ? s.class.nameBn : s.class.nameEn}: {quotaSeats(s.seats, rules).map((q) => tq("seatsOf", { kind: tq(`kinds.${q.kind}`), n: q.seats })).join(", ")}</li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
+      {c.seats.length > 0 && (
+        <Card id="seat-docs">
+          <CardHeader><CardTitle className="text-base">{t("docsTitle")}</CardTitle></CardHeader>
+          <CardContent>
+            <SeatDocsForm action={saveSeatDocsAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, name: bn ? s.class.nameBn : s.class.nameEn, docs: readSeatDocs(s.docs) }))} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle className="text-base">{t("edit")}</CardTitle></CardHeader>

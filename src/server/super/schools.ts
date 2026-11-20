@@ -10,6 +10,7 @@ import {
   BD_GRADE_SCALE,
   DEFAULT_CLASSES,
   DEFAULT_FEE_TYPES,
+  DEFAULT_LEAVE_TYPES,
   DEFAULT_GROUPS,
   DEFAULT_SMS_TEMPLATES,
 } from "@/server/school-defaults";
@@ -86,6 +87,7 @@ export async function createSchool(
     }
     await tx.feeType.createMany({ data: DEFAULT_FEE_TYPES.map((f) => ({ schoolId, ...f })) });
     await tx.smsTemplate.createMany({ data: DEFAULT_SMS_TEMPLATES.map((t) => ({ schoolId, ...t })) });
+    await tx.leaveType.createMany({ data: DEFAULT_LEAVE_TYPES.map((l) => ({ schoolId, ...l })) });
     await tx.gradeScale.create({
       data: { schoolId, name: BD_GRADE_SCALE.name, isDefault: true, items: { create: BD_GRADE_SCALE.items } },
     });

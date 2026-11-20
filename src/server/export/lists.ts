@@ -25,6 +25,8 @@ import { isYm } from "@/server/services/attendance";
 import { parseLogParams } from "@/server/sms/log-query";
 import { smsLogAll } from "@/server/sms/school-sms";
 import { staffAttendanceMonth } from "@/server/staff/attendance";
+import { leaveBalanceSheet, leaveRegisterOf } from "@/server/staff/leave";
+import { can } from "@/server/auth/permissions";
 import { listStaff, type StaffListFilter } from "@/server/staff/staff";
 import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
 
@@ -269,6 +271,90 @@ export async function staffAttendanceWorkbook(sdb: SchoolDb, school: School, _us
       ]),
     },
     fileName: `${school.code}-staff-attendance-${ym}`,
+  };
+}
+
+// ── Staff leave balances (T8) ──────────────────────────────────────────
+
+/** One line per staff member: approved days of each leave type in the year (of the quota). */
+export async function leaveBalancesWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const tl = await getTranslations("leave");
+  const thisYear = Number(toDhakaYmd(now).slice(0, 4));
+  const raw = Number(one(params.year));
+  const year = Number.isInteger(raw) && raw >= 2000 && raw <= thisYear + 1 ? raw : thisYear;
+  const r = await leaveBalanceSheet(sdb, year);
+  return {
+    table: {
+      sheetName: String(year),
+      title: `${name(school)} — ${tl("balancesTitle")} ${year}`,
+      subtitle: [t("count", { n: r.staff.length }), tl("balancesExcelHint"), made],
+      columns: [
+        { header: tl("staff"), width: 22 },
+        { header: t("staff.designation"), width: 14 },
+        ...r.types.map((ty) => ({ header: ty.daysPerYear === null ? name(ty) : `${name(ty)} (${ty.daysPerYear})`, width: 12 })),
+        { header: tl("totalTaken"), width: 10 },
+      ],
+      rows: r.staff.map((s) => [name(s), s.designation, ...s.balances.map((b) => b.taken), s.taken]),
+    },
+    fileName: `${school.code}-leave-${year}`,
+  };
+}
+
+/**
+ * One staff member's register (T8.7, ?staff=&year=): a line per month — the dates, then per
+ * kind of leave due / taken / left (no limit: taken / so far), who approved. The admin may
+ * download anyone's, a staff member only their own.
+ */
+export async function leaveRegisterWorkbook(sdb: SchoolDb, school: School, user: User, params: Params, now = new Date()): Promise<Built> {
+  const { bn, name, made } = await common(now);
+  const tl = await getTranslations("leave");
+  const format = await getFormatter();
+  const thisYear = Number(toDhakaYmd(now).slice(0, 4));
+  const rawYear = Number(one(params.year));
+  const year = Number.isInteger(rawYear) && rawYear >= 2000 && rawYear <= thisYear + 1 ? rawYear : thisYear;
+  const staffId = Number(one(params.staff));
+  if (!Number.isInteger(staffId) || staffId <= 0) return null;
+  const r = await leaveRegisterOf(sdb, staffId, year);
+  if (!r || (!can(user.roles, "leave.approve") && r.staff.userId !== user.id)) return null;
+  const typeName = (ty: { nameBn: string; nameEn: string }) => (bn ? ty.nameBn : ty.nameEn);
+  const typeById = new Map(r.types.map((ty) => [ty.id, ty]));
+  const day = (ymd: string) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "short", timeZone: "UTC" });
+  const cells = (row: typeof r.total) => row.flatMap((c) => (c.start === null ? [c.taken, c.total] : [c.start, c.taken, c.left]));
+  const details = [
+    `${tl("reg.name")}: ${name(r.staff)}`, `${tl("reg.designation")}: ${r.staff.designation}`,
+    ...(r.staff.grade ? [`${tl("reg.grade")}: ${r.staff.grade}`] : []), ...(r.staff.indexNo ? [`${tl("reg.indexNo")}: ${r.staff.indexNo}`] : []),
+    ...(r.staff.joiningDate ? [`${tl("reg.joining")}: ${format.dateTime(dateOnly(r.staff.joiningDate), { dateStyle: "long", timeZone: "UTC" })}`] : []),
+  ];
+  return {
+    table: {
+      sheetName: `${r.staff.nameEn} ${year}`,
+      title: `${name(school)} — ${tl("reg.title")} ${year}`,
+      subtitle: [details.join(" · "), tl("reg.legend"), made],
+      columns: [
+        { header: tl("reg.month"), width: 11 },
+        { header: tl("reg.dates"), width: 30 },
+        ...r.types.flatMap((ty) =>
+          ty.daysPerYear === null
+            ? [{ header: `${typeName(ty)}: ${tl("reg.taken")}`, width: 9 }, { header: `${typeName(ty)}: ${tl("reg.soFar")}`, width: 9 }]
+            : [{ header: `${typeName(ty)} (${ty.daysPerYear}): ${tl("reg.due")}`, width: 9 }, { header: tl("reg.taken"), width: 7 }, { header: tl("reg.left"), width: 7 }],
+        ),
+        { header: tl("reg.approvedBy"), width: 16 },
+        { header: tl("reg.sign"), width: 12 },
+      ],
+      rows: [
+        [tl("reg.opening"), Object.values(r.openingNotes)[0] ?? "", ...cells(r.opening), null, null],
+        ...r.months.map((m) => [
+          format.dateTime(dateOnly(`${m.ym}-01`), { month: "long", timeZone: "UTC" }),
+          m.lines.map((l) => `${l.from === l.to ? day(l.from) : `${day(l.from)}–${day(l.to)}`} (${typeName(typeById.get(l.typeId)!)}, ${l.days})`).join("; ") || null,
+          ...cells(m.cells),
+          [...new Set(m.lines.map((l) => r.deciders[l.id]).filter(Boolean).map((d) => name(d!)))].join(", ") || null,
+          null,
+        ]),
+        [tl("reg.total"), null, ...cells(r.total), null, null],
+      ],
+    },
+    fileName: `${school.code}-leave-register-${r.staff.nameEn}-${year}`.replace(/[^\w.-]+/g, "-"),
   };
 }
 

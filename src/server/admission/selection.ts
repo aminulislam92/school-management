@@ -11,13 +11,21 @@
 //   5. Afterwards: a chosen child who doesn't come can be taken off (with a reason), and the next
 //      one on the waiting list called; the chosen are admitted as students — one by one through
 //      the admission form filled from the application, or all at once into a section.
+//   T10.2: the last day to get admitted (the class's, set when publishing; a called child's own),
+//      reminders by SMS (deadline-job.ts), and those past it taken off with the next ones called
+//      in one click (lapseAndCall). Rules: services/admission-deadline.ts.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import type { AdmissionSelection, ApplicationStatus } from "@prisma/client";
-import { toDhakaYmd } from "@/lib/dates";
+import { Prisma, type AdmissionSelection, type ApplicationStatus } from "@prisma/client";
+import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import { lapsed } from "@/server/services/admission-deadline";
+import { docsNotSeen } from "./admission-docs";
+import { settleAdmissionFee } from "./admission-fee";
+import { quotaSeats, quotasOn, readQuotas } from "./quota-schema";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
+import { hundredths, readExamSubjects, subjectTotal } from "@/server/services/admission-exam-plan";
 import { AdmissionInput } from "@/server/students/admission-schema";
 import { admitStudent } from "@/server/students/admission";
 import { seatPhase } from "./admission-schema";
@@ -29,7 +37,7 @@ const IN_RUN: ApplicationStatus[] = ["PAID", ...CHOSEN];
 
 const seatSelect = {
   id: true, circularId: true, classId: true, seats: true, selection: true, isOpen: true, applyFrom: true, applyTo: true,
-  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true,
+  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true, admitBy: true, docs: true, examRooms: true, examSubjects: true,
   class: { select: { id: true, nameBn: true, nameEn: true, hasGroups: true } },
   circular: { select: { id: true, title: true, sessionId: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -55,6 +63,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
         id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
+        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true, documents: { select: { kind: true, seenAt: true } }, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true, examSubjectMarks: true,
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -64,7 +73,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
   const count = (s: ApplicationStatus) => counts.find((c) => c.status === s)?._count._all ?? 0;
   return {
     seat,
-    rows: rows.map((r) => ({ ...r, sscGpa: r.sscGpa?.toFixed(2) ?? null, examMarks: r.examMarks === null ? null : Number(r.examMarks).toString() })),
+    rows: rows.map((r) => ({ ...r, admitBy: r.admitBy && ymdOf(r.admitBy), sscGpa: r.sscGpa?.toFixed(2) ?? null, examMarks: r.examMarks === null ? null : Number(r.examMarks).toString() })),
     unpaid: count("SUBMITTED"),
     pendingTrx,
     // accepted after the last run: not in its lists (run again before publishing)
@@ -75,43 +84,66 @@ export type SelectionBoard = NonNullable<Awaited<ReturnType<typeof selectionBoar
 
 // ── Exam marks ─────────────────────────────────────────────────────────
 
-export type MarkEntry = { id: number; marks: string; absent: boolean };
+export type MarkEntry = { id: number; marks: string; absent: boolean; subjects?: string[] };
 
 /**
  * The admission test's marks (0–999.99, up to 2 decimals) or "absent" for the accepted children.
  * Before publishing only; a changed mark takes back a run made with the old ones.
  */
-export async function saveExamMarks(sdb: SchoolDb, schoolId: number, seatId: number, entries: MarkEntry[], actorId: number): Promise<Result & { errors?: Record<number, string> }> {
+export async function saveExamMarks(sdb: SchoolDb, schoolId: number, seatId: number, entries: MarkEntry[], actorId: number): Promise<Result & { errors?: Record<string, string> }> {
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (seat.selection !== "EXAM") return { ok: false, error: "notExam" };
   if (seat.resultAt) return { ok: false, error: "published" };
-  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, examMarks: true, examAbsent: true } });
+  // T10.7: a class whose test has subjects takes them, and its total is their sum
+  const subjects = readExamSubjects((await sdb.admissionSeat.findUniqueOrThrow({ where: { id: seatId }, select: { examSubjects: true } })).examSubjects);
+  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, examMarks: true, examAbsent: true, examSubjectMarks: true } });
   const byId = new Map(apps.map((a) => [a.id, a]));
-  const errors: Record<number, string> = {};
-  const changes: { id: number; appNo: string; marks: string | null; absent: boolean; before: { marks: string | null; absent: boolean } }[] = [];
+  const errors: Record<string, string> = {};
+  type Marks = Record<string, string> | null;
+  const changes: { id: number; appNo: string; marks: string | null; absent: boolean; split: Marks; before: { marks: string | null; absent: boolean; split: Marks } }[] = [];
+  const splitOf = (m: unknown): Marks => (m && typeof m === "object" && !Array.isArray(m) ? (m as Record<string, string>) : null);
+  const shown = (marks: string | null, absent: boolean, split: Marks) =>
+    absent ? "absent" : split && marks ? `${marks} (${Object.entries(split).map(([k, v]) => `${k} ${v}`).join(", ")})` : marks;
   for (const e of entries) {
     const a = byId.get(e.id);
     if (!a) continue;
-    const text = e.marks.trim();
-    if (!e.absent && text !== "" && !/^\d{1,3}(\.\d{1,2})?$/.test(text)) {
-      errors[e.id] = "marks";
-      continue;
+    let marks: string | null = null;
+    let split: Marks = null;
+    if (subjects.length > 0) {
+      if (!e.absent) {
+        const r = subjectTotal(subjects, e.subjects ?? []);
+        if (!r.ok) {
+          errors[`${e.id}_${r.index}`] = r.error;
+          continue;
+        }
+        marks = r.total;
+        split = r.marks;
+      }
+    } else {
+      const text = e.marks.trim();
+      const h = text === "" ? null : hundredths(text); // Bangla digits too (৭০)
+      if (!e.absent && text !== "" && h === null) {
+        errors[e.id] = "marks";
+        continue;
+      }
+      marks = e.absent || h === null ? null : (h / 100).toFixed(2);
     }
-    const marks = e.absent || text === "" ? null : Number(text).toFixed(2);
-    const before = { marks: a.examMarks === null ? null : Number(a.examMarks).toFixed(2), absent: a.examAbsent };
-    if (before.marks !== marks || before.absent !== e.absent) changes.push({ id: a.id, appNo: a.appNo, marks, absent: e.absent, before });
+    const before = { marks: a.examMarks === null ? null : Number(a.examMarks).toFixed(2), absent: a.examAbsent, split: splitOf(a.examSubjectMarks) };
+    if (before.marks !== marks || before.absent !== e.absent || JSON.stringify(before.split) !== JSON.stringify(split))
+      changes.push({ id: a.id, appNo: a.appNo, marks, absent: e.absent, split, before });
   }
-  if (Object.keys(errors).length) return { ok: false, error: "marks", errors };
+  if (Object.keys(errors).length) return { ok: false, error: subjects.length ? "subjectMarks" : "marks", errors };
   if (changes.length === 0) return { ok: true };
   await sdb.$transaction(async (tx) => {
-    for (const c of changes) await tx.admissionApplication.update({ where: { id: c.id }, data: { examMarks: c.marks, examAbsent: c.absent } });
+    for (const c of changes)
+      await tx.admissionApplication.update({ where: { id: c.id }, data: { examMarks: c.marks, examAbsent: c.absent, examSubjectMarks: c.split ?? Prisma.DbNull } });
     if (seat.selectedAt) await clearRun(tx, seatId);
     await tx.auditLog.create({
       data: {
         schoolId, userId: actorId, action: "MARKS", entity: "AdmissionSeat", entityId: String(seatId),
-        before: Object.fromEntries(changes.map((c) => [c.appNo, c.before.absent ? "absent" : c.before.marks])),
-        after: Object.fromEntries(changes.map((c) => [c.appNo, c.absent ? "absent" : c.marks])),
+        before: Object.fromEntries(changes.map((c) => [c.appNo, shown(c.before.marks, c.before.absent, c.before.split)])),
+        after: Object.fromEntries(changes.map((c) => [c.appNo, shown(c.marks, c.absent, c.split)])),
       },
     });
   }, { timeout: 60_000 });
@@ -122,7 +154,7 @@ export async function saveExamMarks(sdb: SchoolDb, schoolId: number, seatId: num
 
 type RunTx = { admissionApplication: Pick<SchoolDb["admissionApplication"], "updateMany">; admissionSeat: Pick<SchoolDb["admissionSeat"], "update"> };
 async function clearRun(tx: RunTx, seatId: number) {
-  await tx.admissionApplication.updateMany({ where: { seatId, status: { in: CHOSEN } }, data: { status: "PAID", meritPos: null } });
+  await tx.admissionApplication.updateMany({ where: { seatId, status: { in: CHOSEN } }, data: { status: "PAID", meritPos: null, selectedVia: null } });
   await tx.admissionSeat.update({ where: { id: seatId }, data: { selectedAt: null, lotterySeed: null } });
 }
 
@@ -136,23 +168,31 @@ export async function runSelection(sdb: SchoolDb, schoolId: number, seatId: numb
   if (seat.resultAt) return { ok: false, error: "published" };
   if (!closedFor(seat, now)) return { ok: false, error: "stillOpen" };
   if (!Number.isInteger(waitlist) || waitlist < 0 || waitlist > WAITLIST_MAX) return { ok: false, error: "waitlist" };
-  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, sscGpa: true, examMarks: true, examAbsent: true } });
+  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, sscGpa: true, examMarks: true, examAbsent: true, quota: true, quotaRefused: true, twinAppNo: true } });
   if (apps.length === 0) return { ok: false, error: "nobody" };
   if (seat.selection === "EXAM") {
     const missing = apps.filter((a) => !a.examAbsent && a.examMarks === null).length;
     if (missing) return { ok: false, error: `marksMissing:${missing}` };
   }
   const seed = seat.selection === "LOTTERY" ? randomBytes(8).toString("hex") : null;
-  const ranked = choose(seat.selection, apps.map((a) => ({ id: a.id, appNo: a.appNo, score: scoreOf(seat.selection, a) })), seat.seats, waitlist, seed ?? "");
+  // T10.5: the circular's quotas (a refused claim counts as none) and twins
+  const rules = readQuotas((await sdb.admissionCircular.findUniqueOrThrow({ where: { id: seat.circularId }, select: { quotas: true } })).quotas);
+  const quotaSeatsHere = quotaSeats(seat.seats, rules);
+  const ranked = choose(
+    seat.selection,
+    apps.map((a) => ({ id: a.id, appNo: a.appNo, score: scoreOf(seat.selection, a), quota: a.quotaRefused ? null : a.quota, twin: a.twinAppNo })),
+    seat.seats, waitlist, seed ?? "",
+    { quotas: quotaSeatsHere, twins: rules.twins },
+  );
   const counts = { SELECTED: 0, WAITING: 0, NOT_SELECTED: 0 };
   for (const r of ranked) counts[r.result]++;
   await sdb.$transaction(async (tx) => {
-    for (const r of ranked) await tx.admissionApplication.update({ where: { id: r.id }, data: { status: r.result, meritPos: r.pos } });
+    for (const r of ranked) await tx.admissionApplication.update({ where: { id: r.id }, data: { status: r.result, meritPos: r.pos, selectedVia: r.result === "SELECTED" ? (r.via ?? null) : null } });
     await tx.admissionSeat.update({ where: { id: seatId }, data: { selectedAt: now, lotterySeed: seed } });
     await tx.auditLog.create({
       data: {
         schoolId, userId: actorId, action: seat.selectedAt ? "RESELECT" : "SELECT", entity: "AdmissionSeat", entityId: String(seatId),
-        after: { class: seat.class.nameEn, how: seat.selection, seats: seat.seats, waitlist, ...counts, ...(seed ? { lotteryCode: seed } : {}), order: ranked.filter((r) => r.pos !== null).slice(0, seat.seats + waitlist).map((r) => apps.find((a) => a.id === r.id)!.appNo).join(",") },
+        after: { class: seat.class.nameEn, how: seat.selection, seats: seat.seats, waitlist, ...counts, ...(seed ? { lotteryCode: seed } : {}), ...(quotasOn(rules) ? { quotas: quotaSeatsHere.map((q) => `${q.kind}:${q.seats}`).join(","), twins: rules.twins } : {}), order: ranked.filter((r) => r.pos !== null).slice(0, seat.seats + waitlist).map((r) => apps.find((a) => a.id === r.id)!.appNo).join(",") },
       },
     });
   }, { timeout: 120_000 });
@@ -174,10 +214,10 @@ export async function undoSelection(sdb: SchoolDb, schoolId: number, seatId: num
 
 // ── Publishing, and after ──────────────────────────────────────────────
 
-export type ResultNotice = { applicationId: number; appNo: string; phone: string; result: "SELECTED" | "WAITING" | "NOT_SELECTED"; place: number | null };
+export type ResultNotice = { applicationId: number; appNo: string; phone: string; result: "SELECTED" | "WAITING" | "NOT_SELECTED"; place: number | null; admitBy: string | null };
 
 /** Show the result to parents; the lists are fixed from now on. Returns who to tell. */
-export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: number, note: string, actorId: number, now = new Date()): Promise<Result & { notices?: ResultNotice[]; className?: { nameBn: string; nameEn: string } }> {
+export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: number, note: string, actorId: number, now = new Date(), admitBy: string | null = null): Promise<Result & { notices?: ResultNotice[]; className?: { nameBn: string; nameEn: string } }> {
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (seat.resultAt) return { ok: false, error: "published" };
@@ -185,14 +225,16 @@ export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: num
   const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: CHOSEN } }, orderBy: { meritPos: { sort: "asc", nulls: "last" } }, select: { id: true, appNo: true, phone: true, status: true, meritPos: true } });
   await sdb.$transaction(async (tx) => {
     // only once: a second click finds it published
-    const took = await tx.admissionSeat.updateMany({ where: { id: seatId, resultAt: null }, data: { resultAt: now, resultNote: note || null } });
+    const took = await tx.admissionSeat.updateMany({ where: { id: seatId, resultAt: null }, data: { resultAt: now, resultNote: note || null, admitBy: admitBy ? dateOnly(admitBy) : null } });
     if (took.count !== 1) throw new Error("published twice");
-    await audit(tx, { schoolId, userId: actorId, action: "PUBLISH", entity: "AdmissionSeat", entityId: seatId, after: { class: seat.class.nameEn, note: note || null } });
+    if (admitBy) await tx.admissionApplication.updateMany({ where: { seatId, status: "SELECTED" }, data: { admitBy: dateOnly(admitBy) } });
+    await audit(tx, { schoolId, userId: actorId, action: "PUBLISH", entity: "AdmissionSeat", entityId: seatId, after: { class: seat.class.nameEn, note: note || null, admitBy } });
   });
   let waitingPlace = 0;
   const notices = apps.map((a): ResultNotice => ({
     applicationId: a.id, appNo: a.appNo, phone: a.phone, result: a.status as ResultNotice["result"],
     place: a.status === "WAITING" ? ++waitingPlace : null,
+    admitBy: a.status === "SELECTED" ? admitBy : null,
   }));
   return { ok: true, notices, className: { nameBn: seat.class.nameBn, nameEn: seat.class.nameEn } };
 }
@@ -212,19 +254,73 @@ export async function cancelSelected(sdb: SchoolDb, schoolId: number, applicatio
 }
 
 /** The first child still waiting gets a seat. Returns them, to tell them. */
-export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: number, actorId: number, now = new Date()): Promise<Result & { called?: { applicationId: number; appNo: string; phone: string } }> {
+export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: number, actorId: number, now = new Date(), admitBy: string | null = null): Promise<Result & { called?: { applicationId: number; appNo: string; phone: string; admitBy: string | null } }> {
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (!seat.resultAt) return { ok: false, error: "notPublished" };
   const next = await sdb.admissionApplication.findFirst({ where: { seatId, status: "WAITING" }, orderBy: { meritPos: "asc" }, select: { id: true, appNo: true, phone: true } });
   if (!next) return { ok: false, error: "nobodyWaiting" };
   const took = await sdb.$transaction(async (tx) => {
-    const r = await tx.admissionApplication.updateMany({ where: { id: next.id, status: "WAITING" }, data: { status: "SELECTED", decidedById: actorId, decidedAt: now } });
-    if (r.count === 1) await audit(tx, { schoolId, userId: actorId, action: "CALL", entity: "AdmissionApplication", entityId: next.id, before: { status: "WAITING" }, after: { status: "SELECTED", app: next.appNo } });
+    const r = await tx.admissionApplication.updateMany({ where: { id: next.id, status: "WAITING" }, data: { status: "SELECTED", decidedById: actorId, decidedAt: now, admitBy: admitBy ? dateOnly(admitBy) : null } });
+    if (r.count === 1) await audit(tx, { schoolId, userId: actorId, action: "CALL", entity: "AdmissionApplication", entityId: next.id, before: { status: "WAITING" }, after: { status: "SELECTED", app: next.appNo, admitBy } });
     return r.count === 1;
   });
   if (!took) return { ok: false, error: "nobodyWaiting" };
-  return { ok: true, called: { applicationId: next.id, appNo: next.appNo, phone: next.phone } };
+  return { ok: true, called: { applicationId: next.id, appNo: next.appNo, phone: next.phone, admitBy } };
+}
+
+// ── The last day to get admitted (T10.2) ───────────────────────────────
+
+/**
+ * The class's last day, after publishing. The chosen still on the class's day (or with none) move
+ * with it; a child called from the waiting list keeps their own.
+ */
+export async function setSeatAdmitBy(sdb: SchoolDb, schoolId: number, seatId: number, admitBy: string | null, actorId: number): Promise<Result & { moved?: number }> {
+  const seat = await findSeat(sdb, seatId);
+  if (!seat) return { ok: false, error: "notFound" };
+  if (!seat.resultAt) return { ok: false, error: "notPublished" };
+  const was = seat.admitBy && ymdOf(seat.admitBy);
+  if (was === admitBy) return { ok: true, moved: 0 };
+  const moved = await sdb.$transaction(async (tx) => {
+    await tx.admissionSeat.update({ where: { id: seatId }, data: { admitBy: admitBy ? dateOnly(admitBy) : null } });
+    const r = await tx.admissionApplication.updateMany({
+      where: { seatId, status: "SELECTED", studentId: null, OR: [{ admitBy: null }, ...(was ? [{ admitBy: dateOnly(was) }] : [])] },
+      data: { admitBy: admitBy ? dateOnly(admitBy) : null },
+    });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "AdmissionSeat", entityId: seatId, before: { admitBy: was }, after: { class: seat.class.nameEn, admitBy } });
+    return r.count;
+  });
+  return { ok: true, moved };
+}
+
+export type Called = { applicationId: number; appNo: string; phone: string; admitBy: string | null };
+
+/**
+ * The chosen past their last day and not admitted: off the list (NOT_SELECTED, `note` shown to
+ * the parent), and as many from the waiting list called in their place, with `calledBy` as
+ * their own last day. One transaction; returns who was called, to tell them.
+ */
+export async function lapseAndCall(sdb: SchoolDb, schoolId: number, seatId: number, note: string, calledBy: string, actorId: number, today: string, now = new Date()): Promise<Result & { lapsed?: number; called?: Called[] }> {
+  const seat = await findSeat(sdb, seatId);
+  if (!seat) return { ok: false, error: "notFound" };
+  if (!seat.resultAt) return { ok: false, error: "notPublished" };
+  const chosen = await sdb.admissionApplication.findMany({ where: { seatId, status: "SELECTED" }, select: { id: true, appNo: true, status: true, admitBy: true, studentId: true, confirmedAt: true } });
+  const gone = lapsed(chosen.map((a) => ({ ...a, admitBy: a.admitBy && ymdOf(a.admitBy) })), today);
+  if (gone.length === 0) return { ok: false, error: "noneLapsed" };
+  const waiting = await sdb.admissionApplication.findMany({ where: { seatId, status: "WAITING" }, orderBy: { meritPos: "asc" }, take: gone.length, select: { id: true, appNo: true, phone: true } });
+  await sdb.$transaction(async (tx) => {
+    const off = await tx.admissionApplication.updateMany({ where: { id: { in: gone.map((a) => a.id) }, status: "SELECTED", studentId: null, confirmedAt: null }, data: { status: "NOT_SELECTED", decisionNote: note, lapsedAt: now, decidedById: actorId, decidedAt: now } });
+    if (off.count !== gone.length) throw new Error("changed meanwhile");
+    for (const w of waiting) {
+      const r = await tx.admissionApplication.updateMany({ where: { id: w.id, status: "WAITING" }, data: { status: "SELECTED", admitBy: dateOnly(calledBy), decidedById: actorId, decidedAt: now } });
+      if (r.count !== 1) throw new Error("changed meanwhile");
+    }
+    await audit(tx, {
+      schoolId, userId: actorId, action: "LAPSE", entity: "AdmissionSeat", entityId: seatId,
+      after: { class: seat.class.nameEn, lapsed: gone.map((a) => a.appNo), called: waiting.map((w) => w.appNo), calledBy },
+    });
+  });
+  return { ok: true, lapsed: gone.length, called: waiting.map((w) => ({ applicationId: w.id, appNo: w.appNo, phone: w.phone, admitBy: calledBy })) };
 }
 
 // ── Admitting the chosen ───────────────────────────────────────────────
@@ -307,7 +403,8 @@ export function admitFormValues(a: ForAdmit, sectionId: number | null, today: st
   return values;
 }
 
-export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; studentCode: string } | { applicationId: number; appNo: string; ok: false; error: string };
+// receiptId: the receipt made from an admission fee paid online (T10.3), to tell the guardian
+export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; studentCode: string; receiptId?: number | null } | { applicationId: number; appNo: string; ok: false; error: string };
 
 /**
  * Admit the chosen children of a class into one section, in merit order, rolls after the
@@ -345,9 +442,18 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: input.error.issues[0]?.message ?? "form" });
       continue;
     }
+    // T10.4: the originals of the class's required papers must have been seen
+    const missing = await docsNotSeen(sdb, a.id);
+    if (missing.length) {
+      outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: `docsNotSeen:${missing.length}` });
+      continue;
+    }
     // the office chose them: the age warnings were the circular's own limits
     const r = await admitStudent(sdb, schoolId, input.data, actorId, { acceptWarnings: true, now, applicationId: a.id });
-    if (r.ok) outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: true, studentCode: r.studentCode });
+    if (r.ok) {
+      const fee = await settleAdmissionFee(sdb, schoolId, a.id, actorId, now);
+      outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: true, studentCode: r.studentCode, receiptId: fee.ok ? fee.paymentId : null });
+    }
     else {
       const code = Object.values(r.errors)[0] ?? "form";
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: code });

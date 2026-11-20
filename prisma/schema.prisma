@@ -153,6 +153,14 @@ enum GuardianRelation {
   OTHER
 }
 
+// T9.1: does an exam subject get marks? REQUIRED: everyone's (missing = F); OPTIONAL: may be left
+// blank (then not in that student's result; never counts); NONE: no marks sheet, not in results
+enum MarksMode {
+  REQUIRED
+  OPTIONAL
+  NONE
+}
+
 enum SubjectType {
   COMPULSORY
   OPTIONAL // 4th subject
@@ -281,6 +289,7 @@ enum SmsPurpose {
   SYSTEM
   ADMISSION // online admission: fee received, rejected (T6.10)
   STAFF // to the school's own staff: marks entry requests and the admin's answer (T4.19)
+  LEAVE // to a guardian: the answer to a student leave application (T8.6)
 }
 
 enum SmsCreditType {
@@ -336,6 +345,7 @@ model School {
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
   admissionPayments      AdmissionPayment[]
+  admissionDocuments     AdmissionDocument[]
   admissionPaySetting    AdmissionPaySetting?
   boardCandidates        BoardCandidate[]
   boardCandidateSubjects BoardCandidateSubject[]
@@ -383,6 +393,10 @@ model School {
   resultRemarks          ResultRemark[]
   marksExtensions        MarksExtension[]
   marksRequests          MarksExtensionRequest[]
+  leaveTypes             LeaveType[]
+  studentLeaves          StudentLeave[]
+  leaveRequests          LeaveRequest[]
+  leaveOpenings          LeaveOpening[]
 }
 
 model SchoolSetting {
@@ -396,6 +410,8 @@ model SchoolSetting {
   smsOnAbsent           Boolean  @default(true)
   smsOnPayment          Boolean  @default(true)
   smsOnResult           Boolean  @default(true)
+  smsOnLeaveRequest Boolean @default(true) // T8.3: leave applications to the admins, the answer to the staff member
+  smsOnStudentLeave Boolean @default(true) // T8.6: a guardian's leave application to the class teacher, the answer to the guardian
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
@@ -432,6 +448,8 @@ model AdmissionCircular {
   applyFrom   DateTime // the start of a Dhaka day
   applyTo     DateTime // the end of a Dhaka day
   ageOn       DateTime? @db.Date // the day the age limits are counted on ("4+ on 1 January"); null = applyTo
+  // T10.5: quotas (null / none = off): { list: [{ kind, mode: "PERCENT" | "SEATS", value }], twins }
+  quotas      Json?
   publishedAt DateTime? // null = draft, not on the website
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -463,10 +481,21 @@ model AdmissionSeat {
   selectedAt  DateTime? // when the merit / waiting lists were made; null = not yet
   resultAt    DateTime? // published: parents see it, the lists are fixed
   resultNote  String?            @db.Text // what the chosen must do (documents, last day to get admitted)
+  // T10.2: the last day the chosen may get admitted (reminders 2 days before and on the day; after
+  // it the office takes them off and calls the next ones). Each child keeps their own (admitBy below).
+  admitBy     DateTime?          @db.Date
+  // T10.3: the chosen pay the class's one-time fees (admission, session …) online from their copy
+  admitFeeOnline Boolean          @default(false)
+  // T10.4: the papers the class asks for: { BIRTH_REG: "REQUIRED" | "OPTIONAL", … }; missing = not asked
+  docs        Json?
   // EXAM: the admission test (printed on the admit cards, sent by SMS); each accepted child gets a test roll
   examAt      DateTime? // date and time of the test
   examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
   examNote    String?            @db.Text // what to bring / rules, one per line
+  // T10.7: the test's rooms in order, [{ name, seats }] (null = no seat plan); children sit by roll,
+  // room after room. The subjects of the test, [{ name, full }] (null or [] = the total only).
+  examRooms    Json?
+  examSubjects Json?
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
@@ -531,7 +560,22 @@ model AdmissionApplication {
   decisionNote       String?           @db.Text // why it was rejected (shown to the parent)
   examMarks          Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
   examAbsent         Boolean           @default(false) // EXAM: did not sit the test (not ranked)
+  examSubjectMarks   Json? // T10.7: { "বাংলা": "40.00", … } when the class's test has subjects; examMarks is their total
   meritPos           Int? // place in the class's order after choosing (1 = first); null = not ranked
+  // T10.2: a chosen child's last day to get admitted (the class's when published; their own when
+  // called from the waiting list); lapsedAt: taken off because they didn't come in time
+  admitBy            DateTime?         @db.Date
+  lapsedAt           DateTime?
+  // T10.3: the admission fee paid online — "admission confirmed"; the student is made when the
+  // office has seen the papers (the receipt is made then, from the payment)
+  confirmedAt        DateTime?
+  // T10.5: the quota claimed (the parent from their copy, or the office), refused by the office
+  // after checking; a twin's / a brother's or sister's application applied together; how the
+  // child got the seat (a quota's kind, "TWIN"; null = the general seats)
+  quota              AdmissionQuota?
+  quotaRefused       Boolean           @default(false)
+  twinAppNo          String?           @db.VarChar(20)
+  selectedVia        String?           @db.VarChar(20)
   studentId          Int?              @unique // ADMITTED: the student made from it
   decidedById        Int? // who accepted / rejected it
   decidedAt          DateTime?
@@ -545,6 +589,7 @@ model AdmissionApplication {
   decidedBy User?              @relation("AdmissionDecidedBy", fields: [decidedById], references: [id])
   student   Student?           @relation(fields: [studentId], references: [id])
   payments  AdmissionPayment[]
+  documents AdmissionDocument[]
 
   @@unique([circularId, birthRegNo])
   @@unique([schoolId, appNo])
@@ -763,10 +808,16 @@ model User {
   resultAdjustments ResultAdjustment[]     @relation("ResultAdjustedBy")
   admissionDecided  AdmissionApplication[] @relation("AdmissionDecidedBy")
   admissionVerified AdmissionPayment[]     @relation("AdmissionPaymentVerifiedBy")
+  admissionDocsSeen AdmissionDocument[]    @relation("AdmissionDocSeenBy")
   scanPairings      ScanPairing[]
   resultRemarks     ResultRemark[] @relation("ResultRemarkedBy")
   marksExtensions   MarksExtension[] @relation("MarksExtendedBy")
   marksRequestsDecided MarksExtensionRequest[] @relation("MarksRequestDecidedBy")
+  leaveRequested    LeaveRequest[]         @relation("LeaveRequestedBy")
+  leaveDecided      LeaveRequest[]         @relation("LeaveDecidedBy")
+  studentLeaveRequested StudentLeave[]     @relation("StudentLeaveRequestedBy")
+  studentLeaveDecided   StudentLeave[]     @relation("StudentLeaveDecidedBy")
+  leaveOpenings         LeaveOpening[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -924,6 +975,10 @@ model Subject {
   religion   Religion? // set for religion subjects
   stage      SubjectStage @default(ALL) // a paper has its parent's
   isActive   Boolean   @default(true)
+  // T8.8: the marks split an irregular candidate's school exam uses when the subject is no longer
+  // in the class's setup (old curriculum): { writtenFull, writtenPass, mcqFull, … }; null = the
+  // split it last had in an exam, else 100 written
+  oldSplit   Json?
 
   school            School                     @relation(fields: [schoolId], references: [id])
   paperOf           Subject?                   @relation("SubjectPapers", fields: [paperOfId], references: [id])
@@ -950,6 +1005,10 @@ model ClassSubject {
   fourthOnly    Boolean     @default(false) // OPTIONAL only: may be taken only as the 4th subject (e.g. Agriculture, Home Science)
   fourthNeedsId Int? // a 4th-only subject: when it is the 4th, this subject (an elective, as offered: a two-paper subject's parent) must be a main one — Agriculture → Biology
   countsInResult Boolean    @default(true) // COMPULSORY only: false = taught and marked, but outside GPA, pass/fail, total and merit (e.g. Physical Education; T4.21)
+  // T9.1 (COMPULSORY only; the class's default, each exam may change it): marks needed / optional
+  // (blank is fine, never counts) / none (no sheet, not in results); in the exam routine and admit card
+  marksMode     MarksMode   @default(REQUIRED)
+  inRoutine     Boolean     @default(true)
   writtenFull   Int         @default(0)
   writtenPass   Int         @default(0)
   mcqFull       Int         @default(0)
@@ -1094,6 +1153,7 @@ model Enrollment {
   resultAdjustments ResultAdjustment[]
   boardCandidate    BoardCandidate?
   resultRemarks     ResultRemark[]
+  leaves            StudentLeave[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -1131,6 +1191,7 @@ model Staff {
   joiningDate   DateTime? @db.Date
   qualification String?
   indexNo       String? // MPO index number
+  grade         String?   @db.VarChar(20) // pay grade (the leave register shows it)
   photoUrl      String?
   isActive      Boolean   @default(true)
   // the school's website (T6.8): teacher or other staff, shown at all, with the photo, with the
@@ -1151,6 +1212,8 @@ model Staff {
   routinePeriods RoutinePeriod[]
   marksExtensions MarksExtension[]
   marksRequests   MarksExtensionRequest[]
+  leaveRequests   LeaveRequest[]
+  leaveOpenings   LeaveOpening[]
 
   @@unique([schoolId, phone])
 }
@@ -1386,6 +1449,7 @@ model Payment {
   voidedBy    User?               @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
   allocations PaymentAllocation[]
   online      FeeOnlinePayment?
+  admissionFee AdmissionPayment? @relation("AdmissionFeeReceipt") // T10.3: made from an admission fee paid online
 
   @@unique([schoolId, receiptNo])
   @@index([schoolId, paidAt])
@@ -1466,6 +1530,9 @@ model Exam {
   endDate     DateTime? @db.Date
   marksLocked Boolean   @default(false)
   marksDeadline DateTime? // after it teachers can't enter or change marks without an extension (MarksExtension); null = none
+  // T9.2: the exam's usual sitting ("10:00"–"13:00", 24-hour); a subject may have its own
+  startTime   String?   @db.VarChar(5)
+  endTime     String?   @db.VarChar(5)
   createdAt   DateTime  @default(now())
 
   school            School               @relation(fields: [schoolId], references: [id])
@@ -1507,6 +1574,18 @@ model ExamSubject {
   mcqPass       Int       @default(0)
   practicalFull Int       @default(0)
   practicalPass Int       @default(0)
+  // T8.8: an old-curriculum subject only irregular board candidates sit (not in the class's setup):
+  // regular students never sit it, and it is never in their sheets or results
+  irregularOnly Boolean   @default(false)
+  // T9.1: the exam's own rules, copied from the class's setup when the subject came into the exam
+  // and changed per exam: who sits it ([{ type, groupId, counts }] — the setup rows; null = older
+  // rows: the class's setup), marks needed / optional / none, in the routine and admit card
+  sits          Json?
+  marksMode     MarksMode @default(REQUIRED)
+  inRoutine     Boolean   @default(true)
+  // T9.2: this subject's own sitting when it differs from the exam's (two papers on one day)
+  startTime     String?   @db.VarChar(5)
+  endTime       String?   @db.VarChar(5)
 
   exam    Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   class   SchoolClass @relation(fields: [classId], references: [id])
@@ -1949,10 +2028,58 @@ enum AdmissionPayStatus {
   FAILED // the gateway said no / the parent cancelled
 }
 
+// T10.5: the quotas a circular can give seats by (a share of each class's seats, or a number)
+enum AdmissionQuota {
+  CATCHMENT // এলাকা (ক্যাচমেন্ট)
+  FREEDOM_FIGHTER // মুক্তিযোদ্ধার সন্তান
+  SIBLING // সহোদর (ভাই-বোন এই স্কুলে পড়ে)
+  STAFF_CHILD // শিক্ষক-কর্মচারীর সন্তান
+  DISABLED // প্রতিবন্ধী
+}
+
+// T10.4: the papers of an application. A row per kind: the parent's upload (a scan or photo,
+// private; replaced by a new one) and/or the office's tick that the original was seen (audited).
+// A required paper's original must be seen before the child is admitted as a student.
+enum AdmissionDocKind {
+  BIRTH_REG // জন্ম নিবন্ধন সনদ
+  PREV_RESULT // আগের শ্রেণির রেজাল্ট / মার্কশিট
+  TC // ছাড়পত্র
+  QUOTA_PROOF // কোটার প্রমাণ (T10.5)
+}
+
+model AdmissionDocument {
+  id            Int              @id @default(autoincrement())
+  schoolId      Int
+  applicationId Int
+  kind          AdmissionDocKind
+  fileKey       String?          @db.VarChar(200) // the upload (storage key; signedFileUrl to show it)
+  uploadedAt    DateTime?
+  seenAt        DateTime? // the office saw the original
+  seenById      Int?
+
+  school      School               @relation(fields: [schoolId], references: [id])
+  application AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  seenBy      User?                @relation("AdmissionDocSeenBy", fields: [seenById], references: [id])
+
+  @@unique([applicationId, kind])
+  @@index([schoolId])
+}
+
+// T10.3: what a payment is for — the application fee, or a chosen child's admission fee
+enum AdmissionPayPurpose {
+  APPLICATION
+  ADMISSION
+}
+
 model AdmissionPayment {
   id            Int                @id @default(autoincrement())
   schoolId      Int
   applicationId Int
+  purpose       AdmissionPayPurpose @default(APPLICATION)
+  // ADMISSION: the fees asked for, as they were then ([{ feeTypeId, nameBn, nameEn, amount }]),
+  // and the receipt made from it when the child is admitted
+  lines         Json?
+  receiptId     Int?               @unique
   method        AdmissionPayMethod
   status        AdmissionPayStatus @default(PENDING)
   amount        Decimal            @db.Decimal(10, 2)
@@ -1969,6 +2096,7 @@ model AdmissionPayment {
   school      School               @relation(fields: [schoolId], references: [id])
   application AdmissionApplication @relation(fields: [applicationId], references: [id])
   verifiedBy  User?                @relation("AdmissionPaymentVerifiedBy", fields: [verifiedById], references: [id])
+  receipt     Payment?             @relation("AdmissionFeeReceipt", fields: [receiptId], references: [id])
 
   @@unique([schoolId, method, trxId]) // one TrxID can't pay two applications
   @@index([applicationId])
@@ -2173,4 +2301,115 @@ model BoardFeeRule {
   school School @relation(fields: [schoolId], references: [id])
 
   @@unique([schoolId, exam, kind])
+}
+
+// ───────────────────────── Staff leave (T8) ─────────────────────────
+
+// A kind of leave the school gives its staff, with the days a year each person may take
+// (null = no yearly limit: decided each time, e.g. maternity leave). New schools get
+// DEFAULT_LEAVE_TYPES (school-defaults.ts); the school edits them. Never deleted once used.
+model LeaveType {
+  id          Int     @id @default(autoincrement())
+  schoolId    Int
+  nameBn      String  @db.VarChar(60)
+  nameEn      String  @db.VarChar(60)
+  daysPerYear Int?
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+  // in the year someone joins, the quota is cut to the months left (joined in July: 6/12)
+  prorateFirstYear Boolean @default(false)
+
+  school   School         @relation(fields: [schoolId], references: [id])
+  requests LeaveRequest[]
+  openings LeaveOpening[]
+
+  @@unique([schoolId, nameEn])
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED // by the applicant before it started, or the admin took an approval back
+}
+
+// One application: whole days `from`–`to`. `days` = the school days in it (weekly days off and
+// holidays left out), counted again when it is decided. Counted in the year of `from`.
+// While APPROVED, the staff attendance sheet shows those days as LEAVE (src/server/leave).
+model LeaveRequest {
+  id            Int         @id @default(autoincrement())
+  schoolId      Int
+  staffId       Int
+  typeId        Int
+  from          DateTime    @db.Date
+  to            DateTime    @db.Date
+  days          Int
+  reason        String      @db.VarChar(500)
+  status        LeaveStatus @default(PENDING)
+  requestedById Int // the staff member, or the admin writing it for them
+  decidedById   Int?
+  decidedAt     DateTime?
+  note          String?     @db.VarChar(300) // the admin's note (why declined, taken back)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  school      School    @relation(fields: [schoolId], references: [id])
+  staff       Staff     @relation(fields: [staffId], references: [id])
+  type        LeaveType @relation(fields: [typeId], references: [id])
+  requestedBy User      @relation("LeaveRequestedBy", fields: [requestedById], references: [id])
+  decidedBy   User?     @relation("LeaveDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([schoolId, status])
+  @@index([staffId, from])
+}
+
+// A student's leave (T8.6): a guardian applies in the portal (or the office writes it for them),
+// the class teacher or the admin decides. Tied to the year's enrollment (its section decides who
+// may answer). Approved leave shows in attendance without rows written ahead (overlay).
+model StudentLeave {
+  id            Int         @id @default(autoincrement())
+  schoolId      Int
+  enrollmentId  Int
+  from          DateTime    @db.Date
+  to            DateTime    @db.Date
+  days          Int // school days in the range (weekly days off and holidays left out)
+  reason        String      @db.VarChar(500)
+  status        LeaveStatus @default(PENDING)
+  requestedById Int // the guardian, or the staff member writing it for them
+  decidedById   Int?
+  decidedAt     DateTime?
+  note          String?     @db.VarChar(300)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  school      School     @relation(fields: [schoolId], references: [id])
+  enrollment  Enrollment @relation(fields: [enrollmentId], references: [id])
+  requestedBy User       @relation("StudentLeaveRequestedBy", fields: [requestedById], references: [id])
+  decidedBy   User?      @relation("StudentLeaveDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([schoolId, status])
+  @@index([enrollmentId, from])
+}
+
+// Leave a staff member had already taken in a year before the school started using the app
+// (the paper register's "জের", T8.7). Counts as taken in that year's balance.
+model LeaveOpening {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int
+  staffId     Int
+  typeId      Int
+  year        Int
+  days        Int
+  note        String?  @db.VarChar(300)
+  createdById Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  school    School    @relation(fields: [schoolId], references: [id])
+  staff     Staff     @relation(fields: [staffId], references: [id])
+  type      LeaveType @relation(fields: [typeId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@unique([staffId, typeId, year])
+  @@index([schoolId, year])
 }

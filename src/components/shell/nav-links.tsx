@@ -28,6 +28,7 @@ import {
   Users,
   Wallet,
   FileBadge,
+  CalendarClock,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   students: Users,
   guardians: Contact,
   attendance: CalendarCheck,
+  leave: CalendarClock,
   fees: Wallet,
   feeSetup: Coins,
   reports: ChartColumn,

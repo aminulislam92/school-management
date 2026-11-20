@@ -7,6 +7,7 @@ import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays, type OffDay } from "@/server/school/off-days";
 import { addMonthsYm, daysOfMonth, isYm, tally } from "@/server/services/attendance";
+import { approvedStudentLeaveDays } from "./student-leave";
 
 export type CalendarDay = { date: string; status: AttendanceStatus | null; off: OffDay | null; outside: boolean; future: boolean; missed: boolean };
 
@@ -31,16 +32,19 @@ export async function studentAttendance(sdb: SchoolDb, studentId: number, ym: st
   if (month > to.slice(0, 7)) month = to.slice(0, 7);
 
   const days = daysOfMonth(month);
-  const [rows, off] = await Promise.all([
+  const [rows, off, leave] = await Promise.all([
     sdb.attendance.findMany({ where: { enrollmentId: enrollment.id }, orderBy: { date: "asc" }, select: { date: true, status: true } }),
     offDays(sdb, days[0], days.at(-1)!),
+    approvedStudentLeaveDays(sdb, [enrollment.id], days[0], days.at(-1)!),
   ]);
   const byDay = new Map(rows.map((r) => [ymdOf(r.date), r.status]));
 
   // "Not taken" only counts from the first day this student's attendance was ever taken.
   const firstDay = rows.length ? ymdOf(rows[0].date) : null;
   const calendar: CalendarDay[] = days.map((d) => {
-    const day = { date: d, status: byDay.get(d) ?? null, off: off.get(d) ?? null, outside: d < from || d > to, future: d > today };
+    // approved leave (T8.6) on a school day nobody marked, up to today: LEAVE
+    const onLeave = leave.get(enrollment.id)?.has(d) && d <= today && !off.has(d) && d >= from && d <= to;
+    const day = { date: d, status: byDay.get(d) ?? (onLeave ? ("LEAVE" as const) : null), off: off.get(d) ?? null, outside: d < from || d > to, future: d > today };
     return { ...day, missed: !day.status && !day.off && !day.outside && !day.future && firstDay !== null && d >= firstDay };
   });
 

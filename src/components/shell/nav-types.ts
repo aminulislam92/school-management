@@ -8,6 +8,7 @@ export type NavIcon =
   | "students"
   | "guardians"
   | "attendance"
+  | "leave"
   | "fees"
   | "feeSetup"
   | "reports"

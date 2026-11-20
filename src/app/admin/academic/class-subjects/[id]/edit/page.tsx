@@ -70,6 +70,8 @@ async function EditClassSubject({ params }: { params: Params }) {
             type: row.type,
             fourthOnly: row.fourthOnly ? "on" : "",
             countsInResult: row.countsInResult ? "on" : "",
+            marksMode: row.marksMode,
+            inRoutine: row.inRoutine ? "on" : "",
             fourthNeedsId: row.fourthNeedsId ? String(row.fourthNeedsId) : "",
             writtenFull: s(row.writtenFull), writtenPass: pass(row.writtenFull, row.writtenPass),
             mcqFull: s(row.mcqFull), mcqPass: pass(row.mcqFull, row.mcqPass),

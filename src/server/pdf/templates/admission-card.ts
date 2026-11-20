@@ -7,7 +7,7 @@ import { html, trusted, type SafeHtml } from "../html";
 
 export type AdmissionCardLabels = {
   title: string; test: string; session: string; roll: string; name: string; father: string; mother: string; class: string; appNo: string;
-  when: string; where: string; photo: string; rulesTitle: string; rules: string[]; headTeacher: string; eiin: string;
+  when: string; where: string; room: string; seat: string; photo: string; rulesTitle: string; rules: string[]; headTeacher: string; eiin: string;
 };
 
 type Options = {
@@ -83,6 +83,7 @@ function card(o: Options, c: ExamCardData["cards"][number]): SafeHtml {
   <div class="when">
     <div><span>${l.when}</span><b>${o.when}</b></div>
     <div><span>${l.where}</span><b>${d.exam.place}</b></div>
+    ${c.place ? html`<div><span>${l.room}</span><b>${c.place.room} · ${l.seat} ${o.number(c.place.seat)}</b></div>` : null}
   </div>
   <div class="rules"><h4>${l.rulesTitle}</h4><ol>${rules.map((r) => html`<li>${r}</li>`)}</ol></div>
   <div class="signs">

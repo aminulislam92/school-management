@@ -7,12 +7,14 @@ import { toEnglishDigits } from "@/lib/bangla";
 import type { MarksSplit } from "./marks-split";
 
 export type SubjectSetup = { type: SubjectType; groupId: number | null }; // the class's ClassSubject rows for one subject
-export type SubjectInfo = { id: number; paperOfId: number | null; religion: Religion | null };
+/** `irregularOnly`: an exam's old-curriculum subject only irregular candidates who chose it sit (T8.8). */
+export type SubjectInfo = { id: number; paperOfId: number | null; religion: Religion | null; irregularOnly?: boolean };
 /** `only`: an irregular board candidate's own subjects (a two-paper subject as its parent); null / missing = the usual rules. */
 export type StudentInfo = { groupId: number | null; religion: Religion; electives: readonly number[]; optionalSubjectId: number | null; only?: readonly number[] | null };
 
 /** Does this student sit this subject? A subject no longer in academic setup: everyone (nothing is hidden by surprise). */
 export function sitsSubject(subject: SubjectInfo, setup: readonly SubjectSetup[], s: StudentInfo): boolean {
+  if (subject.irregularOnly && !s.only) return false; // regular students, and candidates sitting the current subjects
   if (s.only) return s.only.includes(subject.paperOfId ?? subject.id) || s.only.includes(subject.id);
   const mine = setup.filter((r) => r.groupId === null || r.groupId === s.groupId);
   if (setup.length === 0) return true;

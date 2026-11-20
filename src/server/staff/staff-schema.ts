@@ -47,10 +47,12 @@ export const StaffInput = z.object({
     .transform(digitsOnly)
     .refine((s) => s === "" || /^\d{4,12}$/.test(s), { message: "indexNo" })
     .transform((s) => s || null),
+  // pay grade, e.g. "১০" or "10" (the leave register shows it); the CSV import leaves it out
+  grade: z.string().trim().max(20, { message: "grade" }).optional().transform((s) => s || null),
 });
 export type StaffInput = z.infer<typeof StaffInput>;
 
-export const STAFF_FIELDS = ["nameBn", "nameEn", "designation", "phone", "email", "joiningDate", "qualification", "indexNo"] as const;
+export const STAFF_FIELDS = ["nameBn", "nameEn", "designation", "phone", "email", "joiningDate", "qualification", "indexNo", "grade"] as const;
 export const staffFormValues = (f: FormData) => Object.fromEntries(STAFF_FIELDS.map((k) => [k, String(f.get(k) ?? "")]));
 
 /** zod issues → { phone: "phone", nameEn: "nameEn" } */

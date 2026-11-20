@@ -11,9 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toEnglishDigits } from "@/lib/bangla";
 import type { GridState, ResetState } from "@/server/exams/exam-actions";
 import { SPLIT_FIELDS } from "@/server/exams/exam-schema";
+import { MARKS_MODES } from "@/server/services/exam-rules";
 
 export type GridRow = {
-  id: number; code: string; name: string; examDate: string | null; marks: number;
+  id: number; code: string; name: string; irregularOnly?: boolean; examDate: string | null; marks: number;
+  // T9.1: the exam's switches (only a compulsory subject has marks / counts)
+  compulsory: boolean; marksMode: string; counts: boolean; inRoutine: boolean;
   writtenFull: number; writtenPass: number; mcqFull: number; mcqPass: number; practicalFull: number; practicalPass: number;
 };
 
@@ -24,7 +27,9 @@ export function SubjectGrid({ action, rows }: { action: (prev: GridState, formDa
   const value = (r: GridRow, f: string) => state.values?.[`${r.id}:${f}`] ?? String((r as Record<string, unknown>)[f] ?? "");
   const totalOf = (r: GridRow) => r.writtenFull + r.mcqFull + r.practicalFull;
   const [totals, setTotals] = useState<Record<number, number>>(() => Object.fromEntries(rows.map((r) => [r.id, totalOf(r)])));
-  const sig = rows.map((r) => `${r.id}:${totalOf(r)}:${r.writtenPass}:${r.mcqPass}:${r.practicalPass}:${r.examDate}`).join(",");
+  const sig = rows.map((r) => `${r.id}:${totalOf(r)}:${r.writtenPass}:${r.mcqPass}:${r.practicalPass}:${r.examDate}:${r.marksMode}:${r.counts}:${r.inRoutine}`).join(",");
+  // after a refused save the boxes show what was sent (an unticked box isn't sent at all)
+  const ticked = (r: GridRow, f: "counts" | "inRoutine") => (state.values ? state.values[`${r.id}:${f}`] === "on" : r[f]);
 
   const recount = (form: HTMLFormElement, id: number) => {
     const n = (f: string) => Number(toEnglishDigits((form.elements.namedItem(`${id}:${f}`) as HTMLInputElement | null)?.value ?? "")) || 0;
@@ -53,6 +58,7 @@ export function SubjectGrid({ action, rows }: { action: (prev: GridState, formDa
               <TableHead colSpan={2} className="text-center">{t("parts.mcq")}</TableHead>
               <TableHead colSpan={2} className="text-center">{t("parts.practical")}</TableHead>
               <TableHead rowSpan={2} className="text-right">{t("total")}</TableHead>
+              <TableHead rowSpan={2}>{t("rules")}</TableHead>
             </TableRow>
             <TableRow>
               {["written", "mcq", "practical"].flatMap((p) => [
@@ -68,6 +74,11 @@ export function SubjectGrid({ action, rows }: { action: (prev: GridState, formDa
                 <TableRow key={r.id} data-subject={r.code} className={error ? "bg-destructive/5" : undefined}>
                   <TableCell>
                     <span className="font-medium">{r.name}</span> <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
+                    {r.irregularOnly && (
+                      <span className="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100" title={t("irregularOnlyHint")} data-irregular-only>
+                        {t("irregularOnly")}
+                      </span>
+                    )}
                     {r.marks > 0 && <div className="text-xs text-muted-foreground">{t("marksEntered", { n: r.marks })}</div>}
                     {error && <div className="text-xs text-destructive" role="alert">{t(`gridErrors.${error}`)}</div>}
                   </TableCell>
@@ -88,6 +99,28 @@ export function SubjectGrid({ action, rows }: { action: (prev: GridState, formDa
                   ))}
                   <TableCell className="text-right font-medium tabular-nums" data-total>
                     {format.number(totals[r.id] ?? totalOf(r))}
+                  </TableCell>
+                  <TableCell className="min-w-40 space-y-1 text-xs" data-rules>
+                    <input type="hidden" name={`${r.id}:rules`} value="1" />
+                    {r.compulsory && (
+                      <>
+                        <select name={`${r.id}:marksMode`} defaultValue={value(r, "marksMode")} aria-label={t("marksMode")} className="h-7 w-full rounded-md border border-input bg-transparent px-1 text-xs">
+                          {MARKS_MODES.map((m) => (
+                            <option key={m} value={m}>
+                              {t(`marksModes.${m}`)}
+                            </option>
+                          ))}
+                        </select>
+                        <label className="flex items-center gap-1.5" title={t("countsHint")}>
+                          <input type="checkbox" name={`${r.id}:counts`} defaultChecked={ticked(r, "counts")} className="size-3.5" />
+                          {t("countsShort")}
+                        </label>
+                      </>
+                    )}
+                    <label className="flex items-center gap-1.5" title={t("inRoutineHint")}>
+                      <input type="checkbox" name={`${r.id}:inRoutine`} defaultChecked={ticked(r, "inRoutine")} className="size-3.5" />
+                      {t("inRoutineShort")}
+                    </label>
                   </TableCell>
                 </TableRow>
               );

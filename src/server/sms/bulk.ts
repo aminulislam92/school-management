@@ -88,7 +88,7 @@ async function recipients(sdb: SchoolDb, school: SmsSchool, input: BulkInput, to
 }
 
 /** Leave out what was already queued or sent (the same send twice; a due reminder already sent today). */
-async function fresh(sdb: SchoolDb, items: SmsItem[]) {
+export async function fresh(sdb: SchoolDb, items: SmsItem[]) {
   const keys = items.map((i) => i.refKey!);
   const had = new Set<string>();
   for (let i = 0; i < keys.length; i += 1000) {
