@@ -853,6 +853,26 @@
       "PRIMARY": "Primary (1–5)",
       "SECONDARY": "Secondary (6–10)",
       "HIGHER_SECONDARY": "Higher secondary (11–12)"
+    },
+    "oldSplit": {
+      "title": "Marks split on the old curriculum (irregular candidates)",
+      "hint": "When the subject is in no class's setup but an irregular candidate sits it, the school's exams use this split. Empty: the split it last had in an exam, else 100 written. Empty pass = 33%.",
+      "full": "Full marks",
+      "pass": "Pass",
+      "parts": {
+        "written": "Written/creative",
+        "mcq": "MCQ",
+        "practical": "Practical"
+      },
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "noMarks": "Give marks to at least one part.",
+        "tooMany": "The total can't be above 200.",
+        "passAboveFull": "A pass mark can't be above the full marks.",
+        "negative": "Whole numbers from 0 only.",
+        "notFound": "Subject not found."
+      }
     }
   },
   "classSubjects": {
@@ -2562,7 +2582,9 @@
     "toMarks": "Enter marks",
     "resultConfig": "Result rules",
     "resultProcess": "Process results",
-    "toAdmitCards": "Admit cards & seat plan"
+    "toAdmitCards": "Admit cards & seat plan",
+    "irregularOnly": "irregular only",
+    "irregularOnlyHint": "An old-curriculum subject: only on the sheets and results of the irregular candidates who sit it."
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -6135,7 +6157,10 @@
     "studentId": "Student ID",
     "group": "Group",
     "phone": "Guardian's mobile",
-    "feeDue": "Fee due"
+    "feeDue": "Fee due",
+    "oldList": "On the old curriculum (tick the subjects)",
+    "oldListHint": "A student of the earlier curriculum: switched-off subjects, or ones the class doesn't have, can be ticked too. Even when they sit everything, tick each; the whole fee still applies.",
+    "oldSubjects": "Old curriculum subjects"
   },
   "gradeScales": {
     "title": "Grade scales",

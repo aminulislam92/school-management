@@ -13,7 +13,7 @@ import type { GridState, ResetState } from "@/server/exams/exam-actions";
 import { SPLIT_FIELDS } from "@/server/exams/exam-schema";
 
 export type GridRow = {
-  id: number; code: string; name: string; examDate: string | null; marks: number;
+  id: number; code: string; name: string; irregularOnly?: boolean; examDate: string | null; marks: number;
   writtenFull: number; writtenPass: number; mcqFull: number; mcqPass: number; practicalFull: number; practicalPass: number;
 };
 
@@ -68,6 +68,11 @@ export function SubjectGrid({ action, rows }: { action: (prev: GridState, formDa
                 <TableRow key={r.id} data-subject={r.code} className={error ? "bg-destructive/5" : undefined}>
                   <TableCell>
                     <span className="font-medium">{r.name}</span> <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
+                    {r.irregularOnly && (
+                      <span className="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100" title={t("irregularOnlyHint")} data-irregular-only>
+                        {t("irregularOnly")}
+                      </span>
+                    )}
                     {r.marks > 0 && <div className="text-xs text-muted-foreground">{t("marksEntered", { n: r.marks })}</div>}
                     {error && <div className="text-xs text-destructive" role="alert">{t(`gridErrors.${error}`)}</div>}
                   </TableCell>

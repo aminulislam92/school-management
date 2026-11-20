@@ -7,7 +7,8 @@ import { assertPermission } from "@/server/auth/dal";
 import type { NamedFormState, RowActionState } from "./class-actions";
 import { parseEditSubjectForm, parseNewSubjectForm, SUBJECT_FIELDS } from "./subject-schema";
 import { parseSubjectCsv } from "./subject-import-schema";
-import { createSubject, deleteSubject, importSubjects, planSubjectImport, setSubjectActive, updateSubject, type PlannedLine } from "./subjects";
+import { createSubject, deleteSubject, importSubjects, planSubjectImport, saveOldSplit, setSubjectActive, updateSubject, type PlannedLine } from "./subjects";
+import { parseSplitForm } from "@/server/exams/irregular-schema";
 
 const PATH = "/admin/academic/subjects";
 
@@ -80,4 +81,18 @@ export async function importSubjectsAction(_prev: ImportState, formData: FormDat
   const r = await importSubjects(sdb, schoolId, parsed.lines, user.id);
   revalidatePath(PATH);
   return { lines: r.plan, added: r.added, saved: true, at: Date.now() };
+}
+
+export type OldSplitState = { error?: string; values?: Record<string, string>; saved?: boolean; at?: number };
+
+/** T8.8: the split for irregular candidates' exams once the subject is out of the setup (bound: id). */
+export async function saveOldSplitAction(id: number, _prev: OldSplitState, formData: FormData): Promise<OldSplitState> {
+  const { user, schoolId, sdb } = await context();
+  const values = Object.fromEntries(["writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass"].map((k) => [k, String(formData.get(k) ?? "")]));
+  const p = parseSplitForm(values);
+  if (!p.ok) return { error: p.error, values, at: Date.now() };
+  const r = await saveOldSplit(sdb, schoolId, id, p.split, user.id);
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  revalidatePath(`${PATH}/${id}/edit`);
+  return { saved: true, at: Date.now() };
 }

@@ -21,24 +21,26 @@ export const CandidateInput = z
     regSession: z.string().default("").transform((s) => toEnglishDigits(s).trim()).refine((s) => s === "" || REG_SESSION.test(s), { message: "regSession" }).transform((s) => s || null),
     prevGpa: z.string().default("").transform((s) => toEnglishDigits(s).trim()).refine((s) => s === "" || (/^[1-5](\.\d{1,2})?$/.test(s) && Number(s) <= 5), { message: "gpa" }).transform((s) => (s ? Number(s).toFixed(2) : null)),
     allSubjects: z.string().default("").transform((v) => v === "on"),
+    // T8.8: on the old curriculum — the subjects are ticked one by one, whatever the kind
+    oldList: z.string().default("").transform((v) => v === "on"),
     subjectIds: z.array(z.string()).default([]).transform((a) => [...new Set(a.map(Number).filter((n) => Number.isInteger(n) && n > 0))]),
     sectionId: z.coerce.number({ message: "section" }).int({ message: "section" }).positive({ message: "section" }),
     feeAmount: z.string().default("").transform((s) => parseAmount(toEnglishDigits(s).replace(/,/g, "").trim() || "0")).refine((s) => s !== null && s !== "", { message: "fee" }).transform((s) => s!),
     note: z.string().default("").transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().max(300, { message: "long" })).transform((s) => s || null),
   })
   .superRefine((c, ctx) => {
-    if (c.kind === "FAILED" && !c.allSubjects && c.subjectIds.length === 0) ctx.addIssue({ code: "custom", message: "subjects", path: ["subjectIds"] });
+    if ((c.oldList || (c.kind === "FAILED" && !c.allSubjects)) && c.subjectIds.length === 0) ctx.addIssue({ code: "custom", message: "subjects", path: ["subjectIds"] });
     if ((c.kind === "FAILED" || c.kind === "IMPROVEMENT") && c.prevYear === null) ctx.addIssue({ code: "custom", message: "prevYear", path: ["prevYear"] });
     if (c.prevYear !== null && c.prevYear >= c.examYear) ctx.addIssue({ code: "custom", message: "prevYearAfter", path: ["prevYear"] });
   })
   // the kinds that sit everything do; a partial form's subjects are only kept when partial
   .transform((c) => {
-    const all = sitsAll(c.kind) || c.allSubjects;
+    const all = !c.oldList && (sitsAll(c.kind) || c.allSubjects);
     return { ...c, allSubjects: all, subjectIds: all ? [] : c.subjectIds, prevGpa: c.kind === "IMPROVEMENT" ? c.prevGpa : null };
   });
 export type CandidateInput = z.infer<typeof CandidateInput>;
 
-export const CANDIDATE_FIELDS = ["kind", "examYear", "prevYear", "prevRoll", "regNo", "regSession", "prevGpa", "allSubjects", "sectionId", "feeAmount", "note"] as const;
+export const CANDIDATE_FIELDS = ["kind", "examYear", "prevYear", "prevRoll", "regNo", "regSession", "prevGpa", "allSubjects", "oldList", "sectionId", "feeAmount", "note"] as const;
 
 /** The form → checked input, or errors keyed by field name. */
 export function parseCandidateForm(f: FormData): { ok: true; data: CandidateInput } | { ok: false; errors: Record<string, string> } {

@@ -90,7 +90,7 @@ async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
     }),
     sdb.examSubject.findMany({
       where: { examId: { in: examIds }, classId: t.classId },
-      select: { id: true, examId: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
+      select: { id: true, examId: true, irregularOnly: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
     }),
     sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true, countsInResult: true, subject: { select: { religion: true } } } }),
   ]);
@@ -109,7 +109,7 @@ type ExamSubject = Loaded["examSubjects"][number];
 function studentSubjects(s: Student, d: Loaded) {
   const markOf = new Map(d.marks.filter((m) => m.enrollmentId === s.id).map((m) => [m.examSubjectId, m]));
   const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId, only: onlySubjects(s) };
-  const sits = (es: ExamSubject) => sitsSubject(es.subject, d.setup.filter((r) => r.subjectId === es.subject.id), info);
+  const sits = (es: ExamSubject) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, d.setup.filter((r) => r.subjectId === es.subject.id), info);
   const order = (subjectId: number) => Math.min(...d.setup.filter((r) => r.subjectId === subjectId).map((r) => r.sortOrder), 9999);
   // a subject counts unless the class's setup for this student's group leaves it out (T4.21)
   const counts = (subjectId: number) => {

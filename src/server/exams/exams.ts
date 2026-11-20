@@ -5,6 +5,7 @@
 // A subject that already has marks keeps them: its full marks can't drop below a mark entered,
 // and a class with marks can't be taken out of the exam.
 import "server-only";
+import { addIrregularSubjects } from "./irregular-subjects";
 import type { Level } from "@prisma/client";
 import { dateOnly, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
@@ -41,7 +42,7 @@ export async function getExam(sdb: SchoolDb, id: number) {
       classes: { orderBy: { class: { order: "asc" } }, select: { class: { select: { id: true, nameBn: true, nameEn: true, level: true } } } },
       subjects: {
         orderBy: [{ id: "asc" }],
-        select: { id: true, classId: true, examDate: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true } }, _count: { select: { marks: true } } },
+        select: { id: true, classId: true, examDate: true, irregularOnly: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true } }, _count: { select: { marks: true } } },
       },
       _count: { select: { invoices: true, resultBatches: true } },
     },
@@ -67,7 +68,10 @@ async function checkSessionAndClasses(sdb: SchoolDb, input: ExamInput) {
   return { session, classes };
 }
 
-/** The class's subjects from academic setup, one per subject (a subject set for several groups once). */
+/**
+ * The class's subjects from academic setup, one per subject (a subject set for several groups
+ * once), and the old-curriculum subjects its irregular board candidates sit (T8.8).
+ */
 async function copySubjects(tx: Tx, examId: number, classIds: number[]) {
   if (classIds.length === 0) return 0;
   const rows = await tx.classSubject.findMany({
@@ -78,7 +82,7 @@ async function copySubjects(tx: Tx, examId: number, classIds: number[]) {
   const seen = new Set<string>();
   const data = rows.filter((r) => !seen.has(`${r.classId}:${r.subjectId}`) && seen.add(`${r.classId}:${r.subjectId}`)).map((r) => ({ examId, ...r }));
   if (data.length) await tx.examSubject.createMany({ data });
-  return data.length;
+  return data.length + (await addIrregularSubjects(tx, examId, classIds));
 }
 
 export async function createExam(sdb: SchoolDb, schoolId: number, input: ExamInput, actorId: number): Promise<ExamResult> {
@@ -213,6 +217,7 @@ export async function resetExamSubjects(sdb: SchoolDb, schoolId: number, examId:
         updated++;
       }
     }
+    added += await addIrregularSubjects(tx, examId, [classId]); // irregular candidates' old-curriculum subjects (T8.8)
     await audit(tx, { schoolId, userId: actorId, action: "RESET", entity: "ExamSubject", entityId: `${examId}:${classId}`, after: { exam: e.name, classId, updated, added } });
   });
   return { ok: true as const, updated, added };

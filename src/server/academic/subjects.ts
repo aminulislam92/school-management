@@ -1,6 +1,9 @@
 // Subjects of one school (ADMIN). Always called with `sdb`.
 import "server-only";
+import { Prisma } from "@prisma/client";
+import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import type { MarksSplit } from "@/server/services/marks-split";
 import { codesOf, type ImportLine } from "./subject-import-schema";
 import { clashingStages, combinedCode, fitsLevel, paperNames, type EditSubjectInput, type NewSubjectInput, type SubjectStage } from "./subject-schema";
 
@@ -34,8 +37,24 @@ export type SubjectRow = Awaited<ReturnType<typeof listSubjects>>[number];
 export function getSubject(sdb: SchoolDb, id: number) {
   return sdb.subject.findUnique({
     where: { id },
-    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, stage: true, isActive: true },
+    select: { id: true, nameBn: true, nameEn: true, code: true, isCombined: true, paperOfId: true, religion: true, stage: true, isActive: true, oldSplit: true },
   });
+}
+
+/**
+ * T8.8: the marks split an irregular candidate's school exam uses for this subject once it is no
+ * longer in a class's setup (null = forget it: the split it last had in an exam, else 100 written).
+ * Not for a two-paper subject itself — each paper has its own.
+ */
+export async function saveOldSplit(sdb: SchoolDb, schoolId: number, id: number, split: MarksSplit | null, actorId: number): Promise<{ ok: true; changed: boolean } | { ok: false; error: string }> {
+  const s = await getSubject(sdb, id);
+  if (!s || s.isCombined) return { ok: false, error: "notFound" };
+  if (JSON.stringify(s.oldSplit ?? null) === JSON.stringify(split)) return { ok: true, changed: false };
+  await sdb.$transaction(async (tx) => {
+    await tx.subject.update({ where: { id }, data: { oldSplit: split ?? Prisma.DbNull } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Subject", entityId: `${id} ${s.code}`, before: { oldSplit: s.oldSplit ? JSON.stringify(s.oldSplit) : null }, after: { oldSplit: split ? JSON.stringify(split) : null } });
+  });
+  return { ok: true, changed: true };
 }
 
 /** Which of these codes another subject already has in a stage that clashes with `stage`. */

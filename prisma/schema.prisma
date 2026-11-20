@@ -936,6 +936,10 @@ model Subject {
   religion   Religion? // set for religion subjects
   stage      SubjectStage @default(ALL) // a paper has its parent's
   isActive   Boolean   @default(true)
+  // T8.8: the marks split an irregular candidate's school exam uses when the subject is no longer
+  // in the class's setup (old curriculum): { writtenFull, writtenPass, mcqFull, … }; null = the
+  // split it last had in an exam, else 100 written
+  oldSplit   Json?
 
   school            School                     @relation(fields: [schoolId], references: [id])
   paperOf           Subject?                   @relation("SubjectPapers", fields: [paperOfId], references: [id])
@@ -1523,6 +1527,9 @@ model ExamSubject {
   mcqPass       Int       @default(0)
   practicalFull Int       @default(0)
   practicalPass Int       @default(0)
+  // T8.8: an old-curriculum subject only irregular board candidates sit (not in the class's setup):
+  // regular students never sit it, and it is never in their sheets or results
+  irregularOnly Boolean   @default(false)
 
   exam    Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   class   SchoolClass @relation(fields: [classId], references: [id])

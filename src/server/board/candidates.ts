@@ -11,6 +11,11 @@
 // while attendance, monthly fees, promotion and the class lists — which all look at ACTIVE
 // enrollments — leave it out. A regular student of the class can be made irregular (their
 // enrollment changes; removing them gives it back).
+//
+// Old curriculum (T8.8): besides the board class's subjects, a candidate may sit subjects the
+// class no longer has — switched off, or of the board's stage but not in the class's setup
+// (`old: true`). Then they have their own list even when their kind sits everything, and the
+// school's exams get those subjects as "irregular only" (exams/irregular-subjects.ts).
 import "server-only";
 import { Prisma, type BoardCandidateKind, type BoardCandidateStage, type BoardExam } from "@prisma/client";
 import { amountText } from "@/lib/money";
@@ -19,6 +24,8 @@ import { audit } from "@/server/audit";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import type { SchoolDb } from "@/server/db/school-db";
 import { boardClassOf, candidateFee, candidateWarnings, nextIrregularRoll } from "@/server/services/board";
+import { fitsLevel } from "@/server/academic/subject-schema";
+import { addIrregularSubjectsToSession } from "@/server/exams/irregular-subjects";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { interpretSearch, searchWhere } from "@/server/students/list-query";
 import type { CandidateInput } from "./board-schema";
@@ -49,12 +56,23 @@ export async function boardSetup(sdb: SchoolDb, exam: BoardExam) {
     sdb.boardFeeRule.findMany({ where: { exam }, select: { kind: true, amount: true, perSubject: true } }),
   ]);
   // one row per subject as the board counts it: a paper → its two-paper parent
-  const subjects = new Map<number, { id: number; code: string; nameBn: string; nameEn: string; religion: string | null; type: string; groupIds: (number | null)[] }>();
+  const subjects = new Map<number, { id: number; code: string; nameBn: string; nameEn: string; religion: string | null; type: string; groupIds: (number | null)[]; old: boolean }>();
   for (const r of rows) {
     const s = r.subject.paperOf ?? r.subject;
     const had = subjects.get(s.id);
     if (had) had.groupIds.push(r.groupId);
-    else subjects.set(s.id, { id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, religion: s.religion, type: r.type, groupIds: [r.groupId] });
+    else subjects.set(s.id, { id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, religion: s.religion, type: r.type, groupIds: [r.groupId], old: false });
+  }
+  // the old curriculum: switched-off subjects of this stage, and this stage's subjects the class
+  // doesn't have (an "all stages" subject only when switched off — Bangla is everyone's)
+  const others = await sdb.subject.findMany({
+    where: { paperOfId: null, id: { notIn: [...subjects.keys()] } },
+    orderBy: { code: "asc" },
+    select: { id: true, code: true, nameBn: true, nameEn: true, religion: true, stage: true, isActive: true },
+  });
+  for (const s of others) {
+    if (!fitsLevel(s.stage, cls.level) || (s.isActive && s.stage === "ALL")) continue;
+    subjects.set(s.id, { id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, religion: s.religion, type: s.religion ? "RELIGION" : "COMPULSORY", groupIds: [null], old: true });
   }
   return {
     exam, cls, session, sections, groups,
@@ -173,6 +191,7 @@ export async function addCandidate(sdb: SchoolDb, schoolId: number, exam: BoardE
         schoolId, userId: actorId, action: "CREATE", entity: "BoardCandidate", entityId: c.id,
         after: { student: s.studentCode, exam, examYear: input.examYear, kind: input.kind, subjects: subjectCodes(setup, input), fee: input.feeAmount, converted: !!cur },
       });
+      await addIrregularSubjectsToSession(tx, session.id, setup.cls.id); // old-curriculum subjects into this session's exams
       return c.id;
     });
     return { ok: true, id };
@@ -227,6 +246,7 @@ export async function updateCandidate(sdb: SchoolDb, schoolId: number, id: numbe
     }
     if (invoice && invoice.status !== "CANCELLED" && toPaisa(input.feeAmount) !== toPaisa(amountText(invoice.totalAmount))) await refee(tx, invoice, input.feeAmount, actorId);
     await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "BoardCandidate", entityId: id, before, after });
+    await addIrregularSubjectsToSession(tx, c.enrollment.sessionId, setup.cls.id);
   });
   return { ok: true };
 }

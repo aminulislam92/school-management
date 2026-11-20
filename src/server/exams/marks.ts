@@ -31,7 +31,7 @@ async function examForMarks(sdb: SchoolDb, examId: number) {
       classes: { select: { classId: true } },
       subjects: {
         orderBy: { id: "asc" },
-        select: { id: true, classId: true, examDate: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
+        select: { id: true, classId: true, examDate: true, irregularOnly: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
       },
     },
   });
@@ -53,9 +53,16 @@ async function allowedPairs(sdb: SchoolDb, user: MarksUser, exam: NonNullable<Aw
       for (const r of rows) assigned.add(`${r.sectionId}:${r.subjectId}`);
     }
   }
+  // an old-curriculum subject (T8.8): a sheet only in sections with an irregular candidate who sits it
+  const takers = new Set<string>();
+  if (exam.subjects.some((s) => s.irregularOnly)) {
+    const irregulars = await sdb.enrollment.findMany({ where: { sessionId: exam.sessionId, status: "IRREGULAR", sectionId: { in: sections.map((s) => s.id) } }, select: { sectionId: true, ...ONLY_SELECT } });
+    for (const e of irregulars) for (const id of onlySubjects(e) ?? []) takers.add(`${e.sectionId}:${id}`);
+  }
   const pairs: { section: (typeof sections)[number]; examSubject: (typeof exam.subjects)[number] }[] = [];
   for (const section of sections) {
     for (const es of exam.subjects.filter((s) => s.classId === section.classId)) {
+      if (es.irregularOnly && !takers.has(`${section.id}:${es.subject.paperOfId ?? es.subject.id}`) && !takers.has(`${section.id}:${es.subject.id}`)) continue;
       if (assigned && !assigned.has(`${section.id}:${es.subject.id}`)) continue;
       if (!assigned && !section.isActive) continue;
       pairs.push({ section, examSubject: es });
@@ -133,17 +140,17 @@ export async function markSheet(sdb: SchoolDb, user: MarksUser, examId: number, 
       // An irregular board candidate sits with the class, only in their own subjects.
       const sitting = e.status === "ACTIVE" || e.status === "IRREGULAR";
       if (!sitting && !markOf.has(e.id)) return false;
-      return sitsSubject(es.subject, setup, { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) });
+      return sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, setup, { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) });
     })
     .map((e) => ({
       enrollmentId: e.id, roll: e.roll, studentCode: e.student.studentCode, nameBn: e.student.nameBn, nameEn: e.student.nameEn,
       left: e.status !== "ACTIVE" && e.status !== "IRREGULAR", irregular: e.status === "IRREGULAR", mark: markOf.get(e.id) ?? null,
     }));
-  const { subject, id, classId, examDate, ...split } = es;
+  const { subject, id, classId, examDate, irregularOnly, ...split } = es;
   return {
     exam: { id: exam.id, name: exam.name, marksLocked: exam.marksLocked, marksDeadline: exam.marksDeadline },
     section: { id: pair.section.id, name: pair.section.name, class: pair.section.class },
-    examSubject: { id, classId, examDate, subject, split },
+    examSubject: { id, classId, examDate, subject, split, irregularOnly },
     students,
   };
 }

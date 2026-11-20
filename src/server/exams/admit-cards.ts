@@ -79,7 +79,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
   const [examSubjects, setup, school] = await Promise.all([
     sdb.examSubject.findMany({
       where: { examId, classId: { in: used } },
-      select: { classId: true, examDate: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
+      select: { classId: true, examDate: true, irregularOnly: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
     }),
     sdb.classSubject.findMany({ where: { classId: { in: used } }, select: { classId: true, subjectId: true, type: true, groupId: true, sortOrder: true } }),
     // sdb limits School to this school's own row.
@@ -92,7 +92,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
     const info = { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) };
     const rows = examSubjects
       .filter((es) => es.classId === e.classId)
-      .filter((es) => sitsSubject(es.subject, setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
+      .filter((es) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
       .map((es) => ({
         code: es.subject.code, nameBn: es.subject.nameBn, nameEn: es.subject.nameEn, date: es.examDate && ymdOf(es.examDate),
         order: Math.min(...setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id).map((r) => r.sortOrder), 9999),

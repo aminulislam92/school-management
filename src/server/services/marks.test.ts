@@ -13,6 +13,13 @@ describe("who sits a subject", () => {
     expect(sitsSubject(sub(1361, { paperOfId: 136 }), [{ type: "OPTIONAL", groupId: 1 }], only)).toBe(true);
     expect(sitsSubject(sub(107), [{ type: "COMPULSORY", groupId: null }], student({ only: null }))).toBe(true);
   });
+  it("an old-curriculum subject only irregulars chose (T8.8): nobody else sits it", () => {
+    const old = { ...sub(156), irregularOnly: true };
+    expect(sitsSubject(old, [], student({ only: [156, 101] }))).toBe(true);
+    expect(sitsSubject(old, [], student({ only: [101] }))).toBe(false);
+    expect(sitsSubject(old, [], student())).toBe(false); // a regular student (a subject not in setup is otherwise everyone's)
+    expect(sitsSubject(sub(156), [], student())).toBe(true);
+  });
   it("compulsory: everyone, or only the subject's group", () => {
     expect(sitsSubject(sub(1), [{ type: "COMPULSORY", groupId: null }], student())).toBe(true);
     expect(sitsSubject(sub(2), [{ type: "COMPULSORY", groupId: 7 }], student({ groupId: 7 }))).toBe(true);
