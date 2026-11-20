@@ -23,6 +23,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { lapsed } from "@/server/services/admission-deadline";
 import { docsNotSeen } from "./admission-docs";
 import { settleAdmissionFee } from "./admission-fee";
+import { quotaSeats, quotasOn, readQuotas } from "./quota-schema";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
 import { AdmissionInput } from "@/server/students/admission-schema";
 import { admitStudent } from "@/server/students/admission";
@@ -61,7 +62,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
         id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
-        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true, documents: { select: { kind: true, seenAt: true } },
+        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true, documents: { select: { kind: true, seenAt: true } }, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true,
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -129,7 +130,7 @@ export async function saveExamMarks(sdb: SchoolDb, schoolId: number, seatId: num
 
 type RunTx = { admissionApplication: Pick<SchoolDb["admissionApplication"], "updateMany">; admissionSeat: Pick<SchoolDb["admissionSeat"], "update"> };
 async function clearRun(tx: RunTx, seatId: number) {
-  await tx.admissionApplication.updateMany({ where: { seatId, status: { in: CHOSEN } }, data: { status: "PAID", meritPos: null } });
+  await tx.admissionApplication.updateMany({ where: { seatId, status: { in: CHOSEN } }, data: { status: "PAID", meritPos: null, selectedVia: null } });
   await tx.admissionSeat.update({ where: { id: seatId }, data: { selectedAt: null, lotterySeed: null } });
 }
 
@@ -143,23 +144,31 @@ export async function runSelection(sdb: SchoolDb, schoolId: number, seatId: numb
   if (seat.resultAt) return { ok: false, error: "published" };
   if (!closedFor(seat, now)) return { ok: false, error: "stillOpen" };
   if (!Number.isInteger(waitlist) || waitlist < 0 || waitlist > WAITLIST_MAX) return { ok: false, error: "waitlist" };
-  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, sscGpa: true, examMarks: true, examAbsent: true } });
+  const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: IN_RUN } }, select: { id: true, appNo: true, sscGpa: true, examMarks: true, examAbsent: true, quota: true, quotaRefused: true, twinAppNo: true } });
   if (apps.length === 0) return { ok: false, error: "nobody" };
   if (seat.selection === "EXAM") {
     const missing = apps.filter((a) => !a.examAbsent && a.examMarks === null).length;
     if (missing) return { ok: false, error: `marksMissing:${missing}` };
   }
   const seed = seat.selection === "LOTTERY" ? randomBytes(8).toString("hex") : null;
-  const ranked = choose(seat.selection, apps.map((a) => ({ id: a.id, appNo: a.appNo, score: scoreOf(seat.selection, a) })), seat.seats, waitlist, seed ?? "");
+  // T10.5: the circular's quotas (a refused claim counts as none) and twins
+  const rules = readQuotas((await sdb.admissionCircular.findUniqueOrThrow({ where: { id: seat.circularId }, select: { quotas: true } })).quotas);
+  const quotaSeatsHere = quotaSeats(seat.seats, rules);
+  const ranked = choose(
+    seat.selection,
+    apps.map((a) => ({ id: a.id, appNo: a.appNo, score: scoreOf(seat.selection, a), quota: a.quotaRefused ? null : a.quota, twin: a.twinAppNo })),
+    seat.seats, waitlist, seed ?? "",
+    { quotas: quotaSeatsHere, twins: rules.twins },
+  );
   const counts = { SELECTED: 0, WAITING: 0, NOT_SELECTED: 0 };
   for (const r of ranked) counts[r.result]++;
   await sdb.$transaction(async (tx) => {
-    for (const r of ranked) await tx.admissionApplication.update({ where: { id: r.id }, data: { status: r.result, meritPos: r.pos } });
+    for (const r of ranked) await tx.admissionApplication.update({ where: { id: r.id }, data: { status: r.result, meritPos: r.pos, selectedVia: r.result === "SELECTED" ? (r.via ?? null) : null } });
     await tx.admissionSeat.update({ where: { id: seatId }, data: { selectedAt: now, lotterySeed: seed } });
     await tx.auditLog.create({
       data: {
         schoolId, userId: actorId, action: seat.selectedAt ? "RESELECT" : "SELECT", entity: "AdmissionSeat", entityId: String(seatId),
-        after: { class: seat.class.nameEn, how: seat.selection, seats: seat.seats, waitlist, ...counts, ...(seed ? { lotteryCode: seed } : {}), order: ranked.filter((r) => r.pos !== null).slice(0, seat.seats + waitlist).map((r) => apps.find((a) => a.id === r.id)!.appNo).join(",") },
+        after: { class: seat.class.nameEn, how: seat.selection, seats: seat.seats, waitlist, ...counts, ...(seed ? { lotteryCode: seed } : {}), ...(quotasOn(rules) ? { quotas: quotaSeatsHere.map((q) => `${q.kind}:${q.seats}`).join(","), twins: rules.twins } : {}), order: ranked.filter((r) => r.pos !== null).slice(0, seat.seats + waitlist).map((r) => apps.find((a) => a.id === r.id)!.appNo).join(",") },
       },
     });
   }, { timeout: 120_000 });

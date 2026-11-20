@@ -12,7 +12,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
-import { askedKinds, DOC_MAX_BYTES, readSeatDocs, requiredNotSeen, sniffDoc, type DocKind, type SeatDocs } from "./admission-docs-schema";
+import { askedKinds, docsFor, DOC_MAX_BYTES, readSeatDocs, requiredNotSeen, sniffDoc, type DocKind, type SeatDocs } from "./admission-docs-schema";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -40,12 +40,12 @@ export async function applicationDocs(sdb: SchoolDb, applicationId: number) {
   const a = await sdb.admissionApplication.findUnique({
     where: { id: applicationId },
     select: {
-      status: true, seat: { select: { docs: true } },
+      status: true, quota: true, quotaRefused: true, seat: { select: { docs: true } },
       documents: { select: { kind: true, fileKey: true, uploadedAt: true, seenAt: true, seenBy: { select: { email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } } } },
     },
   });
   if (!a) return null;
-  const docs = readSeatDocs(a.seat.docs);
+  const docs = docsFor(readSeatDocs(a.seat.docs), a);
   return {
     status: a.status,
     canUpload: UPLOAD_STATUSES.includes(a.status),
@@ -69,10 +69,10 @@ export type UploadError = "notFound" | "closed" | "kind" | "tooBig" | "type" | "
 /** The parent's upload of one paper, by the token of their copy. */
 export async function uploadDoc(sdb: SchoolDb, schoolId: number, token: string, kind: string, file: Buffer, now = new Date()): Promise<{ ok: true } | { ok: false; error: UploadError }> {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return { ok: false, error: "notFound" };
-  const a = await sdb.admissionApplication.findUnique({ where: { token }, select: { id: true, appNo: true, status: true, seat: { select: { docs: true } }, documents: { select: { kind: true, fileKey: true } } } });
+  const a = await sdb.admissionApplication.findUnique({ where: { token }, select: { id: true, appNo: true, status: true, quota: true, quotaRefused: true, seat: { select: { docs: true } }, documents: { select: { kind: true, fileKey: true } } } });
   if (!a) return { ok: false, error: "notFound" };
   if (!UPLOAD_STATUSES.includes(a.status)) return { ok: false, error: "closed" };
-  if (!askedKinds(readSeatDocs(a.seat.docs)).includes(kind as DocKind)) return { ok: false, error: "kind" };
+  if (!askedKinds(docsFor(readSeatDocs(a.seat.docs), a)).includes(kind as DocKind)) return { ok: false, error: "kind" };
   if (file.length === 0) return { ok: false, error: "empty" };
   if (file.length > DOC_MAX_BYTES) return { ok: false, error: "tooBig" };
   const type = sniffDoc(file);
@@ -108,9 +108,9 @@ export async function uploadDoc(sdb: SchoolDb, schoolId: number, token: string, 
 
 /** The office's ticks: `seen` = the kinds whose original it has seen now (the others are unticked). */
 export async function saveDocChecks(sdb: SchoolDb, schoolId: number, applicationId: number, seen: readonly string[], actorId: number, now = new Date()): Promise<Result & { changed?: number }> {
-  const a = await sdb.admissionApplication.findUnique({ where: { id: applicationId }, select: { id: true, appNo: true, seat: { select: { docs: true } }, documents: { select: { kind: true, seenAt: true } } } });
+  const a = await sdb.admissionApplication.findUnique({ where: { id: applicationId }, select: { id: true, appNo: true, quota: true, quotaRefused: true, seat: { select: { docs: true } }, documents: { select: { kind: true, seenAt: true } } } });
   if (!a) return { ok: false, error: "notFound" };
-  const asked = askedKinds(readSeatDocs(a.seat.docs));
+  const asked = askedKinds(docsFor(readSeatDocs(a.seat.docs), a));
   const before: Record<string, string> = {};
   const after: Record<string, string> = {};
   const changes: { kind: DocKind; on: boolean }[] = [];

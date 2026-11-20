@@ -1,0 +1,7 @@
+-- T10.5: quotas and twins
+ALTER TABLE `AdmissionCircular` ADD COLUMN `quotas` JSON NULL;
+ALTER TABLE `AdmissionApplication`
+  ADD COLUMN `quota` ENUM('CATCHMENT', 'FREEDOM_FIGHTER', 'SIBLING', 'STAFF_CHILD', 'DISABLED') NULL,
+  ADD COLUMN `quotaRefused` BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN `twinAppNo` VARCHAR(20) NULL,
+  ADD COLUMN `selectedVia` VARCHAR(20) NULL;

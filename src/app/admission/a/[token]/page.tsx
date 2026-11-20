@@ -19,6 +19,7 @@ import { examReady } from "@/server/admission/admission-exam";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { admissionFeeState } from "@/server/admission/admission-fee";
 import { applicationDocs } from "@/server/admission/admission-docs";
+import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
 import { toDhakaYmd } from "@/lib/dates";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
@@ -56,6 +57,10 @@ async function Copy({ params, searchParams }: Props) {
   const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
   const docs = await applicationDocs(sdb, a.id); // T10.4
   const docLanded = typeof sp.doc === "string" ? sp.doc : null;
+  // T10.5: a quota and a twin, claimed until the class is chosen (a claim the office refused stays)
+  const quotas = readQuotas(a.circular.quotas);
+  const canClaim = quotasOn(quotas) && (a.status === "SUBMITTED" || a.status === "PAID") && !a.seat.selectedAt && !a.quotaRefused;
+  const quotaLanded = typeof sp.quota === "string" ? sp.quota : null;
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
@@ -202,6 +207,45 @@ async function Copy({ params, searchParams }: Props) {
           <div className="mt-4">
             <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} />
           </div>
+        </section>
+      )}
+
+      {/* Quota and twin (T10.5) */}
+      {quotasOn(quotas) && (canClaim || a.quota || a.twinAppNo) && (
+        <section aria-labelledby="quota-title" className="mt-8 print:hidden" id="quota">
+          <h2 id="quota-title" className="text-2xl font-bold">{t("quota.title")}</h2>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("quota.hint")}</p>
+          {quotaLanded && (
+            <p role="status" className={`mt-3 border-l-4 p-3 text-sm ${quotaLanded === "ok" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="quota-landed" data-landed={quotaLanded}>
+              {t.has(`quota.landed.${quotaLanded}`) ? t(`quota.landed.${quotaLanded}`) : t("quota.landed.quota")}
+            </p>
+          )}
+          {(a.quota || a.twinAppNo) && (
+            <p className="mt-3 text-sm" id="quota-now">
+              {a.quota && <>{t("quota.claimed", { kind: t(`quota.kinds.${a.quota}`) })}{a.quotaRefused ? ` — ${t("quota.refused")}` : ""} </>}
+              {a.twinAppNo && t("quota.twinNamed", { appNo: a.twinAppNo })}
+            </p>
+          )}
+          {canClaim && (
+            <form action={`/api/admission/quota/${encodeURIComponent(token)}`} method="post" className="mt-4 flex flex-wrap items-end gap-3">
+              {quotas.list.length > 0 && (
+                <label className="space-y-1 text-sm">
+                  <span className="block font-medium">{t("quota.pick")}</span>
+                  <select name="quota" defaultValue={a.quota ?? ""} className="h-10 border border-[#AEB7C0] bg-white px-2">
+                    <option value="">{t("quota.none")}</option>
+                    {quotas.list.map((r) => <option key={r.kind} value={r.kind}>{t(`quota.kinds.${r.kind}`)}</option>)}
+                  </select>
+                </label>
+              )}
+              {quotas.twins && (
+                <label className="space-y-1 text-sm">
+                  <span className="block font-medium">{t("quota.twinField")}</span>
+                  <input name="twin" defaultValue={a.twinAppNo ?? ""} placeholder="2027-0012" className="h-10 w-40 border border-[#AEB7C0] bg-white px-2 font-mono" />
+                </label>
+              )}
+              <button type="submit" className="inline-flex h-10 items-center bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)]">{t("quota.save")}</button>
+            </form>
+          )}
         </section>
       )}
 

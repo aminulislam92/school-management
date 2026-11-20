@@ -448,6 +448,8 @@ model AdmissionCircular {
   applyFrom   DateTime // the start of a Dhaka day
   applyTo     DateTime // the end of a Dhaka day
   ageOn       DateTime? @db.Date // the day the age limits are counted on ("4+ on 1 January"); null = applyTo
+  // T10.5: quotas (null / none = off): { list: [{ kind, mode: "PERCENT" | "SEATS", value }], twins }
+  quotas      Json?
   publishedAt DateTime? // null = draft, not on the website
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -490,6 +492,10 @@ model AdmissionSeat {
   examAt      DateTime? // date and time of the test
   examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
   examNote    String?            @db.Text // what to bring / rules, one per line
+  // T10.7: the test's rooms in order, [{ name, seats }] (null = no seat plan); children sit by roll,
+  // room after room. The subjects of the test, [{ name, full }] (null or [] = the total only).
+  examRooms    Json?
+  examSubjects Json?
 
   school       School                 @relation(fields: [schoolId], references: [id])
   circular     AdmissionCircular      @relation(fields: [circularId], references: [id])
@@ -554,6 +560,7 @@ model AdmissionApplication {
   decisionNote       String?           @db.Text // why it was rejected (shown to the parent)
   examMarks          Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
   examAbsent         Boolean           @default(false) // EXAM: did not sit the test (not ranked)
+  examSubjectMarks   Json? // T10.7: { "বাংলা": "40.00", … } when the class's test has subjects; examMarks is their total
   meritPos           Int? // place in the class's order after choosing (1 = first); null = not ranked
   // T10.2: a chosen child's last day to get admitted (the class's when published; their own when
   // called from the waiting list); lapsedAt: taken off because they didn't come in time
@@ -562,6 +569,13 @@ model AdmissionApplication {
   // T10.3: the admission fee paid online — "admission confirmed"; the student is made when the
   // office has seen the papers (the receipt is made then, from the payment)
   confirmedAt        DateTime?
+  // T10.5: the quota claimed (the parent from their copy, or the office), refused by the office
+  // after checking; a twin's / a brother's or sister's application applied together; how the
+  // child got the seat (a quota's kind, "TWIN"; null = the general seats)
+  quota              AdmissionQuota?
+  quotaRefused       Boolean           @default(false)
+  twinAppNo          String?           @db.VarChar(20)
+  selectedVia        String?           @db.VarChar(20)
   studentId          Int?              @unique // ADMITTED: the student made from it
   decidedById        Int? // who accepted / rejected it
   decidedAt          DateTime?
@@ -2012,6 +2026,15 @@ enum AdmissionPayStatus {
   VERIFIED // the money is there: the application is accepted
   REJECTED // the school didn't find the TrxID (the reason is shown to the parent)
   FAILED // the gateway said no / the parent cancelled
+}
+
+// T10.5: the quotas a circular can give seats by (a share of each class's seats, or a number)
+enum AdmissionQuota {
+  CATCHMENT // এলাকা (ক্যাচমেন্ট)
+  FREEDOM_FIGHTER // মুক্তিযোদ্ধার সন্তান
+  SIBLING // সহোদর (ভাই-বোন এই স্কুলে পড়ে)
+  STAFF_CHILD // শিক্ষক-কর্মচারীর সন্তান
+  DISABLED // প্রতিবন্ধী
 }
 
 // T10.4: the papers of an application. A row per kind: the parent's upload (a scan or photo,

@@ -9,10 +9,15 @@
 //   MERIT    SSC GPA (Class Eleven), highest first; no GPA → not ranked.
 // A tie keeps the earlier application first (its number). The first `seats` are SELECTED, the
 // next `waitlist` WAITING (called in order if a selected child doesn't come), the rest NOT_SELECTED.
+// T10.5 quotas: in the same order, each quota first takes its seats from those who claim it (and
+// weren't refused); the rest of the seats — with any a quota couldn't fill — go to everyone left,
+// in order. Twins together: a twin of a chosen child is chosen too (a seat more), if they are
+// ranked. `via` says how: a quota's kind, "TWIN", or null (the general seats).
 import { createHash } from "node:crypto";
 
-export type Candidate = { id: number; appNo: string; score: number | null };
-export type Ranked = { id: number; pos: number | null; result: "SELECTED" | "WAITING" | "NOT_SELECTED" };
+export type Candidate = { id: number; appNo: string; score: number | null; quota?: string | null; twin?: string | null };
+export type Ranked = { id: number; pos: number | null; result: "SELECTED" | "WAITING" | "NOT_SELECTED"; via?: string | null };
+export type ChoiceRules = { quotas: { kind: string; seats: number }[]; twins: boolean };
 
 export const WAITLIST_MAX = 500;
 
@@ -40,7 +45,55 @@ export function splitLists(ordered: readonly Candidate[], all: readonly Candidat
   ];
 }
 
-export function choose(how: "LOTTERY" | "EXAM" | "MERIT", list: readonly Candidate[], seats: number, waitlist: number, seed: string): Ranked[] {
+export function choose(how: "LOTTERY" | "EXAM" | "MERIT", list: readonly Candidate[], seats: number, waitlist: number, seed: string, rules?: ChoiceRules): Ranked[] {
   const ordered = how === "LOTTERY" ? lotteryOrder(seed, list) : meritOrder(list);
-  return splitLists(ordered, list, seats, waitlist);
+  if (!rules || (!rules.quotas.some((q) => q.seats > 0) && !rules.twins)) return splitLists(ordered, list, seats, waitlist);
+  return splitWithQuotas(ordered, list, seats, waitlist, rules);
+}
+
+/** The lists with quotas and twins (T10.5). Places: the chosen in the order, then the waiting, then the rest. */
+export function splitWithQuotas(ordered: readonly Candidate[], all: readonly Candidate[], seats: number, waitlist: number, rules: ChoiceRules): Ranked[] {
+  const via = new Map<number, string | null>();
+  let taken = 0;
+  for (const q of rules.quotas) {
+    for (const c of ordered) {
+      if (taken >= seats || [...via.values()].filter((v) => v === q.kind).length >= q.seats) break;
+      if (c.quota === q.kind && !via.has(c.id)) {
+        via.set(c.id, q.kind);
+        taken++;
+      }
+    }
+  }
+  for (const c of ordered) {
+    if (taken >= seats) break;
+    if (!via.has(c.id)) {
+      via.set(c.id, null);
+      taken++;
+    }
+  }
+  if (rules.twins) {
+    // a pair is linked when either names the other; ranked twins of the chosen come in too (and theirs)
+    const linked = (a: Candidate, b: Candidate) => a.id !== b.id && (a.twin === b.appNo || b.twin === a.appNo);
+    const queue = ordered.filter((c) => via.has(c.id));
+    while (queue.length) {
+      const c = queue.shift()!;
+      for (const p of ordered) {
+        if (!via.has(p.id) && linked(c, p)) {
+          via.set(p.id, "TWIN");
+          queue.push(p);
+        }
+      }
+    }
+  }
+  const chosen = ordered.filter((c) => via.has(c.id));
+  const rest = ordered.filter((c) => !via.has(c.id));
+  const final = [...chosen, ...rest];
+  const placed = new Set(final.map((c) => c.id));
+  return [
+    ...final.map((c, i): Ranked => ({
+      id: c.id, pos: i + 1, via: via.get(c.id) ?? null,
+      result: via.has(c.id) ? "SELECTED" : i - chosen.length < waitlist ? "WAITING" : "NOT_SELECTED",
+    })),
+    ...all.filter((c) => !placed.has(c.id)).map((c): Ranked => ({ id: c.id, pos: null, result: "NOT_SELECTED", via: null })),
+  ];
 }

@@ -23,6 +23,11 @@ export function readSeatDocs(stored: unknown): SeatDocs {
   return out;
 }
 
+/** What one application must give: the class's papers, and a quota's proof (required) when it claims one (T10.5). */
+export function docsFor(seat: SeatDocs, a: { quota: string | null; quotaRefused?: boolean }): SeatDocs {
+  return a.quota && !a.quotaRefused ? { ...seat, QUOTA_PROOF: "REQUIRED" } : seat;
+}
+
 /** The kinds a class asks for, in a fixed order. */
 export const askedKinds = (docs: SeatDocs): DocKind[] => DOC_KINDS.filter((k) => docs[k]);
 

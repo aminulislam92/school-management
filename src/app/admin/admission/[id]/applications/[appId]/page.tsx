@@ -18,6 +18,9 @@ import { feeState } from "@/server/admission/payments";
 import { applicationDocs } from "@/server/admission/admission-docs";
 import { saveDocChecksAction } from "@/server/admission/admission-docs-actions";
 import { DocChecksForm } from "../../../_components/docs-forms";
+import { QuotaClaimForm } from "../../../_components/quota-forms";
+import { setQuotaAction } from "@/server/admission/quota-actions";
+import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { personName } from "@/server/fees/reports";
 import { DecideButton, ReasonForm } from "../../../_components/decision-forms";
@@ -55,6 +58,7 @@ async function Application({ params }: { params: Params }) {
   const t = await getTranslations("onlineAdmission");
   const ta = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const st = feeState(a);
@@ -150,6 +154,21 @@ async function Application({ params }: { params: Params }) {
               {!["SUBMITTED", "PAID", "REJECTED"].includes(a.status) && <p className="text-muted-foreground">{t("decide.later")}</p>}
             </CardContent>
           </Card>
+
+          {quotasOn(readQuotas(a.circular.quotas)) && (
+            <Card id="quota">
+              <CardHeader><CardTitle className="text-base">{t("quotaTitle")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {a.selectedVia && <p className="text-sm font-medium" id="selected-via">{t("selectedVia", { how: a.selectedVia === "TWIN" ? tq("twinSeat") : tq(`kinds.${a.selectedVia}`) })}</p>}
+                <QuotaClaimForm
+                  action={setQuotaAction.bind(null, a.id)}
+                  kinds={readQuotas(a.circular.quotas).list.map((r) => r.kind)}
+                  twins={readQuotas(a.circular.quotas).twins}
+                  quota={a.quota} twin={a.twinAppNo} refused={a.quotaRefused} locked={!!a.seat.resultAt}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           {docs && docs.rows.length > 0 && (
             <Card id="docs">

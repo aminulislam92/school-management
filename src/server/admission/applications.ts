@@ -118,9 +118,9 @@ const fullSelect = {
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
   guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
-  circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
-  meritPos: true, examRoll: true, admitBy: true,
+  seat: { select: { id: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
+  circular: { select: { id: true, title: true, notes: true, applyTo: true, quotas: true, session: { select: { name: true } } } },
+  meritPos: true, examRoll: true, admitBy: true, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true,
 } as const;
 
 /**

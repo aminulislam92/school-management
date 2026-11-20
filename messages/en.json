@@ -5052,7 +5052,9 @@
     "smsApplicants": "SMS to applicants",
     "docsTitle": "Papers",
     "docsNotSeen": "{n, number} required originals not seen yet — the child can't be admitted until they are.",
-    "docSeenBy": "Original seen by {who}, {when}"
+    "docSeenBy": "Original seen by {who}, {when}",
+    "quotaTitle": "Quota and twin",
+    "selectedVia": "Got the seat: {how}"
   },
   "apply": {
     "backHome": "Home",
@@ -5411,6 +5413,33 @@
         "empty": "No file was picked.",
         "kind": "This class doesn't ask for this paper.",
         "closed": "Papers can't be given for this application any more.",
+        "notFound": "Application not found."
+      }
+    },
+    "quota": {
+      "title": "Quota and twin",
+      "hint": "Pick a quota if one applies, and give a twin's or a brother's or sister's application number if they applied together. Give the quota's proof under \"Papers\"; the school checks it.",
+      "pick": "Quota",
+      "none": "No quota",
+      "twinField": "Twin's/sibling's application number",
+      "save": "Save",
+      "claimed": "Quota claimed: {kind}",
+      "refused": "the school didn't accept the claim",
+      "twinNamed": "Twin's/sibling's application: {appNo}",
+      "kinds": {
+        "CATCHMENT": "Catchment area",
+        "FREEDOM_FIGHTER": "Freedom fighter's child",
+        "SIBLING": "Sibling (a brother or sister studies here)",
+        "STAFF_CHILD": "Teacher's or staff member's child",
+        "DISABLED": "Disability"
+      },
+      "landed": {
+        "ok": "Saved.",
+        "quota": "This circular has no such quota.",
+        "twin": "No application of the same class has this number.",
+        "closed": "This can't change any more.",
+        "refused": "The school checked the claim and didn't accept it; contact the school to change it.",
+        "off": "This circular has no quotas.",
         "notFound": "Application not found."
       }
     }
@@ -6804,6 +6833,48 @@
     "saveChecks": "Save ticks",
     "errors": {
       "notFound": "Not found"
+    }
+  },
+  "admissionQuota": {
+    "title": "Quotas",
+    "kinds": {
+      "CATCHMENT": "Catchment area",
+      "FREEDOM_FIGHTER": "Freedom fighter's child",
+      "SIBLING": "Sibling (a brother or sister studies here)",
+      "STAFF_CHILD": "Teacher's or staff member's child",
+      "DISABLED": "Disability"
+    },
+    "value": "Amount",
+    "mode": "As",
+    "modes": {
+      "PERCENT": "% of seats",
+      "SEATS": "seats"
+    },
+    "twins": "Twins / brothers and sisters who applied together are chosen together (one chosen, the other too, a seat more)",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "hint": "A percent is of each class's seats (rounded down). A quota's seats go first to its claimants, in order; any left go to the general list. Can be changed until the choosing is run.",
+    "locked": "A class's result is published, so the quotas can't change any more.",
+    "seatsOf": "{kind} {n, number}",
+    "claim": "Quota claimed",
+    "noQuota": "No quota",
+    "twinField": "Twin's / sibling's application number",
+    "refuse": "Claim not accepted",
+    "saveClaim": "Save",
+    "claimHint": "A quota's proof becomes a required paper. If the proof isn't right, tick \"claim not accepted\" — the child stays in the general list.",
+    "claimLocked": "The result is published; this can't change any more.",
+    "refused": "not accepted",
+    "twinOf": "Twin/sibling: {appNo}",
+    "via": "Seat: {how}",
+    "twinSeat": "with the twin/sibling",
+    "errors": {
+      "value": "Give a number of 1 or more (a percent up to 100)",
+      "over100": "All quotas together can't be over 100%",
+      "published": "The result is published; it can't change",
+      "notFound": "Not found",
+      "quota": "This circular has no such quota",
+      "twin": "No application of the same class has this number"
     }
   }
 }

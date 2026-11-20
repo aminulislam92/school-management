@@ -24,7 +24,7 @@ import { dhakaLocalInput } from "@/server/admission/admission-schema";
 import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-deadline";
 import { seatFeePreview } from "@/server/admission/admission-fee";
-import { readSeatDocs, requiredNotSeen } from "@/server/admission/admission-docs-schema";
+import { docsFor, readSeatDocs, requiredNotSeen } from "@/server/admission/admission-docs-schema";
 import { gatewaysReady, paySettings } from "@/server/admission/payments";
 import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
@@ -65,6 +65,7 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
   const t = await getTranslations("admissionSelect");
   const ts = await getTranslations("apply.statuses");
   const to = await getTranslations("onlineAdmission");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   await connection();
@@ -208,9 +209,16 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                       <td className="px-3 py-2">
                         {name(r)}
                         <span className="block text-xs text-muted-foreground">{r.fatherName}{r.group ? ` · ${name(r.group)}` : ""}</span>
+                        {(r.quota || r.selectedVia || r.twinAppNo) && (
+                          <span className="block text-xs text-muted-foreground" data-quota={r.quota ?? ""} data-via={r.selectedVia ?? ""}>
+                            {r.quota && <>{tq(`kinds.${r.quota}`)}{r.quotaRefused ? ` (${tq("refused")})` : ""}</>}
+                            {r.twinAppNo && <> · {tq("twinOf", { appNo: r.twinAppNo })}</>}
+                            {r.selectedVia && <> · <span className="font-medium text-foreground">{tq("via", { how: r.selectedVia === "TWIN" ? tq("twinSeat") : tq(`kinds.${r.selectedVia}`) })}</span></>}
+                          </span>
+                        )}
                         {r.decisionNote && r.status === "NOT_SELECTED" && <span className="block text-xs text-destructive">{r.decisionNote}</span>}
                         {published && r.status === "SELECTED" && (() => {
-                          const missing = requiredNotSeen(readSeatDocs(seat.docs), r.documents);
+                          const missing = requiredNotSeen(docsFor(readSeatDocs(seat.docs), r), r.documents);
                           return missing.length > 0 && <span className="block text-xs text-amber-700 dark:text-amber-400" data-docs-missing={missing.length}>{t("docsMissing", { n: missing.length })}</span>;
                         })()}
                         {published && r.status === "SELECTED" && r.confirmedAt && (

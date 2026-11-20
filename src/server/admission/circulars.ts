@@ -34,7 +34,7 @@ export async function listCirculars(sdb: SchoolDb) {
 export async function getCircular(sdb: SchoolDb, id: number) {
   const c = await sdb.admissionCircular.findUnique({
     where: { id },
-    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, session: { select: { name: true } }, seats: { select: seatSelect } },
+    select: { id: true, sessionId: true, title: true, notes: true, applyFrom: true, applyTo: true, ageOn: true, publishedAt: true, quotas: true, session: { select: { name: true } }, seats: { select: seatSelect } },
   });
   if (!c) return null;
   const counts = await sdb.admissionApplication.groupBy({ by: ["seatId", "status"], where: { circularId: id }, _count: { _all: true } });

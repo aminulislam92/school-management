@@ -22,6 +22,9 @@ import { AdmissionDashboardCard } from "../_components/admission-dashboard";
 import { SeatDocsForm } from "../_components/docs-forms";
 import { saveSeatDocsAction } from "@/server/admission/admission-docs-actions";
 import { readSeatDocs } from "@/server/admission/admission-docs-schema";
+import { saveQuotasAction } from "@/server/admission/quota-actions";
+import { quotaSeats, readQuotas } from "@/server/admission/quota-schema";
+import { QuotaRulesForm } from "../_components/quota-forms";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
 import { PublishButton } from "../_components/publish-button";
@@ -48,6 +51,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
   const c = Number.isInteger(id) && id > 0 ? await getCircular(sdb, id) : null;
   if (!c) notFound();
   const t = await getTranslations("onlineAdmission");
+  const tq = await getTranslations("admissionQuota");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const [{ sessions, classes }, waiting] = await Promise.all([circularChoices(sdb), waitingPayments(sdb, c.id)]);
@@ -130,6 +134,25 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
           {c.seats.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{t("totalSeats", { n: n(c.seats.reduce((x, s) => x + s.seats, 0)) })}</p>}
         </CardContent>
       </Card>
+
+      {c.seats.length > 0 && (() => {
+        const rules = readQuotas(c.quotas);
+        return (
+          <Card id="quota-card">
+            <CardHeader><CardTitle className="text-base">{tq("title")}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <QuotaRulesForm action={saveQuotasAction.bind(null, c.id)} rules={rules} locked={c.seats.some((s) => !!s.resultAt)} />
+              {rules.list.length > 0 && (
+                <ul className="space-y-0.5 text-xs text-muted-foreground" id="quota-seats">
+                  {c.seats.map((s) => (
+                    <li key={s.id}>{bn ? s.class.nameBn : s.class.nameEn}: {quotaSeats(s.seats, rules).map((q) => tq("seatsOf", { kind: tq(`kinds.${q.kind}`), n: q.seats })).join(", ")}</li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {c.seats.length > 0 && (
         <Card id="seat-docs">
