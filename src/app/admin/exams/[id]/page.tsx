@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, IdCard, Lock, PencilLine } from "lucide-react";
+import { ArrowLeft, CalendarDays, IdCard, Lock, PencilLine } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +81,10 @@ async function Exam({ params, searchParams }: { params: Params; searchParams: Se
         <Link href={`/admin/exams/${exam.id}/admit-cards`} className={buttonVariants({ size: "sm", variant: "outline" })} id="to-admit-cards">
           <IdCard className="size-3.5" />
           {t("toAdmitCards")}
+        </Link>
+        <Link href={`/admin/exams/${exam.id}/routine`} className={buttonVariants({ size: "sm", variant: "outline" })} id="to-routine">
+          <CalendarDays className="size-3.5" />
+          {t("toRoutine")}
         </Link>
         <LockButton action={setMarksLockedAction.bind(null, exam.id, !exam.marksLocked)} locked={exam.marksLocked} />
       </div>

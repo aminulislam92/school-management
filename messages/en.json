@@ -2615,7 +2615,8 @@
     "countsShort": "Counts in result",
     "countsHint": "In pass/fail, GPA, total and merit (only with marks needed).",
     "inRoutineShort": "In routine",
-    "inRoutineHint": "In the exam routine and on the admit card."
+    "inRoutineHint": "In the exam routine and on the admit card.",
+    "toRoutine": "Exam routine"
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -3873,7 +3874,11 @@
     "noClasses": "No classes this day.",
     "free": "Free period",
     "roomLine": "Room {room}",
-    "leaveLink": "Apply for leave"
+    "leaveLink": "Apply for leave",
+    "examRoutineTitle": "Exam routine",
+    "examRoutineLink": "Exam routine",
+    "noExamRoutine": "No exam routine coming up.",
+    "examUndated": "Date to be announced"
   },
   "portalResults": {
     "title": "Results",
@@ -6522,5 +6527,67 @@
     "applyHint": "The class teacher approves or declines it.",
     "daysN": "{n, number} days",
     "noteFromSchool": "The school's note: {note}"
+  },
+  "examRoutine": {
+    "title": "Exam routine",
+    "date": "Date",
+    "usual": "Usual time",
+    "undated": "No date yet",
+    "irregularShort": "Irregular",
+    "headTeacher": "Head teacher",
+    "printed": "Printed",
+    "emptyPdf": "No subject of this exam has a date yet.",
+    "noEngine": "This server can't make PDFs.",
+    "noSubjects": "This exam has no subject with \"in routine\" on. See the subject switches on the exam page.",
+    "sittingTitle": "Usual exam time",
+    "start": "Start",
+    "end": "End",
+    "saveSitting": "Save time",
+    "sittingHint": "Every subject uses this time unless it has its own below. Leave both empty for no time.",
+    "saved": "Saved",
+    "shareTitle": "PDF and notice",
+    "pdf": "PDF / print",
+    "onWebsite": "Show on the school website too",
+    "publish": "Publish as a notice",
+    "publishing": "Publishing…",
+    "publishHint": "Publishes a new notice to everyone with the routine's PDF attached. Publish again after changing the routine.",
+    "published": "Notice published.",
+    "openNotice": "Open the notice",
+    "noticeTitle": "{exam} — exam routine",
+    "noticeBody": "{exam} runs from {from} to {to}. See the attached PDF for the full routine.",
+    "warningsTitle": "Warnings ({n, number})",
+    "weeklyOff": "weekly day off",
+    "warn": {
+      "clash": "{cls}: {a} and {b} overlap on {date}.",
+      "offDay": "{cls}: {code} is on {date}, a day off ({why}).",
+      "outside": "{cls}: {code} is on {date}, outside the exam dates.",
+      "undated": "{cls}: {code} has no date.",
+      "badTime": "{cls}: {code}'s time is wrong (ends before it starts)."
+    },
+    "gridTitle": "Routine (dates × classes)",
+    "noDates": "No subject has a date yet. Set dates below.",
+    "bulkTitle": "Date and time by subject (all classes at once)",
+    "subject": "Subject",
+    "classes": "Classes",
+    "ownSitting": "Own time (optional)",
+    "dateOf": "Date of {code}",
+    "startOf": "{code} start",
+    "endOf": "{code} end",
+    "mixedDate": "Classes have different dates — leave empty to keep them.",
+    "mixedTime": "Classes have different times — leave empty to keep them.",
+    "saveRoutine": "Save routine",
+    "routineHint": "A subject's date goes to every class of this exam. To give one class a different date, set it in that class's subject list on the exam page.",
+    "routineSaved": "{n, plural, =0 {Nothing changed} one {# entry changed} other {# entries changed}}",
+    "errors": {
+      "time": "Not a valid time",
+      "endBeforeStart": "The end must be after the start",
+      "date": "Not a valid date",
+      "notFound": "Exam not found",
+      "empty": "Give a subject a date first",
+      "noEngine": "This server can't make PDFs",
+      "notice": "Couldn't save the notice",
+      "tooBig": "The PDF is too big",
+      "notPdf": "The PDF wasn't made"
+    }
   }
 }

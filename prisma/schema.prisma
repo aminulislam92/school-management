@@ -1498,6 +1498,9 @@ model Exam {
   endDate     DateTime? @db.Date
   marksLocked Boolean   @default(false)
   marksDeadline DateTime? // after it teachers can't enter or change marks without an extension (MarksExtension); null = none
+  // T9.2: the exam's usual sitting ("10:00"–"13:00", 24-hour); a subject may have its own
+  startTime   String?   @db.VarChar(5)
+  endTime     String?   @db.VarChar(5)
   createdAt   DateTime  @default(now())
 
   school            School               @relation(fields: [schoolId], references: [id])
@@ -1548,6 +1551,9 @@ model ExamSubject {
   sits          Json?
   marksMode     MarksMode @default(REQUIRED)
   inRoutine     Boolean   @default(true)
+  // T9.2: this subject's own sitting when it differs from the exam's (two papers on one day)
+  startTime     String?   @db.VarChar(5)
+  endTime       String?   @db.VarChar(5)
 
   exam    Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   class   SchoolClass @relation(fields: [classId], references: [id])
