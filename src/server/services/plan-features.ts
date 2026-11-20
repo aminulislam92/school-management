@@ -13,6 +13,8 @@ export const FEATURE_OF: Partial<Record<Permission, PlanFeature>> = {
   "attendance.take": "attendance",
   "attendance.editPast": "attendance",
   "attendance.report": "attendance",
+  "leave.apply": "attendance",
+  "leave.approve": "attendance",
   "fee.setup": "fees",
   "fee.collect": "fees",
   "payment.void": "fees",

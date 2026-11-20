@@ -11,7 +11,7 @@ import { can, type Permission } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { boardCandidatesWorkbook } from "@/server/export/board";
 import { expensesWorkbook } from "@/server/export/expenses";
-import { admissionApplicationsWorkbook, attendanceMonthWorkbook, auditLogWorkbook, guardiansWorkbook, smsLogWorkbook, staffAttendanceWorkbook, staffWorkbook } from "@/server/export/lists";
+import { admissionApplicationsWorkbook, attendanceMonthWorkbook, auditLogWorkbook, guardiansWorkbook, leaveBalancesWorkbook, smsLogWorkbook, staffAttendanceWorkbook, staffWorkbook } from "@/server/export/lists";
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
 import { resultSheetWorkbook } from "@/server/export/results";
 import { studentsWorkbook } from "@/server/export/students";
@@ -33,6 +33,7 @@ const REPORTS = {
   staff: { permission: "staff.manage", build: staffWorkbook },
   "attendance-month": { permission: "attendance.report", build: attendanceMonthWorkbook }, // ?section=&month= (own sections inside)
   "staff-attendance": { permission: "staff.manage", build: staffAttendanceWorkbook, feature: "attendance" },
+  "leave-balances": { permission: "leave.approve", build: leaveBalancesWorkbook, feature: "attendance" }, // ?year= (T8)
   "sms-log": { permission: "sms.send", build: smsLogWorkbook },
   "audit-log": { permission: "audit.read", build: auditLogWorkbook },
   "admission-applications": { permission: "admission.manage", build: admissionApplicationsWorkbook }, // ?circular=&class=&status=&q=

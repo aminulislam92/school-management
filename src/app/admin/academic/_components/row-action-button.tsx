@@ -23,7 +23,7 @@ export function RowActionButton({
   confirmLabel?: string;
   variant?: "ghost" | "outline" | "default";
   /** Where the refusal messages live in messages/*.json. */
-  errors?: "academicErrors" | "guardianErrors" | "tcErrors" | "staffErrors" | "userErrors" | "gradeScaleErrors";
+  errors?: "academicErrors" | "guardianErrors" | "tcErrors" | "staffErrors" | "userErrors" | "gradeScaleErrors" | "leave.errors";
 }) {
   const t = useTranslations(errors);
   const tf = useTranslations("academicForm");

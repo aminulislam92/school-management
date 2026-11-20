@@ -97,7 +97,8 @@
       "reports": "Reports",
       "admission": "Online admission",
       "superSettings": "Platform settings",
-      "boardExams": "Board exams (irregular)"
+      "boardExams": "Board exams (irregular)",
+      "leave": "Leave"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -135,7 +136,11 @@
     "pendingTitle": "Attendance still to take today: {n, number} sections",
     "marksRequestsTitle": "Requests to enter marks ({n, number})",
     "marksRequestsHint": "Teachers asked to enter marks after the deadline. Approve or decline on the exam's page.",
-    "marksRequestsN": "{n, plural, one {# request} other {# requests}}"
+    "marksRequestsN": "{n, plural, one {# request} other {# requests}}",
+    "leaveTitle": "Staff leave",
+    "leavePending": "{n, number} waiting for an answer — see them",
+    "leaveToday": "On leave today: {n, number}",
+    "leaveUntil": "{type}, until {date}"
   },
   "changePassword": {
     "title": "Change password",
@@ -548,7 +553,9 @@
     "absentStreakDays": "Absent this many school days in a row",
     "absentStreakHint": "They appear on the dashboard list, the guardian gets one \"please contact us\" SMS, then the daily absence SMS stops (3 to 30).",
     "smsOnMarksRequest": "Teachers' requests to enter marks, and the answer",
-    "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits)."
+    "smsOnMarksRequestHint": "SMS to the admins when a request comes, and to the teacher when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnLeaveRequest": "Staff leave applications, and the answer",
+    "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits)."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -1783,7 +1790,8 @@
     },
     "name": "Name",
     "missed": "{n, number} school days this month without attendance:",
-    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day."
+    "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day.",
+    "onLeave": "On approved leave"
   },
   "studentLogin": {
     "title": "Portal login",
@@ -3577,7 +3585,10 @@
       "DUE_REMINDER": "Due reminder",
       "MARKS_REQUEST": "Marks request (to the admins)",
       "MARKS_APPROVED": "Request approved (to the teacher)",
-      "MARKS_DECLINED": "Request declined (to the teacher)"
+      "MARKS_DECLINED": "Request declined (to the teacher)",
+      "LEAVE_REQUEST": "Leave application (to the admins)",
+      "LEAVE_APPROVED": "Leave approved (to the staff member)",
+      "LEAVE_DECLINED": "Leave declined (to the staff member)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3587,7 +3598,10 @@
       "DUE_REMINDER": "Can be used on the Send SMS page for those who owe fees.",
       "MARKS_REQUEST": "To every admin, when a teacher asks to enter marks after the deadline.",
       "MARKS_APPROVED": "To the teacher, when the admin approves.",
-      "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one."
+      "MARKS_DECLINED": "To the teacher, when the admin declines. The admin's reason goes in when there is one.",
+      "LEAVE_REQUEST": "To every admin, when a teacher or staff member applies for leave.",
+      "LEAVE_APPROVED": "To them, when the admin approves (or saves it as approved for them).",
+      "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3605,7 +3619,12 @@
       "teacher_name": "Teacher's name",
       "sheet": "Sheet (class-section, subject)",
       "until": "Until when",
-      "note": "Reason for declining"
+      "note": "Reason for declining",
+      "staff_name": "Teacher / staff name",
+      "leave_type": "Kind of leave",
+      "from": "From",
+      "to": "To",
+      "leave_days": "How many days (school days)"
     },
     "errors": {
       "required": "Write the text.",
@@ -4023,7 +4042,9 @@
       "Subscription": "Subscription",
       "SubscriptionPayment": "Subscription payment",
       "TeacherSubjectAssignment": "Subject teacher",
-      "User": "User / login"
+      "User": "User / login",
+      "LeaveType": "Leave type",
+      "LeaveRequest": "Leave request"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4069,7 +4090,12 @@
       "UNSCHEDULE": "Unscheduled",
       "UPDATE": "Changed",
       "VOID": "Voided",
-      "WAIVE": "Waived"
+      "WAIVE": "Waived",
+      "LEAVE_APPLY": "Leave applied",
+      "LEAVE_APPROVE": "Leave approved",
+      "LEAVE_DECLINE": "Leave declined",
+      "LEAVE_CANCEL": "Application withdrawn",
+      "LEAVE_REVOKE": "Approval taken back"
     }
   },
   "reportsHub": {
@@ -6233,5 +6259,119 @@
     "body": "We are working on the system, so the site is closed for a little while. All your data is safe. Please try again a bit later.",
     "until": "Expected back by {time}.",
     "note": "What is happening:"
+  },
+  "leave": {
+    "tabs": {
+      "label": "Leave",
+      "mine": "My leave",
+      "requests": "Requests",
+      "balances": "Balances",
+      "types": "Leave types"
+    },
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled"
+    },
+    "mineTitle": "My leave",
+    "mineHint": "What is left of each kind of leave this year, your requests, and a new application.",
+    "noStaffRecord": "Your login has no staff profile, so you can't apply for leave yourself.",
+    "goRequests": "See everyone's leave requests",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "leftOf": "{left, number} of {quota, number} days left",
+    "takenN": "{n, number} days taken",
+    "waitingN": "{n, number} days waiting",
+    "noLimit": "No limit",
+    "quotaN": "{n, number} days a year",
+    "noRequests": "No requests yet.",
+    "nothingWaiting": "No requests waiting.",
+    "dates": "Dates",
+    "type": "Leave type",
+    "days": "Days",
+    "statusLabel": "Status",
+    "staff": "Teacher / staff",
+    "year": "Year",
+    "all": "All",
+    "everyone": "Everyone",
+    "show": "Show",
+    "cancel": "Withdraw",
+    "cancelConfirm": "Yes, withdraw",
+    "applyTitle": "Apply for leave",
+    "applyHint": "Only school days count (weekly days off and holidays are left out). Sick leave can be asked afterwards, up to {past, number} days back.",
+    "pickType": "Pick the kind of leave",
+    "pickStaff": "Whose leave",
+    "from": "From",
+    "to": "To",
+    "toHint": "Leave empty for one day.",
+    "reason": "Reason",
+    "note": "Note",
+    "notePlaceholder": "Note (optional)",
+    "submit": "Send the application",
+    "submitFor": "Save",
+    "approveNow": "Approve now",
+    "approveNowHint": "Got the application on paper? Approve it here; they get an SMS.",
+    "saved": "Application sent ({days, number} days). You'll hear when the admin decides.",
+    "savedApproved": "Saved as approved ({days, number} days).",
+    "overQuota": "{n, number} days over this year's limit.",
+    "requestsTitle": "Leave requests",
+    "requestsHint": "Approve or decline the waiting ones. Approved days show as \"leave\" in staff attendance.",
+    "appliedBy": "Applied by {name}",
+    "decidedBy": "Decided by {name}",
+    "approve": "Approve",
+    "decline": "Decline",
+    "revoke": "Take the approval back",
+    "revokeConfirm": "Take back",
+    "revokeHint": "The \"leave\" marks this leave put in staff attendance are removed; mark those days again.",
+    "forTitle": "Apply for someone",
+    "forHint": "For a paper application, or someone without a login.",
+    "balancesTitle": "Leave balances",
+    "balancesHint": "How many days of each kind everyone has taken this year (approved days), and the yearly limit.",
+    "balancesLegend": "Taken / limit. Red = over the limit. Click a name for their requests.",
+    "balancesExcelHint": "Approved days (the yearly limit in brackets)",
+    "totalTaken": "Total",
+    "noStaff": "No staff.",
+    "typesTitle": "Leave types",
+    "typesHint": "Casual, sick, maternity ... and how many days a year each. Going over only warns, it doesn't stop.",
+    "addType": "New leave type",
+    "addTypeHint": "Leave the yearly limit empty for no limit.",
+    "editType": "Edit leave type",
+    "typeNameBnHint": "e.g. নৈমিত্তিক ছুটি",
+    "typeNameEnHint": "e.g. Casual leave",
+    "daysPerYear": "Days a year",
+    "daysPerYearHint": "Empty = no limit",
+    "sortOrder": "Order",
+    "off": "Off",
+    "edit": "Edit",
+    "activate": "Switch on",
+    "deactivate": "Switch off",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete",
+    "add": "Add",
+    "save": "Save",
+    "errors": {
+      "name": "Enter a name (up to 60 characters).",
+      "nameTaken": "A leave type with this name already exists.",
+      "days": "A number from 1 to 366, or empty.",
+      "order": "Enter a number.",
+      "type": "Pick the kind of leave.",
+      "staff": "Pick whose leave it is.",
+      "date": "Enter a valid date.",
+      "tooOld": "Leave this far back can't be asked for here; ask the admin.",
+      "tooFar": "Leave more than a year ahead can't be asked for yet.",
+      "beforeFrom": "The last day can't be before the first.",
+      "tooLong": "At most 200 days in one application.",
+      "reason": "Write the reason (3–500 characters).",
+      "noSchoolDays": "The school is closed on all these days — no leave needed.",
+      "overlap": "Some of these days already have a leave application.",
+      "noStaff": "Your login has no staff profile.",
+      "notFound": "Request not found.",
+      "notPending": "This one has already been decided.",
+      "notApproved": "Only approved leave can be taken back.",
+      "cannotCancel": "The leave has started or was decided; ask the admin.",
+      "decision": "Pick approve or decline.",
+      "leaveTypeUsed": "There are applications of this type, so it can't be deleted; switch it off."
+    }
   }
 }

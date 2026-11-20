@@ -86,6 +86,7 @@ afterAll(async () => {
     await db.exam.deleteMany({ where });
     await db.invoiceLine.deleteMany({ where: { invoice: where } });
     await db.invoice.deleteMany({ where });
+    await db.leaveType.deleteMany({ where });
     await db.feeType.deleteMany({ where });
     await db.classSubject.deleteMany({ where: { class: where } });
     await db.enrollmentSubject.deleteMany({ where });

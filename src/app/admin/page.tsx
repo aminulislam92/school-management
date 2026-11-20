@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CreditCard, FileText, Hourglass, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { waitingRequests } from "@/server/exams/marks-time";
+import { leaveToday } from "@/server/staff/leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
 import { schoolFeatures } from "@/server/school/plan-access";
@@ -23,7 +24,8 @@ import { can, STAFF_ROLES } from "@/server/auth/permissions";
 // School panel home (US-10.1), cards by what the user may see: the school's numbers and the
 // subscription (admin, T5.18), money (report.finance), today's attendance still to take
 // (attendance.take), the latest notices (T5.12), students absent many days in a row and who
-// left this session (T5.8a), teachers' requests to enter marks after the deadline (T4.18).
+// left this session (T5.8a), teachers' requests to enter marks after the deadline (T4.18),
+// staff leave waiting for an answer and who is on leave today (admin, T8).
 export default function AdminHomePage() {
   return (
     <Suspense fallback={<Skeleton className="h-24 w-full max-w-2xl" />}>
@@ -63,6 +65,11 @@ async function Welcome() {
           <MarksRequests />
         </Suspense>
       )}
+      {can(user.roles, "leave.approve") && on("attendance") && (
+        <Suspense fallback={null}>
+          <StaffLeave />
+        </Suspense>
+      )}
       {can(user.roles, "report.finance") && on("fees") && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <Money />
@@ -91,6 +98,49 @@ async function Welcome() {
 }
 
 const SHOW = 20;
+
+/** Leave requests waiting for the admin, and who is on approved leave today. Neither → no card. */
+async function StaffLeave() {
+  await connection(); // "today"
+  const t = await getTranslations("dashboard");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const { sdb } = await getSchoolDb();
+  const { pending, onLeave } = await leaveToday(sdb, toDhakaYmd(new Date()));
+  if (pending === 0 && onLeave.length === 0) return null;
+  return (
+    <Card id="leave-card" className={pending ? "border-amber-300 dark:border-amber-800" : undefined}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <CalendarClock className="size-4" />
+          {t("leaveTitle")}
+        </CardTitle>
+        {pending > 0 && (
+          <CardDescription>
+            <Link href="/admin/leave/requests" className="font-medium text-amber-700 underline dark:text-amber-400">
+              {t("leavePending", { n: pending })}
+            </Link>
+          </CardDescription>
+        )}
+      </CardHeader>
+      {onLeave.length > 0 && (
+        <CardContent>
+          <p className="mb-2 text-sm text-muted-foreground">{t("leaveToday", { n: onLeave.length })}</p>
+          <ul className="divide-y rounded-md border text-sm">
+            {onLeave.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="font-medium">{bn ? (r.staff.nameBn ?? r.staff.nameEn) : r.staff.nameEn}</span>
+                <span className="text-muted-foreground">
+                  {t("leaveUntil", { type: bn ? r.type.nameBn : r.type.nameEn, date: format.dateTime(new Date(`${r.to}T00:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" }) })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      )}
+    </Card>
+  );
+}
 
 /** Exams where teachers asked to enter marks after the deadline (admin). Nothing waiting → no card. */
 async function MarksRequests() {

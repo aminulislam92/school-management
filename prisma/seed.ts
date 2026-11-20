@@ -7,6 +7,7 @@ import {
   BD_GRADE_SCALE,
   DEFAULT_CLASSES,
   DEFAULT_FEE_TYPES,
+  DEFAULT_LEAVE_TYPES,
   DEFAULT_GROUPS,
   DEFAULT_SMS_TEMPLATES,
 } from "../src/server/school-defaults";
@@ -105,6 +106,14 @@ async function main() {
       where: { schoolId_nameEn: { schoolId, nameEn: f.nameEn } },
       update: {},
       create: { schoolId, ...f },
+    });
+  }
+
+  for (const l of DEFAULT_LEAVE_TYPES) {
+    await db.leaveType.upsert({
+      where: { schoolId_nameEn: { schoolId, nameEn: l.nameEn } },
+      update: {},
+      create: { schoolId, ...l },
     });
   }
 

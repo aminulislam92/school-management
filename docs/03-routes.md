@@ -178,10 +178,23 @@ Actions: `admitStudent`, `updateStudent`, `uploadStudentPhoto`, `findGuardianByP
 | `/admin/staff` | A | স্টাফ তালিকা | 4.1 |
 | `/admin/staff/new`, `/admin/staff/[id]` | A | প্রোফাইল, লগইন অ্যাকাউন্ট ও রোল | 4.1, 1.4 |
 | `/admin/staff/import` | A (`staff.manage`) | CSV দিয়ে একসাথে স্টাফ যোগ: name_en, designation, phone লাগবেই; name_bn, email, joining_date (YYYY-MM-DD বা DD/MM/YYYY), qualification, index_no ঐচ্ছিক; roles (শিক্ষক, শ্রেণি শিক্ষক, অফিস স্টাফ, হিসাবরক্ষক — অ্যাডমিন নয়) দিলে লগইন ও অস্থায়ী পাসওয়ার্ড (শুধু একবার দেখায়, CSV নামানো যায়, প্রথম লগইনে বদলাতে হয়); "যাচাই করুন" ফর্মের নিয়মে প্রতিটি লাইন (নতুন / আগেই আছে — একই মোবাইল / ভুল ও কারণ, ফাইলে একই মোবাইল/ইমেইল, অন্য লগইনে নম্বর), নতুনরা এক transaction-এ (`importStaffAction`, সর্বোচ্চ ৩০০ লাইন); অডিট লগে IMPORT (পাসওয়ার্ড নয়); নমুনা CSV | — |
-| `/admin/staff/attendance` | A | স্টাফ হাজিরা | 4.2 |
+| `/admin/staff/attendance` | A | স্টাফ হাজিরা; মঞ্জুর ছুটির দিনে সেই স্টাফ "ছুটি" দিয়ে শুরু হন, মাসের ছকে কেউ হাজিরা না দিলেও আজ পর্যন্ত "ছুটি" দেখায় (সারি আগাম লেখা হয় না) | 4.2, T8 |
 | `/admin/users` | A | সব ইউজার, সক্রিয়/নিষ্ক্রিয়, পাসওয়ার্ড রিসেট | 1.4 |
 
 Actions: `saveStaff`, `createStaffLogin`, `setUserRoles`, `setUserActive`, `adminResetPassword`, `saveStaffAttendance`
+
+### 5.5a স্টাফের ছুটি (T8) — `server/staff/leave-actions.ts`
+
+| পেজ | রোল | কাজ | US |
+| --- | --- | --- | --- |
+| `/admin/leave?year=` | সব স্টাফ (`leave.apply`) | আমার ছুটি: এ বছর প্রতিটি ধরনের বাকি/নেওয়া/অপেক্ষার দিন, আমার আবেদন (অপেক্ষায় বা শুরু না হওয়া মঞ্জুর ছুটি তুলে নেওয়া যায়), নতুন আবেদন (ধরন, কবে থেকে–কবে পর্যন্ত, কারণ; ৩০ দিন আগে পর্যন্ত, এক বছর পরে পর্যন্ত, এক আবেদনে ২০০ দিনের বেশি নয়)। লগইনের সাথে স্টাফ প্রোফাইল না থাকলে আবেদন নেই | T8.3 |
+| `/admin/leave/requests?status=&staff=&year=` | A (`leave.approve`) | সবার আবেদন (ডিফল্ট: অপেক্ষায়, পুরনোটা আগে); মন্তব্যসহ মঞ্জুর/নামঞ্জুর; বছরের সীমা ছাড়ালে সতর্কতা (আটকায় না); মঞ্জুর ছুটি বাতিল (হাজিরার "ছুটি" মুছে যায়); কারও হয়ে আবেদন, চাইলে সাথে সাথে মঞ্জুর | T8.4 |
+| `/admin/leave/balances?year=` | A | স্টাফ × ছুটির ধরন: মঞ্জুর দিন / সীমা, অপেক্ষার দিন; Excel/PDF (`/api/export/leave-balances?year=`) | T8.5 |
+| `/admin/leave/types`, `/admin/leave/types/[id]/edit` | A | ছুটির ধরন (বাংলা/ইংরেজি নাম, বছরে দিন — খালি = সীমা নেই, ক্রম); চালু/বন্ধ; কখনো ব্যবহার না হলে মোছা | T8.1 |
+
+নিয়ম (`server/staff/leave-schema.ts`, টেস্টসহ): দিন = স্কুল খোলার দিন (সাপ্তাহিক ছুটি ও ছুটির তালিকা বাদ), মঞ্জুরের সময় আবার গোনা; `from`-এর বছরে গোনা; একই স্টাফের অপেক্ষার/মঞ্জুর ছুটি একই দিনে দুটো নয়; অর্ধদিবস নেই। মঞ্জুর হলে আজ পর্যন্ত যে হাজিরা আগে দেওয়া ছিল তা LEAVE হয় (অডিটসহ)। SMS (`smsOnLeaveRequest`): নিজে আবেদন করলে অ্যাডমিনদের `LEAVE_REQUEST`, সিদ্ধান্তে স্টাফকে `LEAVE_APPROVED`/`LEAVE_DECLINED`। ড্যাশবোর্ডে অপেক্ষার সংখ্যা ও আজ কে ছুটিতে। প্ল্যান মডিউল: attendance। সংযুক্তি (ডাক্তারের কাগজ) এখনো নেই।
+
+Actions: `applyLeaveAction`, `applyForStaffAction`, `cancelLeaveAction`, `decideLeaveAction`, `revokeLeaveAction`, `saveLeaveTypeAction`, `setLeaveTypeActiveAction`, `deleteLeaveTypeAction`
 
 ### 5.6 হাজিরা — `server/actions/attendance.ts`
 
@@ -358,6 +371,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | staff.manage | ✔ | | | | | | |
 | attendance.take | ✔ | | | অ্যাসাইন করা সেকশন | নিজের সেকশন | | |
 | attendance.editPast | ✔ | | | | | | |
+| leave.apply | ✔ | ✔ | ✔ | নিজের ছুটি | নিজের ছুটি | | |
+| leave.approve | ✔ | | | | | | |
 | fee.setup | ✔ | | | | | | |
 | fee.collect | ✔ | | ✔ | | | | |
 | payment.void | ✔ | | | | | | |

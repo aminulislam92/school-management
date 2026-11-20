@@ -38,6 +38,11 @@ export const PERMISSIONS = {
   "attendance.editPast": ["ADMIN"],
   "attendance.report": ["ADMIN", "CLASS_TEACHER"],
 
+  // Staff leave (T8): every staff member applies for their own leave; the admin decides,
+  // applies on someone's behalf and sees everyone's balance.
+  "leave.apply": [...STAFF_ROLES],
+  "leave.approve": ["ADMIN"],
+
   // Fees and accounts
   "fee.setup": ["ADMIN"],
   "fee.collect": ["ADMIN", "ACCOUNTANT"],

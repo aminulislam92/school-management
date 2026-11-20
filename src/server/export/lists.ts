@@ -25,6 +25,7 @@ import { isYm } from "@/server/services/attendance";
 import { parseLogParams } from "@/server/sms/log-query";
 import { smsLogAll } from "@/server/sms/school-sms";
 import { staffAttendanceMonth } from "@/server/staff/attendance";
+import { leaveBalanceSheet } from "@/server/staff/leave";
 import { listStaff, type StaffListFilter } from "@/server/staff/staff";
 import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
 
@@ -269,6 +270,33 @@ export async function staffAttendanceWorkbook(sdb: SchoolDb, school: School, _us
       ]),
     },
     fileName: `${school.code}-staff-attendance-${ym}`,
+  };
+}
+
+// ── Staff leave balances (T8) ──────────────────────────────────────────
+
+/** One line per staff member: approved days of each leave type in the year (of the quota). */
+export async function leaveBalancesWorkbook(sdb: SchoolDb, school: School, _user: User, params: Params, now = new Date()): Promise<Built> {
+  const { t, name, made } = await common(now);
+  const tl = await getTranslations("leave");
+  const thisYear = Number(toDhakaYmd(now).slice(0, 4));
+  const raw = Number(one(params.year));
+  const year = Number.isInteger(raw) && raw >= 2000 && raw <= thisYear + 1 ? raw : thisYear;
+  const r = await leaveBalanceSheet(sdb, year);
+  return {
+    table: {
+      sheetName: String(year),
+      title: `${name(school)} — ${tl("balancesTitle")} ${year}`,
+      subtitle: [t("count", { n: r.staff.length }), tl("balancesExcelHint"), made],
+      columns: [
+        { header: tl("staff"), width: 22 },
+        { header: t("staff.designation"), width: 14 },
+        ...r.types.map((ty) => ({ header: ty.daysPerYear === null ? name(ty) : `${name(ty)} (${ty.daysPerYear})`, width: 12 })),
+        { header: tl("totalTaken"), width: 10 },
+      ],
+      rows: r.staff.map((s) => [name(s), s.designation, ...s.balances.map((b) => b.taken), s.taken]),
+    },
+    fileName: `${school.code}-leave-${year}`,
   };
 }
 

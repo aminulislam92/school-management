@@ -19,13 +19,16 @@
 //   staff     (T4.19, SchoolSetting.smsOnMarksRequest) a teacher's marks request → every active
 //             admin; the admin's answer → that teacher. Between 09:00 and 21:00 only (else the
 //             next morning), school credits as usual
+//   leave     (T8, SchoolSetting.smsOnLeaveRequest) a staff member's own leave application →
+//             every active admin; the admin's answer (approved / declined) → that staff member.
+//             Same hours and credits as the marks requests
 import "server-only";
 import { createHash } from "node:crypto";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
-import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, marksDecisionKey, marksRequestKey, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, smsNote, tidySms, type SmsLocale } from "./auto-text";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, leaveDecisionKey, leaveRequestKey, marksDecisionKey, marksRequestKey, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, smsNote, tidySms, type SmsLocale } from "./auto-text";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { daytime } from "./admin-notice";
 import { absenceStreaks, streakLimit } from "@/server/attendance/streaks";
@@ -47,16 +50,16 @@ export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms>
   }
 }
 
-type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest";
+type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest" | "smsOnLeaveRequest";
 
-type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED";
+type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED" | "LEAVE_REQUEST" | "LEAVE_APPROVED" | "LEAVE_DECLINED";
 async function templateBody(sdb: SchoolDb, key: TemplateKey, locale: SmsLocale) {
   const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
   return locale === "bn" ? t.bodyBn : t.bodyEn;
 }
 
 async function prepare(sdb: SchoolDb, toggle: Toggle, key: TemplateKey) {
-  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true, smsOnMarksRequest: true } });
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true, smsOnMarksRequest: true, smsOnLeaveRequest: true } });
   if (!setting?.[toggle]) return null;
   const locale = smsLocale(setting.defaultLocale);
   return { locale, body: await templateBody(sdb, key, locale) };
@@ -347,4 +350,49 @@ export async function marksDecisionSms(sdb: SchoolDb, school: SmsSchool, request
     until: until ? smsDateTime(until, p.locale) : "", note: smsNote(r.note, p.locale),
   }).text);
   return send(sdb, school.id, "STAFF", [{ to, body, refKey: marksDecisionKey(r.id) }], 0, daytime(now));
+}
+
+// ── To staff: leave (T8) ───────────────────────────────────────────────────
+
+const leaveSelect = {
+  id: true, status: true, note: true, from: true, to: true, days: true,
+  type: { select: { nameBn: true, nameEn: true } },
+  staff: { select: { nameBn: true, nameEn: true, phone: true, user: { select: { phone: true } } } },
+} satisfies Prisma.LeaveRequestSelect;
+type LeaveForSms = Prisma.LeaveRequestGetPayload<{ select: typeof leaveSelect }>;
+
+function leaveVars(r: LeaveForSms, school: SmsSchool, l: SmsLocale) {
+  return {
+    staff_name: staffName(r.staff, l), leave_type: nameIn(r.type, l),
+    from: smsDate(r.from.toISOString().slice(0, 10), l), to: smsDate(r.to.toISOString().slice(0, 10), l),
+    leave_days: smsInt(r.days, l), note: smsNote(r.note, l), school_name: nameIn(school, l),
+  };
+}
+
+/** A staff member applied for leave themselves: tell every active admin of the school. */
+export async function leaveRequestSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnLeaveRequest", "LEAVE_REQUEST");
+  if (!p) return { status: "off" };
+  const r = await sdb.leaveRequest.findUnique({ where: { id: requestId }, select: leaveSelect });
+  if (!r || r.status !== "PENDING") return { status: "nothing" };
+  const admins = await sdb.user.findMany({
+    where: { isActive: true, roles: { some: { role: "ADMIN" } } },
+    select: { phone: true, staff: { select: { phone: true } } },
+  });
+  const phones = [...new Set(admins.map((a) => normalizeBdPhone(a.phone ?? "") ?? normalizeBdPhone(a.staff?.phone ?? "")).filter((x): x is string => !!x))];
+  const body = tidySms(fillTemplate(p.body, leaveVars(r, school, p.locale)).text);
+  const items = phones.map((to) => ({ to, body, refKey: leaveRequestKey(r.id, to) }));
+  return send(sdb, school.id, "STAFF", items, admins.length - phones.length, daytime(now));
+}
+
+/** The admin approved or declined: tell the staff member. */
+export async function leaveDecisionSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const r = await sdb.leaveRequest.findUnique({ where: { id: requestId }, select: leaveSelect });
+  if (!r || (r.status !== "APPROVED" && r.status !== "DECLINED")) return { status: "nothing" };
+  const p = await prepare(sdb, "smsOnLeaveRequest", r.status === "APPROVED" ? "LEAVE_APPROVED" : "LEAVE_DECLINED");
+  if (!p) return { status: "off" };
+  const to = normalizeBdPhone(r.staff.phone ?? "") ?? normalizeBdPhone(r.staff.user?.phone ?? "");
+  if (!to) return { status: "nothing" };
+  const body = tidySms(fillTemplate(p.body, leaveVars(r, school, p.locale)).text);
+  return send(sdb, school.id, "STAFF", [{ to, body, refKey: leaveDecisionKey(r.id) }], 0, daytime(now));
 }

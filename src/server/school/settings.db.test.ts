@@ -18,7 +18,7 @@ const form = (fields: Record<string, string | string[]>) => {
   for (const [k, v] of Object.entries(fields)) for (const one of [v].flat()) fd.append(k, one);
   return fd;
 };
-const base = { defaultLocale: "bn", weeklyHolidays: ["FRI"], studentLoginFromOrder: "9", studentCanSeeFees: "on", smsOnAbsent: "on", smsOnPayment: "on", smsOnResult: "on", smsOnMarksRequest: "on", absentStreakDays: "৭" };
+const base = { defaultLocale: "bn", weeklyHolidays: ["FRI"], studentLoginFromOrder: "9", studentCanSeeFees: "on", smsOnAbsent: "on", smsOnPayment: "on", smsOnResult: "on", smsOnMarksRequest: "on", smsOnLeaveRequest: "on", absentStreakDays: "৭" };
 
 beforeAll(async () => {
   planId = (await db.plan.create({ data: { name: `S ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 10, features: [] } })).id;
@@ -49,6 +49,7 @@ afterAll(async () => {
   await db.gradeScaleItem.deleteMany({ where: { gradeScale: where } });
   await db.gradeScale.deleteMany({ where });
   await db.smsTemplate.deleteMany({ where });
+  await db.leaveType.deleteMany({ where });
   await db.feeType.deleteMany({ where });
   await db.group.deleteMany({ where });
   await db.schoolClass.deleteMany({ where });
@@ -71,6 +72,7 @@ describe("parseGeneralSettingsForm", () => {
       smsOnPayment: true,
       smsOnResult: false,
       smsOnMarksRequest: true,
+      smsOnLeaveRequest: true,
       absentStreakDays: 7, // Bangla digits are fine
     });
     expect(parseGeneralSettingsForm(form({ ...base, studentLoginFromOrder: "" })).data?.studentLoginFromOrder).toBeNull();

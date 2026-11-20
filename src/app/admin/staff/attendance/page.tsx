@@ -130,7 +130,7 @@ async function DayView({ date, today }: { date: string; today: string }) {
           <StaffDayForm
             key={date}
             action={saveStaffAttendanceAction.bind(null, date)}
-            rows={day.staff.map((s) => ({ id: s.id, name: bn ? (s.nameBn ?? s.nameEn) : s.nameEn, designation: s.designation, isActive: s.isActive, status: s.status }))}
+            rows={day.staff.map((s) => ({ id: s.id, name: bn ? (s.nameBn ?? s.nameEn) : s.nameEn, designation: s.designation, isActive: s.isActive, status: s.status, onLeave: s.onLeave }))}
           />
         </>
       )}

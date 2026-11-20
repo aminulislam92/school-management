@@ -3,6 +3,8 @@
 //   - no attendance on a weekly day off (Settings) or a holiday, and none in the future
 //   - who is listed: active staff who had joined by that day, plus anyone who already
 //     has a row that day (so switching someone off later doesn't hide their history)
+//   - approved leave (T8): the day sheet starts those staff as LEAVE (`onLeave`), and the month
+//     grid shows LEAVE on their days that nobody marked, up to today. Nothing is written ahead
 import "server-only";
 import type { AttendanceStatus } from "@prisma/client";
 import { dateOnly, isYmd, ymdOf } from "@/lib/dates";
@@ -10,6 +12,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { daysOfMonth, isAttendanceStatus, tally } from "@/server/services/attendance";
 import { offDays } from "@/server/school/off-days";
+import { approvedLeaveDays } from "./leave";
 
 export type { OffDay } from "@/server/school/off-days";
 
@@ -18,7 +21,7 @@ const staffSelect = { id: true, nameBn: true, nameEn: true, designation: true, i
 /** The day sheet: who to mark, what is saved, and whether it is a day off. */
 export async function staffAttendanceDay(sdb: SchoolDb, ymd: string) {
   const date = dateOnly(ymd);
-  const [off, staff, rows] = await Promise.all([
+  const [off, staff, rows, leave] = await Promise.all([
     offDays(sdb, ymd, ymd),
     sdb.staff.findMany({
       where: { OR: [{ isActive: true, OR: [{ joiningDate: null }, { joiningDate: { lte: date } }] }, { attendances: { some: { date } } }] },
@@ -26,12 +29,13 @@ export async function staffAttendanceDay(sdb: SchoolDb, ymd: string) {
       select: staffSelect,
     }),
     sdb.staffAttendance.findMany({ where: { date }, select: { staffId: true, status: true } }),
+    approvedLeaveDays(sdb, ymd, ymd),
   ]);
   const statusOf = new Map(rows.map((r) => [r.staffId, r.status]));
   return {
     off: off.get(ymd) ?? null,
     taken: rows.length > 0,
-    staff: staff.map((s) => ({ ...s, status: statusOf.get(s.id) ?? null })),
+    staff: staff.map((s) => ({ ...s, status: statusOf.get(s.id) ?? null, onLeave: leave.has(s.id) })),
     tally: tally(rows.map((r) => r.status)),
   };
 }
@@ -88,13 +92,14 @@ export async function staffAttendanceMonth(sdb: SchoolDb, ym: string, today: str
   const days = daysOfMonth(ym);
   const from = days[0];
   const to = days.at(-1)!;
-  const [off, rows, first] = await Promise.all([
+  const [off, rows, first, leave] = await Promise.all([
     offDays(sdb, from, to),
     sdb.staffAttendance.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) } }, select: { staffId: true, date: true, status: true } }),
     sdb.staffAttendance.findFirst({ orderBy: { date: "asc" }, select: { date: true } }),
+    approvedLeaveDays(sdb, from, to),
   ]);
   const staff = await sdb.staff.findMany({
-    where: { OR: [{ isActive: true, OR: [{ joiningDate: null }, { joiningDate: { lte: dateOnly(to) } }] }, { id: { in: [...new Set(rows.map((r) => r.staffId))] } }] },
+    where: { OR: [{ isActive: true, OR: [{ joiningDate: null }, { joiningDate: { lte: dateOnly(to) } }] }, { id: { in: [...new Set([...rows.map((r) => r.staffId), ...leave.keys()])] } }] },
     orderBy: [{ nameEn: "asc" }],
     select: staffSelect,
   });
@@ -108,7 +113,9 @@ export async function staffAttendanceMonth(sdb: SchoolDb, ym: string, today: str
     days: days.map((d) => ({ date: d, off: off.get(d) ?? null, future: d > today })),
     missed,
     staff: staff.map((s) => {
-      const statuses = days.map((d) => cell.get(`${s.id}:${d}`) ?? null);
+      // nobody marked the day, but the leave was approved: LEAVE (school days up to today)
+      const onLeave = leave.get(s.id);
+      const statuses = days.map((d) => cell.get(`${s.id}:${d}`) ?? (onLeave?.has(d) && d <= today && !off.has(d) ? ("LEAVE" as const) : null));
       return { ...s, statuses, tally: tally(statuses) };
     }),
   };
