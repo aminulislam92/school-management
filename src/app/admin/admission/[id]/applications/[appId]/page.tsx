@@ -156,7 +156,10 @@ async function Application({ params }: { params: Params }) {
                 {a.payments.map((pay) => (
                   <li key={pay.id} className="space-y-2 rounded-md border p-3" data-payment={pay.id} data-pay-status={pay.status}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium">{ta(`pay.methods.${pay.method}`)} · {taka(pay.amount.toString())}</span>
+                      <span className="font-medium">
+                        {pay.purpose === "ADMISSION" && <Badge variant="secondary" className="mr-1" data-admission-fee>{t("admissionFee")}</Badge>}
+                        {ta(`pay.methods.${pay.method}`)} · {taka(pay.amount.toString())}
+                      </span>
                       <Badge variant="outline" className={PAY_TONE[pay.status]}>{t(`payStatus.${pay.status}`)}</Badge>
                     </div>
                     {pay.trxId && <div><span className="text-muted-foreground">{pay.method === "SSLCOMMERZ" ? t("bankTrx") : "TrxID"}: </span><span className="font-mono font-semibold">{pay.trxId}</span></div>}
@@ -165,6 +168,9 @@ async function Application({ params }: { params: Params }) {
                       {when(pay.createdAt)}
                       {pay.verifiedAt && pay.status !== "PENDING" && <> · {t("checkedBy", { who: who(pay.verifiedBy) ?? t("gateway"), when: when(pay.verifiedAt) })}</>}
                     </div>
+                    {pay.purpose === "ADMISSION" && pay.status === "VERIFIED" && (
+                      <p className="text-xs" data-admission-receipt>{pay.receiptId ? t("admissionFeeReceipt") : pay.note?.startsWith("noReceipt:") ? t("admissionFeeNoReceipt") : t("admissionFeeLater")}</p>
+                    )}
                     {pay.note && pay.status !== "VERIFIED" && <p className="text-xs">{pay.note === "cash" ? t("setAsideCash") : pay.note}</p>}
                     {pay.status === "VERIFIED" && pay.method === "CASH" && pay.note && <p className="text-xs">{pay.note}</p>}
                     {pay.status === "PENDING" && pay.method !== "SSLCOMMERZ" && (

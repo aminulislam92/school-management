@@ -19,7 +19,7 @@ export async function runAdmissionReminders(today: string) {
     if (!(await schoolFeaturesAt(s.id, new Date())).has("admission")) continue; // not in the plan (T6.6)
     const sdb = forSchool(s.id);
     const apps = await sdb.admissionApplication.findMany({
-      where: { status: "SELECTED", studentId: null, admitBy: { in: days }, seat: { resultAt: { not: null } } },
+      where: { status: "SELECTED", studentId: null, confirmedAt: null, admitBy: { in: days }, seat: { resultAt: { not: null } } }, // paid online (T10.3): no reminder
       select: { id: true, appNo: true, phone: true, admitBy: true, seat: { select: { id: true, class: { select: { nameBn: true, nameEn: true } } } } },
     });
     if (!apps.length) continue;

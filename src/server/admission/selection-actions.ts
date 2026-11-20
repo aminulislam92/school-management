@@ -10,7 +10,8 @@ import { db } from "@/lib/db";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { SchoolDb } from "@/server/db/school-db";
-import { admissionExamSms, admissionResultSms, tryAutoSms } from "@/server/sms/auto";
+import { admissionExamSms, admissionResultSms, receiptSms, tryAutoSms } from "@/server/sms/auto";
+import { setAdmitFeeOnline } from "./admission-fee";
 import type { AutoSms } from "@/server/sms/auto-text";
 import { giveExamRolls, saveExamSchedule } from "./admission-exam";
 import { dhakaLocalInput, ExamScheduleInput } from "./admission-schema";
@@ -177,9 +178,23 @@ export async function admitSelectedAction(seatId: number, _prev: SelectState, fo
   const sectionId = Number(formData.get("sectionId"));
   const r = await admitSelected(sdb, school.id, seatId, Number.isInteger(sectionId) ? sectionId : 0, user.id);
   if (!r.ok) return { error: r.error, at: now() };
+  // T10.3: a receipt made from an admission fee paid online goes to the guardian like any other
+  const s = await schoolForSms(school.id);
+  for (const o of r.outcomes ?? []) if (o.ok && o.receiptId) await tryAutoSms(() => receiptSms(sdb, s, o.receiptId!));
   refresh();
   revalidatePath("/admin/students");
+  revalidatePath("/admin/fees", "layout");
   return { done: true, outcomes: r.outcomes, at: now() };
+}
+
+/** T10.3: the chosen pay the class's one-time fees online from their copy. Field: on ("1" / ""). */
+export async function setAdmitFeeOnlineAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const r = await setAdmitFeeOnline(sdb, school.id, seatId, formData.get("on") === "1", user.id);
+  if (!r.ok) return { error: r.error, at: now() };
+  refresh();
+  revalidatePath("/admission", "layout");
+  return { done: true, at: now() };
 }
 
 // ── The admission test (EXAM classes) ─────────────────────────────────

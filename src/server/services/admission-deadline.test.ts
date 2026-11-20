@@ -26,6 +26,7 @@ describe("the chosen's last day (T10.2)", () => {
       { id: 4, status: "SELECTED", admitBy: "2026-12-20", studentId: null },
       { id: 5, status: "SELECTED", admitBy: null, studentId: null },
       { id: 6, status: "WAITING", admitBy: "2026-12-01", studentId: null },
+      { id: 7, status: "SELECTED", admitBy: "2026-12-15", studentId: null, confirmedAt: new Date() }, // paid online (T10.3)
     ];
     expect(lapsed(rows, "2026-12-16").map((r) => r.id)).toEqual([1]);
   });

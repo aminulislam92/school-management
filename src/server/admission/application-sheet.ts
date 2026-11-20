@@ -20,7 +20,7 @@ export async function applicationSheetData(sdb: SchoolDb, where: { id: number } 
       group: { select: { nameBn: true, nameEn: true } },
       seat: { select: { fee: true, selection: true, class: { select: { nameBn: true, nameEn: true } } } },
       circular: { select: { title: true, session: { select: { name: true } } } },
-      payments: { orderBy: { id: "desc" }, select: { method: true, status: true, amount: true, trxId: true, createdAt: true, verifiedAt: true } },
+      payments: { where: { purpose: "APPLICATION" }, orderBy: { id: "desc" }, select: { method: true, status: true, amount: true, trxId: true, createdAt: true, verifiedAt: true } },
     },
   });
   if (!a) return null;

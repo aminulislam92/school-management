@@ -192,6 +192,22 @@ export function LapseForm({ action, lapsedCount, waitingCount, calledBy }: { act
   );
 }
 
+/** T10.3: switch the online admission fee on or off for the class. */
+export function AdmitFeeToggle({ action, on, disabled }: { action: Action; on: boolean; disabled: boolean }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-2" id="admit-fee-toggle">
+      <input type="hidden" name="on" value={on ? "" : "1"} />
+      <Button type="submit" size="sm" variant={on ? "outline" : "default"} disabled={pending || (!on && disabled)}>
+        {on ? t("fee.turnOff") : t("fee.turnOn")}
+      </Button>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("saved")}</p>}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
 /** Take a chosen (or waiting) child off: the reason is shown to the parent. */
 export function CancelForm({ action, appNo }: { action: Action; appNo: string }) {
   const t = useTranslations("admissionSelect");

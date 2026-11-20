@@ -21,6 +21,7 @@ import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { lapsed } from "@/server/services/admission-deadline";
+import { settleAdmissionFee } from "./admission-fee";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
 import { AdmissionInput } from "@/server/students/admission-schema";
 import { admitStudent } from "@/server/students/admission";
@@ -59,7 +60,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
         id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
-        admitBy: true, lapsedAt: true, studentId: true,
+        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true,
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -269,12 +270,12 @@ export async function lapseAndCall(sdb: SchoolDb, schoolId: number, seatId: numb
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (!seat.resultAt) return { ok: false, error: "notPublished" };
-  const chosen = await sdb.admissionApplication.findMany({ where: { seatId, status: "SELECTED" }, select: { id: true, appNo: true, status: true, admitBy: true, studentId: true } });
+  const chosen = await sdb.admissionApplication.findMany({ where: { seatId, status: "SELECTED" }, select: { id: true, appNo: true, status: true, admitBy: true, studentId: true, confirmedAt: true } });
   const gone = lapsed(chosen.map((a) => ({ ...a, admitBy: a.admitBy && ymdOf(a.admitBy) })), today);
   if (gone.length === 0) return { ok: false, error: "noneLapsed" };
   const waiting = await sdb.admissionApplication.findMany({ where: { seatId, status: "WAITING" }, orderBy: { meritPos: "asc" }, take: gone.length, select: { id: true, appNo: true, phone: true } });
   await sdb.$transaction(async (tx) => {
-    const off = await tx.admissionApplication.updateMany({ where: { id: { in: gone.map((a) => a.id) }, status: "SELECTED", studentId: null }, data: { status: "NOT_SELECTED", decisionNote: note, lapsedAt: now, decidedById: actorId, decidedAt: now } });
+    const off = await tx.admissionApplication.updateMany({ where: { id: { in: gone.map((a) => a.id) }, status: "SELECTED", studentId: null, confirmedAt: null }, data: { status: "NOT_SELECTED", decisionNote: note, lapsedAt: now, decidedById: actorId, decidedAt: now } });
     if (off.count !== gone.length) throw new Error("changed meanwhile");
     for (const w of waiting) {
       const r = await tx.admissionApplication.updateMany({ where: { id: w.id, status: "WAITING" }, data: { status: "SELECTED", admitBy: dateOnly(calledBy), decidedById: actorId, decidedAt: now } });
@@ -368,7 +369,8 @@ export function admitFormValues(a: ForAdmit, sectionId: number | null, today: st
   return values;
 }
 
-export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; studentCode: string } | { applicationId: number; appNo: string; ok: false; error: string };
+// receiptId: the receipt made from an admission fee paid online (T10.3), to tell the guardian
+export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; studentCode: string; receiptId?: number | null } | { applicationId: number; appNo: string; ok: false; error: string };
 
 /**
  * Admit the chosen children of a class into one section, in merit order, rolls after the
@@ -408,7 +410,10 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
     }
     // the office chose them: the age warnings were the circular's own limits
     const r = await admitStudent(sdb, schoolId, input.data, actorId, { acceptWarnings: true, now, applicationId: a.id });
-    if (r.ok) outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: true, studentCode: r.studentCode });
+    if (r.ok) {
+      const fee = await settleAdmissionFee(sdb, schoolId, a.id, actorId, now);
+      outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: true, studentCode: r.studentCode, receiptId: fee.ok ? fee.paymentId : null });
+    }
     else {
       const code = Object.values(r.errors)[0] ?? "form";
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: code });

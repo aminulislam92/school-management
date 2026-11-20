@@ -24,9 +24,9 @@ export function reminderDue(admitBy: string | null, today: string): "before" | "
   return null;
 }
 
-/** The chosen who are past their day and not yet admitted. */
-export function lapsed<T extends { status: string; admitBy: string | null; studentId: number | null }>(rows: readonly T[], today: string): T[] {
-  return rows.filter((r) => r.status === "SELECTED" && r.studentId === null && deadlineState(r.admitBy, today) === "over");
+/** The chosen who are past their day and not yet admitted (one who paid the admission fee online, T10.3, never is). */
+export function lapsed<T extends { status: string; admitBy: string | null; studentId: number | null; confirmedAt?: unknown }>(rows: readonly T[], today: string): T[] {
+  return rows.filter((r) => r.status === "SELECTED" && r.studentId === null && !r.confirmedAt && deadlineState(r.admitBy, today) === "over");
 }
 
 /** A last day from a form: empty = none; a date today or later. */

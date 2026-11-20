@@ -1,12 +1,14 @@
 // Paying the application fee from the parent's copy (T6.10): online through the school's own
 // SSLCommerz store or bKash merchant account (a plain form POST to /api/admission/pay/<token>,
-// which sends the parent to the gateway), or in cash at the school's office.
+// which sends the parent to the gateway), or in cash at the school's office. T10.3: the same for
+// a chosen child's admission fee (`kind="admission"`: purpose=ADMISSION, its own words).
 import { useTranslations } from "next-intl";
 import { Building2, CreditCard, Smartphone } from "lucide-react";
 import type { GatewayMethod } from "@/server/admission/pay-schema";
 
-export function FeePay({ token, appNo, amount, gateways, cash, instructions }: { token: string; appNo: string; amount: string; gateways: GatewayMethod[]; cash: boolean; instructions: string | null }) {
-  const t = useTranslations("apply.pay");
+export function FeePay({ token, appNo, amount, gateways, cash, instructions, kind = "application" }: { token: string; appNo: string; amount: string; gateways: GatewayMethod[]; cash: boolean; instructions: string | null; kind?: "application" | "admission" }) {
+  const t = useTranslations(kind === "admission" ? "apply.admitPay" : "apply.pay");
+  const purpose = kind === "admission" ? <input type="hidden" name="purpose" value="ADMISSION" /> : null;
   const button = "inline-flex h-12 items-center gap-2 px-6 text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2";
   return (
     <div className="space-y-4" id="fee-pay">
@@ -16,6 +18,7 @@ export function FeePay({ token, appNo, amount, gateways, cash, instructions }: {
           <p className="mt-1 text-sm text-[#2E3A46]">{t("bkashHint")}</p>
           <form action={`/api/admission/pay/${encodeURIComponent(token)}`} method="post" className="mt-4">
             <input type="hidden" name="via" value="BKASH_PGW" />
+            {purpose}
             <button type="submit" className={`${button} bg-[#E2136E] hover:bg-[#B80F59] focus-visible:outline-[#E2136E]`} id="pay-bkash">{t("payBkash", { amount })}</button>
           </form>
         </div>
@@ -26,6 +29,7 @@ export function FeePay({ token, appNo, amount, gateways, cash, instructions }: {
           <p className="mt-1 text-sm text-[#2E3A46]">{t("onlineHint")}</p>
           <form action={`/api/admission/pay/${encodeURIComponent(token)}`} method="post" className="mt-4">
             <input type="hidden" name="via" value="SSLCOMMERZ" />
+            {purpose}
             <button type="submit" className={`${button} bg-[var(--site-main)] hover:bg-[var(--site-deep)] focus-visible:outline-[var(--site-main)]`} id="pay-online">{t("payOnline", { amount })}</button>
           </form>
         </div>

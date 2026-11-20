@@ -5043,7 +5043,11 @@
     "choose": "Choose",
     "chosenDraft": "Draft lists",
     "resultOut": "Result out",
-    "applicationPdf": "Application form (PDF)"
+    "applicationPdf": "Application form (PDF)",
+    "admissionFee": "Admission fee",
+    "admissionFeeReceipt": "The student's receipt is made.",
+    "admissionFeeNoReceipt": "The receipt couldn't be made by itself — make it for this money on the fee collection page.",
+    "admissionFeeLater": "Admission confirmed. The receipt is made when the child is admitted as a student."
   },
   "apply": {
     "backHome": "Home",
@@ -5354,7 +5358,28 @@
     "appNoOrBirthReg": "Application no. or birth registration no.",
     "appNoOrBirthRegHint": "e.g. 2027-0012, or the 17 digits",
     "downloadForm": "Download the application (PDF)",
-    "admitBy": "Last day to get admitted: {day}. Otherwise the seat goes to the next on the waiting list."
+    "admitBy": "Last day to get admitted: {day}. Otherwise the seat goes to the next on the waiting list.",
+    "admitPay": {
+      "title": "Pay the admission fee: {amount}",
+      "onlineTitle": "Pay online by card or other ways",
+      "onlineHint": "Card, Nagad, Rocket, bKash or internet banking — the admission is confirmed once the payment is.",
+      "payOnline": "Pay {amount} online",
+      "bkashTitle": "Pay with bKash",
+      "bkashHint": "Give your number, OTP and PIN on bKash's own page — the admission is confirmed once the payment is.",
+      "payBkash": "Pay {amount} with bKash",
+      "cashTitle": "Pay in cash at the office",
+      "cashHint": "Pay {amount} at the school office and quote application {appNo}. The office admits the child after seeing the papers.",
+      "noWay": "There's no way to pay online right now. Please contact the school's office.",
+      "paidBy": "Admission fee paid ({method}), {when}",
+      "confirmed": "Admission confirmed — the admission fee is paid.",
+      "late": "The last day to get admitted is over; it can't be paid online any more. Please contact the school.",
+      "papers": "After paying, bring the original papers (birth registration etc.) to the school office. The office completes the admission and gives the receipt.",
+      "landed": {
+        "done": "Payment done — admission confirmed. Bring the papers to the school.",
+        "late": "The last day to get admitted is over; it can't be paid online any more.",
+        "notOwed": "The admission fee can't be paid online now."
+      }
+    }
   },
   "subjectImport": {
     "title": "Add subjects from a CSV file",
@@ -5585,7 +5610,20 @@
     "lapsing": "Working…",
     "smsCalled": "SMS the newly chosen",
     "lapsedDone": "{lapsed, number} taken off, {called, number} chosen from the waiting list",
-    "lapsedNote": "Not admitted by the last day"
+    "lapsedNote": "Not admitted by the last day",
+    "fee": {
+      "title": "Admission fee online",
+      "onHint": "On: the chosen can pay the admission fee from their copy by bKash or SSLCommerz. Paid = \"admission confirmed\" (no more reminders, never taken off for lateness); the student is made when the office admits them, with the receipt.",
+      "offHint": "Switch it on and the chosen can pay the fees below online from their copy. Paying in cash at the office works as before.",
+      "none": "The fee setup has no one-time fee for this class.",
+      "setupHint": "The amounts come from the fee setup's one-time fees (admission fee, session fee …).",
+      "setupLink": "Fee setup",
+      "noGateway": "bKash or SSLCommerz isn't switched on yet.",
+      "gatewayLink": "Payment settings",
+      "turnOn": "Take the admission fee online",
+      "turnOff": "Stop the admission fee online",
+      "confirmed": "Admission confirmed — paid online"
+    }
   },
   "admissionResult": {
     "title": "{cls}: admission result",
@@ -6614,5 +6652,42 @@
       "tooBig": "The PDF is too big",
       "notPdf": "The PDF wasn't made"
     }
+  },
+  "admissionDash": {
+    "title": "Admission dashboard",
+    "class": "Class",
+    "seats": "Seats",
+    "left": "Seats left",
+    "total": "Total",
+    "cols": {
+      "applied": "Applied",
+      "feePaid": "Fee paid",
+      "accepted": "Accepted",
+      "chosen": "Chosen",
+      "confirmed": "Confirmed",
+      "admitted": "Admitted"
+    },
+    "funnelHint": "Fee paid: the application fee is in (free seats not counted). Chosen and confirmed count those already admitted too. Seats left = seats − admitted.",
+    "money": {
+      "online": "Application fee — online",
+      "cash": "Application fee — cash at the office",
+      "due": "Application fee — owed",
+      "dueCount": "{n, number} applications",
+      "admission": "Admission fee — online",
+      "admissionCount": "{n, number} children"
+    },
+    "dailyTitle": "Applications per day ({n, number} in all)",
+    "dailyAria": "Applications each day from {from} to {to}, at most {max, number}",
+    "dailyMax": "Most {n, number}",
+    "genderTitle": "Boys and girls",
+    "gender": {
+      "MALE": "Boys",
+      "FEMALE": "Girls",
+      "OTHER": "Other"
+    },
+    "areaTitle": "Where they live (present address, upazila)",
+    "noArea": "No address was picked in the applications.",
+    "otherAreas": "Other upazilas",
+    "unknownArea": "No address picked"
   }
 }

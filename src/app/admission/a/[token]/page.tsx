@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Download } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
@@ -16,6 +17,8 @@ import { applicationByToken } from "@/server/admission/applications";
 import { GATEWAY_MIN } from "@/server/admission/pay-schema";
 import { examReady } from "@/server/admission/admission-exam";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
+import { admissionFeeState } from "@/server/admission/admission-fee";
+import { toDhakaYmd } from "@/lib/dates";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
 
@@ -45,6 +48,11 @@ async function Copy({ params, searchParams }: Props) {
   const landed = typeof sp.pay === "string" ? sp.pay : null; // back from the gateway
   const st = feeState(pays);
   const gateways = Number(st.fee) >= GATEWAY_MIN ? gatewaysReady(settings) : [];
+  // T10.3: a chosen child's admission fee (only after the result, for a class that takes it online)
+  if (a.status === "SELECTED" || a.status === "ADMITTED") await connection(); // today, for the last day
+  const admitFee = a.status === "SELECTED" || a.status === "ADMITTED" ? await admissionFeeState(sdb, a.id, toDhakaYmd(new Date())) : null;
+  const admitGateways = admitFee?.canPay ? gatewaysReady(settings) : [];
+  const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
@@ -102,7 +110,7 @@ async function Copy({ params, searchParams }: Props) {
 
       {landed && (
         <p role="status" className={`mb-6 border-l-4 p-4 print:hidden ${landed === "done" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="pay-landed" data-landed={landed}>
-          {t.has(`pay.landed.${landed}`) ? t(`pay.landed.${landed}`) : t("pay.landed.unconfirmed")}
+          {t.has(`${landedNs}.landed.${landed}`) ? t(`${landedNs}.landed.${landed}`) : t.has(`pay.landed.${landed}`) ? t(`pay.landed.${landed}`) : t("pay.landed.unconfirmed")}
         </p>
       )}
 
@@ -161,7 +169,8 @@ async function Copy({ params, searchParams }: Props) {
             <p className="mt-1 text-sm text-[#2E3A46]">{t(`statusHints.${a.status}`)}</p>
             {(a.status === "REJECTED" || a.status === "NOT_SELECTED") && a.decisionNote && <p className="mt-2 text-sm font-medium text-[#7A271A]" id="copy-reason">{t("reason", { reason: a.decisionNote })}</p>}
             {a.status === "WAITING" && a.waitingPlace !== null && <p className="mt-2 text-sm font-semibold" id="copy-waiting">{t("waitingPlace", { n: a.waitingPlace })}</p>}
-            {a.status === "SELECTED" && a.admitBy && <p className="mt-2 text-sm font-semibold text-[#7A271A]" id="copy-admit-by">{t("admitBy", { day: format.dateTime(new Date(`${a.admitBy}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}</p>}
+            {a.status === "SELECTED" && admitFee?.confirmedAt && <p className="mt-2 text-sm font-semibold text-[var(--site-main)]" id="copy-confirmed">{t("admitPay.confirmed")}</p>}
+            {a.status === "SELECTED" && !admitFee?.confirmedAt && a.admitBy && <p className="mt-2 text-sm font-semibold text-[#7A271A]" id="copy-admit-by">{t("admitBy", { day: format.dateTime(new Date(`${a.admitBy}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}</p>}
             {a.status === "SELECTED" && a.seat.resultNote && <p className="mt-2 whitespace-pre-line border-l-4 border-[var(--site-main)] bg-[var(--site-tint)] p-2 text-sm" id="copy-result-note">{a.seat.resultNote}</p>}
             {a.seat.resultAt && <Link href={`/admission/${a.circular.id}/result/${a.seat.id}`} className="mt-2 inline-block text-sm text-[var(--site-main)] underline underline-offset-4 print:hidden" id="copy-result-link">{t("seeResult")}</Link>}
           </div>
@@ -190,6 +199,30 @@ async function Copy({ params, searchParams }: Props) {
           <div className="mt-4">
             <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} />
           </div>
+        </section>
+      )}
+
+      {/* The admission fee (T10.3): a chosen child's class's one-time fees, online */}
+      {admitFee?.on && admitFee.fee.lines.length > 0 && (a.status === "SELECTED" || admitFee.paid) && (
+        <section aria-labelledby="admit-pay-title" className="mt-8 print:hidden" id="admit-pay-section">
+          <h2 id="admit-pay-title" className="text-2xl font-bold">{t("admitPay.title", { amount: taka(admitFee.paid?.amount ?? admitFee.fee.total) })}</h2>
+          <ul className="mt-3 divide-y border border-[#E2E6EA] text-sm" id="admit-fee-lines">
+            {admitFee.fee.lines.map((l) => (
+              <li key={l.feeTypeId} className="flex justify-between p-2"><span>{bn ? l.nameBn : l.nameEn}</span><span className="tabular-nums">{taka(l.amount)}</span></li>
+            ))}
+          </ul>
+          {admitFee.paid ? (
+            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-[var(--site-main)]" id="admit-fee-paid">
+              <CheckCircle2 className="size-4" />{admitFee.paid.verifiedAt ? t("admitPay.paidBy", { method: t(`pay.methods.${admitFee.paid.method}`), when: when(admitFee.paid.verifiedAt) }) : t("admitPay.confirmed")}
+            </p>
+          ) : admitFee.late ? (
+            <p className="mt-3 text-sm font-medium text-[#7A271A]" id="admit-fee-late">{t("admitPay.late")}</p>
+          ) : admitFee.canPay ? (
+            <div className="mt-4">
+              <FeePay token={token} appNo={a.appNo} amount={taka(admitFee.fee.total)} gateways={admitGateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} kind="admission" />
+            </div>
+          ) : null}
+          <p className="mt-3 text-sm text-[#2E3A46]">{t("admitPay.papers")}</p>
         </section>
       )}
 

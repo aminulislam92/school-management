@@ -1,5 +1,5 @@
-// /admin/admission/[id] — one admission circular (T6.9): publish or take back, seats and
-// applications per class, edit, and (a draft nobody applied to) delete.
+// /admin/admission/[id] — one admission circular (T6.9): the dashboard (T10.1), publish or take
+// back, seats and applications per class, edit, and (a draft nobody applied to) delete.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,6 +16,8 @@ import { deleteCircularAction, publishCircularAction, saveCircularAction, setSea
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { waitingPayments } from "@/server/admission/applications";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
+import { admissionDashboard } from "@/server/admission/dashboard";
+import { AdmissionDashboardCard } from "../_components/admission-dashboard";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
 import { PublishButton } from "../_components/publish-button";
@@ -48,6 +50,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
   await connection();
   const now = new Date();
   const phase = overallPhase(c, c.seats, now);
+  const dash = c.applications > 0 ? await admissionDashboard(sdb, c.id, toDhakaYmd(now)) : null;
   const ageText = (min: number | null, max: number | null) => (min !== null && max !== null ? t("ageRange", { min, max }) : min !== null ? t("ageFrom", { min }) : t("ageUpTo", { max: max ?? 0 }));
   const day = (d: Date) => format.dateTime(d, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
   const saved = (await searchParams).saved === "new";
@@ -69,6 +72,7 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
         {t("sessionN", { name: c.session.name })} · {format.dateTime(c.applyFrom, { dateStyle: "long", timeZone: "Asia/Dhaka" })} – {format.dateTime(c.applyTo, { dateStyle: "long", timeZone: "Asia/Dhaka" })}
       </p>
       {saved && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400" id="circular-created">{t("created")}</p>}
+      {dash && <AdmissionDashboardCard d={dash} />}
 
       <Card>
         <CardHeader><CardTitle className="text-base">{t("publishTitle")}</CardTitle></CardHeader>

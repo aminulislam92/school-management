@@ -481,6 +481,8 @@ model AdmissionSeat {
   // T10.2: the last day the chosen may get admitted (reminders 2 days before and on the day; after
   // it the office takes them off and calls the next ones). Each child keeps their own (admitBy below).
   admitBy     DateTime?          @db.Date
+  // T10.3: the chosen pay the class's one-time fees (admission, session …) online from their copy
+  admitFeeOnline Boolean          @default(false)
   // EXAM: the admission test (printed on the admit cards, sent by SMS); each accepted child gets a test roll
   examAt      DateTime? // date and time of the test
   examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
@@ -554,6 +556,9 @@ model AdmissionApplication {
   // called from the waiting list); lapsedAt: taken off because they didn't come in time
   admitBy            DateTime?         @db.Date
   lapsedAt           DateTime?
+  // T10.3: the admission fee paid online — "admission confirmed"; the student is made when the
+  // office has seen the papers (the receipt is made then, from the payment)
+  confirmedAt        DateTime?
   studentId          Int?              @unique // ADMITTED: the student made from it
   decidedById        Int? // who accepted / rejected it
   decidedAt          DateTime?
@@ -1425,6 +1430,7 @@ model Payment {
   voidedBy    User?               @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
   allocations PaymentAllocation[]
   online      FeeOnlinePayment?
+  admissionFee AdmissionPayment? @relation("AdmissionFeeReceipt") // T10.3: made from an admission fee paid online
 
   @@unique([schoolId, receiptNo])
   @@index([schoolId, paidAt])
@@ -2003,10 +2009,21 @@ enum AdmissionPayStatus {
   FAILED // the gateway said no / the parent cancelled
 }
 
+// T10.3: what a payment is for — the application fee, or a chosen child's admission fee
+enum AdmissionPayPurpose {
+  APPLICATION
+  ADMISSION
+}
+
 model AdmissionPayment {
   id            Int                @id @default(autoincrement())
   schoolId      Int
   applicationId Int
+  purpose       AdmissionPayPurpose @default(APPLICATION)
+  // ADMISSION: the fees asked for, as they were then ([{ feeTypeId, nameBn, nameEn, amount }]),
+  // and the receipt made from it when the child is admitted
+  lines         Json?
+  receiptId     Int?               @unique
   method        AdmissionPayMethod
   status        AdmissionPayStatus @default(PENDING)
   amount        Decimal            @db.Decimal(10, 2)
@@ -2023,6 +2040,7 @@ model AdmissionPayment {
   school      School               @relation(fields: [schoolId], references: [id])
   application AdmissionApplication @relation(fields: [applicationId], references: [id])
   verifiedBy  User?                @relation("AdmissionPaymentVerifiedBy", fields: [verifiedById], references: [id])
+  receipt     Payment?             @relation("AdmissionFeeReceipt", fields: [receiptId], references: [id])
 
   @@unique([schoolId, method, trxId]) // one TrxID can't pay two applications
   @@index([applicationId])

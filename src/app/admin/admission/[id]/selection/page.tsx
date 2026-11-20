@@ -18,12 +18,14 @@ import { getCircular } from "@/server/admission/circulars";
 import { closedFor, selectionBoard } from "@/server/admission/selection";
 import {
   admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, lapseAndCallAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
-  saveExamScheduleAction, setAdmitByAction, undoSelectionAction,
+  saveExamScheduleAction, setAdmitByAction, setAdmitFeeOnlineAction, undoSelectionAction,
 } from "@/server/admission/selection-actions";
 import { dhakaLocalInput } from "@/server/admission/admission-schema";
 import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-deadline";
-import { AdmitAllForm, AdmitByForm, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
+import { seatFeePreview } from "@/server/admission/admission-fee";
+import { gatewaysReady, paySettings } from "@/server/admission/payments";
+import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -70,7 +72,10 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
   const calledBy = addDays(today, CALLED_DAYS);
   const overdue = lapsed(rows, today);
   const day = (ymd: string) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "long", timeZone: "UTC" });
+  const taka = (x: string) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const published = !!seat.resultAt;
+  const feePreview = published ? await seatFeePreview(sdb, seat.id) : null;
+  const gateways = published ? gatewaysReady(await paySettings(sdb)) : [];
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
   const accepted = rows.filter((r) => r.status !== "ADMITTED");
   const nextWaiting = rows.find((r) => r.status === "WAITING")?.appNo ?? null;
@@ -203,7 +208,10 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                         {name(r)}
                         <span className="block text-xs text-muted-foreground">{r.fatherName}{r.group ? ` · ${name(r.group)}` : ""}</span>
                         {r.decisionNote && r.status === "NOT_SELECTED" && <span className="block text-xs text-destructive">{r.decisionNote}</span>}
-                        {published && r.status === "SELECTED" && r.admitBy && (() => {
+                        {published && r.status === "SELECTED" && r.confirmedAt && (
+                          <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400" data-confirmed>{t("fee.confirmed")}</span>
+                        )}
+                        {published && r.status === "SELECTED" && !r.confirmedAt && r.admitBy && (() => {
                           const st = deadlineState(r.admitBy, today);
                           return (
                             <span className={cn("block text-xs", st === "over" ? "font-medium text-destructive" : st === "lastDay" || st === "soon" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")} data-deadline={st}>
@@ -259,6 +267,31 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
               <CallNextForm action={callNextAction.bind(null, seat.id)} next={nextWaiting} calledBy={calledBy} />
             </CardContent>
           </Card>
+          {feePreview && (
+            <Card id="admit-fee-card">
+              <CardHeader>
+                <CardTitle className="text-base">{t("fee.title")}</CardTitle>
+                <CardDescription>{t(feePreview.on ? "fee.onHint" : "fee.offHint")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {feePreview.rows.map((row, i) => (
+                  <div key={i} data-fee-group={row.group ? name(row.group) : ""}>
+                    {row.group && <p className="font-medium">{name(row.group)}</p>}
+                    {row.lines.length === 0 ? (
+                      <p className="text-muted-foreground">{t("fee.none")}</p>
+                    ) : (
+                      <p>
+                        {row.lines.map((l) => `${name(l)} ${taka(l.amount)}`).join(" + ")} = <span className="font-semibold">{taka(row.total)}</span>
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">{t("fee.setupHint")} <Link href="/admin/fees/structures" className="underline underline-offset-4">{t("fee.setupLink")}</Link></p>
+                {gateways.length === 0 && <p className="rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100" id="no-gateway">{t("fee.noGateway")} <Link href="/admin/admission/payment" className="underline underline-offset-4">{t("fee.gatewayLink")}</Link></p>}
+                <AdmitFeeToggle action={setAdmitFeeOnlineAction.bind(null, seat.id)} on={feePreview.on} disabled={gateways.length === 0 || feePreview.rows.every((r) => r.lines.length === 0)} />
+              </CardContent>
+            </Card>
+          )}
           {overdue.length > 0 && (
             <Card className="border-destructive/40" id="lapsed-card">
               <CardHeader>

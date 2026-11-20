@@ -11,9 +11,11 @@
 // verified or refused by the office.
 // A free seat (fee 0) is accepted by the office. The office can reject an application (with a
 // reason the parent sees) and open it again. Every change is in the AuditLog.
+// T10.3: the same gateways take a chosen child's admission fee (purpose ADMISSION,
+// admission-fee.ts); its VERIFIED payment confirms the admission instead of accepting.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { Prisma, type AdmissionPayMethod } from "@prisma/client";
+import { Prisma, type AdmissionPayMethod, type AdmissionPayPurpose } from "@prisma/client";
 import { audit } from "@/server/audit";
 import { seal } from "@/server/crypto/secret-box";
 import type { SchoolDb } from "@/server/db/school-db";
@@ -64,25 +66,27 @@ export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: Pa
 
 // ── What a parent sees ─────────────────────────────────────────────────
 
-const appSelect = { id: true, appNo: true, status: true, phone: true, nameEn: true, address: true, seat: { select: { fee: true } }, payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, note: true, createdAt: true, verifiedAt: true } } } as const;
+// the application fee only (an admission fee, T10.3, is a payment of its own)
+const appSelect = { id: true, appNo: true, status: true, phone: true, nameEn: true, address: true, seat: { select: { fee: true } }, payments: { where: { purpose: "APPLICATION" }, orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, note: true, createdAt: true, verifiedAt: true } } } as const;
 
 const isGateway = (m: AdmissionPayMethod) => (GATEWAY_METHODS as readonly string[]).includes(m);
 /** Online tries per application and gateway before the parent must call the school. */
 const GATEWAY_TRIES = 10;
 
 /** Where the fee stands for an application: what is owed, what is waiting, whether it may be paid. */
-export function feeState<P extends { method: AdmissionPayMethod; status: string }>(a: { status: string; seat: { fee: { toString(): string } }; payments: P[] }) {
+export function feeState<P extends { method: AdmissionPayMethod; status: string; purpose?: AdmissionPayPurpose }>(a: { status: string; seat: { fee: { toString(): string } }; payments: P[] }) {
   const fee = a.seat.fee.toString();
   const free = Number(fee) === 0;
-  const verified = a.payments.find((p) => p.status === "VERIFIED") ?? null;
+  const pays = a.payments.filter((p) => p.purpose !== "ADMISSION"); // the application fee only (T10.3)
+  const verified = pays.find((p) => p.status === "VERIFIED") ?? null;
   // an old Send Money TrxID the office hasn't checked yet (a gateway try left open isn't "waiting")
-  const pending = a.payments.find((p) => p.status === "PENDING" && !isGateway(p.method) && p.method !== "CASH") ?? null;
+  const pending = pays.find((p) => p.status === "PENDING" && !isGateway(p.method) && p.method !== "CASH") ?? null;
   const canPay = a.status === "SUBMITTED" && !free && !verified && !pending;
   return { fee, free, verified, pending, canPay };
 }
 
 /** The fee in one word, for lists and files: free, paid, waiting (a TrxID to check), due, or none (rejected / decided). */
-export function feeWord<P extends { method: AdmissionPayMethod; status: string }>(a: { status: string; seat: { fee: { toString(): string } }; payments: P[] }) {
+export function feeWord<P extends { method: AdmissionPayMethod; status: string; purpose?: AdmissionPayPurpose }>(a: { status: string; seat: { fee: { toString(): string } }; payments: P[] }) {
   const st = feeState(a);
   return st.free ? "free" : st.verified ? "paid" : st.pending ? "waiting" : a.status === "SUBMITTED" ? "due" : "none";
 }
@@ -189,7 +193,7 @@ export async function reopenApplication(sdb: SchoolDb, schoolId: number, applica
 
 // ── The online gateways ────────────────────────────────────────────────
 
-type StartRefusal = "notFound" | "notOwed" | "waiting" | "off" | "small" | "tries" | "gateway";
+export type StartRefusal = "notFound" | "notOwed" | "waiting" | "off" | "small" | "tries" | "gateway" | "late";
 
 /**
  * Start paying online: a PENDING payment with our own id (tranId), and the gateway's page to
@@ -206,12 +210,24 @@ export async function startGatewayPayment(
   if (!st.canPay) return { ok: false, error: "notOwed" };
   if (Number(st.fee) < GATEWAY_MIN) return { ok: false, error: "small" };
   if (a.payments.filter((p) => p.method === via).length >= GATEWAY_TRIES) return { ok: false, error: "tries" };
+  return openGateway(sdb, schoolId, a, via, st.fee, `Admission application fee ${a.appNo}`, origin, contact, { purpose: "APPLICATION" }, fetcher);
+}
+
+/**
+ * A PENDING payment with our own id, and the gateway's page to send the parent to (shared by the
+ * application fee and the admission fee, T10.3).
+ */
+export async function openGateway(
+  sdb: SchoolDb, schoolId: number, a: { id: number; appNo: string; phone: string; nameEn: string; address: string },
+  via: GatewayMethod, fee: string, product: string, origin: string, contact: { email: string },
+  extra: { purpose: AdmissionPayPurpose; lines?: Prisma.InputJsonValue }, fetcher?: Fetcher,
+): Promise<{ ok: true; url: string } | { ok: false; error: StartRefusal }> {
   const ssl = via === "SSLCOMMERZ" ? await sslStore(sdb, "admission") : null;
   const bkash = via === "BKASH_PGW" ? await bkashAccount(sdb, "admission") : null;
   if (!ssl && !bkash) return { ok: false, error: "off" };
   const tranId = `ADM${schoolId}T${randomBytes(9).toString("hex").toUpperCase()}`;
-  const p = await sdb.admissionPayment.create({ data: { schoolId, applicationId: a.id, method: via, amount: st.fee, tranId } });
-  const amount = Number(st.fee).toFixed(2);
+  const p = await sdb.admissionPayment.create({ data: { schoolId, applicationId: a.id, method: via, amount: fee, tranId, purpose: extra.purpose, ...(extra.lines ? { lines: extra.lines } : {}) } });
+  const amount = Number(fee).toFixed(2);
   const failed = async (reason: string) => {
     await sdb.admissionPayment.update({ where: { id: p.id }, data: { status: "FAILED", note: reason } });
     return { ok: false as const, error: "gateway" as const };
@@ -225,7 +241,7 @@ export async function startGatewayPayment(
   }
   const back = (r: string) => `${origin}/api/admission/sslcommerz/${r}`;
   const r = await startSession(ssl!, {
-    tranId, amount, product: `Admission application fee ${a.appNo}`,
+    tranId, amount, product,
     urls: { success: back("success"), fail: back("fail"), cancel: back("cancel"), ipn: back("ipn") },
     customer: { name: a.nameEn, phone: a.phone, email: contact.email, address: a.address },
   }, fetcher);
@@ -236,18 +252,23 @@ export async function startGatewayPayment(
 /** The money is confirmed by the gateway itself: the payment VERIFIED and the application accepted (once). */
 async function markPaid(
   sdb: SchoolDb, schoolId: number,
-  p: { id: number; status: string; method: AdmissionPayMethod; amount: Prisma.Decimal; application: { id: number; appNo: string; status: string } },
+  p: { id: number; status: string; method: AdmissionPayMethod; amount: Prisma.Decimal; purpose: AdmissionPayPurpose; application: { id: number; appNo: string; status: string; studentId: number | null } },
   ref: { valId?: string; trxId: string | null }, now: Date,
 ) {
   await sdb.$transaction(async (tx) => {
     const n = await tx.admissionPayment.updateMany({ where: { id: p.id, status: { in: ["PENDING", "FAILED"] } }, data: { status: "VERIFIED", ...(ref.valId ? { valId: ref.valId } : {}), trxId: ref.trxId?.slice(0, 100) || null, verifiedAt: now, note: null } });
     if (n.count === 0) return; // the other callback got here first
-    if (p.application.status === "SUBMITTED") await tx.admissionApplication.update({ where: { id: p.application.id }, data: { status: "PAID", decidedAt: now, decisionNote: null } });
-    await audit(tx, { schoolId, userId: null, action: "UPDATE", entity: "AdmissionPayment", entityId: p.id, before: { status: p.status }, after: { status: "VERIFIED", app: p.application.appNo, method: p.method, amount: p.amount.toFixed(2), trx: ref.trxId ?? "" } });
+    if (p.purpose === "ADMISSION") {
+      // T10.3: the admission is confirmed (a child taken off meanwhile stays off: the office sees the money and refunds)
+      await tx.admissionApplication.updateMany({ where: { id: p.application.id, status: "SELECTED", confirmedAt: null }, data: { confirmedAt: now } });
+    } else if (p.application.status === "SUBMITTED") {
+      await tx.admissionApplication.update({ where: { id: p.application.id }, data: { status: "PAID", decidedAt: now, decisionNote: null } });
+    }
+    await audit(tx, { schoolId, userId: null, action: "UPDATE", entity: "AdmissionPayment", entityId: p.id, before: { status: p.status }, after: { status: "VERIFIED", purpose: p.purpose, app: p.application.appNo, method: p.method, amount: p.amount.toFixed(2), trx: ref.trxId ?? "" } });
   });
 }
 
-const paymentSelect = { id: true, status: true, method: true, amount: true, tranId: true, valId: true, application: { select: { id: true, token: true, appNo: true, status: true } } } as const;
+const paymentSelect = { id: true, status: true, method: true, amount: true, tranId: true, valId: true, purpose: true, application: { select: { id: true, token: true, appNo: true, status: true, studentId: true } } } as const;
 
 /**
  * SSLCommerz sent the parent back (or its notification came): ask the Order Validation API.

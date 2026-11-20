@@ -206,7 +206,7 @@ const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
   fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, fee: true, class: { select: { nameBn: true, nameEn: true } } } },
   group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
-  payments: { select: { method: true, status: true } },
+  payments: { select: { method: true, status: true, purpose: true } },
 } as const;
 
 export async function listApplications(sdb: SchoolDb, circularId: number, f: ApplicationFilter) {
@@ -232,7 +232,7 @@ export async function applicationDetail(sdb: SchoolDb, circularId: number, id: n
     where: { id, circularId },
     select: {
       ...fullSelect, decidedAt: true, decidedBy: { select: whoSelect },
-      payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, tranId: true, note: true, createdAt: true, verifiedAt: true, verifiedBy: { select: whoSelect } } },
+      payments: { orderBy: { id: "desc" }, select: { id: true, method: true, status: true, amount: true, trxId: true, senderPhone: true, tranId: true, note: true, createdAt: true, verifiedAt: true, purpose: true, receiptId: true, verifiedBy: { select: whoSelect } } },
     },
   });
 }

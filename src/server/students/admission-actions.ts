@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
+import { settleAdmissionFee } from "@/server/admission/admission-fee";
+import { receiptSms, tryAutoSms } from "@/server/sms/auto";
 import { PHOTO_MAX_CHARS, PHOTO_PREFIX } from "@/server/admission/admission-schema";
 import { assertPermission } from "@/server/auth/dal";
 import { cleanImage } from "@/server/storage/images";
@@ -34,6 +36,11 @@ export async function admitStudentAction(_prev: AdmissionFormState, formData: Fo
   const result = await admitStudent(sdb, school.id, parsed.data, user.id, { acceptWarnings: formData.get("acceptWarnings") === "on", applicationId });
   if (!result.ok) return { errors: result.errors, warnings: result.warnings, values, at: Date.now() };
 
+  // T10.3: the admission fee paid online becomes the student's invoices and receipt (and its SMS)
+  if (applicationId) {
+    const fee = await settleAdmissionFee(sdb, school.id, applicationId, user.id);
+    if (fee.ok && fee.paymentId) await tryAutoSms(() => receiptSms(sdb, school, fee.paymentId!));
+  }
   // replaces the application's photo, if the office picked another
   const saved = photo ? (await setStudentPhoto(sdb, school.id, result.studentId, photo, user.id)).ok : false;
   revalidatePath("/admin/students");
