@@ -87,6 +87,9 @@ async function MyLeave({ searchParams }: { searchParams: SearchParams }) {
             <ChevronRight className="size-4" />
           </Link>
         )}
+        <Link href={`/admin/leave/register/${me.id}?year=${year}`} id="my-register" className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}>
+          {t("reg.open")}
+        </Link>
       </div>
 
       <div id="balances" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

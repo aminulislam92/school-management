@@ -35,7 +35,7 @@ async function EditLeaveType({ params }: { params: Params }) {
       <CardContent className="pt-6">
         <LeaveTypeForm
           action={saveLeaveTypeAction.bind(null, row.id)}
-          initial={{ nameBn: row.nameBn, nameEn: row.nameEn, daysPerYear: row.daysPerYear === null ? "" : String(row.daysPerYear), sortOrder: String(row.sortOrder) }}
+          initial={{ nameBn: row.nameBn, nameEn: row.nameEn, daysPerYear: row.daysPerYear === null ? "" : String(row.daysPerYear), sortOrder: String(row.sortOrder), prorateFirstYear: row.prorateFirstYear ? "on" : "" }}
           cancelHref="/admin/leave/types"
           submitLabel={t("save")}
         />

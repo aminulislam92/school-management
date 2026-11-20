@@ -50,6 +50,7 @@ export function StaffForm({ action, initial = {}, submitLabel }: Props) {
         {field("joiningDate", { type: "date" })}
         {field("qualification", { placeholder: t("qualificationHint") })}
         {field("indexNo", { inputMode: "numeric" })}
+        {field("grade", { maxLength: 20, placeholder: t("gradeHint") })}
       </div>
       {errors.form && (
         <p role="alert" className="text-sm text-destructive">

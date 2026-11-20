@@ -1571,7 +1571,8 @@
     "classTeacherOf": "Class teacher",
     "subjectsOf": "Subjects",
     "attendance": "Staff attendance",
-    "importCsv": "Add from CSV"
+    "importCsv": "Add from CSV",
+    "leaveRegister": "Leave register"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1598,7 +1599,9 @@
       "librarian": "Librarian",
       "lab": "Lab Assistant",
       "guard": "Night Guard"
-    }
+    },
+    "grade": "Grade (optional)",
+    "gradeHint": "e.g. 10"
   },
   "staffLogin": {
     "title": "Login account & roles",
@@ -1652,7 +1655,8 @@
     "selfAdmin": "You can't remove your own admin role.",
     "lastAdmin": "The school needs at least one active admin. Make someone else admin first.",
     "self": "You can't switch yourself off.",
-    "notFound": "Not found."
+    "notFound": "Not found.",
+    "grade": "Write the grade in 20 characters or fewer."
   },
   "usersPage": {
     "title": "Users (logins)",
@@ -4057,7 +4061,8 @@
       "User": "User / login",
       "LeaveType": "Leave type",
       "LeaveRequest": "Leave request",
-      "StudentLeave": "Student leave"
+      "StudentLeave": "Student leave",
+      "LeaveOpening": "Leave brought forward"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4108,7 +4113,8 @@
       "LEAVE_APPROVE": "Leave approved",
       "LEAVE_DECLINE": "Leave declined",
       "LEAVE_CANCEL": "Application withdrawn",
-      "LEAVE_REVOKE": "Approval taken back"
+      "LEAVE_REVOKE": "Approval taken back",
+      "LEAVE_OPENING": "Brought forward changed"
     }
   },
   "reportsHub": {
@@ -6341,7 +6347,7 @@
     "forHint": "For a paper application, or someone without a login.",
     "balancesTitle": "Leave balances",
     "balancesHint": "How many days of each kind everyone has taken this year (approved days), and the yearly limit.",
-    "balancesLegend": "Taken / limit. Red = over the limit. Click a name for their requests.",
+    "balancesLegend": "Taken / limit. Red = over the limit. Click a name for their leave register.",
     "balancesExcelHint": "Approved days (the yearly limit in brackets)",
     "totalTaken": "Total",
     "noStaff": "No staff.",
@@ -6387,8 +6393,42 @@
       "leaveTypeUsed": "There are applications of this type, so it can't be deleted; switch it off.",
       "student": "No current student with this ID this year, or not in your section.",
       "session": "The dates must be inside the school year.",
-      "noChild": "This child is not in a class right now."
-    }
+      "noChild": "This child is not in a class right now.",
+      "openingDays": "Enter a number from 0 to 366 in each box."
+    },
+    "reg": {
+      "title": "Leave register",
+      "open": "Leave register",
+      "name": "Name",
+      "designation": "Designation",
+      "grade": "Grade",
+      "indexNo": "Index no.",
+      "joining": "Joined",
+      "qualification": "Qualification",
+      "month": "Month",
+      "dates": "Dates of leave (from – to)",
+      "approvedBy": "Approved by",
+      "sign": "Signature",
+      "due": "Due",
+      "taken": "Taken",
+      "left": "Left",
+      "soFar": "Taken so far",
+      "opening": "Brought forward",
+      "total": "Total",
+      "legend": "Due = left when the month began, taken = school days taken this month, left = left at the month's end (red = over the limit). For kinds without a limit: taken so far this year. Only approved leave counts; leave across months or years is split by its dates.",
+      "waiting": "Waiting for an answer (not counted):",
+      "signStaff": "Staff member's signature",
+      "signHead": "Head teacher's signature",
+      "openingTitle": "Brought forward: leave taken before the app",
+      "openingHint": "Days of each kind already taken this year in the paper register. They count as taken. 0 or empty = none."
+    },
+    "daysN": "{n, number} days",
+    "openingNoteHint": "e.g. from the paper register, January–June",
+    "openingSaved": "Saved",
+    "unchanged": "Nothing changed",
+    "prorate": "Fewer days in the joining year",
+    "prorateHint": "Someone who joins mid-year gets the months left that year (joined in July: half of 20, 10).",
+    "prorateShort": "pro rata in the joining year"
   },
   "studentLeave": {
     "title": "Student leave",

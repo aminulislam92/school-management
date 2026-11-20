@@ -60,7 +60,10 @@ async function LeaveTypes() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{r.daysPerYear === null ? t("noLimit") : format.number(r.daysPerYear)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {r.daysPerYear === null ? t("noLimit") : format.number(r.daysPerYear)}
+                    {r.prorateFirstYear && r.daysPerYear !== null && <span className="block text-xs text-muted-foreground">{t("prorateShort")}</span>}
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       <Link href={`/admin/leave/types/${r.id}/edit`} className={buttonVariants({ variant: "ghost", size: "sm" })}>

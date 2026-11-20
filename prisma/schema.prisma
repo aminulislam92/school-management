@@ -387,6 +387,7 @@ model School {
   leaveTypes             LeaveType[]
   studentLeaves          StudentLeave[]
   leaveRequests          LeaveRequest[]
+  leaveOpenings          LeaveOpening[]
 }
 
 model SchoolSetting {
@@ -777,6 +778,7 @@ model User {
   leaveDecided      LeaveRequest[]         @relation("LeaveDecidedBy")
   studentLeaveRequested StudentLeave[]     @relation("StudentLeaveRequestedBy")
   studentLeaveDecided   StudentLeave[]     @relation("StudentLeaveDecidedBy")
+  leaveOpenings         LeaveOpening[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -1142,6 +1144,7 @@ model Staff {
   joiningDate   DateTime? @db.Date
   qualification String?
   indexNo       String? // MPO index number
+  grade         String?   @db.VarChar(20) // pay grade (the leave register shows it)
   photoUrl      String?
   isActive      Boolean   @default(true)
   // the school's website (T6.8): teacher or other staff, shown at all, with the photo, with the
@@ -1163,6 +1166,7 @@ model Staff {
   marksExtensions MarksExtension[]
   marksRequests   MarksExtensionRequest[]
   leaveRequests   LeaveRequest[]
+  leaveOpenings   LeaveOpening[]
 
   @@unique([schoolId, phone])
 }
@@ -2200,9 +2204,12 @@ model LeaveType {
   daysPerYear Int?
   isActive    Boolean @default(true)
   sortOrder   Int     @default(0)
+  // in the year someone joins, the quota is cut to the months left (joined in July: 6/12)
+  prorateFirstYear Boolean @default(false)
 
   school   School         @relation(fields: [schoolId], references: [id])
   requests LeaveRequest[]
+  openings LeaveOpening[]
 
   @@unique([schoolId, nameEn])
 }
@@ -2270,4 +2277,27 @@ model StudentLeave {
 
   @@index([schoolId, status])
   @@index([enrollmentId, from])
+}
+
+// Leave a staff member had already taken in a year before the school started using the app
+// (the paper register's "জের", T8.7). Counts as taken in that year's balance.
+model LeaveOpening {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int
+  staffId     Int
+  typeId      Int
+  year        Int
+  days        Int
+  note        String?  @db.VarChar(300)
+  createdById Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  school    School    @relation(fields: [schoolId], references: [id])
+  staff     Staff     @relation(fields: [staffId], references: [id])
+  type      LeaveType @relation(fields: [typeId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@unique([staffId, typeId, year])
+  @@index([schoolId, year])
 }

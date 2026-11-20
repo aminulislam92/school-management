@@ -11,7 +11,7 @@ import { assertPermission } from "@/server/auth/dal";
 import { leaveDecisionSms, leaveRequestSms, tryAutoSms } from "@/server/sms/auto";
 import {
   applyLeave, cancelLeave, cleanLeaveNote, decideLeave, deleteLeaveType, LEAVE_FIELDS, LEAVE_TYPE_FIELDS,
-  parseLeaveForm, parseLeaveTypeForm, revokeLeave, saveLeaveType, setLeaveTypeActive, staffOfUser,
+  parseLeaveForm, parseLeaveTypeForm, revokeLeave, saveLeaveOpenings, saveLeaveType, setLeaveTypeActive, staffOfUser,
 } from "./leave";
 
 export type LeaveTypeFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
@@ -23,9 +23,11 @@ export type LeaveFormState = {
   at?: number;
 };
 export type DecideState = { error?: string; over?: number; done?: "APPROVED" | "DECLINED"; at?: number };
+export type OpeningState = { error?: string; values?: Record<string, string>; changed?: number; at?: number };
 
 function refresh() {
   for (const p of ["/admin/leave", "/admin/leave/requests", "/admin/leave/balances", "/admin/leave/types", "/admin/staff/attendance", "/admin"]) revalidatePath(p);
+  revalidatePath("/admin/leave/register/[staffId]", "page");
 }
 const today = () => toDhakaYmd(new Date());
 const read = (fd: FormData, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
@@ -47,7 +49,7 @@ export async function saveLeaveTypeAction(id: number | null, _prev: LeaveTypeFor
   const r = await saveLeaveType(sdb, school.id, id, p.data, user.id);
   if (!r.ok) return { errors: { [r.field ?? "form"]: r.error }, values, at: Date.now() };
   refresh();
-  return { saved: true, values: id ? values : { nameBn: "", nameEn: "", daysPerYear: "", sortOrder: "" }, at: Date.now() };
+  return { saved: true, values: id ? values : { nameBn: "", nameEn: "", daysPerYear: "", sortOrder: "", prorateFirstYear: "" }, at: Date.now() };
 }
 
 export async function setLeaveTypeActiveAction(_prev: RowActionState, formData: FormData): Promise<RowActionState> {
@@ -133,4 +135,27 @@ export async function revokeLeaveAction(_prev: RowActionState, formData: FormDat
   if (!r.ok) return { error: r.error, at: Date.now() };
   refresh();
   return { at: Date.now() };
+}
+
+/**
+ * The "জের" on the register (bound: staff, year): days of each type already taken that year
+ * before the school used the app. Fields: `t:<typeId>` (empty = 0), note.
+ */
+export async function saveLeaveOpeningsAction(staffId: number, year: number, _prev: OpeningState, formData: FormData): Promise<OpeningState> {
+  const { user, school, sdb } = await admin();
+  const values: Record<string, string> = {};
+  const days: Record<number, number> = {};
+  for (const [k, v] of formData.entries()) {
+    if (!/^t:\d+$/.test(k)) continue;
+    const raw = String(v).trim();
+    values[k] = raw;
+    const digits = raw.replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)));
+    if (!/^\d{0,3}$/.test(digits)) return { error: "openingDays", values, at: Date.now() };
+    days[Number(k.slice(2))] = digits === "" ? 0 : Number(digits);
+  }
+  values.note = String(formData.get("note") ?? "");
+  const r = await saveLeaveOpenings(sdb, school.id, staffId, year, days, cleanLeaveNote(values.note), user.id);
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  refresh();
+  return { changed: r.changed ?? 0, at: Date.now() };
 }

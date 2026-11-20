@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { createStaffLoginAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
 import { getStaff } from "@/server/staff/staff";
 import { teachingOf } from "@/server/academic/teachers";
@@ -52,10 +53,17 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
 
   return (
     <div className="max-w-4xl space-y-4">
-      <Link href="/admin/staff" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />
-        {t("back")}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/admin/staff" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" />
+          {t("back")}
+        </Link>
+        {can(me.roles, "leave.approve") && (
+          <Link href={`/admin/leave/register/${s.id}`} id="leave-register-link" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            {t("leaveRegister")}
+          </Link>
+        )}
+      </div>
       {created && (
         <p id="created" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
           <CheckCircle2 className="size-4" />
@@ -156,7 +164,7 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
             submitLabel={t("save")}
             initial={{
               nameBn: s.nameBn ?? "", nameEn: s.nameEn, designation: s.designation, phone: s.phone, email: s.email ?? "",
-              joiningDate: s.joiningDate ?? "", qualification: s.qualification ?? "", indexNo: s.indexNo ?? "",
+              joiningDate: s.joiningDate ?? "", qualification: s.qualification ?? "", indexNo: s.indexNo ?? "", grade: s.grade ?? "",
             }}
           />
         </CardContent>

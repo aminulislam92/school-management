@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { LeaveTypeFormState } from "@/server/staff/leave-actions";
 
-type Values = { nameBn: string; nameEn: string; daysPerYear: string; sortOrder: string };
+type Values = { nameBn: string; nameEn: string; daysPerYear: string; sortOrder: string; prorateFirstYear?: string };
 
 /** New leave type, or edit one. An empty "days a year" = no limit. */
 export function LeaveTypeForm({
@@ -55,6 +55,13 @@ export function LeaveTypeForm({
             {fieldError("sortOrder")}
           </div>
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="prorateFirstYear" defaultChecked={v.prorateFirstYear === "on"} className="mt-0.5 size-4" />
+          <span>
+            {t("prorate")}
+            <span className="block text-xs text-muted-foreground">{t("prorateHint")}</span>
+          </span>
+        </label>
       </div>
       {err.form && (
         <p role="alert" className="text-sm text-destructive">

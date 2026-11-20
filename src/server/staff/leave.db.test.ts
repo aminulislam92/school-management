@@ -7,7 +7,7 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { saveStaffAttendance, staffAttendanceDay, staffAttendanceMonth } from "./attendance";
 import {
-  applyLeave, cancelLeave, decideLeave, deleteLeaveType, leaveBalanceSheet, leaveRequestList, leaveToday, listLeaveTypes, myLeave, revokeLeave, saveLeaveType,
+  applyLeave, cancelLeave, decideLeave, deleteLeaveType, leaveBalanceSheet, leaveRegisterOf, leaveRequestList, leaveToday, listLeaveTypes, myLeave, revokeLeave, saveLeaveOpenings, saveLeaveType,
 } from "./leave";
 
 const run = Date.now().toString(36);
@@ -52,6 +52,7 @@ afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
     await db.leaveRequest.deleteMany({ where });
+    await db.leaveOpening.deleteMany({ where });
     await db.staffAttendance.deleteMany({ where });
     await db.holiday.deleteMany({ where });
     await db.auditLog.deleteMany({ where });
@@ -84,8 +85,8 @@ describe("leave types", () => {
   });
 
   it("names are unique; a used type can't be deleted", async () => {
-    expect(await saveLeaveType(sdb(), S, null, { nameBn: "নৈমিত্তিক ছুটি", nameEn: "Casual 2", daysPerYear: 5, sortOrder: 9 }, actor)).toMatchObject({ ok: false, error: "nameTaken" });
-    const r = await saveLeaveType(sdb(), S, null, { nameBn: "পরীক্ষার ছুটি", nameEn: "Exam leave", daysPerYear: 3, sortOrder: 9 }, actor);
+    expect(await saveLeaveType(sdb(), S, null, { nameBn: "নৈমিত্তিক ছুটি", nameEn: "Casual 2", daysPerYear: 5, sortOrder: 9, prorateFirstYear: false }, actor)).toMatchObject({ ok: false, error: "nameTaken" });
+    const r = await saveLeaveType(sdb(), S, null, { nameBn: "পরীক্ষার ছুটি", nameEn: "Exam leave", daysPerYear: 3, sortOrder: 9, prorateFirstYear: false }, actor);
     expect(r.ok).toBe(true);
     if (r.ok) expect(await deleteLeaveType(sdb(), S, r.id!, actor)).toEqual({ ok: true }); // never used
   });
@@ -163,8 +164,44 @@ describe("applying and deciding", () => {
   });
 });
 
+describe("the register (T8.7)", () => {
+  it("prorates the joining year, counts the opening, and goes month by month", async () => {
+    await db.staff.update({ where: { id: id.anna }, data: { joiningDate: dateOnly("2026-07-26"), grade: "10" } });
+    await db.leaveType.update({ where: { id: type["Casual leave"] }, data: { prorateFirstYear: true } });
+    expect(await saveLeaveOpenings(sdb(), S, id.anna, 2026, { [type["Casual leave"]]: 3, [type["Sick leave"]]: 0 }, "paper register", actor)).toEqual({ ok: true, changed: 1 });
+    expect(await saveLeaveOpenings(sdb(), S, id.anna, 2026, { [type["Casual leave"]]: 3 }, null, actor)).toEqual({ ok: true, changed: 0 });
+    const r = (await leaveRegisterOf(sdb(), id.anna, 2026))!;
+    expect(r.staff).toMatchObject({ nameEn: "Anna", grade: "10", joiningDate: "2026-07-26" });
+    const casual = r.types.find((t) => t.id === type["Casual leave"])!;
+    expect(casual.daysPerYear).toBe(10); // July–December of 20
+    const at = (cells: { typeId: number }[]) => cells.find((c) => c.typeId === type["Casual leave"]);
+    expect(at(r.opening)).toEqual({ typeId: type["Casual leave"], start: 10, taken: 3, left: 7, total: 3 });
+    const nov = r.months[10];
+    expect(nov.lines.map((l) => [l.from, l.to, l.days])).toEqual([["2026-11-12", "2026-11-12", 1]]); // the casual day approved above
+    expect(at(nov.cells)).toEqual({ typeId: type["Casual leave"], start: 7, taken: 1, left: 6, total: 4 });
+    expect(at(r.total)).toMatchObject({ taken: 4, left: 6 });
+    expect(r.deciders[nov.lines[0].id]).toMatchObject({ nameEn: expect.any(String) });
+    const mine = await myLeave(sdb(), id.anna, 2026);
+    expect(mine.balances.find((b) => b.typeId === type["Casual leave"])).toEqual({ typeId: type["Casual leave"], quota: 10, taken: 4, waiting: 0, left: 6 });
+    // a type with an opening counts as used
+    expect(await deleteLeaveType(sdb(), S, type["Casual leave"], actor)).toEqual({ ok: false, error: "leaveTypeUsed" });
+  });
+
+  it("splits a leave across New Year by its dates", async () => {
+    // Thu 31 Dec 2026 – Sun 3 Jan 2027; Fri and Sat off → 31 Dec and 3 Jan
+    const r = await apply(id.anna, type["Sick leave"], "2026-12-31", "2027-01-03", { approveNow: true });
+    expect(r).toMatchObject({ ok: true, days: 2 });
+    const sick = (y: number) => myLeave(sdb(), id.anna, y).then((m) => m.balances.find((b) => b.typeId === type["Sick leave"])?.taken);
+    expect(await sick(2026)).toBe(1);
+    expect(await sick(2027)).toBe(1);
+    const reg = (await leaveRegisterOf(sdb(), id.anna, 2027))!;
+    expect(reg.months[0].lines.map((l) => [l.from, l.to, l.days])).toEqual([["2027-01-01", "2027-01-03", 1]]);
+  });
+});
+
 describe("other schools", () => {
   it("can't see or decide this school's leave, nor apply for its staff", async () => {
+    expect(await leaveRegisterOf(forSchool(other), id.anna, 2026)).toBeNull();
     const mine = await leaveRequestList(sdb(), { status: "ALL", staffId: null, year: 2026 });
     expect(mine.length).toBeGreaterThan(0);
     expect(await leaveRequestList(forSchool(other), { status: "ALL", staffId: null, year: 2026 })).toEqual([]);

@@ -82,7 +82,7 @@ async function LeaveBalances({ searchParams }: { searchParams: SearchParams }) {
               {r.staff.map((s) => (
                 <tr key={s.id} data-staff={s.id} className="border-b last:border-0">
                   <td className="p-2">
-                    <Link href={`/admin/leave/requests?status=ALL&staff=${s.id}&year=${year}`} className="font-medium hover:underline">
+                    <Link href={`/admin/leave/register/${s.id}?year=${year}`} className="font-medium hover:underline">
                       {name(s)}
                     </Link>
                     <p className="text-xs text-muted-foreground">{s.designation}</p>
