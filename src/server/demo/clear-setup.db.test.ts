@@ -23,9 +23,10 @@ const make = async (code: string) => {
   );
   if (!r.ok) throw new Error("setup");
   const schoolId = r.schoolId;
+  S.push(schoolId); // cleaned up afterwards even if the rest of the setup fails
   const six = await db.schoolClass.findFirstOrThrow({ where: { schoolId, order: 9 } });
   const section = await db.section.create({ data: { schoolId, classId: six.id, name: "A" } });
-  const session = await db.academicSession.create({ data: { schoolId, name: "2026", type: "SCHOOL", isCurrent: false, startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } });
+  const session = await db.academicSession.findFirstOrThrow({ where: { schoolId } }); // createSchool makes this year's
   const admin = (await db.user.findFirstOrThrow({ where: { schoolId, roles: { some: { role: "ADMIN" } } } })).id;
   const teacher = await db.user.create({ data: { schoolId, email: `t-${code}@x.test`, roles: { create: [{ role: "TEACHER" }] }, staff: { create: { schoolId, nameEn: "Teacher", designation: "Teacher", phone: `0171${code.length}${run.slice(-5)}` } } }, include: { staff: true } });
   const bangla = await db.subject.create({ data: { schoolId, code: "101", nameBn: "বাংলা", nameEn: "Bangla" } });
@@ -43,7 +44,6 @@ beforeAll(async () => {
   actor = (await db.user.create({ data: { email: `cs-${run}@x.test` } })).id;
   const a = await make(`cs-${run}`);
   const b = await make(`cs2-${run}`);
-  S.push(a.schoolId, b.schoolId);
   Object.assign(id, { admin: a.admin, teacher: a.teacher, otherTeacher: b.teacher });
 }, 60_000);
 
@@ -52,6 +52,7 @@ afterAll(async () => {
     const where = { schoolId };
     await clearSetup(db, schoolId, { staff: true, subjects: true });
     await db.notice.deleteMany({ where });
+    await db.teacherSubjectAssignment.deleteMany({ where: { section: where } });
     await db.section.deleteMany({ where });
     await db.auditLog.deleteMany({ where });
     await db.subscription.deleteMany({ where });
