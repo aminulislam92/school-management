@@ -17,11 +17,13 @@ import { requirePermission } from "@/server/auth/dal";
 import { getCircular } from "@/server/admission/circulars";
 import { closedFor, selectionBoard } from "@/server/admission/selection";
 import {
-  admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
-  saveExamScheduleAction, undoSelectionAction,
+  admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, lapseAndCallAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
+  saveExamScheduleAction, setAdmitByAction, undoSelectionAction,
 } from "@/server/admission/selection-actions";
 import { dhakaLocalInput } from "@/server/admission/admission-schema";
-import { AdmitAllForm, CallNextForm, CancelForm, ExamScheduleForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
+import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
+import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-deadline";
+import { AdmitAllForm, AdmitByForm, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -64,6 +66,10 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
   const bn = (await getLocale()) === "bn";
   await connection();
   const closed = closedFor(seat, new Date());
+  const today = toDhakaYmd(new Date());
+  const calledBy = addDays(today, CALLED_DAYS);
+  const overdue = lapsed(rows, today);
+  const day = (ymd: string) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "long", timeZone: "UTC" });
   const published = !!seat.resultAt;
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
   const accepted = rows.filter((r) => r.status !== "ADMITTED");
@@ -197,6 +203,14 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                         {name(r)}
                         <span className="block text-xs text-muted-foreground">{r.fatherName}{r.group ? ` · ${name(r.group)}` : ""}</span>
                         {r.decisionNote && r.status === "NOT_SELECTED" && <span className="block text-xs text-destructive">{r.decisionNote}</span>}
+                        {published && r.status === "SELECTED" && r.admitBy && (() => {
+                          const st = deadlineState(r.admitBy, today);
+                          return (
+                            <span className={cn("block text-xs", st === "over" ? "font-medium text-destructive" : st === "lastDay" || st === "soon" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")} data-deadline={st}>
+                              {t(`deadline.${st}`, { day: day(r.admitBy) })}
+                            </span>
+                          );
+                        })()}
                       </td>
                       {seat.selection !== "LOTTERY" && <td className="px-3 py-2 text-right tabular-nums">{score(r)}</td>}
                       <td className="px-3 py-2">
@@ -241,9 +255,21 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                 <OneClick action={resendResultSmsAction.bind(null, seat.id)} label={t("resendSms")} id="resend-sms" />
               </div>
               <p className="text-xs text-muted-foreground">{t("resendHint")}</p>
-              <CallNextForm action={callNextAction.bind(null, seat.id)} next={nextWaiting} />
+              <AdmitByForm action={setAdmitByAction.bind(null, seat.id)} initial={seat.admitBy ? ymdOf(seat.admitBy) : ""} />
+              <CallNextForm action={callNextAction.bind(null, seat.id)} next={nextWaiting} calledBy={calledBy} />
             </CardContent>
           </Card>
+          {overdue.length > 0 && (
+            <Card className="border-destructive/40" id="lapsed-card">
+              <CardHeader>
+                <CardTitle className="text-base">{t("lapsedTitle", { n: overdue.length })}</CardTitle>
+                <CardDescription>{overdue.map((r) => r.appNo).join(", ")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <LapseForm action={lapseAndCallAction.bind(null, seat.id)} lapsedCount={overdue.length} waitingCount={rows.filter((r) => r.status === "WAITING").length} calledBy={calledBy} />
+              </CardContent>
+            </Card>
+          )}
           {/* stays after everyone is admitted, so the form can say how it went */}
           {rows.some((r) => r.status === "SELECTED" || r.status === "ADMITTED") && (
             <Card>

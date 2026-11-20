@@ -258,22 +258,29 @@ export async function admissionResultSms(
   sdb: SchoolDb,
   school: SmsSchool & { phone: string | null },
   className: { nameBn: string; nameEn: string },
-  items: { to: string; appNo: string; kind: "SELECTED" | "WAITING" | "NOT_SELECTED" | "CALLED"; place: number | null; refKey: string }[],
+  // T10.2: admitBy — the chosen child's last day to get admitted; REMIND / LAST_DAY: the reminders
+  items: { to: string; appNo: string; kind: "SELECTED" | "WAITING" | "NOT_SELECTED" | "CALLED" | "REMIND" | "LAST_DAY"; place: number | null; refKey: string; admitBy?: string | null }[],
 ): Promise<AutoSms> {
   const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true } });
   const locale = smsLocale(setting?.defaultLocale ?? "bn");
   const name = nameIn(school, locale);
   const cls = nameIn(className, locale);
   const contact = school.phone ? (locale === "bn" ? ` যোগাযোগ: ${school.phone}` : ` Contact: ${school.phone}`) : "";
+  const by = (i: (typeof items)[number]) => (i.admitBy ? smsDate(i.admitBy, locale) : null);
   const body = (i: (typeof items)[number]) => {
+    const d = by(i);
     if (locale === "bn") {
-      if (i.kind === "SELECTED") return `${name}: অভিনন্দন! ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে। ভর্তির নিয়ম আবেদনের কপিতে দেখুন।${contact}`;
-      if (i.kind === "CALLED") return `${name}: অপেক্ষমাণ তালিকা থেকে ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে। দ্রুত ভর্তি হোন।${contact}`;
+      if (i.kind === "REMIND") return `${name}: ভর্তি আবেদন ${i.appNo} (${cls}) — ভর্তির শেষ তারিখ ${d}। এর মধ্যে ভর্তি না হলে আসন অপেক্ষমাণ তালিকার পরের জনকে দেওয়া হবে।${contact}`;
+      if (i.kind === "LAST_DAY") return `${name}: ভর্তি আবেদন ${i.appNo} (${cls}) — আজ ভর্তির শেষ দিন। আজ ভর্তি না হলে আসন বাতিল হবে।${contact}`;
+      if (i.kind === "SELECTED") return `${name}: অভিনন্দন! ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে।${d ? ` ভর্তির শেষ তারিখ ${d}।` : ""} ভর্তির নিয়ম আবেদনের কপিতে দেখুন।${contact}`;
+      if (i.kind === "CALLED") return `${name}: অপেক্ষমাণ তালিকা থেকে ভর্তি আবেদন ${i.appNo} ${cls}-এ নির্বাচিত হয়েছে।${d ? ` ভর্তির শেষ তারিখ ${d}।` : " দ্রুত ভর্তি হোন।"}${contact}`;
       if (i.kind === "WAITING") return `${name}: ভর্তি আবেদন ${i.appNo} ${cls}-এর অপেক্ষমাণ তালিকায় ${smsInt(i.place ?? 0, locale)} নম্বরে আছে। আসন খালি হলে জানানো হবে।`;
       return `${name}: ভর্তি আবেদন ${i.appNo} ${cls}-এ এবার নির্বাচিত হয়নি।`;
     }
-    if (i.kind === "SELECTED") return `${name}: Congratulations! Application ${i.appNo} is selected for ${cls}. See your copy for how to get admitted.${contact}`;
-    if (i.kind === "CALLED") return `${name}: from the waiting list, application ${i.appNo} is now selected for ${cls}. Please get admitted soon.${contact}`;
+    if (i.kind === "REMIND") return `${name}: application ${i.appNo} (${cls}) — the last day to get admitted is ${d}. After it the seat goes to the next on the waiting list.${contact}`;
+    if (i.kind === "LAST_DAY") return `${name}: application ${i.appNo} (${cls}) — today is the last day to get admitted. Otherwise the seat is cancelled.${contact}`;
+    if (i.kind === "SELECTED") return `${name}: Congratulations! Application ${i.appNo} is selected for ${cls}.${d ? ` Last day to get admitted: ${d}.` : ""} See your copy for how to get admitted.${contact}`;
+    if (i.kind === "CALLED") return `${name}: from the waiting list, application ${i.appNo} is now selected for ${cls}.${d ? ` Last day to get admitted: ${d}.` : " Please get admitted soon."}${contact}`;
     if (i.kind === "WAITING") return `${name}: application ${i.appNo} is number ${i.place ?? 0} on the waiting list for ${cls}. We will tell you if a seat frees up.`;
     return `${name}: application ${i.appNo} was not selected for ${cls} this time.`;
   };

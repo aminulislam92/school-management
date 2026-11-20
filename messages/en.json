@@ -5353,7 +5353,8 @@
     },
     "appNoOrBirthReg": "Application no. or birth registration no.",
     "appNoOrBirthRegHint": "e.g. 2027-0012, or the 17 digits",
-    "downloadForm": "Download the application (PDF)"
+    "downloadForm": "Download the application (PDF)",
+    "admitBy": "Last day to get admitted: {day}. Otherwise the seat goes to the next on the waiting list."
   },
   "subjectImport": {
     "title": "Add subjects from a CSV file",
@@ -5536,7 +5537,10 @@
       "guardianForm": "the guardian isn't a parent; their name goes in the form",
       "noSchedule": "Save the test's date, time and venue first.",
       "noRolls": "Give the rolls first.",
-      "noneToRoll": "Every accepted application already has a roll."
+      "noneToRoll": "Every accepted application already has a roll.",
+      "admitByDate": "Not a valid date",
+      "admitByPast": "The last day must be today or later",
+      "noneLapsed": "Nobody is past their last day"
     },
     "exam": {
       "title": "Admission test and admit cards",
@@ -5561,7 +5565,27 @@
       "cardsPdf": "All admit cards ({n, number}, PDF)",
       "sms": "Send the test SMS",
       "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out."
-    }
+    },
+    "admitBy": "Last day to get admitted",
+    "admitByHint": "Optional. The chosen get the date by SMS, and a reminder 2 days before and on the day.",
+    "saveAdmitBy": "Save last day",
+    "admitByMoveHint": "Moves the day of everyone on the class's day; a child called from the waiting list keeps their own.",
+    "admitBySaved": "Saved ({n, number} moved)",
+    "deadline": {
+      "none": "",
+      "open": "Last day to get admitted: {day}",
+      "soon": "Last day to get admitted: {day} — soon",
+      "lastDay": "Today is the last day to get admitted",
+      "over": "Not admitted in time (last day was {day})"
+    },
+    "lapsedTitle": "Not admitted in time ({n, number})",
+    "lapseExplain": "{lapsed, number} did not get admitted by their last day. One click takes them off the list (the parent's copy shows why) and chooses the next {called, number} from the waiting list.",
+    "calledByHint": "The newly chosen's last day. Empty: 3 days from today.",
+    "lapse": "Take off {n, number} and call the next ones",
+    "lapsing": "Working…",
+    "smsCalled": "SMS the newly chosen",
+    "lapsedDone": "{lapsed, number} taken off, {called, number} chosen from the waiting list",
+    "lapsedNote": "Not admitted by the last day"
   },
   "admissionResult": {
     "title": "{cls}: admission result",

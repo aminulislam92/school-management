@@ -11,12 +11,16 @@
 //   5. Afterwards: a chosen child who doesn't come can be taken off (with a reason), and the next
 //      one on the waiting list called; the chosen are admitted as students — one by one through
 //      the admission form filled from the application, or all at once into a section.
+//   T10.2: the last day to get admitted (the class's, set when publishing; a called child's own),
+//      reminders by SMS (deadline-job.ts), and those past it taken off with the next ones called
+//      in one click (lapseAndCall). Rules: services/admission-deadline.ts.
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { AdmissionSelection, ApplicationStatus } from "@prisma/client";
-import { toDhakaYmd } from "@/lib/dates";
+import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import { lapsed } from "@/server/services/admission-deadline";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
 import { AdmissionInput } from "@/server/students/admission-schema";
 import { admitStudent } from "@/server/students/admission";
@@ -29,7 +33,7 @@ const IN_RUN: ApplicationStatus[] = ["PAID", ...CHOSEN];
 
 const seatSelect = {
   id: true, circularId: true, classId: true, seats: true, selection: true, isOpen: true, applyFrom: true, applyTo: true,
-  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true,
+  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true, admitBy: true,
   class: { select: { id: true, nameBn: true, nameEn: true, hasGroups: true } },
   circular: { select: { id: true, title: true, sessionId: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -55,6 +59,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
         id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
+        admitBy: true, lapsedAt: true, studentId: true,
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -64,7 +69,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
   const count = (s: ApplicationStatus) => counts.find((c) => c.status === s)?._count._all ?? 0;
   return {
     seat,
-    rows: rows.map((r) => ({ ...r, sscGpa: r.sscGpa?.toFixed(2) ?? null, examMarks: r.examMarks === null ? null : Number(r.examMarks).toString() })),
+    rows: rows.map((r) => ({ ...r, admitBy: r.admitBy && ymdOf(r.admitBy), sscGpa: r.sscGpa?.toFixed(2) ?? null, examMarks: r.examMarks === null ? null : Number(r.examMarks).toString() })),
     unpaid: count("SUBMITTED"),
     pendingTrx,
     // accepted after the last run: not in its lists (run again before publishing)
@@ -174,10 +179,10 @@ export async function undoSelection(sdb: SchoolDb, schoolId: number, seatId: num
 
 // ── Publishing, and after ──────────────────────────────────────────────
 
-export type ResultNotice = { applicationId: number; appNo: string; phone: string; result: "SELECTED" | "WAITING" | "NOT_SELECTED"; place: number | null };
+export type ResultNotice = { applicationId: number; appNo: string; phone: string; result: "SELECTED" | "WAITING" | "NOT_SELECTED"; place: number | null; admitBy: string | null };
 
 /** Show the result to parents; the lists are fixed from now on. Returns who to tell. */
-export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: number, note: string, actorId: number, now = new Date()): Promise<Result & { notices?: ResultNotice[]; className?: { nameBn: string; nameEn: string } }> {
+export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: number, note: string, actorId: number, now = new Date(), admitBy: string | null = null): Promise<Result & { notices?: ResultNotice[]; className?: { nameBn: string; nameEn: string } }> {
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (seat.resultAt) return { ok: false, error: "published" };
@@ -185,14 +190,16 @@ export async function publishResult(sdb: SchoolDb, schoolId: number, seatId: num
   const apps = await sdb.admissionApplication.findMany({ where: { seatId, status: { in: CHOSEN } }, orderBy: { meritPos: { sort: "asc", nulls: "last" } }, select: { id: true, appNo: true, phone: true, status: true, meritPos: true } });
   await sdb.$transaction(async (tx) => {
     // only once: a second click finds it published
-    const took = await tx.admissionSeat.updateMany({ where: { id: seatId, resultAt: null }, data: { resultAt: now, resultNote: note || null } });
+    const took = await tx.admissionSeat.updateMany({ where: { id: seatId, resultAt: null }, data: { resultAt: now, resultNote: note || null, admitBy: admitBy ? dateOnly(admitBy) : null } });
     if (took.count !== 1) throw new Error("published twice");
-    await audit(tx, { schoolId, userId: actorId, action: "PUBLISH", entity: "AdmissionSeat", entityId: seatId, after: { class: seat.class.nameEn, note: note || null } });
+    if (admitBy) await tx.admissionApplication.updateMany({ where: { seatId, status: "SELECTED" }, data: { admitBy: dateOnly(admitBy) } });
+    await audit(tx, { schoolId, userId: actorId, action: "PUBLISH", entity: "AdmissionSeat", entityId: seatId, after: { class: seat.class.nameEn, note: note || null, admitBy } });
   });
   let waitingPlace = 0;
   const notices = apps.map((a): ResultNotice => ({
     applicationId: a.id, appNo: a.appNo, phone: a.phone, result: a.status as ResultNotice["result"],
     place: a.status === "WAITING" ? ++waitingPlace : null,
+    admitBy: a.status === "SELECTED" ? admitBy : null,
   }));
   return { ok: true, notices, className: { nameBn: seat.class.nameBn, nameEn: seat.class.nameEn } };
 }
@@ -212,19 +219,73 @@ export async function cancelSelected(sdb: SchoolDb, schoolId: number, applicatio
 }
 
 /** The first child still waiting gets a seat. Returns them, to tell them. */
-export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: number, actorId: number, now = new Date()): Promise<Result & { called?: { applicationId: number; appNo: string; phone: string } }> {
+export async function callNextWaiting(sdb: SchoolDb, schoolId: number, seatId: number, actorId: number, now = new Date(), admitBy: string | null = null): Promise<Result & { called?: { applicationId: number; appNo: string; phone: string; admitBy: string | null } }> {
   const seat = await findSeat(sdb, seatId);
   if (!seat) return { ok: false, error: "notFound" };
   if (!seat.resultAt) return { ok: false, error: "notPublished" };
   const next = await sdb.admissionApplication.findFirst({ where: { seatId, status: "WAITING" }, orderBy: { meritPos: "asc" }, select: { id: true, appNo: true, phone: true } });
   if (!next) return { ok: false, error: "nobodyWaiting" };
   const took = await sdb.$transaction(async (tx) => {
-    const r = await tx.admissionApplication.updateMany({ where: { id: next.id, status: "WAITING" }, data: { status: "SELECTED", decidedById: actorId, decidedAt: now } });
-    if (r.count === 1) await audit(tx, { schoolId, userId: actorId, action: "CALL", entity: "AdmissionApplication", entityId: next.id, before: { status: "WAITING" }, after: { status: "SELECTED", app: next.appNo } });
+    const r = await tx.admissionApplication.updateMany({ where: { id: next.id, status: "WAITING" }, data: { status: "SELECTED", decidedById: actorId, decidedAt: now, admitBy: admitBy ? dateOnly(admitBy) : null } });
+    if (r.count === 1) await audit(tx, { schoolId, userId: actorId, action: "CALL", entity: "AdmissionApplication", entityId: next.id, before: { status: "WAITING" }, after: { status: "SELECTED", app: next.appNo, admitBy } });
     return r.count === 1;
   });
   if (!took) return { ok: false, error: "nobodyWaiting" };
-  return { ok: true, called: { applicationId: next.id, appNo: next.appNo, phone: next.phone } };
+  return { ok: true, called: { applicationId: next.id, appNo: next.appNo, phone: next.phone, admitBy } };
+}
+
+// ── The last day to get admitted (T10.2) ───────────────────────────────
+
+/**
+ * The class's last day, after publishing. The chosen still on the class's day (or with none) move
+ * with it; a child called from the waiting list keeps their own.
+ */
+export async function setSeatAdmitBy(sdb: SchoolDb, schoolId: number, seatId: number, admitBy: string | null, actorId: number): Promise<Result & { moved?: number }> {
+  const seat = await findSeat(sdb, seatId);
+  if (!seat) return { ok: false, error: "notFound" };
+  if (!seat.resultAt) return { ok: false, error: "notPublished" };
+  const was = seat.admitBy && ymdOf(seat.admitBy);
+  if (was === admitBy) return { ok: true, moved: 0 };
+  const moved = await sdb.$transaction(async (tx) => {
+    await tx.admissionSeat.update({ where: { id: seatId }, data: { admitBy: admitBy ? dateOnly(admitBy) : null } });
+    const r = await tx.admissionApplication.updateMany({
+      where: { seatId, status: "SELECTED", studentId: null, OR: [{ admitBy: null }, ...(was ? [{ admitBy: dateOnly(was) }] : [])] },
+      data: { admitBy: admitBy ? dateOnly(admitBy) : null },
+    });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "AdmissionSeat", entityId: seatId, before: { admitBy: was }, after: { class: seat.class.nameEn, admitBy } });
+    return r.count;
+  });
+  return { ok: true, moved };
+}
+
+export type Called = { applicationId: number; appNo: string; phone: string; admitBy: string | null };
+
+/**
+ * The chosen past their last day and not admitted: off the list (NOT_SELECTED, `note` shown to
+ * the parent), and as many from the waiting list called in their place, with `calledBy` as
+ * their own last day. One transaction; returns who was called, to tell them.
+ */
+export async function lapseAndCall(sdb: SchoolDb, schoolId: number, seatId: number, note: string, calledBy: string, actorId: number, today: string, now = new Date()): Promise<Result & { lapsed?: number; called?: Called[] }> {
+  const seat = await findSeat(sdb, seatId);
+  if (!seat) return { ok: false, error: "notFound" };
+  if (!seat.resultAt) return { ok: false, error: "notPublished" };
+  const chosen = await sdb.admissionApplication.findMany({ where: { seatId, status: "SELECTED" }, select: { id: true, appNo: true, status: true, admitBy: true, studentId: true } });
+  const gone = lapsed(chosen.map((a) => ({ ...a, admitBy: a.admitBy && ymdOf(a.admitBy) })), today);
+  if (gone.length === 0) return { ok: false, error: "noneLapsed" };
+  const waiting = await sdb.admissionApplication.findMany({ where: { seatId, status: "WAITING" }, orderBy: { meritPos: "asc" }, take: gone.length, select: { id: true, appNo: true, phone: true } });
+  await sdb.$transaction(async (tx) => {
+    const off = await tx.admissionApplication.updateMany({ where: { id: { in: gone.map((a) => a.id) }, status: "SELECTED", studentId: null }, data: { status: "NOT_SELECTED", decisionNote: note, lapsedAt: now, decidedById: actorId, decidedAt: now } });
+    if (off.count !== gone.length) throw new Error("changed meanwhile");
+    for (const w of waiting) {
+      const r = await tx.admissionApplication.updateMany({ where: { id: w.id, status: "WAITING" }, data: { status: "SELECTED", admitBy: dateOnly(calledBy), decidedById: actorId, decidedAt: now } });
+      if (r.count !== 1) throw new Error("changed meanwhile");
+    }
+    await audit(tx, {
+      schoolId, userId: actorId, action: "LAPSE", entity: "AdmissionSeat", entityId: seatId,
+      after: { class: seat.class.nameEn, lapsed: gone.map((a) => a.appNo), called: waiting.map((w) => w.appNo), calledBy },
+    });
+  });
+  return { ok: true, lapsed: gone.length, called: waiting.map((w) => ({ applicationId: w.id, appNo: w.appNo, phone: w.phone, admitBy: calledBy })) };
 }
 
 // ── Admitting the chosen ───────────────────────────────────────────────

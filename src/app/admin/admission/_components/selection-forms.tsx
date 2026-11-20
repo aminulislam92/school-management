@@ -1,7 +1,8 @@
 "use client";
 
 // The choosing page's forms (T6.11): exam marks, run / again / take back, publish, the waiting
-// list, taking a chosen child off, and admitting the chosen into a section.
+// list, taking a chosen child off, and admitting the chosen into a section; T10.2: the last day to
+// get admitted (on publishing, changed later, a called child's own) and taking off those past it.
 import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -13,6 +14,20 @@ import { Textarea } from "@/components/ui/textarea";
 import type { SelectState } from "@/server/admission/selection-actions";
 
 type Action = (prev: SelectState, f: FormData) => Promise<SelectState>;
+
+/** A "last day to get admitted" date field (empty = none). */
+function AdmitByField({ state, initial, id, hint }: { state: SelectState; initial: string; id: string; hint?: string }) {
+  const t = useTranslations("admissionSelect");
+  const err = state.errors?.admitBy;
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>{t("admitBy")}</Label>
+      <Input key={state.at ?? 0} id={id} name="admitBy" type="date" defaultValue={state.values?.admitBy ?? initial} className="w-44" aria-invalid={!!err} />
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {err && <p role="alert" className="text-xs text-destructive">{t(`errors.${err === "past" ? "admitByPast" : "admitByDate"}`)}</p>}
+    </div>
+  );
+}
 
 function ErrorLine({ state }: { state: SelectState }) {
   const t = useTranslations("admissionSelect.errors");
@@ -103,6 +118,7 @@ export function PublishForm({ action }: { action: Action }) {
         <Label htmlFor="note">{t("note")}</Label>
         <Textarea id="note" name="note" defaultValue={state.values?.note ?? ""} placeholder={t("notePlaceholder")} maxLength={1000} rows={3} />
       </div>
+      <AdmitByField state={state} initial="" id="publish-admit-by" hint={t("admitByHint")} />
       <Label className="flex items-center gap-2 text-sm font-normal">
         <input type="checkbox" name="sms" defaultChecked className="size-4 accent-primary" />{t("smsAll")}
       </Label>
@@ -117,11 +133,12 @@ export function PublishForm({ action }: { action: Action }) {
 }
 
 /** The first child on the waiting list gets the seat. */
-export function CallNextForm({ action, next }: { action: Action; next: string | null }) {
+export function CallNextForm({ action, next, calledBy }: { action: Action; next: string | null; calledBy: string }) {
   const t = useTranslations("admissionSelect");
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="space-y-2" id="call-next">
+      {next && <AdmitByField state={state} initial={calledBy} id="call-admit-by" />}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={pending || !next}>{next ? t("callNext", { appNo: next }) : t("noneWaiting")}</Button>
         <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
@@ -129,6 +146,46 @@ export function CallNextForm({ action, next }: { action: Action; next: string | 
         </Label>
       </div>
       {state.done && state.values?.called && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("called", { appNo: state.values.called })}</p>}
+      {state.sms && <AutoSmsNote sms={state.sms} kind="admission" />}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** The class's last day, after publishing: the chosen still on the class's day move with it. */
+export function AdmitByForm({ action, initial }: { action: Action; initial: string }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-2" id="admit-by-form" noValidate>
+      <div className="flex flex-wrap items-end gap-3">
+        <AdmitByField state={state} initial={initial} id="seat-admit-by" />
+        <Button type="submit" size="sm" variant="outline" disabled={pending}>{t("saveAdmitBy")}</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("admitByMoveHint")}</p>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("admitBySaved", { n: state.counts?.moved ?? 0 })}</p>}
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** Those past their last day: off the list, and as many called from the waiting list. */
+export function LapseForm({ action, lapsedCount, waitingCount, calledBy }: { action: Action; lapsedCount: number; waitingCount: number; calledBy: string }) {
+  const t = useTranslations("admissionSelect");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-3" id="lapse-form" noValidate>
+      <p className="text-sm">{t("lapseExplain", { lapsed: lapsedCount, called: Math.min(lapsedCount, waitingCount) })}</p>
+      {waitingCount > 0 && <AdmitByField state={state} initial={calledBy} id="lapse-admit-by" hint={t("calledByHint")} />}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="destructive" disabled={pending} id="lapse-submit">{pending ? t("lapsing") : t("lapse", { n: lapsedCount })}</Button>
+        {waitingCount > 0 && (
+          <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+            <input type="checkbox" name="sms" defaultChecked className="size-4 accent-primary" />{t("smsCalled")}
+          </Label>
+        )}
+      </div>
+      {state.done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("lapsedDone", { lapsed: state.counts?.lapsed ?? 0, called: state.counts?.called ?? 0 })}</p>}
       {state.sms && <AutoSmsNote sms={state.sms} kind="admission" />}
       <ErrorLine state={state} />
     </form>

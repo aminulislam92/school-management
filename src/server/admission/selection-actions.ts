@@ -4,6 +4,8 @@
 // needs student.write. Each action is bound to its class (seat) or application id; the service
 // checks it belongs to this school (sdb). SMS problems never undo a saved change.
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
+import { toDhakaYmd, ymdOf } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
@@ -12,7 +14,8 @@ import { admissionExamSms, admissionResultSms, tryAutoSms } from "@/server/sms/a
 import type { AutoSms } from "@/server/sms/auto-text";
 import { giveExamRolls, saveExamSchedule } from "./admission-exam";
 import { dhakaLocalInput, ExamScheduleInput } from "./admission-schema";
-import { admitSelected, callNextWaiting, cancelSelected, publishResult, runSelection, saveExamMarks, undoSelection, type AdmitOutcome, type MarkEntry } from "./selection";
+import { calledAdmitBy, parseAdmitBy } from "@/server/services/admission-deadline";
+import { admitSelected, callNextWaiting, cancelSelected, lapseAndCall, publishResult, runSelection, saveExamMarks, setSeatAdmitBy, undoSelection, type AdmitOutcome, type Called, type MarkEntry } from "./selection";
 
 export type SelectState = {
   error?: string;
@@ -76,16 +79,16 @@ async function tellResults(sdb: SchoolDb, schoolId: number, seatId: number): Pro
   const apps = await sdb.admissionApplication.findMany({
     where: { seatId, status: { in: ["SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] }, meritPos: { not: null } },
     orderBy: { meritPos: "asc" },
-    select: { id: true, appNo: true, phone: true, status: true },
+    select: { id: true, appNo: true, phone: true, status: true, admitBy: true },
   });
   // unranked (absent, no GPA) are NOT_SELECTED without a place: they get the same "not selected"
-  const unranked = await sdb.admissionApplication.findMany({ where: { seatId, status: "NOT_SELECTED", meritPos: null, decisionNote: null }, select: { id: true, appNo: true, phone: true, status: true } });
+  const unranked = await sdb.admissionApplication.findMany({ where: { seatId, status: "NOT_SELECTED", meritPos: null, decisionNote: null }, select: { id: true, appNo: true, phone: true, status: true, admitBy: true } });
   let place = 0;
   const items = [...apps, ...unranked]
     .filter((a) => a.status !== "ADMITTED")
     .map((a) => ({
       to: a.phone, appNo: a.appNo, kind: a.status as "SELECTED" | "WAITING" | "NOT_SELECTED", place: a.status === "WAITING" ? ++place : null,
-      refKey: `adm-result-${a.id}`,
+      refKey: `adm-result-${a.id}`, admitBy: a.status === "SELECTED" && a.admitBy ? ymdOf(a.admitBy) : null,
     }));
   const school = await schoolForSms(schoolId);
   return tryAutoSms(() => admissionResultSms(sdb, school, seat.class, items));
@@ -94,8 +97,11 @@ async function tellResults(sdb: SchoolDb, schoolId: number, seatId: number): Pro
 export async function publishResultAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
   const { user, school, sdb } = await office();
   const note = String(formData.get("note") ?? "").trim().slice(0, 1000);
-  const r = await publishResult(sdb, school.id, seatId, note, user.id);
-  if (!r.ok) return { error: r.error, values: { note }, at: now() };
+  const values = { note, admitBy: String(formData.get("admitBy") ?? "") };
+  const by = parseAdmitBy(values.admitBy, toDhakaYmd(new Date()));
+  if (!by.ok) return { errors: { admitBy: by.error }, values, at: now() };
+  const r = await publishResult(sdb, school.id, seatId, note, user.id, new Date(), by.value);
+  if (!r.ok) return { error: r.error, values, at: now() };
   const sms = formData.get("sms") === "on" ? await tellResults(sdb, school.id, seatId) : undefined;
   refresh();
   return { done: true, sms, at: now() };
@@ -118,19 +124,52 @@ export async function cancelSelectedAction(applicationId: number, _prev: SelectS
   return { done: true, at: now() };
 }
 
+/** The called children hear they have a seat and their last day. */
+async function tellCalled(sdb: SchoolDb, schoolId: number, seatId: number, called: Called[]): Promise<AutoSms> {
+  const seat = await sdb.admissionSeat.findUniqueOrThrow({ where: { id: seatId }, select: { class: { select: { nameBn: true, nameEn: true } } } });
+  const s = await schoolForSms(schoolId);
+  return tryAutoSms(() => admissionResultSms(sdb, s, seat.class, called.map((c) => ({ to: c.phone, appNo: c.appNo, kind: "CALLED" as const, place: null, admitBy: c.admitBy, refKey: `adm-called-${c.applicationId}` }))));
+}
+
+/** Field admitBy: the called child's last day (empty = CALLED_DAYS from today). */
 export async function callNextAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
   const { user, school, sdb } = await office();
-  const r = await callNextWaiting(sdb, school.id, seatId, user.id);
-  if (!r.ok) return { error: r.error, at: now() };
-  let sms: AutoSms | undefined;
-  if (r.called && formData.get("sms") === "on") {
-    const seat = await sdb.admissionSeat.findUniqueOrThrow({ where: { id: seatId }, select: { class: { select: { nameBn: true, nameEn: true } } } });
-    const s = await schoolForSms(school.id);
-    const c = r.called;
-    sms = await tryAutoSms(() => admissionResultSms(sdb, s, seat.class, [{ to: c.phone, appNo: c.appNo, kind: "CALLED", place: null, refKey: `adm-called-${c.applicationId}` }]));
-  }
+  const today = toDhakaYmd(new Date());
+  const raw = String(formData.get("admitBy") ?? "");
+  const by = parseAdmitBy(raw, today);
+  if (!by.ok) return { errors: { admitBy: by.error }, values: { admitBy: raw }, at: now() };
+  const r = await callNextWaiting(sdb, school.id, seatId, user.id, new Date(), calledAdmitBy(by.value, today));
+  if (!r.ok) return { error: r.error, values: { admitBy: raw }, at: now() };
+  const sms = r.called && formData.get("sms") === "on" ? await tellCalled(sdb, school.id, seatId, [r.called]) : undefined;
   refresh();
   return { done: true, sms, values: r.called ? { called: r.called.appNo } : undefined, at: now() };
+}
+
+/** The class's last day to get admitted, after publishing. Field: admitBy (empty = none). */
+export async function setAdmitByAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const raw = String(formData.get("admitBy") ?? "");
+  const by = parseAdmitBy(raw, toDhakaYmd(new Date()));
+  if (!by.ok) return { errors: { admitBy: by.error }, values: { admitBy: raw }, at: now() };
+  const r = await setSeatAdmitBy(sdb, school.id, seatId, by.value, user.id);
+  if (!r.ok) return { error: r.error, values: { admitBy: raw }, at: now() };
+  refresh();
+  return { done: true, counts: { moved: r.moved ?? 0 }, at: now() };
+}
+
+/** Those past their last day off the list, as many called from the waiting list. Fields: admitBy, sms. */
+export async function lapseAndCallAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const today = toDhakaYmd(new Date());
+  const raw = String(formData.get("admitBy") ?? "");
+  const by = parseAdmitBy(raw, today);
+  if (!by.ok) return { errors: { admitBy: by.error }, values: { admitBy: raw }, at: now() };
+  const t = await getTranslations("admissionSelect");
+  const r = await lapseAndCall(sdb, school.id, seatId, t("lapsedNote"), calledAdmitBy(by.value, today), user.id, today);
+  if (!r.ok) return { error: r.error, values: { admitBy: raw }, at: now() };
+  const sms = r.called?.length && formData.get("sms") === "on" ? await tellCalled(sdb, school.id, seatId, r.called) : undefined;
+  refresh();
+  return { done: true, sms, counts: { lapsed: r.lapsed ?? 0, called: r.called?.length ?? 0 }, at: now() };
 }
 
 export async function admitSelectedAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {

@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, type ApplicationStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { toEnglishDigits } from "@/lib/bangla";
-import { dateOnly } from "@/lib/dates";
+import { dateOnly, ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
@@ -120,7 +120,7 @@ const fullSelect = {
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
   seat: { select: { id: true, fee: true, selection: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, session: { select: { name: true } } } },
-  meritPos: true, examRoll: true,
+  meritPos: true, examRoll: true, admitBy: true,
 } as const;
 
 /**
@@ -145,6 +145,8 @@ export async function applicationByToken(sdb: SchoolDb, token: string) {
     decisionNote: hidden ? null : a.decisionNote,
     waitingPlace,
     sscGpa: a.sscGpa?.toFixed(2) ?? null,
+    // T10.2: a chosen child's last day to get admitted
+    admitBy: !hidden && a.status === "SELECTED" && a.admitBy ? ymdOf(a.admitBy) : null,
     seat: { ...a.seat, fee: a.seat.fee.toString(), resultNote: a.seat.resultAt ? a.seat.resultNote : null },
   };
 }

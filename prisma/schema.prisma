@@ -478,6 +478,9 @@ model AdmissionSeat {
   selectedAt  DateTime? // when the merit / waiting lists were made; null = not yet
   resultAt    DateTime? // published: parents see it, the lists are fixed
   resultNote  String?            @db.Text // what the chosen must do (documents, last day to get admitted)
+  // T10.2: the last day the chosen may get admitted (reminders 2 days before and on the day; after
+  // it the office takes them off and calls the next ones). Each child keeps their own (admitBy below).
+  admitBy     DateTime?          @db.Date
   // EXAM: the admission test (printed on the admit cards, sent by SMS); each accepted child gets a test roll
   examAt      DateTime? // date and time of the test
   examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
@@ -547,6 +550,10 @@ model AdmissionApplication {
   examMarks          Decimal?          @db.Decimal(6, 2) // EXAM: the admission test's marks
   examAbsent         Boolean           @default(false) // EXAM: did not sit the test (not ranked)
   meritPos           Int? // place in the class's order after choosing (1 = first); null = not ranked
+  // T10.2: a chosen child's last day to get admitted (the class's when published; their own when
+  // called from the waiting list); lapsedAt: taken off because they didn't come in time
+  admitBy            DateTime?         @db.Date
+  lapsedAt           DateTime?
   studentId          Int?              @unique // ADMITTED: the student made from it
   decidedById        Int? // who accepted / rejected it
   decidedAt          DateTime?
