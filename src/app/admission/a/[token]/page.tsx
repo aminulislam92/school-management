@@ -18,6 +18,7 @@ import { GATEWAY_MIN } from "@/server/admission/pay-schema";
 import { examReady } from "@/server/admission/admission-exam";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { admissionFeeState } from "@/server/admission/admission-fee";
+import { applicationDocs } from "@/server/admission/admission-docs";
 import { toDhakaYmd } from "@/lib/dates";
 import { SiteFrame } from "../../../_site/site-frame";
 import { FeePay } from "../../_components/fee-pay";
@@ -53,6 +54,8 @@ async function Copy({ params, searchParams }: Props) {
   const admitFee = a.status === "SELECTED" || a.status === "ADMITTED" ? await admissionFeeState(sdb, a.id, toDhakaYmd(new Date())) : null;
   const admitGateways = admitFee?.canPay ? gatewaysReady(settings) : [];
   const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
+  const docs = await applicationDocs(sdb, a.id); // T10.4
+  const docLanded = typeof sp.doc === "string" ? sp.doc : null;
   const t = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
   const format = await getFormatter();
@@ -199,6 +202,39 @@ async function Copy({ params, searchParams }: Props) {
           <div className="mt-4">
             <FeePay token={token} appNo={a.appNo} amount={taka(st.fee)} gateways={gateways} cash={settings?.cashEnabled ?? true} instructions={settings?.instructions ?? null} />
           </div>
+        </section>
+      )}
+
+      {/* The papers (T10.4): what the class asks for; upload a photo or scan, or bring it */}
+      {docs && docs.rows.length > 0 && (
+        <section aria-labelledby="docs-title" className="mt-8 print:hidden" id="docs">
+          <h2 id="docs-title" className="text-2xl font-bold">{t("docs.title")}</h2>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("docs.hint")}</p>
+          {docLanded && (
+            <p role="status" className={`mt-3 border-l-4 p-3 text-sm ${docLanded === "ok" ? "border-[var(--site-main)] bg-[var(--site-tint)]" : "border-[#B54708] bg-[#FFFAEB]"}`} id="doc-landed" data-landed={docLanded}>
+              {t.has(`docs.landed.${docLanded}`) ? t(`docs.landed.${docLanded}`) : t("docs.landed.type")}
+            </p>
+          )}
+          <ul className="mt-4 divide-y border border-[#E2E6EA]">
+            {docs.rows.map((r) => (
+              <li key={r.kind} className="space-y-2 p-4" data-doc={r.kind} data-doc-state={r.fileKey ? "uploaded" : "missing"}>
+                <p className="font-semibold">
+                  {t(`docs.kinds.${r.kind}`)}
+                  <span className={`ml-2 text-xs font-normal ${r.need === "REQUIRED" ? "text-[#7A271A]" : "text-[#56616D]"}`}>{t(`docs.need.${r.need}`)}</span>
+                </p>
+                <p className="text-sm text-[#2E3A46]">
+                  {r.seenAt ? t("docs.seen") : r.fileKey && r.uploadedAt ? t("docs.uploaded", { when: when(r.uploadedAt) }) : t("docs.missing")}
+                </p>
+                {docs.canUpload && !r.seenAt && (
+                  <form action={`/api/admission/docs/${encodeURIComponent(token)}`} method="post" encType="multipart/form-data" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="kind" value={r.kind} />
+                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" required className="max-w-full text-sm" aria-label={t(`docs.kinds.${r.kind}`)} />
+                    <button type="submit" className="inline-flex h-9 items-center bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)]">{r.fileKey ? t("docs.replace") : t("docs.upload")}</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

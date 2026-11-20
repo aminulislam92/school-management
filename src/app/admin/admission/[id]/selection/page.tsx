@@ -24,6 +24,7 @@ import { dhakaLocalInput } from "@/server/admission/admission-schema";
 import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-deadline";
 import { seatFeePreview } from "@/server/admission/admission-fee";
+import { readSeatDocs, requiredNotSeen } from "@/server/admission/admission-docs-schema";
 import { gatewaysReady, paySettings } from "@/server/admission/payments";
 import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
@@ -208,6 +209,10 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
                         {name(r)}
                         <span className="block text-xs text-muted-foreground">{r.fatherName}{r.group ? ` · ${name(r.group)}` : ""}</span>
                         {r.decisionNote && r.status === "NOT_SELECTED" && <span className="block text-xs text-destructive">{r.decisionNote}</span>}
+                        {published && r.status === "SELECTED" && (() => {
+                          const missing = requiredNotSeen(readSeatDocs(seat.docs), r.documents);
+                          return missing.length > 0 && <span className="block text-xs text-amber-700 dark:text-amber-400" data-docs-missing={missing.length}>{t("docsMissing", { n: missing.length })}</span>;
+                        })()}
                         {published && r.status === "SELECTED" && r.confirmedAt && (
                           <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400" data-confirmed>{t("fee.confirmed")}</span>
                         )}

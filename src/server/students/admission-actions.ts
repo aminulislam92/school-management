@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
+import { docsNotSeen } from "@/server/admission/admission-docs";
 import { settleAdmissionFee } from "@/server/admission/admission-fee";
 import { receiptSms, tryAutoSms } from "@/server/sms/auto";
 import { PHOTO_MAX_CHARS, PHOTO_PREFIX } from "@/server/admission/admission-schema";
@@ -33,6 +34,11 @@ export async function admitStudentAction(_prev: AdmissionFormState, formData: Fo
 
   // admitting a child chosen online (T6.11): the service checks it is still SELECTED, in this school
   const applicationId = Number(formData.get("applicationId")) || null;
+  // T10.4: the originals of the class's required papers must have been seen first
+  if (applicationId) {
+    const missing = await docsNotSeen(sdb, applicationId);
+    if (missing.length) return { errors: { form: `docsNotSeen:${missing.length}` }, values, at: Date.now() };
+  }
   const result = await admitStudent(sdb, school.id, parsed.data, user.id, { acceptWarnings: formData.get("acceptWarnings") === "on", applicationId });
   if (!result.ok) return { errors: result.errors, warnings: result.warnings, values, at: Date.now() };
 

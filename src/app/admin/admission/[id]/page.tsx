@@ -19,6 +19,9 @@ import { waitingPayments } from "@/server/admission/applications";
 import { circularChoices, getCircular } from "@/server/admission/circulars";
 import { admissionDashboard } from "@/server/admission/dashboard";
 import { AdmissionDashboardCard } from "../_components/admission-dashboard";
+import { SeatDocsForm } from "../_components/docs-forms";
+import { saveSeatDocsAction } from "@/server/admission/admission-docs-actions";
+import { readSeatDocs } from "@/server/admission/admission-docs-schema";
 import { CircularForm } from "../_components/circular-form";
 import { PhaseBadge } from "../_components/phase-badge";
 import { PublishButton } from "../_components/publish-button";
@@ -127,6 +130,15 @@ async function Circular({ params, searchParams }: { params: Params; searchParams
           {c.seats.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{t("totalSeats", { n: n(c.seats.reduce((x, s) => x + s.seats, 0)) })}</p>}
         </CardContent>
       </Card>
+
+      {c.seats.length > 0 && (
+        <Card id="seat-docs">
+          <CardHeader><CardTitle className="text-base">{t("docsTitle")}</CardTitle></CardHeader>
+          <CardContent>
+            <SeatDocsForm action={saveSeatDocsAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, name: bn ? s.class.nameBn : s.class.nameEn, docs: readSeatDocs(s.docs) }))} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle className="text-base">{t("edit")}</CardTitle></CardHeader>

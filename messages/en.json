@@ -1079,7 +1079,8 @@
       "parentName": "Write the parent's name in 100 characters or fewer.",
       "fourthNeeds": "With this 4th subject, subject {code} must be taken as a main subject.",
       "photo": "That photo isn't usable; use a JPG or PNG.",
-      "deadGuardian": "A parent who has died can't be the guardian; pick someone else."
+      "deadGuardian": "A parent who has died can't be the guardian; pick someone else.",
+      "docsNotSeen": "{n, number} required originals not seen — tick them on the application's page."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -5048,7 +5049,10 @@
     "admissionFeeReceipt": "The student's receipt is made.",
     "admissionFeeNoReceipt": "The receipt couldn't be made by itself — make it for this money on the fee collection page.",
     "admissionFeeLater": "Admission confirmed. The receipt is made when the child is admitted as a student.",
-    "smsApplicants": "SMS to applicants"
+    "smsApplicants": "SMS to applicants",
+    "docsTitle": "Papers",
+    "docsNotSeen": "{n, number} required originals not seen yet — the child can't be admitted until they are.",
+    "docSeenBy": "Original seen by {who}, {when}"
   },
   "apply": {
     "backHome": "Home",
@@ -5380,6 +5384,35 @@
         "late": "The last day to get admitted is over; it can't be paid online any more.",
         "notOwed": "The admission fee can't be paid online now."
       }
+    },
+    "docs": {
+      "title": "Papers",
+      "hint": "Give a photo or scan of the papers below here (JPEG, PNG or PDF, up to 5 MB). On admission day the originals must be shown at the office; without the required originals seen the child can't be admitted.",
+      "listLabel": "Papers (* required)",
+      "kinds": {
+        "BIRTH_REG": "Birth registration certificate",
+        "PREV_RESULT": "Last class's result / mark sheet",
+        "TC": "Transfer certificate (TC)",
+        "QUOTA_PROOF": "Proof for a quota"
+      },
+      "need": {
+        "OPTIONAL": "Optional",
+        "REQUIRED": "Required"
+      },
+      "uploaded": "Given, {when}",
+      "missing": "Not given yet",
+      "seen": "The office has seen the original",
+      "upload": "Upload",
+      "replace": "Give a new file",
+      "landed": {
+        "ok": "The file is in.",
+        "tooBig": "The file is over 5 MB. Give a smaller photo or scan.",
+        "type": "Only a picture (JPEG, PNG) or a PDF can be given.",
+        "empty": "No file was picked.",
+        "kind": "This class doesn't ask for this paper.",
+        "closed": "Papers can't be given for this application any more.",
+        "notFound": "Application not found."
+      }
     }
   },
   "subjectImport": {
@@ -5624,7 +5657,8 @@
       "turnOn": "Take the admission fee online",
       "turnOff": "Stop the admission fee online",
       "confirmed": "Admission confirmed — paid online"
-    }
+    },
+    "docsMissing": "Papers to see ({n, number})"
   },
   "admissionResult": {
     "title": "{cls}: admission result",
@@ -6746,5 +6780,30 @@
     "historyLine": "{n, number} SMS, {credits, number} credits — {who}",
     "logsHint": "To see whether each SMS arrived:",
     "logsLink": "SMS logs"
+  },
+  "admissionDocs": {
+    "class": "Class",
+    "kinds": {
+      "BIRTH_REG": "Birth registration certificate",
+      "PREV_RESULT": "Last class's result / mark sheet",
+      "TC": "Transfer certificate (TC)",
+      "QUOTA_PROOF": "Proof for a quota"
+    },
+    "need": {
+      "NONE": "Not asked",
+      "OPTIONAL": "Optional",
+      "REQUIRED": "Required"
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "seatHint": "Until the office ticks that it has seen a required paper's original, the child can't be admitted as a student. Parents can give a photo or scan from their copy.",
+    "openUpload": "Open the upload ({when})",
+    "notUploaded": "Not uploaded by the parent",
+    "originalSeen": "Original seen",
+    "saveChecks": "Save ticks",
+    "errors": {
+      "notFound": "Not found"
+    }
   }
 }

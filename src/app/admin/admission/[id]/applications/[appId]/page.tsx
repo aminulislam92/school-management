@@ -15,6 +15,9 @@ import { requirePermission } from "@/server/auth/dal";
 import { applicationDetail } from "@/server/admission/applications";
 import { acceptAction, cashAction, rejectApplicationAction, rejectPaymentAction, reopenAction, verifyPaymentAction } from "@/server/admission/pay-actions";
 import { feeState } from "@/server/admission/payments";
+import { applicationDocs } from "@/server/admission/admission-docs";
+import { saveDocChecksAction } from "@/server/admission/admission-docs-actions";
+import { DocChecksForm } from "../../../_components/docs-forms";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { personName } from "@/server/fees/reports";
 import { DecideButton, ReasonForm } from "../../../_components/decision-forms";
@@ -48,6 +51,7 @@ async function Application({ params }: { params: Params }) {
   if (!a) notFound();
   await connection(); // the photo's address is signed for a short time
   const photo = signedFileUrl(a.photoKey);
+  const docs = await applicationDocs(sdb, a.id); // T10.4
   const t = await getTranslations("onlineAdmission");
   const ta = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
@@ -146,6 +150,22 @@ async function Application({ params }: { params: Params }) {
               {!["SUBMITTED", "PAID", "REJECTED"].includes(a.status) && <p className="text-muted-foreground">{t("decide.later")}</p>}
             </CardContent>
           </Card>
+
+          {docs && docs.rows.length > 0 && (
+            <Card id="docs">
+              <CardHeader><CardTitle className="text-base">{t("docsTitle")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {docs.notSeen.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400" id="docs-not-seen">{t("docsNotSeen", { n: docs.notSeen.length })}</p>}
+                <DocChecksForm
+                  action={saveDocChecksAction.bind(null, a.id)}
+                  rows={docs.rows.map((r) => ({
+                    kind: r.kind, need: r.need, fileUrl: signedFileUrl(r.fileKey), uploaded: r.uploadedAt ? when(r.uploadedAt) : null, seen: !!r.seenAt,
+                    seenLine: r.seenAt ? t("docSeenBy", { who: who(r.seenBy) ?? "—", when: when(r.seenAt) }) : null,
+                  }))}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           <Card id="fee">
             <CardHeader><CardTitle className="text-base">{t("feeTitle", { fee: st.free ? t("free") : taka(st.fee) })}</CardTitle></CardHeader>

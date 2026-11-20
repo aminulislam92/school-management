@@ -345,6 +345,7 @@ model School {
   admissionSeats         AdmissionSeat[]
   admissionApplications  AdmissionApplication[]
   admissionPayments      AdmissionPayment[]
+  admissionDocuments     AdmissionDocument[]
   admissionPaySetting    AdmissionPaySetting?
   boardCandidates        BoardCandidate[]
   boardCandidateSubjects BoardCandidateSubject[]
@@ -483,6 +484,8 @@ model AdmissionSeat {
   admitBy     DateTime?          @db.Date
   // T10.3: the chosen pay the class's one-time fees (admission, session …) online from their copy
   admitFeeOnline Boolean          @default(false)
+  // T10.4: the papers the class asks for: { BIRTH_REG: "REQUIRED" | "OPTIONAL", … }; missing = not asked
+  docs        Json?
   // EXAM: the admission test (printed on the admit cards, sent by SMS); each accepted child gets a test roll
   examAt      DateTime? // date and time of the test
   examPlace   String?            @db.VarChar(200) // where ("স্কুলের মূল ভবন")
@@ -572,6 +575,7 @@ model AdmissionApplication {
   decidedBy User?              @relation("AdmissionDecidedBy", fields: [decidedById], references: [id])
   student   Student?           @relation(fields: [studentId], references: [id])
   payments  AdmissionPayment[]
+  documents AdmissionDocument[]
 
   @@unique([circularId, birthRegNo])
   @@unique([schoolId, appNo])
@@ -790,6 +794,7 @@ model User {
   resultAdjustments ResultAdjustment[]     @relation("ResultAdjustedBy")
   admissionDecided  AdmissionApplication[] @relation("AdmissionDecidedBy")
   admissionVerified AdmissionPayment[]     @relation("AdmissionPaymentVerifiedBy")
+  admissionDocsSeen AdmissionDocument[]    @relation("AdmissionDocSeenBy")
   scanPairings      ScanPairing[]
   resultRemarks     ResultRemark[] @relation("ResultRemarkedBy")
   marksExtensions   MarksExtension[] @relation("MarksExtendedBy")
@@ -2007,6 +2012,34 @@ enum AdmissionPayStatus {
   VERIFIED // the money is there: the application is accepted
   REJECTED // the school didn't find the TrxID (the reason is shown to the parent)
   FAILED // the gateway said no / the parent cancelled
+}
+
+// T10.4: the papers of an application. A row per kind: the parent's upload (a scan or photo,
+// private; replaced by a new one) and/or the office's tick that the original was seen (audited).
+// A required paper's original must be seen before the child is admitted as a student.
+enum AdmissionDocKind {
+  BIRTH_REG // জন্ম নিবন্ধন সনদ
+  PREV_RESULT // আগের শ্রেণির রেজাল্ট / মার্কশিট
+  TC // ছাড়পত্র
+  QUOTA_PROOF // কোটার প্রমাণ (T10.5)
+}
+
+model AdmissionDocument {
+  id            Int              @id @default(autoincrement())
+  schoolId      Int
+  applicationId Int
+  kind          AdmissionDocKind
+  fileKey       String?          @db.VarChar(200) // the upload (storage key; signedFileUrl to show it)
+  uploadedAt    DateTime?
+  seenAt        DateTime? // the office saw the original
+  seenById      Int?
+
+  school      School               @relation(fields: [schoolId], references: [id])
+  application AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  seenBy      User?                @relation("AdmissionDocSeenBy", fields: [seenById], references: [id])
+
+  @@unique([applicationId, kind])
+  @@index([schoolId])
 }
 
 // T10.3: what a payment is for — the application fee, or a chosen child's admission fee

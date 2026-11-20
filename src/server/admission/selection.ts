@@ -21,6 +21,7 @@ import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { lapsed } from "@/server/services/admission-deadline";
+import { docsNotSeen } from "./admission-docs";
 import { settleAdmissionFee } from "./admission-fee";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
 import { AdmissionInput } from "@/server/students/admission-schema";
@@ -34,7 +35,7 @@ const IN_RUN: ApplicationStatus[] = ["PAID", ...CHOSEN];
 
 const seatSelect = {
   id: true, circularId: true, classId: true, seats: true, selection: true, isOpen: true, applyFrom: true, applyTo: true,
-  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true, admitBy: true,
+  lotterySeed: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examNote: true, admitBy: true, docs: true,
   class: { select: { id: true, nameBn: true, nameEn: true, hasGroups: true } },
   circular: { select: { id: true, title: true, sessionId: true, publishedAt: true, applyFrom: true, applyTo: true, session: { select: { name: true } } } },
 } as const;
@@ -60,7 +61,7 @@ export async function selectionBoard(sdb: SchoolDb, circularId: number, seatId: 
       orderBy: [{ meritPos: { sort: "asc", nulls: "last" } }, { appNo: "asc" }],
       select: {
         id: true, appNo: true, status: true, nameBn: true, nameEn: true, fatherName: true, phone: true, sscGpa: true, examMarks: true, examAbsent: true, meritPos: true, decisionNote: true, examRoll: true,
-        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true,
+        admitBy: true, lapsedAt: true, studentId: true, confirmedAt: true, documents: { select: { kind: true, seenAt: true } },
         group: { select: { nameBn: true, nameEn: true } }, student: { select: { id: true, studentCode: true } },
       },
     }),
@@ -406,6 +407,12 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
     });
     if (!input.success) {
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: input.error.issues[0]?.message ?? "form" });
+      continue;
+    }
+    // T10.4: the originals of the class's required papers must have been seen
+    const missing = await docsNotSeen(sdb, a.id);
+    if (missing.length) {
+      outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: `docsNotSeen:${missing.length}` });
       continue;
     }
     // the office chose them: the age warnings were the circular's own limits

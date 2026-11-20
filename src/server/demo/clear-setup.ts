@@ -124,6 +124,7 @@ export async function clearSetup(db: PrismaClient, schoolId: number, what: Setup
           await tx.resultAdjustment.updateMany(by("createdById"));
           await tx.admissionApplication.updateMany(by("decidedById"));
           await tx.admissionPayment.updateMany(by("verifiedById"));
+          await tx.admissionDocument.updateMany(by("seenById"));
           await tx.leaveRequest.updateMany(by("requestedById"));
           await tx.leaveRequest.updateMany(by("decidedById"));
           await tx.studentLeave.updateMany(by("requestedById"));
