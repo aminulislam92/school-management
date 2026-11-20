@@ -1,13 +1,13 @@
 // Admit cards (প্রবেশপত্র, US-7.6): two on an A4 page (each half an A4, landscape-ish), with a
 // dashed line to cut along. Left: school, photo, the student. Right: the routine — the subjects
-// THIS student sits, with dates. Bottom: rules and signatures.
+// THIS student sits, with dates and times (the exam's usual time once, a subject's own under its date). Bottom: rules and signatures.
 import "server-only";
 import type { AdmitCardData } from "@/server/exams/admit-cards";
 import { html, trusted, type SafeHtml } from "../html";
 
 export type AdmitCardLabels = {
   title: string; session: string; student: string; studentId: string; class: string; section: string; group: string; roll: string;
-  routine: string; date: string; subject: string; code: string; noDate: string; photo: string;
+  routine: string; date: string; subject: string; code: string; noDate: string; photo: string; time: string;
   rules: string[]; classTeacher: string; headTeacher: string; eiin: string;
 };
 
@@ -18,6 +18,7 @@ type Options = {
   fontCss: string;
   number: (n: number) => string;
   day: (ymd: string) => string; // "১২ নভে, বৃহঃ"
+  clock?: (hhmm: string) => string; // "সকাল ১০:০০"
 };
 
 const CSS = `
@@ -46,6 +47,8 @@ body { font-family: "Hind Siliguri", sans-serif; color: #111; font-size: 8.5pt; 
 .who .roll { font-weight: 700; font-size: 12pt; }
 .right { flex: 1; min-width: 0; }
 .right h3 { font-size: 9pt; color: #1e3a8a; margin-bottom: 1mm; }
+.right .time { font-size: 8pt; margin: -0.5mm 0 1mm; }
+.routine td.d .t { display: block; font-size: 0.85em; color: #1e3a8a; }
 table { width: 100%; border-collapse: collapse; }
 .routine th { background: #e8edf8; color: #1e3a8a; font-weight: 600; text-align: left; padding: 0.6mm 1.5mm; border: 0.2mm solid #c7d2ea; }
 .routine td { padding: 0.45mm 1.5mm; border: 0.2mm solid #ddd; }
@@ -65,6 +68,8 @@ function card(o: Options, c: AdmitCardData["cards"][number]): SafeHtml {
   const row = (k: string, v: string | SafeHtml | null) => (v ? html`<tr><td class="k">${k}</td><td>: ${v}</td></tr>` : null);
   // Many subjects: smaller rows so the card still fits.
   const tight = c.routine.length > 14 ? ' style="font-size:7.3pt"' : "";
+  const clock = o.clock ?? ((x: string) => x);
+  const span = (s: string, e: string) => `${clock(s)} – ${clock(e)}`;
   return html`
 <div class="card">
   <div class="head">
@@ -85,9 +90,10 @@ function card(o: Options, c: AdmitCardData["cards"][number]): SafeHtml {
     </div>
     <div class="right">
       <h3>${l.routine}</h3>
+      ${d.sitting ? html`<div class="time">${l.time}: <b>${span(d.sitting.start, d.sitting.end)}</b></div>` : null}
       <table class="routine"${trusted(tight)}>
         <tr><th>${l.date}</th><th>${l.code}</th><th>${l.subject}</th></tr>
-        ${c.routine.map((r) => html`<tr><td class="d">${r.date ? o.day(r.date) : l.noDate}</td><td class="c">${r.code}</td><td>${name(r)}</td></tr>`)}
+        ${c.routine.map((r) => html`<tr><td class="d">${r.date ? o.day(r.date) : l.noDate}${r.start && r.end ? html`<span class="t">${span(r.start, r.end)}</span>` : null}</td><td class="c">${r.code}</td><td>${name(r)}</td></tr>`)}
       </table>
     </div>
   </div>

@@ -337,7 +337,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/marksheets/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | একটা রেজাল্ট ব্যাচের সবার মার্কশিট, `?section=` দিলে এক শাখা |
 | `/api/pdf/result-sheet/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | `?list=tabulation\|merit\|failed&section=`: ট্যাবুলেশন (A4 আড়াআড়ি), মেধাতালিকা, অকৃতকার্য তালিকা |
 | `/api/pdf/id-cards` | GET | ব্রাউজার | A, O | আইডি কার্ড PDF |
-| `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF (`?class=`/`?section=`/`?student=`, প্রতি A4-এ ২টি) |
+| `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF (`?class=`/`?section=`/`?student=`, প্রতি A4-এ ২টি; T9.2 থেকে পরীক্ষার সাধারণ সময় একবার উপরে, বিষয়ের নিজের সময় তারিখের নিচে) |
 | `/api/pdf/exam-routine/[examId]` | GET | ব্রাউজার | `student.read` | পরীক্ষার রুটিন PDF (T9.2; ৪টির বেশি ক্লাস হলে A4 আড়াআড়ি) |
 | `/api/pdf/seat-plan/[examId]` | GET | ব্রাউজার | A, O | সিট প্ল্যান PDF (`?classes=&rooms=&mix=1`: সারাংশ + প্রতি রুমের দরজার তালিকা) |
 | `/api/pdf/tabulation/[batchId]` | GET | ব্রাউজার | A, CT | ট্যাবুলেশন PDF |

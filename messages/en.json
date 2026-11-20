@@ -3082,7 +3082,8 @@
     "headTeacher": "Head teacher",
     "choose": "Choose a class, a section or a student.",
     "none": "No students found for this exam.",
-    "noEngine": "PDFs can't be made on this server yet."
+    "noEngine": "PDFs can't be made on this server yet.",
+    "time": "Exam time"
   },
   "seatPlan": {
     "title": "Seat plan",

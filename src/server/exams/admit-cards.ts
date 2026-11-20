@@ -64,7 +64,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
   const o = await admitOverview(sdb, examId);
   if (!o) return null;
   const classIds = o.classes.map((c) => c.id);
-  const exam = await sdb.exam.findUniqueOrThrow({ where: { id: examId }, select: { sessionId: true } });
+  const exam = await sdb.exam.findUniqueOrThrow({ where: { id: examId }, select: { sessionId: true, startTime: true, endTime: true } });
   const enrollments = await sdb.enrollment.findMany({
     where: {
       sessionId: exam.sessionId, ...SITTING_WHERE,
@@ -81,7 +81,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
     sdb.examSubject.findMany({
       // T9.1: only what is in the exam routine (a subject without a written exam isn't on the card)
       where: { examId, classId: { in: used }, inRoutine: true },
-      select: { classId: true, examDate: true, irregularOnly: true, sits: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
+      select: { classId: true, examDate: true, startTime: true, endTime: true, irregularOnly: true, sits: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
     }),
     sdb.classSubject.findMany({ where: { classId: { in: used } }, select: { classId: true, subjectId: true, type: true, groupId: true, sortOrder: true } }),
     // sdb limits School to this school's own row.
@@ -97,20 +97,23 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
       .filter((es) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, readSits(es.sits) ?? setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
       .map((es) => ({
         code: es.subject.code, nameBn: es.subject.nameBn, nameEn: es.subject.nameEn, date: es.examDate && ymdOf(es.examDate),
+        // T9.2: a subject's own sitting; the exam's usual one is printed once above the table
+        start: es.startTime && es.endTime ? es.startTime : null, end: es.startTime && es.endTime ? es.endTime : null,
         order: Math.min(...setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id).map((r) => r.sortOrder), 9999),
       }))
       // by date (undated last), then as in academic setup
-      .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.order - b.order || a.code.localeCompare(b.code));
+      .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || (a.start ?? exam.startTime ?? "").localeCompare(b.start ?? exam.startTime ?? "") || a.order - b.order || a.code.localeCompare(b.code));
     cards.push({
       studentCode: e.student.studentCode, nameBn: e.student.nameBn, nameEn: e.student.nameEn,
       class: e.class, section: e.section.name, group: e.group, roll: e.roll,
       photo: await fileDataUri(e.student.photoUrl),
-      routine: rows.map((r) => ({ code: r.code, nameBn: r.nameBn, nameEn: r.nameEn, date: r.date })),
+      routine: rows.map((r) => ({ code: r.code, nameBn: r.nameBn, nameEn: r.nameEn, date: r.date, start: r.start, end: r.end })),
     });
   }
   return {
     school: { nameBn: school.nameBn, nameEn: school.nameEn, eiin: school.eiin, address: [school.addressLine, school.upazila, school.district].filter(Boolean).join(", "), logo, signature },
     exam: o.exam,
+    sitting: exam.startTime && exam.endTime ? { start: exam.startTime, end: exam.endTime } : null,
     cards,
   };
 }
