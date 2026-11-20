@@ -4,6 +4,7 @@
 //   seat plan   rooms as typed → who sits where (services/seat-plan.ts), for chosen classes
 // Pictures go into the PDF as data: URLs (the PDF browser fetches nothing).
 import "server-only";
+import { readSits } from "@/server/services/exam-rules";
 import { ymdOf } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
 import { sitsSubject } from "@/server/services/marks";
@@ -23,7 +24,7 @@ export async function admitOverview(sdb: SchoolDb, examId: number) {
     select: {
       id: true, name: true, sessionId: true, startDate: true, endDate: true, session: { select: { name: true } },
       classes: { orderBy: { class: { order: "asc" } }, select: { class: { select: { id: true, nameBn: true, nameEn: true, sections: { orderBy: { name: "asc" }, select: { id: true, name: true } } } } } },
-      subjects: { select: { classId: true, examDate: true } },
+      subjects: { where: { inRoutine: true }, select: { classId: true, examDate: true } },
     },
   });
   if (!exam) return null;
@@ -78,8 +79,9 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
   const used = [...new Set(enrollments.map((e) => e.classId))];
   const [examSubjects, setup, school] = await Promise.all([
     sdb.examSubject.findMany({
-      where: { examId, classId: { in: used } },
-      select: { classId: true, examDate: true, irregularOnly: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
+      // T9.1: only what is in the exam routine (a subject without a written exam isn't on the card)
+      where: { examId, classId: { in: used }, inRoutine: true },
+      select: { classId: true, examDate: true, irregularOnly: true, sits: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true } } },
     }),
     sdb.classSubject.findMany({ where: { classId: { in: used } }, select: { classId: true, subjectId: true, type: true, groupId: true, sortOrder: true } }),
     // sdb limits School to this school's own row.
@@ -92,7 +94,7 @@ export async function admitCardData(sdb: SchoolDb, examId: number, which: AdmitW
     const info = { groupId: e.groupId, religion: e.student.religion, electives: e.electives.map((x) => x.subjectId), optionalSubjectId: e.optionalSubjectId, only: onlySubjects(e) };
     const rows = examSubjects
       .filter((es) => es.classId === e.classId)
-      .filter((es) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
+      .filter((es) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, readSits(es.sits) ?? setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id), info))
       .map((es) => ({
         code: es.subject.code, nameBn: es.subject.nameBn, nameEn: es.subject.nameEn, date: es.examDate && ymdOf(es.examDate),
         order: Math.min(...setup.filter((r) => r.classId === e.classId && r.subjectId === es.subject.id).map((r) => r.sortOrder), 9999),

@@ -153,6 +153,14 @@ enum GuardianRelation {
   OTHER
 }
 
+// T9.1: does an exam subject get marks? REQUIRED: everyone's (missing = F); OPTIONAL: may be left
+// blank (then not in that student's result; never counts); NONE: no marks sheet, not in results
+enum MarksMode {
+  REQUIRED
+  OPTIONAL
+  NONE
+}
+
 enum SubjectType {
   COMPULSORY
   OPTIONAL // 4th subject
@@ -966,6 +974,10 @@ model ClassSubject {
   fourthOnly    Boolean     @default(false) // OPTIONAL only: may be taken only as the 4th subject (e.g. Agriculture, Home Science)
   fourthNeedsId Int? // a 4th-only subject: when it is the 4th, this subject (an elective, as offered: a two-paper subject's parent) must be a main one — Agriculture → Biology
   countsInResult Boolean    @default(true) // COMPULSORY only: false = taught and marked, but outside GPA, pass/fail, total and merit (e.g. Physical Education; T4.21)
+  // T9.1 (COMPULSORY only; the class's default, each exam may change it): marks needed / optional
+  // (blank is fine, never counts) / none (no sheet, not in results); in the exam routine and admit card
+  marksMode     MarksMode   @default(REQUIRED)
+  inRoutine     Boolean     @default(true)
   writtenFull   Int         @default(0)
   writtenPass   Int         @default(0)
   mcqFull       Int         @default(0)
@@ -1530,6 +1542,12 @@ model ExamSubject {
   // T8.8: an old-curriculum subject only irregular board candidates sit (not in the class's setup):
   // regular students never sit it, and it is never in their sheets or results
   irregularOnly Boolean   @default(false)
+  // T9.1: the exam's own rules, copied from the class's setup when the subject came into the exam
+  // and changed per exam: who sits it ([{ type, groupId, counts }] — the setup rows; null = older
+  // rows: the class's setup), marks needed / optional / none, in the routine and admit card
+  sits          Json?
+  marksMode     MarksMode @default(REQUIRED)
+  inRoutine     Boolean   @default(true)
 
   exam    Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   class   SchoolClass @relation(fields: [classId], references: [id])

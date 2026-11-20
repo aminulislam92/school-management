@@ -1,8 +1,9 @@
 // Rules for the exam forms (US-7.1). No database access, so the browser forms can import it.
-import type { ExamType } from "@prisma/client";
+import type { ExamType, MarksMode } from "@prisma/client";
 import { isYmd } from "@/lib/dates";
 import { toEnglishDigits } from "@/lib/bangla";
 import { checkSplit, withPass, type MarksSplit } from "@/server/services/marks-split";
+import { isMarksMode } from "@/server/services/exam-rules";
 
 export const EXAM_TYPES = ["CLASS_TEST", "HALF_YEARLY", "PRE_TEST", "TEST", "ANNUAL", "OTHER"] as const satisfies readonly ExamType[];
 
@@ -41,7 +42,11 @@ export function parseExamForm(v: ExamValues): { ok: true; data: ExamInput } | { 
 // ── One class's subjects in an exam ─────────────────────────────────────
 
 export const SPLIT_FIELDS = ["writtenFull", "writtenPass", "mcqFull", "mcqPass", "practicalFull", "practicalPass"] as const;
-export type ExamSubjectRow = MarksSplit & { id: number; examDate: string | null };
+/**
+ * T9.1: marks needed / optional / none, counts in results, in the routine — only when the grid sent
+ * them (`<id>:rules` = "1"); missing = keep what the exam has. The server keeps them consistent.
+ */
+export type ExamSubjectRow = MarksSplit & { id: number; examDate: string | null; rules?: { marksMode: MarksMode; counts: boolean; inRoutine: boolean } };
 
 /**
  * The marks grid of one class: fields `<examSubjectId>:<field>` (and `<id>:examDate`).
@@ -68,7 +73,9 @@ export function parseSubjectGrid(fields: Record<string, string>, ids: number[]):
       errors[id] = bad.error;
       continue;
     }
-    rows.push({ id, examDate: examDate || null, ...split });
+    const mode = fields[`${id}:marksMode`];
+    const rules = fields[`${id}:rules`] === "1" ? { marksMode: isMarksMode(mode) ? mode : ("REQUIRED" as const), counts: fields[`${id}:counts`] === "on", inRoutine: fields[`${id}:inRoutine`] === "on" } : undefined;
+    rows.push({ id, examDate: examDate || null, ...split, ...(rules ? { rules } : {}) });
   }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, rows };
 }

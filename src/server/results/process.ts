@@ -10,6 +10,9 @@
 // can process anyway (those count as missing → F).
 // A compulsory subject the school doesn't count (ClassSubject.countsInResult off, T4.21) goes in
 // as EXTRA: its own grade, outside GPA, pass/fail, total and merit; its missing marks don't block.
+// T9.1: each exam keeps its own copy of who sits a subject and whether it counts (ExamSubject.sits);
+// a subject with no marks in an exam isn't in that exam; optional marks left blank → the student
+// doesn't have that paper in that exam (a weighted result uses the other exams), and never counts.
 // Also in the snapshot (T4.20): the school's rounding of fractional marks (services/gpa.ts), the
 // class's highest marks in each subject (regular students), and each student's attendance in the
 // session up to the exam's last day (a final result: up to today) — for the marksheet.
@@ -23,6 +26,7 @@ import { tally } from "@/server/services/attendance";
 import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
 import { highestMarks, meritPlaces } from "@/server/services/merit";
 import { ONLY_SELECT, onlySubjects, SITTING_WHERE } from "@/server/board/sitting";
+import { countsFor, readSits } from "@/server/services/exam-rules";
 import { checkWeights, weightedGpa, type ExamWeight, type WeightedSubjectInput } from "@/server/services/weighted-result";
 import { scaleForClass } from "./scales";
 
@@ -89,8 +93,9 @@ async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
       },
     }),
     sdb.examSubject.findMany({
-      where: { examId: { in: examIds }, classId: t.classId },
-      select: { id: true, examId: true, irregularOnly: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
+      // T9.1: a subject with no marks in an exam isn't in that exam's result
+      where: { examId: { in: examIds }, classId: t.classId, marksMode: { not: "NONE" } },
+      select: { id: true, examId: true, irregularOnly: true, sits: true, marksMode: true, ...SPLIT, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOfId: true, religion: true, paperOf: { select: { code: true, nameBn: true, nameEn: true } } } } },
     }),
     sdb.classSubject.findMany({ where: { classId: t.classId }, select: { subjectId: true, type: true, groupId: true, sortOrder: true, countsInResult: true, subject: { select: { religion: true } } } }),
   ]);
@@ -98,6 +103,8 @@ async function load(sdb: SchoolDb, t: ProcessTarget, examIds: number[]) {
     where: { examSubjectId: { in: examSubjects.map((s) => s.id) }, enrollmentId: { in: enrollments.map((e) => e.id) } },
     select: { examSubjectId: true, enrollmentId: true, written: true, mcq: true, practical: true, isAbsent: true },
   });
+  // in the order of the exams (the last one's rules win where they differ, e.g. "counts")
+  examSubjects.sort((a, b) => examIds.indexOf(a.examId) - examIds.indexOf(b.examId) || a.id - b.id);
   return { enrollments, examSubjects, setup, marks };
 }
 
@@ -109,19 +116,22 @@ type ExamSubject = Loaded["examSubjects"][number];
 function studentSubjects(s: Student, d: Loaded) {
   const markOf = new Map(d.marks.filter((m) => m.enrollmentId === s.id).map((m) => [m.examSubjectId, m]));
   const info = { groupId: s.groupId, religion: s.student.religion, electives: s.electives.map((e) => e.subjectId), optionalSubjectId: s.optionalSubjectId, only: onlySubjects(s) };
-  const sits = (es: ExamSubject) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, d.setup.filter((r) => r.subjectId === es.subject.id), info);
+  // who sits it and whether it counts: the exam's own copy (T9.1), else (older rows) the class's setup
+  const rowsOf = (es: ExamSubject) => readSits(es.sits) ?? d.setup.filter((r) => r.subjectId === es.subject.id).map((r) => ({ type: r.type, groupId: r.groupId, counts: r.countsInResult }));
+  const sits = (es: ExamSubject) => sitsSubject({ ...es.subject, irregularOnly: es.irregularOnly }, rowsOf(es), info);
   const order = (subjectId: number) => Math.min(...d.setup.filter((r) => r.subjectId === subjectId).map((r) => r.sortOrder), 9999);
-  // a subject counts unless the class's setup for this student's group leaves it out (T4.21)
-  const counts = (subjectId: number) => {
-    const mine = d.setup.filter((r) => r.subjectId === subjectId && (r.groupId === null || r.groupId === s.groupId));
-    return mine.length === 0 || mine.some((r) => r.countsInResult);
-  };
+  // a subject counts unless the setup for this student's group leaves it out (T4.21); optional
+  // marks never count (T9.1)
+  const counts = (es: ExamSubject) => es.marksMode === "REQUIRED" && countsFor(rowsOf(es), s.groupId);
   const groups = new Map<number, { key: number; code: string; nameBn: string; nameEn: string; fourth: boolean; counts: boolean; order: number; papers: Map<number, Map<number, ExamSubject>> }>();
   for (const es of d.examSubjects) {
     if (!sits(es)) continue;
+    // optional marks left blank: this student doesn't have the paper in that exam (T9.1)
+    if (es.marksMode === "OPTIONAL" && !markOf.has(es.id)) continue;
     const key = es.subject.paperOfId ?? es.subject.id;
     const head = es.subject.paperOf ?? es.subject;
-    const g = groups.get(key) ?? { key, code: head.code, nameBn: head.nameBn, nameEn: head.nameEn, fourth: s.optionalSubjectId === key || s.optionalSubjectId === es.subject.id, counts: counts(es.subject.id), order: order(es.subject.id), papers: new Map() };
+    const g = groups.get(key) ?? { key, code: head.code, nameBn: head.nameBn, nameEn: head.nameEn, fourth: s.optionalSubjectId === key || s.optionalSubjectId === es.subject.id, counts: counts(es), order: order(es.subject.id), papers: new Map() };
+    g.counts = counts(es); // the later exam's rule
     const byExam = g.papers.get(es.subject.id) ?? new Map<number, ExamSubject>();
     byExam.set(es.examId, es);
     g.papers.set(es.subject.id, byExam);

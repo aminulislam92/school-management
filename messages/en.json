@@ -730,7 +730,7 @@
       "oldSession": "An earlier session’s discount can’t be changed."
     },
     "levelOff": "This level is off for the school, so the class can't be opened. Contact the super admin to switch the level on.",
-    "classSubjectMarks": "Marks are entered for this subject in {n}, so it can't be removed. Clear those marks on the exam's marks entry and save, then remove it.",
+    "classSubjectMarks": "{n} has marks in this subject and is an older exam (no copy of who sits it). Press \"Save\" once on that exam's page, then remove it.",
     "classSubjectChosen": "A student chose it as their 4th subject, so it can't be removed."
   },
   "sectionsPage": {
@@ -976,7 +976,26 @@
     "fourthNeedsShort": "As 4th, with: {name}",
     "countsInResult": "Counts in results (GPA and pass/fail)",
     "countsInResultHint": "Untick: the subject is taught, examined and marked, its marks and grade show in a separate part of the marksheet — but it stays out of GPA, pass/fail, total marks and merit (e.g. Physical Education). After a change, process results again; published results don't change.",
-    "notCounted": "not counted"
+    "notCounted": "not counted",
+    "marksMode": "Marks",
+    "marksModes": {
+      "REQUIRED": "Marks needed",
+      "OPTIONAL": "Marks optional",
+      "NONE": "No marks"
+    },
+    "marksModeHints": {
+      "REQUIRED": "Everyone's marks; missing ones make the result \"marks not entered\" (F).",
+      "OPTIONAL": "A marks sheet; marks given show on the marksheet apart, none given is fine. Never in pass/fail.",
+      "NONE": "Taught, but no marks sheet and not in results."
+    },
+    "countsNeedsMarks": "Only a subject with marks needed can count in pass/fail and GPA.",
+    "inRoutine": "In the exam routine and admit card",
+    "inRoutineHint": "Untick for a subject without a written exam.",
+    "marksModeShort": {
+      "OPTIONAL": "marks optional",
+      "NONE": "no marks"
+    },
+    "notInRoutine": "not in routine"
   },
   "holidays": {
     "title": "Holidays",
@@ -2577,14 +2596,26 @@
       "negative": "Whole numbers 0–200 only.",
       "date": "Enter a valid date.",
       "belowEntered": "Higher marks are already entered in this subject.",
-      "changed": "The exam changed meanwhile; refresh the page."
+      "changed": "The exam changed meanwhile; refresh the page.",
+      "noneWithMarks": "Marks are entered, so it can't be \"no marks\"."
     },
     "toMarks": "Enter marks",
     "resultConfig": "Result rules",
     "resultProcess": "Process results",
     "toAdmitCards": "Admit cards & seat plan",
     "irregularOnly": "irregular only",
-    "irregularOnlyHint": "An old-curriculum subject: only on the sheets and results of the irregular candidates who sit it."
+    "irregularOnlyHint": "An old-curriculum subject: only on the sheets and results of the irregular candidates who sit it.",
+    "rules": "In this exam",
+    "marksMode": "Marks",
+    "marksModes": {
+      "REQUIRED": "Marks needed",
+      "OPTIONAL": "Marks optional",
+      "NONE": "No marks"
+    },
+    "countsShort": "Counts in result",
+    "countsHint": "In pass/fail, GPA, total and merit (only with marks needed).",
+    "inRoutineShort": "In routine",
+    "inRoutineHint": "In the exam routine and on the admit card."
   },
   "marks": {
     "homeTitle": "Marks entry",
@@ -2687,7 +2718,8 @@
     "closedShort": "Closed",
     "closedHint": "Marks entry for this sheet has closed; you can only look. With the admin's permission you can enter again.",
     "extendedHint": "With the admin's permission you can enter marks until {time}.",
-    "until": "until {time}"
+    "until": "until {time}",
+    "optionalHint": "Marks are optional for this subject in this exam: leave blank if none, the result won't be F."
   },
   "resultConfig": {
     "title": "Result rules",

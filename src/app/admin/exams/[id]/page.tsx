@@ -51,7 +51,7 @@ async function Exam({ params, searchParams }: { params: Params; searchParams: Se
   const lockedClassIds = [...new Set(exam.subjects.filter((s) => s.marks > 0).map((s) => s.classId))];
   const rows = exam.subjects
     .filter((s) => s.classId === cls?.id)
-    .map((s) => ({ id: s.id, code: s.subject.code, name: name(s.subject), irregularOnly: s.irregularOnly, examDate: s.examDate, marks: s.marks, writtenFull: s.writtenFull, writtenPass: s.writtenPass, mcqFull: s.mcqFull, mcqPass: s.mcqPass, practicalFull: s.practicalFull, practicalPass: s.practicalPass }));
+    .map((s) => ({ id: s.id, code: s.subject.code, name: name(s.subject), irregularOnly: s.irregularOnly, compulsory: s.compulsory, marksMode: s.marksMode, counts: s.counts, inRoutine: s.inRoutine, examDate: s.examDate, marks: s.marks, writtenFull: s.writtenFull, writtenPass: s.writtenPass, mcqFull: s.mcqFull, mcqPass: s.mcqPass, practicalFull: s.practicalFull, practicalPass: s.practicalPass }));
 
   return (
     <div className="max-w-6xl space-y-4">
