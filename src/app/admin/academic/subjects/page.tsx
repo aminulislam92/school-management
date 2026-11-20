@@ -62,7 +62,8 @@ async function Subjects() {
               {subjects.map((s) => (
                 <TableRow key={s.id} data-subject={s.code} className={cn(!s.isActive && "text-muted-foreground", s.isPaper && "border-0")}>
                   <TableCell className={cn("font-mono text-sm", s.isPaper && "pl-6")}>{s.code}</TableCell>
-                  <TableCell>
+                  {/* long names and badges wrap, so the buttons column stays in view */}
+                  <TableCell className="min-w-48 whitespace-normal">
                     <span className={s.isPaper ? undefined : "font-medium"}>{bn ? s.nameBn : s.nameEn}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{bn ? s.nameEn : s.nameBn}</span>
                     {!s.isPaper && s.stage !== "ALL" && (
