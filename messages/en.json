@@ -5360,7 +5360,9 @@
       "when": "Date and time",
       "where": "Venue",
       "download": "Download admit card (PDF)",
-      "bring": "Print the admit card and bring it on the day of the test."
+      "bring": "Print the admit card and bring it on the day of the test.",
+      "room": "Room and seat",
+      "roomSeat": "Room {room}, seat {seat, number}"
     },
     "appNoOrBirthReg": "Application no. or birth registration no.",
     "appNoOrBirthRegHint": "e.g. 2027-0012, or the 17 digits",
@@ -5628,7 +5630,24 @@
       "noneToRoll": "Every accepted application already has a roll.",
       "admitByDate": "Not a valid date",
       "admitByPast": "The last day must be today or later",
-      "noneLapsed": "Nobody is past their last day"
+      "noneLapsed": "Nobody is past their last day",
+      "rooms": {
+        "empty": "Type at least one room.",
+        "line": "Line {n, number}: write \"room, seats\".",
+        "seats": "Line {n, number}: seats must be 1 to 500.",
+        "duplicate": "Line {n, number}: this room is already listed.",
+        "tooMany": "At most 60 rooms."
+      },
+      "roomsShort": "Not everyone with a roll gets a seat: {n, number} more seats needed.",
+      "subjects": {
+        "line": "Line {n, number}: write \"subject, full marks\".",
+        "full": "Line {n, number}: full marks must be 1 to 999.",
+        "duplicate": "Line {n, number}: this subject is already listed.",
+        "tooMany": "At most 10 subjects.",
+        "total": "All subjects together can't be more than 999 marks."
+      },
+      "marksGiven": "{n, number} children already have marks. To change the subjects, clear their marks and save first.",
+      "subjectMarks": "Check the red boxes: each subject's marks must be 0 to its full marks, and a child gets marks in every subject or in none."
     },
     "exam": {
       "title": "Admission test and admit cards",
@@ -5652,7 +5671,26 @@
       "rollsGiven": "Rolls {from, number} to {to, number} given.",
       "cardsPdf": "All admit cards ({n, number}, PDF)",
       "sms": "Send the test SMS",
-      "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out."
+      "parentsHint": "Parents can download the admit card from their application copy. If the date or venue changes, send the SMS again: the new details go out.",
+      "roomsTitle": "Rooms and seat plan",
+      "roomsLabel": "Rooms (one per line: \"room, seats\")",
+      "roomsPlaceholder": "101, 40\n102, 40\nHall, 80",
+      "roomsHelp": "Children sit by roll: seats 1, 2, 3 … of the first room, then the next. The room and seat are printed on the admit card. Leave empty for no seat plan.",
+      "roomsSave": "Save rooms",
+      "roomsSaved": "Rooms saved.",
+      "capacity": "{seats, number} seats in {rooms, number} rooms · {rolled, number} children have a roll",
+      "roomsShortNow": "{n, number} children have no seat: add rooms or seats, then print the admit cards.",
+      "seatPlanPdf": "Seat plan (PDF)",
+      "attendancePdf": "Attendance sheet (PDF)",
+      "subjectsTitle": "Test subjects and full marks",
+      "subjectsLabel": "Subjects (one per line: \"subject, full marks\")",
+      "subjectsPlaceholder": "Bangla, 30\nEnglish, 30\nMathematics, 40",
+      "subjectsHelp": "With subjects, marks are typed per subject and the total is worked out; the attendance sheet gets a signature box per subject. Empty = the total only. Once marks are typed the subjects can't change.",
+      "subjectsSave": "Save subjects",
+      "subjectsSaved": "Subjects saved.",
+      "totalOnly": "Marks are typed as a total only.",
+      "fullMarks": "Full marks {n, number}",
+      "seatAt": "Room {room}, seat {seat, number}"
     },
     "admitBy": "Last day to get admitted",
     "admitByHint": "Optional. The chosen get the date by SMS, and a reminder 2 days before and on the day.",
@@ -5687,7 +5725,9 @@
       "turnOff": "Stop the admission fee online",
       "confirmed": "Admission confirmed — paid online"
     },
-    "docsMissing": "Papers to see ({n, number})"
+    "docsMissing": "Papers to see ({n, number})",
+    "total": "Total",
+    "marksHintSubjects": "Type each subject's marks; the total is worked out. Tick absent and leave the subjects empty."
   },
   "admissionResult": {
     "title": "{cls}: admission result",
@@ -5998,7 +6038,9 @@
       "devices": "No mobile phone or other electronic device."
     },
     "headTeacher": "Head teacher",
-    "noEngine": "PDFs can't be made on this server yet."
+    "noEngine": "PDFs can't be made on this server yet.",
+    "room": "Room",
+    "seat": "Seat"
   },
   "subjectList": {
     "back": "Students",
@@ -6876,5 +6918,30 @@
       "quota": "This circular has no such quota",
       "twin": "No application of the same class has this number"
     }
+  },
+  "admissionSeatPlan": {
+    "plan": "Admission test seat plan",
+    "attendance": "Admission test attendance sheet",
+    "summary": "All rooms",
+    "room": "Room",
+    "seats": "Seats",
+    "rolls": "Rolls",
+    "seat": "Seat",
+    "roll": "Roll",
+    "name": "Candidate",
+    "appNo": "Application no.",
+    "signature": "Candidate's signature",
+    "present": "Present",
+    "absent": "Absent",
+    "invigilator": "Invigilator's signature",
+    "count": "{n, number} children",
+    "short": "{n, number} children have no seat: add rooms or seats.",
+    "when": "Date and time",
+    "where": "Centre",
+    "class": "Class",
+    "printed": "Printed",
+    "noEngine": "This server can't make PDFs yet.",
+    "none": "No seat plan: set the test's date, rooms and rolls first.",
+    "noSeat": "No seat"
   }
 }

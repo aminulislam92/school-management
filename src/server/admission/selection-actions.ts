@@ -13,7 +13,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { admissionExamSms, admissionResultSms, receiptSms, tryAutoSms } from "@/server/sms/auto";
 import { setAdmitFeeOnline } from "./admission-fee";
 import type { AutoSms } from "@/server/sms/auto-text";
-import { giveExamRolls, saveExamSchedule } from "./admission-exam";
+import { giveExamRolls, saveExamRooms, saveExamSchedule, saveExamSubjects } from "./admission-exam";
 import { dhakaLocalInput, ExamScheduleInput } from "./admission-schema";
 import { calledAdmitBy, parseAdmitBy } from "@/server/services/admission-deadline";
 import { admitSelected, callNextWaiting, cancelSelected, lapseAndCall, publishResult, runSelection, saveExamMarks, setSeatAdmitBy, undoSelection, type AdmitOutcome, type Called, type MarkEntry } from "./selection";
@@ -47,10 +47,25 @@ async function schoolForSms(schoolId: number) {
 export async function saveExamMarksAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
   const { user, school, sdb } = await office();
   const ids = String(formData.get("ids") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const entries: MarkEntry[] = ids.map((id) => ({ id, marks: String(formData.get(`marks_${id}`) ?? ""), absent: formData.get(`absent_${id}`) === "on" }));
-  const values = Object.fromEntries(entries.flatMap((e) => [[`marks_${e.id}`, e.marks], [`absent_${e.id}`, e.absent ? "on" : ""]]));
+  // T10.7: with subjects, `sub_<id>_<i>` for each subject (the service works out the total)
+  const n = Math.min(Math.max(Number(formData.get("subjects") ?? 0) || 0, 0), 10);
+  const entries: MarkEntry[] = ids.map((id) => ({
+    id,
+    marks: String(formData.get(`marks_${id}`) ?? ""),
+    absent: formData.get(`absent_${id}`) === "on",
+    subjects: Array.from({ length: n }, (_, i) => String(formData.get(`sub_${id}_${i}`) ?? "")),
+  }));
+  const values = Object.fromEntries(
+    entries.flatMap((e) => [[`marks_${e.id}`, e.marks], [`absent_${e.id}`, e.absent ? "on" : ""], ...(e.subjects ?? []).map((m, i) => [`sub_${e.id}_${i}`, m])]),
+  );
   const r = await saveExamMarks(sdb, school.id, seatId, entries, user.id);
-  if (!r.ok) return { error: r.error, errors: r.errors ? Object.fromEntries(Object.entries(r.errors).map(([k, v]) => [`marks_${k}`, v])) : undefined, values, at: now() };
+  if (!r.ok)
+    return {
+      error: r.error,
+      errors: r.errors ? Object.fromEntries(Object.entries(r.errors).map(([k, v]) => [k.includes("_") ? `sub_${k}` : `marks_${k}`, v])) : undefined,
+      values,
+      at: now(),
+    };
   refresh();
   return { done: true, at: now() };
 }
@@ -208,6 +223,26 @@ export async function saveExamScheduleAction(seatId: number, _prev: SelectState,
   if (!r.ok) return { error: r.error, values: raw, at: now() };
   refresh();
   return { done: true, values: { ...raw, examAt: dhakaLocalInput(parsed.data.examAt) }, at: now() };
+}
+
+/** T10.7: the test's rooms ("name, seats" a line; empty = none). */
+export async function saveExamRoomsAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const rooms = String(formData.get("rooms") ?? "").slice(0, 4000);
+  const r = await saveExamRooms(sdb, school.id, seatId, rooms, user.id);
+  if (!r.ok) return { error: r.line ? `${r.error}:${r.line}` : r.error, values: { rooms }, at: now() };
+  refresh();
+  return { done: true, values: { rooms }, at: now() };
+}
+
+/** T10.7: the test's subjects ("name, full marks" a line; empty = the total only). */
+export async function saveExamSubjectsAction(seatId: number, _prev: SelectState, formData: FormData): Promise<SelectState> {
+  const { user, school, sdb } = await office();
+  const subjects = String(formData.get("examSubjects") ?? "").slice(0, 2000);
+  const r = await saveExamSubjects(sdb, school.id, seatId, subjects, user.id);
+  if (!r.ok) return { error: r.line ? `${r.error}:${r.line}` : r.error, values: { examSubjects: subjects }, at: now() };
+  refresh();
+  return { done: true, values: { examSubjects: subjects }, at: now() };
 }
 
 export async function giveExamRollsAction(seatId: number): Promise<SelectState> {

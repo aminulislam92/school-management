@@ -18,7 +18,7 @@ import { getCircular } from "@/server/admission/circulars";
 import { closedFor, selectionBoard } from "@/server/admission/selection";
 import {
   admitSelectedAction, callNextAction, cancelSelectedAction, examSmsAction, giveExamRollsAction, lapseAndCallAction, publishResultAction, resendResultSmsAction, runSelectionAction, saveExamMarksAction,
-  saveExamScheduleAction, setAdmitByAction, setAdmitFeeOnlineAction, undoSelectionAction,
+  saveExamRoomsAction, saveExamScheduleAction, saveExamSubjectsAction, setAdmitByAction, setAdmitFeeOnlineAction, undoSelectionAction,
 } from "@/server/admission/selection-actions";
 import { dhakaLocalInput } from "@/server/admission/admission-schema";
 import { addDays, dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
@@ -26,7 +26,9 @@ import { CALLED_DAYS, deadlineState, lapsed } from "@/server/services/admission-
 import { seatFeePreview } from "@/server/admission/admission-fee";
 import { docsFor, readSeatDocs, requiredNotSeen } from "@/server/admission/admission-docs-schema";
 import { gatewaysReady, paySettings } from "@/server/admission/payments";
-import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
+import { seatPlaces } from "@/server/admission/admission-exam";
+import { capacity, marksInOrder, readExamSubjects, readRooms, roomsText, subjectsText } from "@/server/services/admission-exam-plan";
+import { AdmitAllForm, AdmitByForm, AdmitFeeToggle, CallNextForm, CancelForm, ExamListForm, ExamScheduleForm, LapseForm, MarksForm, OneClick, PublishForm, RollsButton, RunForm } from "../../_components/selection-forms";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -78,6 +80,14 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
   const published = !!seat.resultAt;
   const feePreview = published ? await seatFeePreview(sdb, seat.id) : null;
   const gateways = published ? gatewaysReady(await paySettings(sdb)) : [];
+  // T10.7: the test's rooms (where each roll sits) and subjects
+  const examRooms = readRooms(seat.examRooms);
+  const examSubjects = readExamSubjects(seat.examSubjects);
+  const places = seat.selection === "EXAM" && !published ? await seatPlaces(sdb, seat.id, examRooms) : null;
+  const placeOf = (roll: number | null) => {
+    const p = roll === null ? undefined : places?.get(roll);
+    return p ? t("exam.seatAt", { room: p.room, seat: p.seat }) : null;
+  };
   const name = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
   const accepted = rows.filter((r) => r.status !== "ADMITTED");
   const nextWaiting = rows.find((r) => r.status === "WAITING")?.appNo ?? null;
@@ -147,6 +157,35 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
               </div>
             )}
             {seat.examAt && <p className="text-xs text-muted-foreground">{t("exam.parentsHint")}</p>}
+            {seat.examAt && (
+              <div className="grid gap-6 border-t pt-4 md:grid-cols-2" id="exam-plan">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t("exam.roomsTitle")}</p>
+                  <ExamListForm action={saveExamRoomsAction.bind(null, seat.id)} kind="rooms" initial={roomsText(examRooms)} />
+                  {examRooms.length > 0 && places && (
+                    <>
+                      <p className="text-xs text-muted-foreground" id="exam-capacity">{t("exam.capacity", { rooms: examRooms.length, seats: capacity(examRooms), rolled: places.rolled })}</p>
+                      {places.short > 0 && <p role="alert" className="text-sm text-destructive" id="exam-short">{t("exam.roomsShortNow", { n: places.short })}</p>}
+                      {places.rolled > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          <a href={`/api/pdf/admission-seat-plan/${seat.id}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="exam-seat-plan-pdf">
+                            <ExternalLink className="size-4" />{t("exam.seatPlanPdf")}
+                          </a>
+                          <a href={`/api/pdf/admission-seat-plan/${seat.id}?sheet=attendance`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="exam-attendance-pdf">
+                            <ExternalLink className="size-4" />{t("exam.attendancePdf")}
+                          </a>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t("exam.subjectsTitle")}</p>
+                  <ExamListForm action={saveExamSubjectsAction.bind(null, seat.id)} kind="subjects" initial={subjectsText(examSubjects)} />
+                  {examSubjects.length === 0 && <p className="text-xs text-muted-foreground">{t("exam.totalOnly")}</p>}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -157,9 +196,13 @@ async function Selection({ params, searchParams }: { params: Params; searchParam
           <CardContent>
             <MarksForm
               action={saveExamMarksAction.bind(null, seat.id)}
+              subjects={examSubjects}
               rows={[...accepted]
                 .sort((a, b) => (a.examRoll ?? 1e9) - (b.examRoll ?? 1e9) || a.appNo.localeCompare(b.appNo))
-                .map((r) => ({ id: r.id, appNo: r.appNo, roll: r.examRoll === null ? null : format.number(r.examRoll), name: name(r), marks: r.examMarks, absent: r.examAbsent }))}
+                .map((r) => ({
+                  id: r.id, appNo: r.appNo, roll: r.examRoll === null ? null : format.number(r.examRoll), place: placeOf(r.examRoll), name: name(r),
+                  marks: r.examMarks, absent: r.examAbsent, subjects: marksInOrder(examSubjects, r.examSubjectMarks),
+                }))}
             />
           </CardContent>
         </Card>

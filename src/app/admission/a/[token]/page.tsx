@@ -15,7 +15,8 @@ import { forSchool } from "@/server/db/school-db";
 import { fileDataUri } from "@/server/storage/data-uri";
 import { applicationByToken } from "@/server/admission/applications";
 import { GATEWAY_MIN } from "@/server/admission/pay-schema";
-import { examReady } from "@/server/admission/admission-exam";
+import { examReady, seatPlaces } from "@/server/admission/admission-exam";
+import { readRooms } from "@/server/services/admission-exam-plan";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { admissionFeeState } from "@/server/admission/admission-fee";
 import { applicationDocs } from "@/server/admission/admission-docs";
@@ -56,6 +57,8 @@ async function Copy({ params, searchParams }: Props) {
   const admitGateways = admitFee?.canPay ? gatewaysReady(settings) : [];
   const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
   const docs = await applicationDocs(sdb, a.id); // T10.4
+  // T10.7: the room and seat of the test, when the office has set the rooms
+  const examSeat = examReady(a.seat, a) && !a.seat.resultAt ? (await seatPlaces(sdb, a.seat.id, readRooms(a.seat.examRooms))).get(a.examRoll!) : undefined;
   const docLanded = typeof sp.doc === "string" ? sp.doc : null;
   // T10.5: a quota and a twin, claimed until the class is chosen (a claim the office refused stays)
   const quotas = readQuotas(a.circular.quotas);
@@ -162,6 +165,7 @@ async function Copy({ params, searchParams }: Props) {
               <div><dt className="text-[#56616D]">{t("exam.roll")}</dt><dd className="text-2xl font-bold" id="copy-exam-roll">{format.number(a.examRoll!)}</dd></div>
               <div><dt className="text-[#56616D]">{t("exam.when")}</dt><dd className="font-semibold">{dhakaWhen(a.seat.examAt!, bn)}</dd></div>
               <div><dt className="text-[#56616D]">{t("exam.where")}</dt><dd className="font-semibold">{a.seat.examPlace}</dd></div>
+              {examSeat && <div><dt className="text-[#56616D]">{t("exam.room")}</dt><dd className="font-semibold" id="copy-exam-room">{t("exam.roomSeat", { room: examSeat.room, seat: examSeat.seat })}</dd></div>}
             </dl>
             <a href={`/admission/a/${a.token}/admit-card`} target="_blank" rel="noopener" className="mt-3 inline-flex h-10 items-center gap-1.5 bg-[var(--site-main)] px-4 text-sm font-semibold text-white hover:bg-[var(--site-deep)] print:hidden" id="copy-admit-card">
               {t("exam.download")}

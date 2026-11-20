@@ -3,7 +3,7 @@
 // The choosing page's forms (T6.11): exam marks, run / again / take back, publish, the waiting
 // list, taking a chosen child off, and admitting the chosen into a section; T10.2: the last day to
 // get admitted (on publishing, changed later, a called child's own) and taking off those past it.
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AutoSmsNote } from "@/components/auto-sms-note";
@@ -36,27 +36,88 @@ function ErrorLine({ state }: { state: SelectState }) {
   return <p role="alert" className="text-sm text-destructive" data-error={key}>{t(key, { n: Number(n) || 0 })}</p>;
 }
 
-/** The admission test's marks, one row per accepted child. */
-export function MarksForm({ action, rows }: { action: Action; rows: { id: number; appNo: string; roll: string | null; name: string; marks: string | null; absent: boolean }[] }) {
+type MarkRow = { id: number; appNo: string; roll: string | null; place: string | null; name: string; marks: string | null; absent: boolean; subjects: string[] };
+
+/** "৩৯.৫" + "40" → "79.5" for the live total (display only: the server works it out again). */
+function liveTotal(texts: string[]): string | null {
+  let sum = 0;
+  for (const t of texts) {
+    const e = t.trim().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+    if (e === "") return null;
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(e)) return null;
+    sum += Math.round(Number(e) * 100);
+  }
+  return String(sum / 100);
+}
+
+/**
+ * The admission test's marks, one row per accepted child. T10.7: with subjects, a box per
+ * subject and the total beside them (worked out as you type; saved by the server).
+ */
+export function MarksForm({ action, rows, subjects }: { action: Action; rows: MarkRow[]; subjects: { name: string; full: number }[] }) {
   const t = useTranslations("admissionSelect");
   const [state, formAction, pending] = useActionState(action, {});
   const v = (id: number, k: "marks" | "absent") => state.values?.[`${k}_${id}`];
+  const sub = (id: number, i: number) => state.values?.[`sub_${id}_${i}`];
+  // live totals as typed (fields stay uncontrolled; this only follows them)
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const subText = (r: MarkRow, i: number) => typed[`sub_${r.id}_${i}`] ?? sub(r.id, i) ?? r.subjects[i] ?? "";
   return (
-    <form action={formAction} className="space-y-3" id="marks-form">
+    <form
+      action={formAction}
+      className="space-y-3"
+      id="marks-form"
+      onChange={(e) => {
+        const el = e.target as unknown as HTMLInputElement;
+        if (el.name?.startsWith("sub_")) setTyped((m) => ({ ...m, [el.name]: el.value }));
+      }}
+    >
       <input type="hidden" name="ids" value={rows.map((r) => r.id).join(",")} />
+      <input type="hidden" name="subjects" value={subjects.length} />
       <div key={state.at ?? 0} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
-            <tr><th className="px-3 py-2 text-right font-medium">{t("exam.roll")}</th><th className="px-3 py-2 font-medium">{t("appNo")}</th><th className="px-3 py-2 font-medium">{t("child")}</th><th className="px-3 py-2 font-medium">{t("marks")}</th><th className="px-3 py-2 font-medium">{t("absent")}</th></tr>
+            <tr>
+              <th className="px-3 py-2 text-right font-medium">{t("exam.roll")}</th>
+              <th className="px-3 py-2 font-medium">{t("appNo")}</th>
+              <th className="px-3 py-2 font-medium">{t("child")}</th>
+              {subjects.map((s) => (
+                <th key={s.name} className="px-2 py-2 font-medium">
+                  {s.name}
+                  <span className="block text-xs font-normal text-muted-foreground">{t("exam.fullMarks", { n: s.full })}</span>
+                </th>
+              ))}
+              <th className="px-3 py-2 font-medium">{subjects.length ? t("total") : t("marks")}</th>
+              <th className="px-3 py-2 font-medium">{t("absent")}</th>
+            </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t" data-marks={r.appNo}>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.roll ?? "—"}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {r.roll ?? "—"}
+                  {r.place && <span className="block text-xs text-muted-foreground">{r.place}</span>}
+                </td>
                 <td className="px-3 py-1.5 font-mono">{r.appNo}</td>
                 <td className="px-3 py-1.5">{r.name}</td>
+                {subjects.map((s, i) => (
+                  <td key={s.name} className="px-2 py-1.5">
+                    <Input
+                      name={`sub_${r.id}_${i}`}
+                      inputMode="decimal"
+                      defaultValue={sub(r.id, i) ?? r.subjects[i] ?? ""}
+                      className="h-7 w-16"
+                      aria-label={`${r.appNo} ${s.name}`}
+                      aria-invalid={!!state.errors?.[`sub_${r.id}_${i}`]}
+                    />
+                  </td>
+                ))}
                 <td className="px-3 py-1.5">
-                  <Input name={`marks_${r.id}`} inputMode="decimal" defaultValue={v(r.id, "marks") ?? r.marks ?? ""} className="h-7 w-24" aria-label={`${r.appNo} ${t("marks")}`} aria-invalid={!!state.errors?.[`marks_${r.id}`]} />
+                  {subjects.length ? (
+                    <span className="font-semibold tabular-nums" data-total={r.appNo}>{liveTotal(subjects.map((_, i) => subText(r, i))) ?? (r.marks ?? "—")}</span>
+                  ) : (
+                    <Input name={`marks_${r.id}`} inputMode="decimal" defaultValue={v(r.id, "marks") ?? r.marks ?? ""} className="h-7 w-24" aria-label={`${r.appNo} ${t("marks")}`} aria-invalid={!!state.errors?.[`marks_${r.id}`]} />
+                  )}
                 </td>
                 <td className="px-3 py-1.5">
                   <input type="checkbox" name={`absent_${r.id}`} defaultChecked={v(r.id, "absent") !== undefined ? v(r.id, "absent") === "on" : r.absent} className="size-4 accent-primary" aria-label={`${r.appNo} ${t("absent")}`} />
@@ -68,8 +129,38 @@ export function MarksForm({ action, rows }: { action: Action; rows: { id: number
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending} id="marks-save">{pending ? t("saving") : t("saveMarks")}</Button>
-        <span className="text-xs text-muted-foreground">{t("marksHint")}</span>
+        <span className="text-xs text-muted-foreground">{subjects.length ? t("marksHintSubjects") : t("marksHint")}</span>
         {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("marksSaved")}</span>}
+      </div>
+      <ErrorLine state={state} />
+    </form>
+  );
+}
+
+/** T10.7: a list typed one item per line (the test's rooms, or its subjects). */
+export function ExamListForm({ action, kind, initial }: { action: Action; kind: "rooms" | "subjects"; initial: string }) {
+  const t = useTranslations("admissionSelect.exam");
+  const [state, formAction, pending] = useActionState(action, {});
+  const field = kind === "rooms" ? "rooms" : "examSubjects";
+  return (
+    <form action={formAction} className="space-y-2" id={`exam-${kind}-form`}>
+      <div className="space-y-1">
+        <Label htmlFor={`exam-${kind}`}>{t(`${kind}Label`)}</Label>
+        <Textarea
+          key={state.at ?? 0}
+          id={`exam-${kind}`}
+          name={field}
+          rows={4}
+          defaultValue={state.values?.[field] ?? initial}
+          placeholder={t(`${kind}Placeholder`)}
+          className="font-mono"
+          aria-invalid={!!state.error}
+        />
+        <p className="text-xs text-muted-foreground">{t(`${kind}Help`)}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="outline" disabled={pending} id={`exam-${kind}-save`}>{pending ? t("saving") : t(`${kind}Save`)}</Button>
+        {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t(`${kind}Saved`)}</span>}
       </div>
       <ErrorLine state={state} />
     </form>

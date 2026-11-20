@@ -24,7 +24,7 @@ export async function admissionCardsResponse(data: ExamCardData, fileName: strin
         when: dhakaWhen(data.exam.at, bn),
         labels: {
           title: t("title"), test: t("test"), session: t("session"), roll: t("roll"), name: t("name"), father: t("father"), mother: t("mother"), class: t("class"), appNo: t("appNo"),
-          when: t("when"), where: t("where"), photo: t("photo"), rulesTitle: t("rulesTitle"), rules: [t("rules.bring"), t("rules.early"), t("rules.devices")], headTeacher: t("headTeacher"), eiin: "EIIN",
+          when: t("when"), where: t("where"), room: t("room"), seat: t("seat"), photo: t("photo"), rulesTitle: t("rulesTitle"), rules: [t("rules.bring"), t("rules.early"), t("rules.devices")], headTeacher: t("headTeacher"), eiin: "EIIN",
         },
       }),
       { creditInside: true }, // the sheet has no margin: the credit goes in the card's bottom edge
