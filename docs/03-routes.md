@@ -424,6 +424,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | super.manage | | | | | | | |
 | user.manage | ✔ | | | | | | |
 | certificate.print | ✔ | ✔ | | | | | |
+| certificate.cancel | ✔ | | | | | | |
 | attendance.report | ✔ | | | | ✔ | | |
 | exam.manage | ✔ | | | | | | |
 | expense.manage | ✔ | | ✔ | | | | |

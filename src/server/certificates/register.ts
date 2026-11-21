@@ -1,0 +1,125 @@
+// The certificate register (T13.1): give a certificate a number (per kind and year, safe when two
+// offices print at once: the school counter), keep what it said, count its prints (the second
+// and later are "duplicate"), cancel a wrong one with a reason (never deleted), list and search.
+// Its public check (/verify/<code>, T13.2) uses a signed code like a receipt's: "<id>-<sig>".
+// Always `sdb`; the person (student or staff) is loaded through it first.
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { CertificateKind, Prisma } from "@prisma/client";
+import { toDhakaYmd } from "@/lib/dates";
+import { audit } from "@/server/audit";
+import { nextNumber } from "@/server/db/counters";
+import type { SchoolDb } from "@/server/db/school-db";
+import { cancelReason, CERTIFICATE_PREFIX, certificateCounterKey, formatCertificateNumber, type RegisterFilter, STAFF_KINDS } from "./certificate-schema";
+
+const SIG_LEN = 12;
+export const REGISTER_PAGE = 50;
+
+export function certificateSig(schoolId: number, id: number, secret = process.env.AUTH_SECRET): string {
+  if (!secret) throw new Error("AUTH_SECRET is missing. See .env.example.");
+  return createHmac("sha256", secret).update(`certificate:${schoolId}:${id}`).digest("base64url").slice(0, SIG_LEN);
+}
+/** What the certificate's QR opens: /verify/<this>. */
+export const certificateCode = (schoolId: number, id: number) => `${id}-${certificateSig(schoolId, id)}`;
+
+/** The certificate id the code stands for, or null (wrong, or another school's). */
+export function certificateIdFromCode(schoolId: number, code: string, secret = process.env.AUTH_SECRET): number | null {
+  const m = /^([1-9]\d{0,9})-([A-Za-z0-9_-]{12})$/.exec(code);
+  if (!m) return null;
+  const id = Number(m[1]);
+  const want = Buffer.from(certificateSig(schoolId, id, secret));
+  const got = Buffer.from(m[2]);
+  return want.length === got.length && timingSafeEqual(want, got) ? id : null;
+}
+
+export type IssueInput = {
+  kind: CertificateKind;
+  /** a student's certificate */ studentId?: number;
+  /** a staff member's */ staffId?: number;
+  /** whose, as printed */ name: string;
+  /** everything printed (kept as it was) */ data: Prisma.InputJsonObject;
+};
+export type Issued = { ok: true; id: number; number: string; code: string } | { ok: false; error: "notFound" | "wrongPerson" };
+
+export async function issueCertificate(sdb: SchoolDb, schoolId: number, input: IssueInput, actorId: number, now = new Date()): Promise<Issued> {
+  const forStaff = STAFF_KINDS.includes(input.kind);
+  if (forStaff ? !input.staffId || input.studentId : !input.studentId || input.staffId) return { ok: false, error: "wrongPerson" };
+  // this school's person only (sdb doesn't check ids inside a create)
+  const found = forStaff
+    ? await sdb.staff.findFirst({ where: { id: input.staffId }, select: { id: true } })
+    : await sdb.student.findFirst({ where: { id: input.studentId }, select: { id: true } });
+  if (!found) return { ok: false, error: "notFound" };
+  const year = Number(toDhakaYmd(now).slice(0, 4));
+  return sdb.$transaction(async (tx) => {
+    const serial = await nextNumber(tx, schoolId, certificateCounterKey(input.kind, year));
+    const number = formatCertificateNumber(CERTIFICATE_PREFIX[input.kind], year, serial);
+    const c = await tx.certificate.create({
+      data: {
+        schoolId, kind: input.kind, year, serial, number, name: input.name.slice(0, 120), data: input.data, issuedAt: now, issuedById: actorId,
+        studentId: forStaff ? null : input.studentId, staffId: forStaff ? input.staffId : null,
+      },
+      select: { id: true },
+    });
+    await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Certificate", entityId: c.id, after: { kind: input.kind, number, name: input.name } });
+    return { ok: true as const, id: c.id, number, code: certificateCode(schoolId, c.id) };
+  });
+}
+
+/** One more print (or the first): the second and later say "duplicate". Logged. Null: not this school's. */
+export async function recordPrint(sdb: SchoolDb, schoolId: number, id: number, actorId: number, now = new Date()) {
+  const c = await sdb.certificate.findFirst({ where: { id }, select: { id: true, number: true, printCount: true, status: true } });
+  if (!c) return null;
+  await sdb.$transaction(async (tx) => {
+    await tx.certificate.updateMany({ where: { id }, data: { printCount: { increment: 1 }, lastPrintedAt: now } });
+    await audit(tx, { schoolId, userId: actorId, action: "PRINT", entity: "Certificate", entityId: id, after: { number: c.number, print: c.printCount + 1 } });
+  });
+  return { duplicate: c.printCount > 0, cancelled: c.status === "CANCELLED" };
+}
+
+export async function cancelCertificate(sdb: SchoolDb, schoolId: number, id: number, rawReason: string, actorId: number, now = new Date()): Promise<{ ok: true } | { ok: false; error: "reason" | "notFound" | "cancelled" }> {
+  const reason = cancelReason(rawReason);
+  if (!reason) return { ok: false, error: "reason" };
+  const c = await sdb.certificate.findFirst({ where: { id }, select: { number: true, status: true } });
+  if (!c) return { ok: false, error: "notFound" };
+  if (c.status === "CANCELLED") return { ok: false, error: "cancelled" };
+  await sdb.$transaction(async (tx) => {
+    await tx.certificate.updateMany({ where: { id, status: "ISSUED" }, data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: reason } });
+    await audit(tx, { schoolId, userId: actorId, action: "CANCEL", entity: "Certificate", entityId: id, before: { status: "ISSUED" }, after: { status: "CANCELLED", number: c.number, reason } });
+  });
+  return { ok: true };
+}
+
+const listSelect = {
+  id: true, kind: true, number: true, name: true, status: true, issuedAt: true, printCount: true, cancelledAt: true, cancelReason: true, studentId: true, staffId: true,
+  issuedBy: { select: { staff: { select: { nameBn: true, nameEn: true } }, email: true, phone: true } },
+} as const;
+
+/** The register: newest first, a page at a time; searched by number or name. */
+export async function listCertificates(sdb: SchoolDb, f: RegisterFilter) {
+  const where: Prisma.CertificateWhereInput = {
+    ...(f.kind ? { kind: f.kind } : {}),
+    ...(f.year ? { year: f.year } : {}),
+    ...(f.status ? { status: f.status } : {}),
+    ...(f.q ? { OR: [{ number: { contains: f.q } }, { name: { contains: f.q } }] } : {}),
+  };
+  const [rows, total, years] = await Promise.all([
+    sdb.certificate.findMany({ where, orderBy: [{ issuedAt: "desc" }, { id: "desc" }], skip: (f.page - 1) * REGISTER_PAGE, take: REGISTER_PAGE, select: listSelect }),
+    sdb.certificate.count({ where }),
+    sdb.certificate.groupBy({ by: ["year"], orderBy: { year: "desc" } }),
+  ]);
+  return { rows, total, years: years.map((y) => y.year) };
+}
+
+/** One certificate for printing: what it said, and its public code. */
+export async function getCertificate(sdb: SchoolDb, schoolId: number, id: number) {
+  const c = await sdb.certificate.findFirst({ where: { id }, select: { ...listSelect, data: true, year: true, serial: true } });
+  return c ? { ...c, code: certificateCode(schoolId, c.id) } : null;
+}
+
+/** The public check (T13.2): only the bare facts — never what else the certificate says. */
+export async function verifyCertificate(sdb: SchoolDb, schoolId: number, code: string) {
+  const id = certificateIdFromCode(schoolId, code);
+  if (!id) return null;
+  return sdb.certificate.findFirst({ where: { id }, select: { kind: true, number: true, name: true, status: true, issuedAt: true, cancelledAt: true } });
+}
+export type VerifiedCertificate = NonNullable<Awaited<ReturnType<typeof verifyCertificate>>>;

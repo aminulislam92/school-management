@@ -339,6 +339,7 @@ model School {
   website                SchoolWebsite?
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
+  certificates           Certificate[]
   galleryPhotos          GalleryPhoto[]
   galleryVideos          GalleryVideo[]
   facilities             Facility[]
@@ -771,6 +772,58 @@ model SmsCreditTransaction {
   @@index([schoolId, createdAt])
 }
 
+// The certificate register (T13.1): every certificate the school gives — a transfer certificate,
+// a testimonial, a studying or character certificate, a staff member's experience or service
+// certificate. Numbered per kind and year ("TC/2026/0012", the counter "certtc:2026"); `data`
+// keeps what was printed, so a reprint shows the same even after the record changes (a reprint
+// says "duplicate"). Never deleted: a wrong one is cancelled with a reason. Its public check is
+// /verify/<id>-<signature> (signed like a receipt's code, so no column).
+enum CertificateKind {
+  TC // ছাড়পত্র (transfer certificate)
+  TESTIMONIAL // প্রশংসাপত্র (SSC/HSC)
+  STUDYING // প্রত্যয়নপত্র (now studying here)
+  CHARACTER // চারিত্রিক সনদ
+  STAFF_EXPERIENCE // অভিজ্ঞতা সনদ
+  STAFF_SERVICE // চাকরির প্রত্যয়নপত্র
+}
+
+enum CertificateStatus {
+  ISSUED
+  CANCELLED
+}
+
+model Certificate {
+  id            Int               @id @default(autoincrement())
+  schoolId      Int
+  kind          CertificateKind
+  year          Int // the year it was given (Dhaka): the number restarts every year
+  serial        Int
+  number        String            @db.VarChar(40) // "TC/2026/0012"
+  studentId     Int?
+  staffId       Int?
+  name          String            @db.VarChar(120) // whose, as printed (the register's search)
+  data          Json // everything printed, as it was then
+  status        CertificateStatus @default(ISSUED)
+  issuedAt      DateTime          @default(now())
+  issuedById    Int?
+  printCount    Int               @default(0)
+  lastPrintedAt DateTime?
+  cancelledAt   DateTime?
+  cancelledById Int?
+  cancelReason  String?           @db.VarChar(300)
+
+  school      School   @relation(fields: [schoolId], references: [id])
+  student     Student? @relation(fields: [studentId], references: [id])
+  staff       Staff?   @relation(fields: [staffId], references: [id])
+  issuedBy    User?    @relation("CertificateIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy User?    @relation("CertificateCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, kind, year, serial])
+  @@index([schoolId, issuedAt])
+  @@index([studentId])
+  @@index([staffId])
+}
+
 // Per-school sequences: studentCode, receiptNo ... (update inside a transaction)
 model SchoolCounter {
   id       Int    @id @default(autoincrement())
@@ -787,6 +840,8 @@ model SchoolCounter {
 
 model User {
   id                 Int       @id @default(autoincrement())
+  certificatesIssued    Certificate[] @relation("CertificateIssuedBy")
+  certificatesCancelled Certificate[] @relation("CertificateCancelledBy")
   schoolId           Int? // null only for SUPER_ADMIN
   email              String?
   phone              String?
@@ -1057,6 +1112,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  certificates     Certificate[]
   schoolId         Int
   userId           Int?          @unique
   studentCode      String // 2026-0001, unique inside school
@@ -1199,6 +1255,7 @@ model EnrollmentSubject {
 
 model Staff {
   id            Int       @id @default(autoincrement())
+  certificates  Certificate[]
   schoolId      Int
   userId        Int?      @unique
   nameBn        String?

@@ -33,6 +33,7 @@ export const PERMISSIONS = {
   "student.read": [...STAFF_ROLES], // teachers: only their classes (row check)
   "student.write": ["ADMIN", "OFFICE_STAFF"],
   "certificate.print": ["ADMIN", "OFFICE_STAFF"],
+  "certificate.cancel": ["ADMIN"], // T13.1: a wrong certificate is cancelled with a reason, never deleted
   "student.promote": ["ADMIN"], // year-end promotion (US-3.6)
 
   // Attendance

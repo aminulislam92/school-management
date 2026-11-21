@@ -30,7 +30,8 @@ async function main() {
         price: "1500.00",
         billingCycle: "MONTHLY",
         maxStudents: 500,
-        features: ["attendance", "fees", "exams", "sms", "portal"],
+        // every module, so the demo school can try everything (a new database; an existing plan is left as it is)
+        features: ["attendance", "fees", "exams", "sms", "portal", "routine", "certificates", "admission"],
       },
     }));
 
