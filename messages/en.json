@@ -7408,5 +7408,29 @@
     "phone": "Phone",
     "none": "No working teacher or staff member for this choice.",
     "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file."
+  },
+  "certificateCheck": {
+    "title": "Certificate check",
+    "validTitle": "The certificate is genuine",
+    "valid": "This certificate is in the school's register and valid.",
+    "cancelledTitle": "The certificate is cancelled",
+    "cancelled": "This certificate was cancelled on {date}. It is no longer valid.",
+    "unknownTitle": "No such certificate",
+    "unknown": "No certificate with this link is in this school's register. It may be forged — please contact the school office.",
+    "kind": "Kind",
+    "number": "Number",
+    "name": "Issued to",
+    "issued": "Issued on",
+    "note": "Compare with the paper: the number, name and date here must match it."
+  },
+  "certificates": {
+    "kinds": {
+      "TC": "Transfer certificate (TC)",
+      "TESTIMONIAL": "Testimonial",
+      "STUDYING": "Studying certificate",
+      "CHARACTER": "Character certificate",
+      "STAFF_EXPERIENCE": "Experience certificate",
+      "STAFF_SERVICE": "Service certificate"
+    }
   }
 }

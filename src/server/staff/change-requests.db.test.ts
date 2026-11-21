@@ -110,6 +110,7 @@ describe("profile change requests (T11.5)", () => {
     expect(await decideChange(sdb(), S, a.id, true, null, admin)).toEqual({ ok: false, errors: { phone: "phoneTaken" } });
     expect((await db.staffChangeRequest.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("PENDING");
     expect(await decideChange(sdb(), S, a.id, false, "না", admin)).toEqual({ ok: false, errors: { note: "reason" } });
+    expect(await decideChange(sdb(), S, a.id, false, "ভুল", admin)).toEqual({ ok: false, errors: { note: "reason" } }); // 3 characters, 2 letters
     expect(await decideChange(sdb(), S, a.id, false, "নম্বরটি অন্যের", admin)).toEqual({ ok: true });
     const r = await db.staffChangeRequest.findUniqueOrThrow({ where: { id: a.id } });
     expect([r.status, r.note, r.decidedById]).toEqual(["DECLINED", "নম্বরটি অন্যের", admin]);

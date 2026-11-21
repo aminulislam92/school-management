@@ -141,7 +141,8 @@ async function applyContact(sdb: SchoolDb, schoolId: number, staffId: number, ra
 export async function decideChange(sdb: SchoolDb, schoolId: number, requestId: number, approve: boolean, note: string | null, actorId: number, now = new Date()): Promise<{ ok: true } | { ok: false; errors: Record<string, string> }> {
   const r = await sdb.staffChangeRequest.findUnique({ where: { id: requestId }, select: { id: true, staffId: true, kind: true, op: true, rowId: true, after: true, status: true } });
   if (!r || r.status !== "PENDING") return fail({ form: "notFound" });
-  if (!approve && (!note || [...note].length < 3)) return fail({ note: "reason" });
+  // letters, not characters: a Bangla vowel sign counts apart ("না" is 2 characters but 1 letter)
+  if (!approve && (!note || [...note].filter((ch) => /[\p{L}\p{N}]/u.test(ch)).length < 3)) return fail({ note: "reason" });
   if (approve) {
     const raw = rawOf(r.after);
     const today = toDhakaYmd(now);
