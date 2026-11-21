@@ -77,22 +77,26 @@ export function PersonalForm({ action, initial }: { action: Action; initial: Val
   );
 }
 
-export function ContactForm({ action, initial }: { action: Action; initial: Values }) {
+/** `self`: the staff member's own request (T11.5) — also their mobile (their login) and e-mail. */
+export function ContactForm({ action, initial, self = false, submitLabel }: { action: Action; initial: Values; self?: boolean; submitLabel?: string }) {
   const { state, formAction, field, footer } = useProfileForm(action, initial);
   return (
     <form action={formAction} className="space-y-4" id="contact-form" noValidate>
       <div key={state.at ?? 0} className="grid gap-4 sm:grid-cols-3">
+        {self && field("phone", { inputMode: "tel", placeholder: "01XXXXXXXXX" })}
+        {self && field("email", { type: "email" })}
+        {self && <span className="hidden sm:block" />}
         {field("emergencyName")}
         {field("emergencyRelation")}
         {field("emergencyPhone", { inputMode: "tel", placeholder: "01XXXXXXXXX" })}
       </div>
-      {footer()}
+      {footer(submitLabel)}
     </form>
   );
 }
 
 /** Both addresses, picked from the country's list (or written by hand), like a student's. */
-export function AddressForm({ action, initial }: { action: Action; initial: Values }) {
+export function AddressForm({ action, initial, submitLabel }: { action: Action; initial: Values; submitLabel?: string }) {
   const { t, state, formAction, v, footer, errorLine } = useProfileForm(action, initial);
   const [same, setSame] = useState(v.sameAddress === "on");
   const errors = state.errors ?? {};
@@ -121,7 +125,7 @@ export function AddressForm({ action, initial }: { action: Action; initial: Valu
         </Label>
         {!same && side("permanent")}
       </div>
-      {footer()}
+      {footer(submitLabel)}
     </form>
   );
 }
@@ -209,7 +213,7 @@ export type RowKind = "education" | "training" | "experience";
 export type Row = { id: number; values: Values; text: string; sub: string; edit: Action; remove: () => Promise<ProfileState> };
 
 /** One row's form (adding when `rowId` is 0). */
-function RowForm({ kind, action, initial, onDone }: { kind: RowKind; action: Action; initial: Values; onDone?: () => void }) {
+function RowForm({ kind, action, initial, onDone, ask }: { kind: RowKind; action: Action; initial: Values; onDone?: () => void; ask?: boolean }) {
   const { t, state, formAction, v, field, select, footer } = useProfileForm(async (p, f) => {
     const r = await action(p, f);
     if (!r.errors) onDone?.();
@@ -255,13 +259,14 @@ function RowForm({ kind, action, initial, onDone }: { kind: RowKind; action: Act
           </>
         )}
       </div>
-      {footer(initial.exam || initial.title || initial.institution ? t("save") : t("add"))}
+      {footer(ask ? t("ask") : initial.exam || initial.title || initial.institution ? t("save") : t("add"))}
     </form>
   );
 }
 
 /** A list of rows: each with "change" and "remove", and a form to add one more. */
-export function RowsEditor({ kind, rows, addAction }: { kind: RowKind; rows: Row[]; addAction: Action }) {
+/** `ask`: the staff member's own page (T11.5) — each save or removal is a request to the office. */
+export function RowsEditor({ kind, rows, addAction, ask = false }: { kind: RowKind; rows: Row[]; addAction: Action; ask?: boolean }) {
   const t = useTranslations("staffProfile");
   const [editing, setEditing] = useState<number | null>(null);
   const [adding, setAdding] = useState(rows.length === 0);
@@ -272,7 +277,7 @@ export function RowsEditor({ kind, rows, addAction }: { kind: RowKind; rows: Row
         {rows.map((r) => (
           <li key={r.id} className="rounded-md border p-3" data-row={r.id}>
             {editing === r.id ? (
-              <RowForm kind={kind} action={r.edit} initial={r.values} onDone={() => setEditing(null)} />
+              <RowForm kind={kind} action={r.edit} initial={r.values} onDone={() => setEditing(null)} ask={ask} />
             ) : (
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -281,7 +286,7 @@ export function RowsEditor({ kind, rows, addAction }: { kind: RowKind; rows: Row
                 </div>
                 <div className="flex gap-1">
                   <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(r.id)} aria-label={t("change")}><Pencil className="size-4" /></Button>
-                  <RemoveButton action={r.remove} />
+                  <RemoveButton action={r.remove} ask={ask} />
                 </div>
               </div>
             )}
@@ -289,7 +294,7 @@ export function RowsEditor({ kind, rows, addAction }: { kind: RowKind; rows: Row
         ))}
       </ul>
       {adding ? (
-        <RowForm kind={kind} action={addAction} initial={{}} />
+        <RowForm kind={kind} action={addAction} initial={{}} ask={ask} />
       ) : (
         <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)} id={`add-${kind}`}><Plus className="size-4" />{t(`addRow.${kind}`)}</Button>
       )}
@@ -297,13 +302,16 @@ export function RowsEditor({ kind, rows, addAction }: { kind: RowKind; rows: Row
   );
 }
 
-function RemoveButton({ action }: { action: () => Promise<ProfileState> }) {
+function RemoveButton({ action, ask }: { action: () => Promise<ProfileState>; ask?: boolean }) {
   const t = useTranslations("staffProfile");
+  const te = useTranslations("staffProfile.errors");
   const [sure, setSure] = useState(false);
-  const [, formAction, pending] = useActionState<ProfileState>(() => action(), {});
+  const [state, formAction, pending] = useActionState<ProfileState>(() => action(), {});
+  if (state.saved === "requested") return <span role="status" className="text-xs text-emerald-700 dark:text-emerald-400">{t("requested")}</span>;
   return sure ? (
     <form action={formAction} className="flex items-center gap-1">
-      <Button type="submit" size="sm" variant="destructive" disabled={pending}>{t("removeSure")}</Button>
+      {state.errors?.form && <span role="alert" className="text-xs text-destructive">{te(state.errors.form)}</span>}
+      <Button type="submit" size="sm" variant="destructive" disabled={pending}>{t(ask ? "askRemove" : "removeSure")}</Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => setSure(false)}>{t("cancel")}</Button>
     </form>
   ) : (

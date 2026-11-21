@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { leftThisSession, longAbsentees } from "@/server/attendance/streaks";
 import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashboard";
 import { waitingRequests } from "@/server/exams/marks-time";
 import { leaveToday } from "@/server/staff/leave";
+import { pendingChanges } from "@/server/staff/change-requests";
 import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
@@ -72,6 +73,11 @@ async function Welcome() {
           <StaffLeave />
         </Suspense>
       )}
+      {can(user.roles, "staff.manage") && (
+        <Suspense fallback={null}>
+          <ProfileChanges />
+        </Suspense>
+      )}
       {can(user.roles, "studentLeave.decide") && on("attendance") && (
         <Suspense fallback={null}>
           <StudentLeaveWaiting user={{ id: user.id, roles: user.roles }} />
@@ -105,6 +111,20 @@ async function Welcome() {
 }
 
 const SHOW = 20;
+
+/** Teachers' and staff's own profile changes waiting for the office (T11.5). None → no card. */
+async function ProfileChanges() {
+  const t = await getTranslations("staffChanges");
+  const { sdb } = await getSchoolDb();
+  const n = await pendingChanges(sdb);
+  if (n === 0) return null;
+  return (
+    <Link id="profile-changes-card" href="/admin/staff/requests" className="flex items-center gap-2 rounded-lg border border-amber-300 p-4 text-sm hover:bg-muted/50 dark:border-amber-800">
+      <IdCard className="size-4" />
+      <span className="font-medium">{t("dashboard", { n })}</span>
+    </Link>
+  );
+}
 
 /** Students' leave applications waiting for this user's answer. None → no card. */
 async function StudentLeaveWaiting({ user }: { user: Parameters<typeof deciderSections>[1] }) {

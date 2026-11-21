@@ -140,6 +140,28 @@ export const DEFAULT_SMS_TEMPLATES = [
     bodyEn: "The leave application for {student_name} ({from} to {to}) was declined. {note} - {school_name}",
   },
   {
+    // T11.5: a staff member's profile change request → the admins; the answer → them
+    key: "PROFILE_REQUEST",
+    bodyBn: "{staff_name} প্রোফাইলের {change} বদলের অনুরোধ করেছেন। স্টাফের অনুরোধ পেজে মঞ্জুর বা নামঞ্জুর করুন। - {school_name}",
+    bodyEn: "{staff_name} asked to change their {change} in the profile. Approve or decline on the staff requests page. - {school_name}",
+  },
+  {
+    key: "PROFILE_APPROVED",
+    bodyBn: "{staff_name}, আপনার প্রোফাইলের {change} বদলের অনুরোধ মঞ্জুর হয়েছে। - {school_name}",
+    bodyEn: "{staff_name}, your request to change your {change} is approved. - {school_name}",
+  },
+  {
+    key: "PROFILE_DECLINED",
+    bodyBn: "{staff_name}, আপনার প্রোফাইলের {change} বদলের অনুরোধ নামঞ্জুর হয়েছে। {note} - {school_name}",
+    bodyEn: "{staff_name}, your request to change your {change} was declined. {note} - {school_name}",
+  },
+  {
+    // a changed salary account → the staff member and the admins (a stolen login can't move a salary quietly)
+    key: "BANK_CHANGED",
+    bodyBn: "{staff_name}-এর বেতনের ব্যাংক অ্যাকাউন্ট বদলানো হয়েছে ({account})। আপনি না জেনে থাকলে এখনই অফিসে জানান। - {school_name}",
+    bodyEn: "The salary bank account of {staff_name} was changed ({account}). If you didn't know, tell the office now. - {school_name}",
+  },
+  {
     key: "OTP",
     bodyBn: "আপনার লগইন কোড {code}। ৫ মিনিট বৈধ। কাউকে জানাবেন না।",
     bodyEn: "Your login code is {code}. Valid for 5 minutes. Do not share it.",

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { saveAddressAction, saveContactAction, savePersonalAction } from "@/server/staff/profile-actions";
 import { AddressForm, ContactForm, PersonalForm } from "../../_components/profile-forms";
+import { addressValues } from "../../_components/profile-rows";
 import { loadProfile, ProfileHead } from "../_components/profile-page";
 
 type Params = Promise<{ id: string }>;
@@ -18,10 +19,6 @@ export default function PersonalPage({ params }: { params: Params }) {
     </div>
   );
 }
-
-/** A saved place → the address picker's field names (present.division …). */
-const placeValues = (side: "present" | "permanent", place: unknown) =>
-  place && typeof place === "object" ? Object.fromEntries(Object.entries(place as Record<string, unknown>).map(([k, x]) => [`${side}.${k}`, String(x ?? "")])) : {};
 
 async function Personal({ params }: { params: Params }) {
   const { p } = await loadProfile(params);
@@ -50,7 +47,7 @@ async function Personal({ params }: { params: Params }) {
         <CardContent>
           <AddressForm
             action={saveAddressAction.bind(null, p.id)}
-            initial={{ presentAddress: s(p.presentAddress), permanentAddress: s(p.permanentAddress), ...placeValues("present", p.presentPlace), ...placeValues("permanent", p.permanentPlace) }}
+            initial={addressValues(p)}
           />
         </CardContent>
       </Card>

@@ -15,7 +15,7 @@ import {
   type AddressInput, type BankInput, type ContactInput, type EducationInput, type ExperienceInput, type JobInput, type PersonalInput, type TrainingInput,
 } from "./profile-schema";
 
-export type ProfileResult = { ok: true; changed: boolean } | { ok: false; errors: Record<string, string> };
+export type ProfileResult = { ok: true; changed: boolean; accountChanged?: boolean } | { ok: false; errors: Record<string, string> };
 const fail = (errors: Record<string, string>): ProfileResult => ({ ok: false, errors });
 const day = (d: Date | null) => (d ? ymdOf(d) : null);
 const dateOf = (ymd: string | null) => (ymd ? dateOnly(ymd) : null);
@@ -162,7 +162,7 @@ export async function saveBank(sdb: SchoolDb, schoolId: number, staffId: number,
   });
   const beforeAccount = s.bankAccountLast4 ? `••••${s.bankAccountLast4}` : null;
   const afterAccount = accountChanged ? `••••${last4(input.bankAccountNo!)} (changed)` : cleared ? null : beforeAccount;
-  return save(
+  const r = await save(
     sdb, schoolId, actorId, staffId,
     {
       bankName: input.bankName, bankBranch: input.bankBranch, bankRouting: input.bankRouting, bankAccountName: input.bankAccountName,
@@ -171,6 +171,8 @@ export async function saveBank(sdb: SchoolDb, schoolId: number, staffId: number,
     },
     shown(s, beforeAccount), shown(input, afterAccount),
   );
+  // T11.5: only a saved new (or removed) number says so — the SMS goes on that
+  return r.ok && r.changed && (accountChanged || cleared) ? { ...r, accountChanged: true } : r;
 }
 
 /** The whole account number, for the office that needs it (logged as VIEW). */

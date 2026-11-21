@@ -53,16 +53,16 @@ export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms>
   }
 }
 
-type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest" | "smsOnLeaveRequest" | "smsOnStudentLeave";
+type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest" | "smsOnLeaveRequest" | "smsOnStudentLeave" | "smsOnProfileChange";
 
-type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED" | "LEAVE_REQUEST" | "LEAVE_APPROVED" | "LEAVE_DECLINED" | "STUDENT_LEAVE_REQUEST" | "STUDENT_LEAVE_APPROVED" | "STUDENT_LEAVE_DECLINED";
+type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED" | "LEAVE_REQUEST" | "LEAVE_APPROVED" | "LEAVE_DECLINED" | "STUDENT_LEAVE_REQUEST" | "STUDENT_LEAVE_APPROVED" | "STUDENT_LEAVE_DECLINED" | "PROFILE_REQUEST" | "PROFILE_APPROVED" | "PROFILE_DECLINED" | "BANK_CHANGED";
 async function templateBody(sdb: SchoolDb, key: TemplateKey, locale: SmsLocale) {
   const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
   return locale === "bn" ? t.bodyBn : t.bodyEn;
 }
 
 async function prepare(sdb: SchoolDb, toggle: Toggle, key: TemplateKey) {
-  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true, smsOnMarksRequest: true, smsOnLeaveRequest: true, smsOnStudentLeave: true } });
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true, smsOnAbsent: true, smsOnPayment: true, smsOnResult: true, smsOnMarksRequest: true, smsOnLeaveRequest: true, smsOnStudentLeave: true, smsOnProfileChange: true } });
   if (!setting?.[toggle]) return null;
   const locale = smsLocale(setting.defaultLocale);
   return { locale, body: await templateBody(sdb, key, locale) };
@@ -460,4 +460,62 @@ export async function cancelAbsenceSms(sdb: SchoolDb, schoolId: number, enrollme
   if (dates.length === 0) return;
   await cancelSms(sdb, schoolId, { refKeys: dates.map((d) => absentKey(enrollmentId, d)) }, "leave approved");
   await cancelSms(sdb, schoolId, { prefix: absentStreakPrefix(enrollmentId) }, "leave approved");
+}
+
+// ── To staff: their profile (T11.5) ────────────────────────────────────────
+
+const CHANGE_WORDS: Record<string, { bn: string; en: string }> = {
+  CONTACT: { bn: "যোগাযোগের তথ্য", en: "contact details" },
+  ADDRESS: { bn: "ঠিকানা", en: "address" },
+  EDUCATION: { bn: "শিক্ষাগত যোগ্যতা", en: "education" },
+  TRAINING: { bn: "প্রশিক্ষণ", en: "training" },
+};
+const changeSelect = {
+  id: true, kind: true, status: true, note: true,
+  staff: { select: { nameBn: true, nameEn: true, phone: true, user: { select: { phone: true } } } },
+} satisfies Prisma.StaffChangeRequestSelect;
+
+async function adminPhones(sdb: SchoolDb) {
+  const admins = await sdb.user.findMany({ where: { isActive: true, roles: { some: { role: "ADMIN" } } }, select: { phone: true, staff: { select: { phone: true } } } });
+  return { count: admins.length, phones: [...new Set(admins.map((a) => normalizeBdPhone(a.phone ?? "") ?? normalizeBdPhone(a.staff?.phone ?? "")).filter((x): x is string => !!x))] };
+}
+
+/** A staff member asked to change their profile: tell every active admin. */
+export async function profileRequestSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnProfileChange", "PROFILE_REQUEST");
+  if (!p) return { status: "off" };
+  const r = await sdb.staffChangeRequest.findUnique({ where: { id: requestId }, select: changeSelect });
+  if (!r || r.status !== "PENDING") return { status: "nothing" };
+  const { count, phones } = await adminPhones(sdb);
+  const body = tidySms(fillTemplate(p.body, { staff_name: staffName(r.staff, p.locale), change: CHANGE_WORDS[r.kind][p.locale], school_name: nameIn(school, p.locale) }).text);
+  return send(sdb, school.id, "STAFF", phones.map((to) => ({ to, body, refKey: `profile-ask:${r.id}:${to}` })), count - phones.length, daytime(now));
+}
+
+/** The office approved or declined: tell the staff member. */
+export async function profileDecisionSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
+  const r = await sdb.staffChangeRequest.findUnique({ where: { id: requestId }, select: changeSelect });
+  if (!r || (r.status !== "APPROVED" && r.status !== "DECLINED")) return { status: "nothing" };
+  const p = await prepare(sdb, "smsOnProfileChange", r.status === "APPROVED" ? "PROFILE_APPROVED" : "PROFILE_DECLINED");
+  if (!p) return { status: "off" };
+  const to = normalizeBdPhone(r.staff.phone ?? "") ?? normalizeBdPhone(r.staff.user?.phone ?? "");
+  if (!to) return { status: "nothing" };
+  const body = tidySms(fillTemplate(p.body, { staff_name: staffName(r.staff, p.locale), change: CHANGE_WORDS[r.kind][p.locale], note: smsNote(r.note, p.locale), school_name: nameIn(school, p.locale) }).text);
+  return send(sdb, school.id, "STAFF", [{ to, body, refKey: `profile-decide:${r.id}` }], 0, daytime(now));
+}
+
+/**
+ * A staff member's salary account was changed (or removed): tell them and every admin, at once —
+ * a stolen login must not move a salary quietly. `stamp` tells one change from the next.
+ */
+export async function bankChangedSms(sdb: SchoolDb, school: SmsSchool, staffId: number, stamp: string): Promise<AutoSms> {
+  const p = await prepare(sdb, "smsOnProfileChange", "BANK_CHANGED");
+  if (!p) return { status: "off" };
+  const st = await sdb.staff.findUnique({ where: { id: staffId }, select: { nameBn: true, nameEn: true, phone: true, bankAccountLast4: true, user: { select: { phone: true } } } });
+  if (!st) return { status: "nothing" };
+  const { count, phones } = await adminPhones(sdb);
+  const own = normalizeBdPhone(st.phone ?? "") ?? normalizeBdPhone(st.user?.phone ?? "");
+  const to = [...new Set([...(own ? [own] : []), ...phones])];
+  const account = st.bankAccountLast4 ? `••••${st.bankAccountLast4}` : p.locale === "bn" ? "মুছে ফেলা হয়েছে" : "removed";
+  const body = tidySms(fillTemplate(p.body, { staff_name: staffName(st, p.locale), account, school_name: nameIn(school, p.locale) }).text);
+  return send(sdb, school.id, "STAFF", to.map((x) => ({ to: x, body, refKey: `bank:${staffId}:${stamp}:${x}` })), count - phones.length + (own ? 0 : 1), null);
 }

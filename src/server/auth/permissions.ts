@@ -26,6 +26,8 @@ export const PERMISSIONS = {
   "academic.manage": ["ADMIN"],
   "user.manage": ["ADMIN"],
   "staff.manage": ["ADMIN"],
+  // T11.5: every staff member sees their own profile (PDS) and asks the office to change parts of it
+  "profile.own": [...STAFF_ROLES],
 
   // Students
   "student.read": [...STAFF_ROLES], // teachers: only their classes (row check)

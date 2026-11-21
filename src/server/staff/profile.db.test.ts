@@ -101,7 +101,7 @@ describe("the staff profile (T11.2)", () => {
 
   it("bank: the number sealed, only its last 4 kept in sight, never in the log; shown whole on request (logged)", async () => {
     const bank = (o: Record<string, unknown> = {}) => BankInput.parse({ bankName: "সোনালী ব্যাংক", bankBranch: "মতিঝিল", bankRouting: "200273456", bankAccountName: "Rahima Khatun", bankAccountNo: "0200012345678", ...o });
-    expect(await saveBank(sdb(), S, id.teacher, bank(), admin)).toEqual({ ok: true, changed: true });
+    expect(await saveBank(sdb(), S, id.teacher, bank(), admin)).toEqual({ ok: true, changed: true, accountChanged: true }); // T11.5: the SMS goes on this
     const raw = await db.staff.findUniqueOrThrow({ where: { id: id.teacher }, select: { bankAccountNo: true, bankAccountLast4: true } });
     expect(raw.bankAccountNo).toMatch(/^v1:/);
     expect(raw.bankAccountLast4).toBe("5678");
@@ -113,7 +113,8 @@ describe("the staff profile (T11.2)", () => {
     expect(await revealBankAccount(forSchool(other), other, id.teacher, admin)).toBeNull();
     expect(await log()).not.toContain("0200012345678");
     expect(await db.auditLog.count({ where: { schoolId: S, action: "VIEW", entity: "StaffBankAccount" } })).toBe(1);
-    expect(await saveBank(sdb(), S, id.teacher, bank({ bankAccountNo: "", clearAccount: true }), admin)).toEqual({ ok: true, changed: true });
+    expect(await saveBank(sdb(), S, id.teacher, bank({ bankAccountNo: "", clearAccount: true }), admin)).toEqual({ ok: true, changed: true, accountChanged: true });
+    expect(await saveBank(sdb(), S, id.teacher, bank({ bankAccountNo: "", clearAccount: true, bankBranch: "দিলকুশা" }), admin)).toEqual({ ok: true, changed: true }); // no number to remove: no SMS
     expect(await db.staff.findUniqueOrThrow({ where: { id: id.teacher }, select: { bankAccountNo: true, bankAccountLast4: true } })).toEqual({ bankAccountNo: null, bankAccountLast4: null });
   });
 

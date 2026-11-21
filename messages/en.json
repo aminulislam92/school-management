@@ -559,7 +559,9 @@
     "smsOnLeaveRequest": "Staff leave applications, and the answer",
     "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits).",
     "smsOnStudentLeave": "Student leave applications, and the answer",
-    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits)."
+    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnProfileChange": "SMS on profile change requests and bank account changes",
+    "smsOnProfileChangeHint": "To admins when a teacher/staff member asks to change their details, to them when it is decided. When the salary account changes: to them and every admin."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -3661,7 +3663,11 @@
       "LEAVE_DECLINED": "Leave declined (to the staff member)",
       "STUDENT_LEAVE_REQUEST": "Student leave application (to the class teacher)",
       "STUDENT_LEAVE_APPROVED": "Student leave approved (to the guardian)",
-      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)"
+      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)",
+      "PROFILE_REQUEST": "Profile change request (to admins)",
+      "PROFILE_APPROVED": "Profile change approved (to the staff member)",
+      "PROFILE_DECLINED": "Profile change declined (to the staff member)",
+      "BANK_CHANGED": "Salary bank account changed (to them and admins)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3677,7 +3683,11 @@
       "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one.",
       "STUDENT_LEAVE_REQUEST": "To the section's class teacher (or the admins when it has none), when a guardian applies in the portal.",
       "STUDENT_LEAVE_APPROVED": "To the guardian, when the leave is approved.",
-      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one."
+      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one.",
+      "PROFILE_REQUEST": "When a teacher or staff member asks to change their profile, to every admin.",
+      "PROFILE_APPROVED": "When the office approves, to the person who asked.",
+      "PROFILE_DECLINED": "When declined, to the person who asked, with the reason.",
+      "BANK_CHANGED": "When the account number is changed or removed, at once (even at night). Only its last 4 digits go."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3700,7 +3710,9 @@
       "leave_type": "Kind of leave",
       "from": "From",
       "to": "To",
-      "leave_days": "How many days (school days)"
+      "leave_days": "How many days (school days)",
+      "change": "What changes (address, training …)",
+      "account": "Last 4 digits of the account"
     },
     "errors": {
       "required": "Write the text.",
@@ -7046,7 +7058,10 @@
       "days": "Days (when the dates aren't known)",
       "fromDate": "From",
       "toDate": "To",
-      "designation": "Designation"
+      "designation": "Designation",
+      "joiningDate": "Joining date",
+      "phone": "Mobile (also the login)",
+      "email": "E-mail"
     },
     "genders": {
       "MALE": "Male",
@@ -7179,7 +7194,16 @@
       "beforeFrom": "The end can't be before the start.",
       "designation": "Write the designation.",
       "notFound": "Not found.",
-      "tooMany": "At most 30 lines here."
+      "tooMany": "At most 30 lines here.",
+      "email": "Enter a valid e-mail",
+      "same": "Nothing has changed",
+      "rowGone": "This line no longer exists — decline the request",
+      "changed": "The details changed after the request; it no longer applies — decline it",
+      "phoneTaken": "Someone else logs in with this mobile number",
+      "emailTaken": "Someone else logs in with this e-mail",
+      "reason": "Write the reason for declining (at least 3 letters)",
+      "noStaff": "Your login has no staff profile",
+      "tooManyAsks": "At most 10 requests can wait at once — let the office decide the earlier ones."
     },
     "docs": {
       "cardTitle": "Papers",
@@ -7220,7 +7244,10 @@
         "failed": "Not uploaded; try again."
       }
     },
-    "pdsPdf": "PDS (PDF)"
+    "pdsPdf": "PDS (PDF)",
+    "requested": "Request sent to the office",
+    "ask": "Send to the office",
+    "askRemove": "Yes, ask to remove"
   },
   "staffPds": {
     "title": "Personal Data Sheet (PDS)",
@@ -7253,5 +7280,67 @@
     "headSign": "Signature and seal of the head of the institution",
     "printed": "Printed",
     "noEngine": "This server can't make PDFs yet."
+  },
+  "staffChanges": {
+    "what": {
+      "CONTACT": "Contact details",
+      "ADDRESS": "Address",
+      "EDUCATION": "Education",
+      "TRAINING": "Training"
+    },
+    "op": {
+      "set": "change",
+      "add": "new",
+      "edit": "change",
+      "remove": "remove"
+    },
+    "k": {
+      "phone": "Mobile",
+      "email": "E-mail",
+      "emergency": "Emergency contact",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "exam": "Exam",
+      "institution": "Institution",
+      "subject": "Subject/group",
+      "year": "Year passed",
+      "result": "Result",
+      "title": "Training",
+      "organizer": "Organizer",
+      "fromDate": "From",
+      "toDate": "To",
+      "days": "Days"
+    },
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "before": "Now",
+    "after": "Asked for",
+    "removed": "To remove",
+    "approve": "Approve",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHint": "Reason for declining (goes in the SMS)",
+    "withdraw": "Withdraw",
+    "declinedBecause": "Declined: {note}",
+    "officeTitle": "Profile change requests",
+    "officeHint": "Teachers and staff asked to change their contact, addresses, education and training. Approving puts it in their profile.",
+    "noneWaiting": "No requests waiting.",
+    "decidedTitle": "Recently decided",
+    "link": "Change requests ({n, number})",
+    "dashboard": "{n, number, plural, one {# profile change request} other {# profile change requests}} waiting"
+  },
+  "myProfile": {
+    "title": "My profile",
+    "noStaff": "No teacher/staff profile is linked to your login. Please contact the office.",
+    "keptTitle": "Office record",
+    "keptHint": "The office changes these (the bank account too). Tell the office if something is wrong.",
+    "requestsTitle": "My requests",
+    "askHint": "Changes below are not saved directly: they go to the office as a request; you get an SMS when it is decided.",
+    "menuItem": "My profile"
   }
 }

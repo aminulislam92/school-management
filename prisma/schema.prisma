@@ -418,6 +418,7 @@ model SchoolSetting {
   smsOnResult           Boolean  @default(true)
   smsOnLeaveRequest Boolean @default(true) // T8.3: leave applications to the admins, the answer to the staff member
   smsOnStudentLeave Boolean @default(true) // T8.6: a guardian's leave application to the class teacher, the answer to the guardian
+  smsOnProfileChange Boolean @default(true) // T11.5: a staff member's profile change request to the admins, the answer to them; a changed salary account to them and the admins
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)

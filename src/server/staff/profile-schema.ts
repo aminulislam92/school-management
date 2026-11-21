@@ -75,6 +75,30 @@ export const ContactInput = z
   });
 export type ContactInput = z.infer<typeof ContactInput>;
 
+/** T11.5: what a staff member may ask to change about how to reach them: the mobile (their login too), the e-mail, the emergency contact. */
+export const SelfContactInput = z
+  .object({
+    phone: z.string().transform((x, ctx) => {
+      const p = normalizeBdPhone(x);
+      if (!p) {
+        ctx.addIssue({ code: "custom", message: "phone" });
+        return z.NEVER;
+      }
+      return p;
+    }),
+    email: z.string().trim().toLowerCase().max(120, { message: "email" }).refine((x) => !x || z.email().safeParse(x).success, { message: "email" }).transform((x) => x || null),
+    emergencyName: optionalText(100, "name"),
+    emergencyRelation: optionalText(50, "relation"),
+    emergencyPhone: optionalPhone,
+  })
+  .superRefine((c, ctx) => {
+    if (!!c.emergencyName !== !!c.emergencyPhone) ctx.addIssue({ code: "custom", path: [c.emergencyName ? "emergencyPhone" : "emergencyName"], message: "emergencyBoth" });
+  });
+export type SelfContactInput = z.infer<typeof SelfContactInput>;
+
+/** A staff member's change requests waiting at once, at most. */
+export const MAX_PENDING_CHANGES = 10;
+
 export const AddressInput = z
   .object({
     presentAddress: optionalText(300, "address"),
@@ -87,8 +111,13 @@ export const AddressInput = z
 export type AddressInput = z.infer<typeof AddressInput>;
 
 export function addressFromForm(f: FormData) {
-  const s = (k: string) => String(f.get(k) ?? "");
-  const same = f.get("sameAddress") === "on";
+  return addressFromRaw(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])));
+}
+
+/** The same from the form's fields as plain strings (a change request keeps them so). */
+export function addressFromRaw(raw: Record<string, string>) {
+  const s = (k: string) => raw[k] ?? "";
+  const same = raw.sameAddress === "on";
   return AddressInput.safeParse({
     presentAddress: s("presentAddress"), permanentAddress: s("permanentAddress"), sameAddress: same,
     present: placeFromForm(s, "present."), permanent: same ? null : placeFromForm(s, "permanent."),

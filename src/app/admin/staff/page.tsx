@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, Search, UserPlus, UserRound, FileUp } from "lucide-react";
+import { CalendarCheck, Search, UserPlus, UserRound, FileUp, Inbox } from "lucide-react";
 import { cn } from "cn";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { pendingChanges } from "@/server/staff/change-requests";
 import { listStaff, type StaffListFilter } from "@/server/staff/staff";
 import { signedFileUrl } from "@/server/storage/signed-url";
 
@@ -41,6 +42,8 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
   const q = one(sp.q).trim().slice(0, 60);
   const { sdb } = await getSchoolDb();
   const rows = await listStaff(sdb, { q, show });
+  const waitingChanges = await pendingChanges(sdb); // T11.5
+  const tc = await getTranslations("staffChanges");
   const href = (s: string) => `/admin/staff?${new URLSearchParams({ ...(s !== "active" ? { show: s } : {}), ...(q ? { q } : {}) })}`;
 
   return (
@@ -48,6 +51,10 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/staff/requests" className={buttonVariants({ variant: waitingChanges ? "default" : "outline" })} id="staff-requests-link">
+            <Inbox className="size-4" />
+            {tc("link", { n: waitingChanges })}
+          </Link>
           <Link href="/admin/staff/attendance" className={buttonVariants({ variant: "outline" })}>
             <CalendarCheck className="size-4" />
             {t("attendance")}

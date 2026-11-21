@@ -4,6 +4,7 @@
 // id on the page (and a row's id); the service checks they belong to this school (sdb).
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
+import { bankChangedSms, tryAutoSms } from "@/server/sms/auto";
 import { assertPermission } from "@/server/auth/dal";
 import {
   addressFromForm, BankInput, ContactInput, EducationInput, ExperienceInput, fields, issues, JobInput, PersonalInput, TrainingInput,
@@ -11,7 +12,7 @@ import {
 import { removeStaffDocument } from "./documents";
 import { removeRow, revealBankAccount, saveAddress, saveBank, saveContact, saveJob, savePersonal, saveRow, type ProfileResult, type RowKind } from "./profile";
 
-export type ProfileState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; at?: number; account?: string };
+export type ProfileState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged" | "requested"; at?: number; account?: string };
 
 const PERSONAL = ["fatherName", "motherName", "dateOfBirth", "gender", "religion", "bloodGroup", "maritalStatus", "nid", "tin"] as const;
 const CONTACT = ["emergencyName", "emergencyRelation", "emergencyPhone"] as const;
@@ -81,7 +82,10 @@ export async function saveBankAction(staffId: number, _prev: ProfileState, formD
   const values = strings(formData, BANK);
   const p = BankInput.safeParse({ ...strings(formData, [...BANK, "bankAccountNo"]), clearAccount: formData.get("clearAccount") === "on" });
   if (!p.success) return { errors: issues(p.error), values, at: now() };
-  return done(staffId, await saveBank(sdb, school.id, staffId, p.data, user.id), values);
+  const r = await saveBank(sdb, school.id, staffId, p.data, user.id);
+  // T11.5: a new (or removed) account number → the staff member and every admin, at once
+  if (r.ok && r.accountChanged) await tryAutoSms(() => bankChangedSms(sdb, school, staffId, String(now())));
+  return done(staffId, r, values);
 }
 
 /** Shows the whole account number once, to the office (logged). */
