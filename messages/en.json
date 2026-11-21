@@ -4620,7 +4620,7 @@
       "education": "Education",
       "training": "Training",
       "experience": "Earlier work",
-      "days": "{n, number, plural, one {# day} other {# days}}",
+      "days": "{n, plural, one {# day} other {# days}}",
       "now": "present"
     }
   },
@@ -7348,7 +7348,7 @@
     "noneWaiting": "No requests waiting.",
     "decidedTitle": "Recently decided",
     "link": "Change requests ({n, number})",
-    "dashboard": "{n, number, plural, one {# profile change request} other {# profile change requests}} waiting"
+    "dashboard": "{n, plural, one {# profile change request} other {# profile change requests}} waiting"
   },
   "myProfile": {
     "title": "My profile",
