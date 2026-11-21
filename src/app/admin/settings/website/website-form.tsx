@@ -2,6 +2,7 @@
 
 // The home page's words and colour (T6.8). Pictures are uploaded separately (ImageUpload).
 import { useActionState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,13 @@ export function WebsiteForm({ initial }: { initial: WebsiteInitial }) {
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="showTeachers" defaultChecked={v.showTeachers === "on"} className="mt-0.5 size-4 accent-primary" />
-            <span>{t("showTeachers")}<span className="block text-xs text-muted-foreground">{t("showTeachersHint")}</span></span>
+            <span>
+              {t("showTeachers")}
+              <span className="block text-xs text-muted-foreground">
+                {t("showTeachersHint")}{" "}
+                <Link href="/admin/settings/website/people" className="font-medium text-foreground underline underline-offset-4" id="people-photos-link">{t("showTeachersLink")}</Link>
+              </span>
+            </span>
           </label>
         </div>
       </div>

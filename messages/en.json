@@ -4588,7 +4588,8 @@
       "staff": "Staff",
       "all": "See all ({n, number})",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "subject": "Subject"
     },
     "committee": {
       "title": "Managing committee"
@@ -4661,7 +4662,8 @@
     "youtubeUrl": "YouTube channel link",
     "showStats": "Show the number of students, teachers and classes",
     "showTeachers": "Show teachers' and staff names and designations",
-    "showTeachersHint": "Phone numbers and photos are never shown.",
+    "showTeachersHint": "Choose for each person whether their photo and phone number are shown:",
+    "showTeachersLink": "teachers and staff page →",
     "save": "Save",
     "saving": "Saving...",
     "saved": "Saved.",
@@ -4715,7 +4717,10 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved ({n, number} changed).",
-      "empty": "No teachers or staff added yet."
+      "empty": "No teachers or staff added yet.",
+      "photosAll": "Show everyone's photo ({n, number})",
+      "photosNone": "None",
+      "photosHint": "Then press \"Save\". Someone without an uploaded photo shows \"—\"."
     },
     "committee": {
       "back": "Website settings",
