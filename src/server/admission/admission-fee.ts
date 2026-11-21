@@ -126,7 +126,7 @@ export async function settleAdmissionFee(sdb: SchoolDb, schoolId: number, applic
     await audit(tx, { schoolId, userId: actorId, action: "BILL", entity: "Invoice", entityId: `admission ${a.appNo}`, after: { fees: lines.map((l) => `${l.nameEn} ${l.amount}`), from: "online admission fee" } });
     return ids;
   });
-  const method = p.method === "SSLCOMMERZ" || p.method === "BKASH_PGW" ? p.method : null;
+  const method = p.method === "SSLCOMMERZ" || p.method === "BKASH_PGW" || p.method === "SPG" ? p.method : null;
   if (!method) return note("method");
   const r = await collectPayment(sdb, schoolId, { enrollmentId: en.id, invoiceIds, amount: amountText(p.amount), method, trxId: p.trxId || p.tranId || "", paidOn: paidOn > today ? today : paidOn }, actorId, today, { online: true });
   if (!r.ok) return note(r.error);

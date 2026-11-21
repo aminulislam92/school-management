@@ -6,6 +6,10 @@
 //                Validation API says the money is there (the browser's word is never enough).
 //   bKash        the school's own merchant account (Tokenized Checkout); VERIFIED only after
 //                our server executes the payment (or asks its status) and bKash says completed.
+//   SPG          the school's Sonali Payment Gateway (Sonali Bank); SPG adds its charge for the
+//                payer on its own page. VERIFIED only after SPG's verification API says paid,
+//                for our invoice and the exact fee (the return address's Mode is never trusted);
+//                a payment left unclear is asked again by /api/cron/payment-reconcile.
 //   Cash         paid at the office; the office records it.
 // Send Money with a TrxID is no longer offered; a TrxID from before still waiting can be
 // verified or refused by the office.
@@ -16,12 +20,14 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { Prisma, type AdmissionPayMethod, type AdmissionPayPurpose } from "@prisma/client";
+import { toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { seal } from "@/server/crypto/secret-box";
 import type { SchoolDb } from "@/server/db/school-db";
 import { createBkashPayment, executeBkashPayment, queryBkashPayment } from "./bkash";
-import { bkashAccount, sslStore } from "./gateway-accounts";
-import { bkashPaid, GATEWAY_METHODS, GATEWAY_MIN, gatewayPaid, type GatewayMethod, type PaySettingsInput } from "./pay-schema";
+import { bkashAccount, spgAccount, sslStore } from "./gateway-accounts";
+import { bkashPaid, GATEWAY_METHODS, GATEWAY_MIN, gatewayPaid, spgPaid, type GatewayMethod, type PaySettingsInput, type SpgAnswer } from "./pay-schema";
+import { createSpgPayment, verifySpgPayment } from "./spg";
 import { startSession, validatePayment, type Fetcher } from "./sslcommerz";
 
 // ── The school's settings ──────────────────────────────────────────────
@@ -30,8 +36,8 @@ import { startSession, validatePayment, type Fetcher } from "./sslcommerz";
 export async function paySettings(sdb: SchoolDb) {
   const s = await sdb.admissionPaySetting.findFirst();
   if (!s) return null;
-  const { sslStorePass, bkashAppSecret, bkashPassword, ...rest } = s;
-  return { ...rest, hasPass: !!sslStorePass, hasBkashSecret: !!bkashAppSecret, hasBkashPassword: !!bkashPassword };
+  const { sslStorePass, bkashAppSecret, bkashPassword, spgPassword, ...rest } = s;
+  return { ...rest, hasPass: !!sslStorePass, hasBkashSecret: !!bkashAppSecret, hasBkashPassword: !!bkashPassword, hasSpgPassword: !!spgPassword };
 }
 export type PaySettings = NonNullable<Awaited<ReturnType<typeof paySettings>>>;
 
@@ -39,19 +45,21 @@ export type PaySettings = NonNullable<Awaited<ReturnType<typeof paySettings>>>;
 export const gatewaysReady = (s: PaySettings | null, use: "admission" | "fees" = "admission"): GatewayMethod[] => [
   ...((use === "admission" ? s?.sslEnabled : s?.feeSslEnabled) && s?.sslStoreId && s.hasPass ? (["SSLCOMMERZ"] as const) : []),
   ...((use === "admission" ? s?.bkashEnabled : s?.feeBkashEnabled) && s?.bkashAppKey && s.bkashUsername && s.hasBkashSecret && s.hasBkashPassword ? (["BKASH_PGW"] as const) : []),
+  ...((use === "admission" ? s?.spgEnabled : s?.feeSpgEnabled) && s?.spgUsername && s.spgAccountNo && s.hasSpgPassword ? (["SPG"] as const) : []),
 ];
 
 export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: PaySettingsInput, actorId: number) {
   const before = await sdb.admissionPaySetting.findFirst();
-  const { sslStorePass, bkashAppSecret, bkashPassword, ...data } = input;
+  const { sslStorePass, bkashAppSecret, bkashPassword, spgPassword, ...data } = input;
   const row = {
     ...data,
     ...(sslStorePass ? { sslStorePass: seal(sslStorePass) } : {}),
     ...(bkashAppSecret ? { bkashAppSecret: seal(bkashAppSecret) } : {}),
     ...(bkashPassword ? { bkashPassword: seal(bkashPassword) } : {}),
+    ...(spgPassword ? { spgPassword: seal(spgPassword) } : {}),
   };
   const shown = (x: Partial<PaySettingsInput> | null) =>
-    x ? { cash: x.cashEnabled, feeCash: x.feeCashEnabled, feeSslcommerz: x.feeSslEnabled, feeBkash: x.feeBkashEnabled, sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox } : undefined;
+    x ? { cash: x.cashEnabled, feeCash: x.feeCashEnabled, feeSslcommerz: x.feeSslEnabled, feeBkash: x.feeBkashEnabled, sslcommerz: x.sslEnabled, store: x.sslStoreId, sslSandbox: x.sslSandbox, bkash: x.bkashEnabled, bkashAppKey: x.bkashAppKey, bkashUser: x.bkashUsername, bkashSandbox: x.bkashSandbox, spg: x.spgEnabled, feeSpg: x.feeSpgEnabled, spgUser: x.spgUsername, spgAccount: x.spgAccountNo, spgSandbox: x.spgSandbox } : undefined;
   await sdb.$transaction(async (tx) => {
     if (before) await tx.admissionPaySetting.update({ where: { id: before.id }, data: row });
     else await tx.admissionPaySetting.create({ data: { schoolId, ...row } });
@@ -59,7 +67,7 @@ export async function savePaySettings(sdb: SchoolDb, schoolId: number, input: Pa
       schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "AdmissionPaySetting", entityId: schoolId,
       before: shown(before),
       // never the secrets themselves
-      after: { ...shown(input), ...(sslStorePass ? { password: "changed" } : {}), ...(bkashAppSecret ? { bkashSecret: "changed" } : {}), ...(bkashPassword ? { bkashPassword: "changed" } : {}) },
+      after: { ...shown(input), ...(sslStorePass ? { password: "changed" } : {}), ...(bkashAppSecret ? { bkashSecret: "changed" } : {}), ...(bkashPassword ? { bkashPassword: "changed" } : {}), ...(spgPassword ? { spgPassword: "changed" } : {}) },
     });
   });
 }
@@ -224,7 +232,8 @@ export async function openGateway(
 ): Promise<{ ok: true; url: string } | { ok: false; error: StartRefusal }> {
   const ssl = via === "SSLCOMMERZ" ? await sslStore(sdb, "admission") : null;
   const bkash = via === "BKASH_PGW" ? await bkashAccount(sdb, "admission") : null;
-  if (!ssl && !bkash) return { ok: false, error: "off" };
+  const spg = via === "SPG" ? await spgAccount(sdb, "admission") : null;
+  if (!ssl && !bkash && !spg) return { ok: false, error: "off" };
   const tranId = `ADM${schoolId}T${randomBytes(9).toString("hex").toUpperCase()}`;
   const p = await sdb.admissionPayment.create({ data: { schoolId, applicationId: a.id, method: via, amount: fee, tranId, purpose: extra.purpose, ...(extra.lines ? { lines: extra.lines } : {}) } });
   const amount = Number(fee).toFixed(2);
@@ -233,6 +242,15 @@ export async function openGateway(
     return { ok: false as const, error: "gateway" as const };
   };
 
+  if (spg) {
+    const r = await createSpgPayment(spg, {
+      invoice: tranId, amount, date: toDhakaYmd(new Date()), name: a.nameEn, phone: a.phone, email: contact.email,
+      returnURL: `${origin}/api/admission/spg/return?t=${tranId}`,
+    }, fetcher);
+    if (!r.ok) return failed(r.reason);
+    await sdb.admissionPayment.update({ where: { id: p.id }, data: { valId: r.session } });
+    return { ok: true, url: r.url };
+  }
   if (bkash) {
     const r = await createBkashPayment(bkash, { invoice: tranId, amount, payer: a.phone, callbackURL: `${origin}/api/admission/bkash/callback` }, fetcher);
     if (!r.ok) return failed(r.reason);
@@ -320,6 +338,49 @@ export async function finishBkashPayment(sdb: SchoolDb, schoolId: number, paymen
   }
   await markPaid(sdb, schoolId, p, { trxId: String(answer.trxID) }, now);
   return { token, paid: true };
+}
+
+/** Browser-only failures are noted so: the reconcile job asks SPG about them again. */
+export const SPG_BROWSER_NOTE = "mode:";
+
+/**
+ * What SPG's own answer means for a try that isn't VERIFIED: "paid" (the exact fee, ours),
+ * "waiting" (not decided yet: stays PENDING, unless the payer came back saying they cancelled),
+ * or "failed" (SPG says so, or paid a different amount: the office looks).
+ */
+export function spgOutcome(answer: SpgAnswer | null, expect: { tranId: string; amount: string }): "paid" | "waiting" | "failed" | "unknown" {
+  if (!answer) return "unknown";
+  if (spgPaid(answer, expect)) return "paid";
+  if (answer.status === "PENDING" || answer.status === "UNKNOWN") return "waiting";
+  return "failed";
+}
+
+/**
+ * SPG sent the parent back (`mode` is what its address said: success, cancel, failed — never
+ * trusted), or the reconcile job asks (`mode` "job"). Only SPG's verification answer for our
+ * invoice and the exact fee makes it VERIFIED. Returns the application's token.
+ */
+export async function finishSpgPayment(sdb: SchoolDb, schoolId: number, tranId: string, mode: string, fetcher?: Fetcher, now = new Date()): Promise<{ token: string; paid: boolean; waiting: boolean } | null> {
+  const p = await sdb.admissionPayment.findUnique({ where: { tranId }, select: paymentSelect });
+  if (!p || p.method !== "SPG") return null;
+  const token = p.application.token;
+  if (p.status === "VERIFIED") return { token, paid: true, waiting: false };
+  const account = await spgAccount(sdb, "admission");
+  if (!account) return { token, paid: false, waiting: false };
+  const expect = { tranId, amount: p.amount.toFixed(2) };
+  const answer = await verifySpgPayment(account, { session: p.valId ?? tranId, invoice: tranId }, fetcher);
+  const out = spgOutcome(answer, expect);
+  if (out === "paid") {
+    await markPaid(sdb, schoolId, p, { trxId: answer!.trxId }, now);
+    return { token, paid: true, waiting: false };
+  }
+  const gaveUp = mode === "cancel" || mode === "failed";
+  if (out === "failed" || ((out === "waiting" || out === "unknown") && gaveUp)) {
+    const note = out === "failed" ? `spg:${answer!.status.toLowerCase()}${answer!.status === "PAID" ? ` ${answer!.amount}` : ""}` : `${SPG_BROWSER_NOTE}${mode}`;
+    await sdb.admissionPayment.updateMany({ where: { id: p.id, status: { in: ["PENDING", "FAILED"] } }, data: { status: "FAILED", note } });
+    return { token, paid: false, waiting: false };
+  }
+  return { token, paid: false, waiting: true }; // not decided (or SPG couldn't be asked): stays PENDING
 }
 
 /** The parent cancelled or the gateway failed: the try is closed (a later valid notification still counts). */

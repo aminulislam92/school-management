@@ -1,8 +1,9 @@
 "use client";
 
-// Where the school takes the application fee (T6.10): its own SSLCommerz store and its own bKash
-// merchant account (Tokenized Checkout), and a note for parents (e.g. paying cash at the office).
-// Secrets (store password, bKash app secret and password) are never shown again: empty keeps them.
+// Where the school takes the application fee (T6.10): its own SSLCommerz store, its own bKash
+// merchant account (Tokenized Checkout), its Sonali Payment Gateway, and a note for parents (e.g.
+// paying cash at the office). Secrets (store password, bKash app secret and password, SPG
+// password) are never shown again: empty keeps them.
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Save } from "lucide-react";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { savePaySettingsAction, type PayState } from "@/server/admission/pay-actions";
 
-type Saved = { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean };
+type Saved = { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean; spgPassword: boolean };
 
 export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false }: { initial: Record<string, string>; saved: Saved; callbackBase: string; devDemo?: boolean }) {
   const t = useTranslations("onlineAdmission.paySettings");
@@ -81,6 +82,25 @@ export function PaySettingsForm({ initial, saved, callbackBase, devDemo = false 
             <p className="font-medium">{t("bkashCallbackTitle")}</p>
             <p className="mt-1 break-all font-mono">{callbackBase}/api/admission/bkash/callback</p>
             <p className="mt-1 text-muted-foreground">{t("bkashCallbackHint")}</p>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 border-t pt-6" id="spg-settings">
+          <legend className="text-base font-semibold">{t("spgTitle")}</legend>
+          <p className="text-sm text-muted-foreground">{t("spgHint")}</p>
+          {devDemo && <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200" id="spg-demo-hint">{t("spgDemoHint")}</p>}
+          {uses("spgEnabled", "feeSpgEnabled")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {text("spgUsername", "spgUsername")}
+            {text("spgPassword", "spgPassword", { secret: true, kept: saved.spgPassword })}
+            {text("spgAccountNo", "spgAccountNo")}
+          </div>
+          {box("spgSandbox", "spgSandbox")}
+          <div className="rounded-md bg-muted p-3 text-xs">
+            <p className="font-medium">{t("spgReturnTitle")}</p>
+            <p className="mt-1 break-all font-mono">{callbackBase}/api/admission/spg/return</p>
+            <p className="mt-1 break-all font-mono">{callbackBase}/api/fees/spg/return</p>
+            <p className="mt-1 text-muted-foreground">{t("spgReturnHint")}</p>
           </div>
         </fieldset>
 

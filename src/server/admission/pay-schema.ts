@@ -1,12 +1,12 @@
 // The application fee (T6.10), with no database: the school's payment settings and the checks
-// on what the online gateways (SSLCommerz, bKash) answer. Forms import this; the rules have
+// on what the online gateways (SSLCommerz, bKash, Sonali Payment Gateway) answer. Forms import this; the rules have
 // unit tests. A parent pays online through the school's own SSLCommerz store or bKash merchant
 // account, or in cash at the office — there is no Send Money / TrxID any more (old TrxIDs still
 // waiting can be checked by the office).
 import { toEnglishDigits } from "@/lib/bangla";
 
 /** The online ways (their payment rows carry our own id: tranId). */
-export const GATEWAY_METHODS = ["SSLCOMMERZ", "BKASH_PGW"] as const;
+export const GATEWAY_METHODS = ["SSLCOMMERZ", "BKASH_PGW", "SPG"] as const;
 export type GatewayMethod = (typeof GATEWAY_METHODS)[number];
 /** Gateways take from ৳10. */
 export const GATEWAY_MIN = 10;
@@ -19,9 +19,10 @@ export type PaySettingsInput = {
   instructions: string | null;
   cashEnabled: boolean;
   /** the same ways for monthly and other fees, from the guardian portal */
-  feeCashEnabled: boolean; feeSslEnabled: boolean; feeBkashEnabled: boolean; feeInstructions: string | null;
+  feeCashEnabled: boolean; feeSslEnabled: boolean; feeBkashEnabled: boolean; feeSpgEnabled: boolean; feeInstructions: string | null;
   sslEnabled: boolean; sslStoreId: string | null; sslStorePass: string | null; sslSandbox: boolean;
   bkashEnabled: boolean; bkashAppKey: string | null; bkashAppSecret: string | null; bkashUsername: string | null; bkashPassword: string | null; bkashSandbox: boolean;
+  spgEnabled: boolean; spgUsername: string | null; spgPassword: string | null; spgAccountNo: string | null; spgSandbox: boolean;
 };
 
 /**
@@ -30,7 +31,7 @@ export type PaySettingsInput = {
  */
 export function parsePaySettings(
   f: FormData,
-  has: { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean },
+  has: { sslPass: boolean; bkashSecret: boolean; bkashPassword: boolean; spgPassword?: boolean },
 ): { ok: true; data: PaySettingsInput } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const instructions = String(f.get("instructions") ?? "").replace(/\r\n/g, "\n").trim();
@@ -40,6 +41,7 @@ export function parsePaySettings(
   const feeCashEnabled = f.get("feeCashEnabled") === "on";
   const feeSslEnabled = f.get("feeSslEnabled") === "on";
   const feeBkashEnabled = f.get("feeBkashEnabled") === "on";
+  const feeSpgEnabled = f.get("feeSpgEnabled") === "on";
   const feeInstructions = String(f.get("feeInstructions") ?? "").replace(/\r\n/g, "\n").trim();
   if ([...feeInstructions].length > 1000) errors.feeInstructions = "long";
 
@@ -70,12 +72,34 @@ export function parsePaySettings(
     if (!bkashAppSecret && !has.bkashSecret) errors.bkashAppSecret = "required";
     if (!bkashPassword && !has.bkashPassword) errors.bkashPassword = "required";
   }
+
+  // Sonali Payment Gateway: the API user the bank gives the school, and its Sonali account
+  const spgEnabled = f.get("spgEnabled") === "on";
+  const spgUsername = clean(f.get("spgUsername")) || null;
+  const spgPassword = secret("spgPassword");
+  const spgAccountNo = toEnglishDigits(clean(f.get("spgAccountNo"))).replace(/[\s-]/g, "") || null;
+  const spgSandbox = f.get("spgSandbox") === "on";
+  if (spgUsername && !/^[A-Za-z0-9_.@+-]{3,60}$/.test(spgUsername)) errors.spgUsername = "username";
+  if (spgPassword && spgPassword.length > 100) errors.spgPassword = "long";
+  if (spgAccountNo && !/^\d{10,20}$/.test(spgAccountNo)) errors.spgAccountNo = "accountNo";
+  if (spgEnabled || feeSpgEnabled) {
+    if (!spgUsername) errors.spgUsername = "required";
+    if (!spgPassword && !has.spgPassword) errors.spgPassword = "required";
+    if (!spgAccountNo) errors.spgAccountNo = "required";
+  }
   // a parent must have some way to pay
-  if (!cashEnabled && !sslEnabled && !bkashEnabled) errors.ways = "noneOn";
-  if (!feeCashEnabled && !feeSslEnabled && !feeBkashEnabled) errors.feeWays = "noneOnFee";
+  if (!cashEnabled && !sslEnabled && !bkashEnabled && !spgEnabled) errors.ways = "noneOn";
+  if (!feeCashEnabled && !feeSslEnabled && !feeBkashEnabled && !feeSpgEnabled) errors.feeWays = "noneOnFee";
   return Object.keys(errors).length
     ? { ok: false, errors }
-    : { ok: true, data: { instructions: instructions || null, cashEnabled, feeCashEnabled, feeSslEnabled, feeBkashEnabled, feeInstructions: feeInstructions || null, sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox } };
+    : {
+        ok: true,
+        data: {
+          instructions: instructions || null, cashEnabled, feeCashEnabled, feeSslEnabled, feeBkashEnabled, feeSpgEnabled, feeInstructions: feeInstructions || null,
+          sslEnabled, sslStoreId, sslStorePass, sslSandbox, bkashEnabled, bkashAppKey, bkashAppSecret, bkashUsername, bkashPassword, bkashSandbox,
+          spgEnabled, spgUsername, spgPassword, spgAccountNo, spgSandbox,
+        },
+      };
 }
 
 // ── The gateway's answers ──────────────────────────────────────────────
@@ -107,5 +131,20 @@ export function bkashPaid(answer: Record<string, unknown>, expect: { tranId: str
   if (String(answer.merchantInvoiceNumber ?? "") !== expect.tranId) return false;
   if (String(answer.currency ?? "BDT") !== "BDT") return false;
   if (typeof answer.trxID !== "string" || !answer.trxID) return false;
+  return paisa(answer.amount) === paisa(expect.amount);
+}
+
+/**
+ * The Sonali Payment Gateway's verification answer, as spg.ts reads it (the bank's own field names
+ * are mapped there): paid, ours (the invoice is our tranId), in taka, for exactly the fee we asked.
+ * The gateway's charge is the payer's and is not part of `amount`.
+ */
+export type SpgAnswer = { status: "PAID" | "PENDING" | "FAILED" | "CANCELLED" | "UNKNOWN"; invoice: string; amount: string; currency: string; trxId: string | null };
+
+export function spgPaid(answer: SpgAnswer, expect: { tranId: string; amount: string }): boolean {
+  if (answer.status !== "PAID") return false;
+  if (answer.invoice !== expect.tranId) return false;
+  if (answer.currency !== "BDT") return false;
+  if (!answer.trxId) return false;
   return paisa(answer.amount) === paisa(expect.amount);
 }

@@ -2186,7 +2186,8 @@
       "BANK": "Bank",
       "OTHER": "Other",
       "SSLCOMMERZ": "Online (SSLCommerz)",
-      "BKASH_PGW": "bKash (online)"
+      "BKASH_PGW": "bKash (online)",
+      "SPG": "Sonali Payment Gateway"
     },
     "trxId": "Transaction ID",
     "notForCash": "not needed for cash",
@@ -2244,7 +2245,8 @@
       "BANK": "Bank",
       "OTHER": "Other",
       "SSLCOMMERZ": "Online (SSLCommerz)",
-      "BKASH_PGW": "bKash (online)"
+      "BKASH_PGW": "bKash (online)",
+      "SPG": "Sonali Payment Gateway"
     },
     "trxId": "TrxID",
     "collectedBy": "Received by",
@@ -3952,7 +3954,9 @@
         "gateway": "Couldn't reach the payment gateway. Try again in a little while.",
         "readOnly": "The school's subscription has ended; online fee payment is off. Please contact the school.",
         "notGuardian": "Only a guardian can pay fees online."
-      }
+      },
+      "spg": "Sonali Payment Gateway",
+      "spgCharge": "With Sonali Gateway, the gateway's charge is added on top."
     },
     "payAtSchoolToo": "Or pay in cash at the school's office; you'll get the receipt by SMS."
   },
@@ -5019,8 +5023,9 @@
         "required": "Needed to switch it on.",
         "appKey": "App Key: letters, digits, - and _ only.",
         "username": "Enter a valid username.",
-        "noneOn": "Keep at least one way on (cash, SSLCommerz or bKash), or parents can't pay the fee.",
-        "noneOnFee": "Keep at least one way on for monthly and other fees (cash, SSLCommerz or bKash)."
+        "noneOn": "Keep at least one way on (cash, SSLCommerz, bKash or Sonali Gateway), or parents can't pay the fee.",
+        "noneOnFee": "Keep at least one way on for monthly and other fees (cash, SSLCommerz, bKash or Sonali Gateway).",
+        "accountNo": "The account number needs 10 to 20 digits."
       },
       "bkashTitle": "bKash payment gateway (merchant)",
       "bkashHint": "Enter the Tokenized Checkout App Key, App Secret, Username and Password from bKash (ask bKash for them with a merchant account). Parents pay on bKash's page; the money goes straight to the school's merchant account.",
@@ -5039,7 +5044,16 @@
       "useAdmission": "Admission application fee",
       "useFees": "Monthly and other fees (guardian portal)",
       "feeInstructions": "Note about fees, shown in the portal (optional)",
-      "feeInstructionsPlaceholder": "e.g. Pay the monthly fee by the 10th. The office is open 9am–1pm."
+      "feeInstructionsPlaceholder": "e.g. Pay the monthly fee by the 10th. The office is open 9am–1pm.",
+      "spgTitle": "Sonali Payment Gateway (SPG)",
+      "spgHint": "The API username and password Sonali Bank gives the school after signing up, and the number of the Sonali account the fees go to. Parents pay on SPG's page by card, mobile banking or a Sonali account; SPG takes its charge from the parent on top, so the school gets the whole fee.",
+      "spgUsername": "API username",
+      "spgPassword": "API password",
+      "spgAccountNo": "Sonali Bank account number (credited)",
+      "spgSandbox": "Test mode (the bank's UAT server) — no real money",
+      "spgReturnTitle": "SPG sends parents back to:",
+      "spgReturnHint": "Give it to the bank if they ask. Our server confirms every payment with SPG itself; if a parent doesn't come back, it asks again every 15 minutes.",
+      "spgDemoHint": "For testing in development: with test mode on, a username starting with \"demo\" (e.g. demoSchool) shows a pretend SPG page instead of the real one; any password, any 13-digit account. Never on the real server."
     },
     "choose": "Choose",
     "chosenDraft": "Draft lists",
@@ -5271,7 +5285,8 @@
         "ROCKET": "Rocket (Send Money)",
         "SSLCOMMERZ": "Online (SSLCommerz)",
         "CASH": "Cash (at the office)",
-        "BKASH_PGW": "bKash (online)"
+        "BKASH_PGW": "bKash (online)",
+        "SPG": "Sonali Payment Gateway"
       },
       "landed": {
         "done": "Payment successful; the application is accepted.",
@@ -5291,7 +5306,10 @@
       "payBkash": "Pay {amount} with bKash",
       "cashTitle": "Pay in cash at the office",
       "cashHint": "Bring {amount} to the school office and quote application {appNo}. The application is accepted when the office takes it.",
-      "noWay": "There's no way to pay online right now. Please contact the school's office."
+      "noWay": "There's no way to pay online right now. Please contact the school's office.",
+      "spgTitle": "Pay with Sonali Payment Gateway",
+      "spgHint": "By card, mobile banking (bKash, Nagad, Rocket…) or a Sonali account — the application is accepted as soon as the payment is confirmed. The gateway's charge is added to the fee.",
+      "paySpg": "Pay {amount} with Sonali Gateway"
     },
     "seeResult": "See the result",
     "waitingPlace": "Your place on the waiting list: {n, number}",
@@ -5387,7 +5405,10 @@
         "done": "Payment done — admission confirmed. Bring the papers to the school.",
         "late": "The last day to get admitted is over; it can't be paid online any more.",
         "notOwed": "The admission fee can't be paid online now."
-      }
+      },
+      "spgTitle": "Pay with Sonali Payment Gateway",
+      "spgHint": "By card, mobile banking (bKash, Nagad, Rocket…) or a Sonali account — the admission is confirmed as soon as the payment is confirmed. The gateway's charge is added to the fee.",
+      "paySpg": "Pay {amount} with Sonali Gateway"
     },
     "docs": {
       "title": "Papers",
@@ -6943,5 +6964,19 @@
     "noEngine": "This server can't make PDFs yet.",
     "none": "No seat plan: set the test's date, rooms and rolls first.",
     "noSeat": "No seat"
+  },
+  "spgDemo": {
+    "demo": "Demo",
+    "notReal": "For testing — no real money is taken",
+    "payer": "Payer",
+    "fee": "Fee",
+    "charge": "Gateway charge (the payer's)",
+    "total": "Total",
+    "invoice": "Invoice",
+    "success": "Payment successful",
+    "failure": "Failed",
+    "cancel": "Cancel",
+    "over": "This payment is over.",
+    "how": "A pretend Sonali Payment Gateway (development only). A button sends you back to our site as SPG would."
   }
 }

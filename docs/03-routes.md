@@ -88,10 +88,10 @@ src/
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
 | `/super/settings` | প্ল্যাটফর্ম সেটিংস: রক্ষণাবেক্ষণ মোড (চালু/বন্ধ, পেজের লেখা, আনুমানিক শেষ; `.env`-এর `MAINTENANCE_MODE` চালু থাকলে জানায়); সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই) | 7.10 |
 | `/scan/<token>` | মোবাইল স্ক্যানার (পাবলিক, QR-এর টোকেনই প্রমাণ): ক্যামেরায় বারকোড/QR পড়ে কম্পিউটারে পাঠায়, হাতে কোডও লেখা যায় | — |
-| `/admin/settings/payments` | অভিভাবকের পেমেন্ট (ADMIN): SSLCommerz, বিকাশ মার্চেন্ট, অফিসে নগদ — প্রতিটি ভর্তি ফি আর মাসিক/অন্যান্য ফি-র জন্য আলাদা চালু (`/admin/admission/payment` এখানে চলে আসে) | — |
+| `/admin/settings/payments` | অভিভাবকের পেমেন্ট (ADMIN): SSLCommerz, বিকাশ মার্চেন্ট, সোনালী পেমেন্ট গেটওয়ে (T10.8: API Username/Password সিল করা, সোনালী অ্যাকাউন্ট, UAT), অফিসে নগদ — প্রতিটি ভর্তি ফি আর মাসিক/অন্যান্য ফি-র জন্য আলাদা চালু (`/admin/admission/payment` এখানে চলে আসে) | — |
 | `/admin/fees/online` | অনলাইনে আসা ফি (ACCOUNTANT/ADMIN): সব চেষ্টা, রিসিট; টাকা এসেছে কিন্তু রিসিট হয়নি এমনগুলো আলাদা করে দেখায় | — |
 | `/portal/fees` (পরিবর্তন) | অভিভাবক এই বছরের বকেয়া (বা কম) বিকাশ/SSLCommerz-এ দেন; ফিরে এসে `?pay=` ফলাফল আর রিসিটের লিংক | — |
-| API: `POST /api/fees/pay` (অভিভাবক), `GET /api/fees/bkash/callback`, `POST /api/fees/sslcommerz/<success\|fail\|cancel\|ipn>` | গেটওয়ের নিজের API নিশ্চিত করলেই রিসিট (PaymentMethod SSLCOMMERZ / BKASH_PGW) আর রিসিট SMS | — |
+| API: `POST /api/fees/pay` (অভিভাবক), `GET /api/fees/bkash/callback`, `POST /api/fees/sslcommerz/<success\|fail\|cancel\|ipn>`, `GET\|POST /api/fees/spg/return?t=` (T10.8) | গেটওয়ের নিজের API নিশ্চিত করলেই রিসিট (PaymentMethod SSLCOMMERZ / BKASH_PGW / SPG) আর রিসিট SMS | — |
 | `/super/sms/report` | ক্রেডিটের দাম ও প্যাকেজ; স্কুলভিত্তিক মাসিক ব্যবহার, আয়, খরচ, লাভ (Excel/PDF); ক্রেডিট কম এমন স্কুলের তালিকা (বিক্রির লিংক) | 0.4, 8.3 |
 
 **Actions — `server/actions/super.ts`**
@@ -348,6 +348,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/admission/quota/[token]` | POST | অভিভাবকের কপি | লগইন ছাড়া (আবেদনের গোপন লিংক) | কোটা দাবি ও যমজ/ভাই-বোনের আবেদন নম্বর (T10.5): `quota`, `twin`; শ্রেণির বাছাইয়ের আগে পর্যন্ত, অফিস "মানা হয়নি" দিলে আর নয়; কপিতে ফেরা `?quota=<ফল>` |
 | `/api/admission/sslcommerz/[success\|fail\|cancel\|ipn]` | POST | SSLCommerz (ব্রাউজার ফেরত / সার্ভারের IPN) | পাঠানো কিছুই বিশ্বাস নয়: `val_id` দিয়ে Order Validation API-তে নিজেদের `tran_id` ও পুরো টাকা মিললে তবেই VERIFIED | পেমেন্ট নিশ্চিত হলে আবেদন গৃহীত; ব্রাউজার কপিতে ফেরে `?pay=done\|unconfirmed\|fail\|cancel` |
 | `/api/admission/bkash/callback` | GET | বিকাশ (অভিভাবককে ফেরত পাঠায়, `paymentID`, `status`) | ঠিকানার `status` বিশ্বাস নয়: সার্ভার নিজে বিকাশে execute করে (উত্তর অস্পষ্ট হলে status জিজ্ঞেস করে); শুধু Completed, আমাদের invoice (tranId) আর হুবহু টাকা হলে VERIFIED ও আবেদন গৃহীত; অন্য স্কুলের paymentID পাওয়া যায় না |
+| `/api/admission/spg/return?t=` | GET, POST | সোনালী পেমেন্ট গেটওয়ে (অভিভাবককে ফেরত পাঠায়, `Mode`) | T10.8: `Mode` বিশ্বাস নয়: সার্ভার SPG-র যাচাই API-তে জিজ্ঞেস করে; শুধু paid, আমাদের invoice (tranId) আর হুবহু ফি (চার্জ ছাড়া) হলে VERIFIED (আবেদন গৃহীত / ভর্তি নিশ্চিত); অমীমাংসিত PENDING থাকে; অন্য স্কুলের tranId পাওয়া যায় না |
+| `/dev/spg-demo/[session]`, `POST /api/dev/spg-demo/[session]` | GET, POST | ডেভেলপার | শুধু ডেভেলপমেন্টে (প্রোডাকশনে 404) | নকল SPG-র পাতা: ফি, চার্জ, মোট; সফল / ব্যর্থ / বাতিল |
 | `/api/super/export/[report]` | GET | ব্রাউজার | SUPER_ADMIN, শুধু মূল সাইটে | `sms-money?month=` (SMS আয়-লাভ, স্কুলভিত্তিক), Excel; `&format=pdf` দিলে PDF |
 | `/api/templates/marks/[examSubjectId]` | GET | ব্রাউজার | T, CT, A | মার্কস এন্ট্রির Excel টেমপ্লেট |
 | `/api/templates/marks-section?exam=&section=` | GET | ব্রাউজার | T, CT, A | এক শাখার সব বিষয়ের নম্বরের একটা Excel (শিক্ষক শুধু নিজের বিষয়) |
@@ -371,6 +373,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
 | `/api/cron/admission-reminders` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন সকাল ১০টা: নির্বাচিতদের ভর্তির শেষ তারিখের ২ দিন আগে ও শেষ দিনে SMS (T10.2) |
+| `/api/cron/payment-reconcile` | POST | Scheduler (১৫ মিনিট পরপর) | `CRON_SECRET` | T10.8: সোনালী গেটওয়ের যে চেষ্টায় অভিভাবক ফেরেননি (১০ মিনিট থেকে ২ দিন পুরনো, PENDING বা শুধু ব্রাউজারের কথায় বাতিল) SPG-কে আবার জিজ্ঞেস; paid হলে VERIFIED/রিসিট ও SMS; ২ দিনের বেশি PENDING হলে বন্ধ |
 | `/api/cron/subscriptions` | POST | Scheduler | `CRON_SECRET` | **প্রতিদিন** (যেমন রাত ১২:১৫): মেয়াদ শেষ → GRACE (৭ দিন) → SUSPENDED (শুধু দেখা), অডিট লগে "system"; অ্যাডমিনদের SMS সতর্কতা (৭ দিন বাকি / GRACE / SUSPENDED), প্রতিটি একবার, স্কুলের ক্রেডিট লাগে না, রাতে নয় (সকাল ৯টায়); SMS ক্রেডিট ৫০-এর কম হলে অ্যাডমিনদের একটি ফ্রি SMS, প্রতি কেনার পর একবার |
 | `/api/cron/sms-queue` | POST | Scheduler | `CRON_SECRET` | **প্রতি মিনিটে**: কিউ রাউট (ফোনে / প্রোভাইডারে / সকাল ৯টার অপেক্ষা), প্রোভাইডারে পাঠানো, রিট্রাই (১, ৫, ১৫ মিনিট), শেষে ব্যর্থ হলে ক্রেডিট ফেরত |
 | `/api/cron/gateway-health` | POST | Scheduler | `CRON_SECRET` | **প্রতি ৫ মিনিটে**: ১০ মিনিট নীরব ফোন বা বিশ্রামে যাওয়া সিম → সুপার অ্যাডমিনের সতর্কতা নম্বরে একটি SMS (প্রোভাইডার দিয়ে), সমস্যা প্রতি একবার |

@@ -1,9 +1,9 @@
 // Paying the application fee from the parent's copy (T6.10): online through the school's own
-// SSLCommerz store or bKash merchant account (a plain form POST to /api/admission/pay/<token>,
+// SSLCommerz store, bKash merchant account or Sonali Payment Gateway (a plain form POST to /api/admission/pay/<token>,
 // which sends the parent to the gateway), or in cash at the school's office. T10.3: the same for
 // a chosen child's admission fee (`kind="admission"`: purpose=ADMISSION, its own words).
 import { useTranslations } from "next-intl";
-import { Building2, CreditCard, Smartphone } from "lucide-react";
+import { Building2, CreditCard, Landmark, Smartphone } from "lucide-react";
 import type { GatewayMethod } from "@/server/admission/pay-schema";
 
 export function FeePay({ token, appNo, amount, gateways, cash, instructions, kind = "application" }: { token: string; appNo: string; amount: string; gateways: GatewayMethod[]; cash: boolean; instructions: string | null; kind?: "application" | "admission" }) {
@@ -31,6 +31,17 @@ export function FeePay({ token, appNo, amount, gateways, cash, instructions, kin
             <input type="hidden" name="via" value="SSLCOMMERZ" />
             {purpose}
             <button type="submit" className={`${button} bg-[var(--site-main)] hover:bg-[var(--site-deep)] focus-visible:outline-[var(--site-main)]`} id="pay-online">{t("payOnline", { amount })}</button>
+          </form>
+        </div>
+      )}
+      {gateways.includes("SPG") && (
+        <div className="border-2 border-[#0B6B3A] p-4 sm:p-5" id="pay-spg-box">
+          <h3 className="flex items-center gap-2 text-lg font-bold"><Landmark className="size-5 text-[#0B6B3A]" />{t("spgTitle")}</h3>
+          <p className="mt-1 text-sm text-[#2E3A46]">{t("spgHint")}</p>
+          <form action={`/api/admission/pay/${encodeURIComponent(token)}`} method="post" className="mt-4">
+            <input type="hidden" name="via" value="SPG" />
+            {purpose}
+            <button type="submit" className={`${button} bg-[#0B6B3A] hover:bg-[#08522C] focus-visible:outline-[#0B6B3A]`} id="pay-spg">{t("paySpg", { amount })}</button>
           </form>
         </div>
       )}

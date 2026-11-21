@@ -3,7 +3,7 @@
 // gateway's page; they come back to /portal/fees?pay=<result>.
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, CreditCard, Smartphone, XCircle } from "lucide-react";
+import { CheckCircle2, CreditCard, Landmark, Smartphone, XCircle } from "lucide-react";
 import type { GatewayMethod } from "@/server/admission/pay-schema";
 
 export function PayOnline({ enrollmentId, due, gateways, taka }: { enrollmentId: number; due: string; gateways: GatewayMethod[]; taka: string }) {
@@ -29,8 +29,14 @@ export function PayOnline({ enrollmentId, due, gateways, taka }: { enrollmentId:
             <CreditCard className="size-4" />{t("ssl")}
           </button>
         )}
+        {gateways.includes("SPG") && (
+          <button type="submit" name="via" value="SPG" className="inline-flex h-11 items-center gap-2 rounded-md bg-[#0B6B3A] px-4 font-semibold text-white hover:bg-[#08522C]" data-via="spg">
+            <Landmark className="size-4" />{t("spg")}
+          </button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">{t("hint")}</p>
+      {gateways.includes("SPG") && <p className="text-xs text-muted-foreground">{t("spgCharge")}</p>}
     </form>
   );
 }

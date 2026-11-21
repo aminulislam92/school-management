@@ -1,5 +1,6 @@
-// npm run test:db — guardians paying fees online (the portal): SSLCommerz (its API faked here) and
-// bKash (the pretend bKash of development), the receipt made only on the gateway's own word.
+// npm run test:db — guardians paying fees online (the portal): SSLCommerz (its API faked here),
+// bKash and the Sonali Payment Gateway (the pretend ones of development), the receipt made only on
+// the gateway's own word.
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -7,11 +8,13 @@ import { parsePaySettings } from "@/server/admission/pay-schema";
 import { savePaySettings } from "@/server/admission/payments";
 import { answerDemoPayment } from "@/server/admission/bkash-demo";
 import { forgetBkashTokens } from "@/server/admission/bkash";
+import { forgetSpgTokens } from "@/server/admission/spg";
+import { answerDemoSpg } from "@/server/admission/spg-demo";
 import type { Fetcher } from "@/server/admission/sslcommerz";
 import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
-import { closeFeeTry, feePayOptions, finishFeeBkash, finishFeeSsl, listFeeOnlinePayments, startFeePayment } from "./online";
+import { closeFeeTry, feePayOptions, finishFeeBkash, finishFeeSpg, finishFeeSsl, listFeeOnlinePayments, startFeePayment } from "./online";
 import { collectPayment } from "./payments";
 
 process.env.SECRET_BOX_KEY ||= randomBytes(32).toString("base64");
@@ -190,5 +193,34 @@ describe("fees online from the portal", () => {
     const t = await db.feeOnlinePayment.findFirstOrThrow({ where: { schoolId: S, status: "FAILED" } });
     expect(await closeFeeTry(sdb(), t.tranId, "cancelled")).toEqual({ paid: false, paymentId: null, enrollmentId: id.e1 });
     expect(await finishFeeSsl(forSchool(S + 999999), S, t.tranId, "VAL", async () => new Response("{}"))).toBeNull();
+  });
+
+  it("Sonali Payment Gateway (pretend): the return's Mode proves nothing; SPG's verify makes the receipt for the fee (its charge is the guardian's)", async () => {
+    forgetSpgTokens();
+    const apr = await invoice(4, "300.00");
+    await savePaySettings(sdb(), S, settings({ feeSpgEnabled: "on", spgUsername: "demoSchool", spgPassword: "p", spgAccountNo: "0200012345678", spgSandbox: "on" }), actor);
+    expect((await feePayOptions(sdb())).gateways).toEqual(["SPG"]);
+    const start = async () => {
+      const r = await startFeePayment(sdb(), S, guardian(), id.e1, "300", "SPG", ORIGIN);
+      if (!r.ok) throw new Error(r.error);
+      expect(r.url).toMatch(new RegExp(`^${ORIGIN}/dev/spg-demo/SPGDEMO`));
+      const t = await db.feeOnlinePayment.findFirstOrThrow({ where: { schoolId: S, method: "SPG" }, orderBy: { id: "desc" } });
+      return { session: r.url.split("/").pop()!, tranId: t.tranId };
+    };
+    // the guardian is still on SPG's page, but a forged "success" comes in: waiting, no receipt
+    const early = await start();
+    expect(await finishFeeSpg(sdb(), S, early.tranId, "success")).toEqual({ paid: false, paymentId: null, enrollmentId: id.e1, waiting: true });
+    answerDemoSpg(early.session, "cancel");
+    expect(await finishFeeSpg(sdb(), S, early.tranId, "cancel")).toEqual({ paid: false, paymentId: null, enrollmentId: id.e1 });
+    expect(await db.feeOnlinePayment.findUniqueOrThrow({ where: { tranId: early.tranId } })).toMatchObject({ status: "FAILED", note: "spg:cancelled" });
+    const ok = await start();
+    answerDemoSpg(ok.session, "success");
+    const r = await finishFeeSpg(sdb(), S, ok.tranId, "success");
+    expect(r).toMatchObject({ paid: true, fresh: true });
+    const pay = await db.payment.findUniqueOrThrow({ where: { id: r!.paymentId! } });
+    expect([pay.method, pay.amount.toFixed(2), pay.trxId?.startsWith("SPGDEMO")]).toEqual(["SPG", "300.00", true]);
+    expect((await db.invoice.findUniqueOrThrow({ where: { id: apr } })).status).toBe("PAID");
+    // the same return again: the same receipt, not a second one
+    expect(await finishFeeSpg(sdb(), S, ok.tranId, "success")).toEqual({ paid: true, paymentId: r!.paymentId, enrollmentId: id.e1 });
   });
 });

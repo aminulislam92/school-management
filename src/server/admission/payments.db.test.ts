@@ -1,6 +1,6 @@
 // npm run test:db — the application fee and the office's decision (T6.10): cash, free seats,
 // an old Send Money TrxID still waiting, rejecting and reopening, and the two online gateways —
-// SSLCommerz and bKash (their APIs faked here).
+// SSLCommerz, bKash and the Sonali Payment Gateway (their APIs faked here), and the SPG reconcile job.
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -18,6 +18,9 @@ import {
   rejectApplication, rejectPayment, reopenApplication, savePaySettings, startGatewayPayment, verifyPayment,
 } from "./payments";
 import { forgetBkashTokens } from "./bkash";
+import { finishSpgPayment } from "./payments";
+import { forgetSpgTokens } from "./spg";
+import { reconcileSpg } from "./spg-reconcile";
 import type { Fetcher } from "./sslcommerz";
 
 process.env.SECRET_BOX_KEY ||= randomBytes(32).toString("base64");
@@ -85,6 +88,7 @@ beforeAll(async () => {
   await savePaySettings(forSchool(S), S, settings({
     sslEnabled: "on", sslStoreId: "testbox", sslStorePass: "qwerty", sslSandbox: "on",
     bkashEnabled: "on", bkashAppKey: "appkey123", bkashAppSecret: "bk-secret", bkashUsername: "01770618567", bkashPassword: "bk-pass", bkashSandbox: "on",
+    spgEnabled: "on", spgUsername: "feeschool", spgPassword: "spg-pass", spgAccountNo: "০২০০০১২৩৪৫৬৭৮", spgSandbox: "on",
   }), actor);
 }, 60_000);
 
@@ -123,12 +127,13 @@ describe("settings", () => {
   it("the secrets are sealed and never read back or logged", async () => {
     const s = await paySettings(sdb());
     expect(s).toMatchObject({ sslStoreId: "testbox", hasPass: true, bkashAppKey: "appkey123", hasBkashSecret: true, hasBkashPassword: true });
-    for (const k of ["sslStorePass", "bkashAppSecret", "bkashPassword"]) expect(s).not.toHaveProperty(k);
-    expect(gatewaysReady(s)).toEqual(["SSLCOMMERZ", "BKASH_PGW"]);
+    for (const k of ["sslStorePass", "bkashAppSecret", "bkashPassword", "spgPassword"]) expect(s).not.toHaveProperty(k);
+    expect(s).toMatchObject({ spgUsername: "feeschool", spgAccountNo: "0200012345678", hasSpgPassword: true });
+    expect(gatewaysReady(s)).toEqual(["SSLCOMMERZ", "BKASH_PGW", "SPG"]);
     const raw = await db.admissionPaySetting.findFirstOrThrow({ where: { schoolId: S } });
-    expect([raw.sslStorePass, raw.bkashAppSecret, raw.bkashPassword].every((x) => x?.startsWith("v1:"))).toBe(true);
+    expect([raw.sslStorePass, raw.bkashAppSecret, raw.bkashPassword, raw.spgPassword].every((x) => x?.startsWith("v1:"))).toBe(true);
     const log = JSON.stringify((await db.auditLog.findFirstOrThrow({ where: { schoolId: S, entity: "AdmissionPaySetting" } })).after);
-    for (const secret of ["qwerty", "bk-secret", "bk-pass"]) expect(log).not.toContain(secret);
+    for (const secret of ["qwerty", "bk-secret", "bk-pass", "spg-pass"]) expect(log).not.toContain(secret);
   });
 });
 
@@ -291,5 +296,95 @@ describe("bKash (Tokenized Checkout)", () => {
     expect((await db.admissionPayment.findFirstOrThrow({ where: { valId: "PAY-B" } })).note).toBe("cancelled");
     expect(await startGatewayPayment(sdb(), S, a.token, "http://x", { email: "x@y.z" }, "BKASH_PGW", bkash({ create: { statusCode: "2001", statusMessage: "Invalid App Key" } }).fetcher)).toEqual({ ok: false, error: "gateway" });
     expect(await finishBkashPayment(sdb(), S, "NO-SUCH", "success")).toBeNull();
+  });
+});
+
+describe("Sonali Payment Gateway", () => {
+  type Seen = { path: string; body: Record<string, unknown>; auth: string | null };
+  /** A fake SPG: its token, create and verify answers (verify may change between calls). */
+  const spg = (answers: { create?: Record<string, unknown>; verify?: (body: Record<string, unknown>) => Record<string, unknown> | null }) => {
+    const seen: Seen[] = [];
+    const fetcher: Fetcher = async (url, init) => {
+      const path = new URL(url).pathname;
+      seen.push({ path, body: JSON.parse(String(init?.body ?? "{}")), auth: new Headers(init?.headers).get("Authorization") });
+      if (path.endsWith("/GetAccessToken")) return new Response(JSON.stringify({ access_token: "TOK", expires_in: 1800 }));
+      if (path.endsWith("/CreatePaymentRequest")) return new Response(JSON.stringify(answers.create ?? {}));
+      const v = answers.verify?.(seen[seen.length - 1].body);
+      if (v === null) throw new Error("timeout");
+      return new Response(JSON.stringify(v ?? {}));
+    };
+    return { fetcher, seen };
+  };
+  const PAGE = { Status: "200", session_token: "SESS-1", RedirectToGateway: "https://spg.sonalibank.com.bd/SpgLanding/SESS-1" };
+  const paid = (invoice: string, amount = "500.00") => ({ TransactionStatus: "200", InvoiceNo: invoice, RequestAmount: amount, Currency: "BDT", TransactionId: "SPG777", ChargeAmount: "7.50" });
+
+  it("create → SPG's page with the fee only (SPG adds its charge); the return's Mode proves nothing — only verify says paid", async () => {
+    forgetSpgTokens();
+    const a = await apply(paidSeat);
+    const create = spg({ create: PAGE });
+    expect(await startGatewayPayment(sdb(), S, a.token, "http://fee.localhost:3000", { email: "x@y.z" }, "SPG", create.fetcher)).toEqual({ ok: true, url: PAGE.RedirectToGateway });
+    const pay = await db.admissionPayment.findFirstOrThrow({ where: { applicationId: a.id, method: "SPG" } });
+    expect([pay.status, pay.valId]).toEqual(["PENDING", "SESS-1"]);
+    expect(create.seen[0].body).toEqual({ AccessUser: { userName: "feeschool", password: "spg-pass" } }); // the sealed password, opened only to send
+    expect(create.seen[1].auth).toBe("Bearer TOK");
+    expect(create.seen[1].body).toMatchObject({
+      invoiceNo: pay.tranId, amount: "500.00", redirectUrl: `http://fee.localhost:3000/api/admission/spg/return?t=${pay.tranId}`,
+      CreditInformations: [{ crAccount: "0200012345678", crAmount: "500.00" }],
+    });
+    // "success" in the address, but SPG says pending: nothing changes, it waits for the job
+    const pending = spg({ verify: () => ({ TransactionStatus: "pending", InvoiceNo: pay.tranId, RequestAmount: "500.00" }) });
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", pending.fetcher)).toEqual({ token: a.token, paid: false, waiting: true });
+    expect((await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).status).toBe("PENDING");
+    // a general "Status: 200" is not a paid transaction
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", spg({ verify: () => ({ Status: "200", InvoiceNo: pay.tranId, RequestAmount: "500.00" }) }).fetcher)).toMatchObject({ paid: false, waiting: true });
+    // paid, but less than the fee → failed (the office looks)
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", spg({ verify: () => paid(pay.tranId!, "50.00") }).fetcher)).toEqual({ token: a.token, paid: false, waiting: false });
+    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).toMatchObject({ status: "FAILED", note: "spg:paid 50.00" });
+    // another school's site can't touch it
+    expect(await finishSpgPayment(forSchool(other), other, pay.tranId!, "success", spg({ verify: () => paid(pay.tranId!) }).fetcher)).toBeNull();
+    // the real answer → verified (the fee, not fee + charge), accepted, once
+    const ok = spg({ verify: () => paid(pay.tranId!) });
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", ok.fetcher)).toEqual({ token: a.token, paid: true, waiting: false });
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", ok.fetcher)).toEqual({ token: a.token, paid: true, waiting: false });
+    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).toMatchObject({ status: "VERIFIED", trxId: "SPG777", note: null });
+    expect((await app(a.id)).status).toBe("PAID");
+  });
+
+  it("a payer who never came back: the reconcile job asks SPG and accepts; cancel at the browser is asked again too", async () => {
+    forgetSpgTokens();
+    const a = await apply(paidSeat);
+    const b = await apply(paidSeat);
+    await startGatewayPayment(sdb(), S, a.token, "http://x", { email: "x@y.z" }, "SPG", spg({ create: PAGE }).fetcher);
+    await startGatewayPayment(sdb(), S, b.token, "http://x", { email: "x@y.z" }, "SPG", spg({ create: { ...PAGE, session_token: "SESS-2" } }).fetcher);
+    const pa = await db.admissionPayment.findFirstOrThrow({ where: { applicationId: a.id, method: "SPG" } });
+    const pb = await db.admissionPayment.findFirstOrThrow({ where: { applicationId: b.id, method: "SPG" } });
+    // b came back saying "cancel" and SPG couldn't be asked: closed by the browser's word only
+    expect(await finishSpgPayment(sdb(), S, pb.tranId!, "cancel", spg({ verify: () => null }).fetcher)).toEqual({ token: b.token, paid: false, waiting: false });
+    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pb.id } })).toMatchObject({ status: "FAILED", note: "mode:cancel" });
+    // too fresh for the job (the payer may still be on SPG's page)
+    const now = new Date();
+    const answers = spg({ verify: () => paid(pa.tranId!) });
+    expect((await reconcileSpg(now, answers.fetcher)).asked).toBe(0);
+    // 20 minutes on: both are asked; a is paid, b (SPG: it was really paid too) is accepted after all
+    await db.admissionPayment.updateMany({ where: { id: { in: [pa.id, pb.id] } }, data: { createdAt: new Date(now.getTime() - 20 * 60_000) } });
+    const two = spg({ verify: (body) => paid(String(body.invoiceNo)) });
+    const r = await reconcileSpg(now, two.fetcher);
+    expect(r.asked).toBeGreaterThanOrEqual(2);
+    expect(r.paid).toBeGreaterThanOrEqual(2);
+    expect((await app(a.id)).status).toBe("PAID");
+    expect((await app(b.id)).status).toBe("PAID");
+    // two days later, a try SPG never decided is closed
+    const c = await apply(paidSeat);
+    await startGatewayPayment(sdb(), S, c.token, "http://x", { email: "x@y.z" }, "SPG", spg({ create: { ...PAGE, session_token: "SESS-3" } }).fetcher);
+    await db.admissionPayment.updateMany({ where: { applicationId: c.id, method: "SPG" }, data: { createdAt: new Date(now.getTime() - 3 * 24 * 3600_000) } });
+    expect((await reconcileSpg(now, spg({ verify: () => ({}) }).fetcher)).expired).toBeGreaterThanOrEqual(1);
+    expect(await db.admissionPayment.findFirstOrThrow({ where: { applicationId: c.id, method: "SPG" } })).toMatchObject({ status: "FAILED", note: "expired" });
+  });
+
+  it("a refused create is a gateway refusal; SPG off → off", async () => {
+    const a = await apply(paidSeat);
+    expect(await startGatewayPayment(sdb(), S, a.token, "http://x", { email: "x@y.z" }, "SPG", spg({ create: { Status: "401", Message: "Invalid user" } }).fetcher)).toEqual({ ok: false, error: "gateway" });
+    expect((await db.admissionPayment.findFirstOrThrow({ where: { applicationId: a.id, method: "SPG" } })).note).toBe("Invalid user");
+    expect(gatewaysReady(await paySettings(sdb()))).toEqual(["SSLCOMMERZ", "BKASH_PGW", "SPG"]);
   });
 });

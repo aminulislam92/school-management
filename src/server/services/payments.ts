@@ -11,7 +11,7 @@ import { fromPaisa, toPaisa, type Money } from "./fees";
 /** Cash needs nothing more; every other method needs its transaction ID. */
 export const PAYMENT_METHODS = ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "OTHER"] as const satisfies readonly PaymentMethod[];
 /** Paid by a guardian from the portal through the school's own gateway (never chosen by the office). */
-export const ONLINE_METHODS = ["SSLCOMMERZ", "BKASH_PGW"] as const satisfies readonly PaymentMethod[];
+export const ONLINE_METHODS = ["SSLCOMMERZ", "BKASH_PGW", "SPG"] as const satisfies readonly PaymentMethod[];
 
 type LineLike = { type: string; amount: Money };
 
