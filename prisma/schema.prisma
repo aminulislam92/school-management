@@ -224,6 +224,7 @@ enum PaymentMethod {
   OTHER
   SSLCOMMERZ // paid online by a guardian through the school's SSLCommerz store (FeeOnlinePayment)
   BKASH_PGW // paid online by a guardian through the school's bKash merchant account
+  SPG // paid online by a guardian through the school's Sonali Payment Gateway (Sonali Bank)
 }
 
 enum PaymentStatus {
@@ -2018,6 +2019,7 @@ enum AdmissionPayMethod {
   ROCKET // (the same)
   SSLCOMMERZ // the school's SSLCommerz store
   BKASH_PGW // the school's bKash merchant account (Tokenized Checkout)
+  SPG // the school's Sonali Payment Gateway (Sonali Bank); the gateway adds its charge for the payer
   CASH // at the office
 }
 
@@ -2127,6 +2129,13 @@ model AdmissionPaySetting {
   bkashUsername   String?
   bkashPassword   String? // sealed, never shown again
   bkashSandbox    Boolean  @default(true)
+  // Sonali Payment Gateway (Sonali Bank): the school's API user, and its Sonali account the fees go to
+  spgEnabled      Boolean  @default(false)
+  feeSpgEnabled   Boolean  @default(false)
+  spgUsername     String?
+  spgPassword     String? // sealed, never shown again
+  spgAccountNo    String? // the school's Sonali Bank account that is credited
+  spgSandbox      Boolean  @default(true) // the bank's UAT (test) server
   updatedAt       DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])

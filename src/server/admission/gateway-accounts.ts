@@ -1,10 +1,11 @@
-// The school's own gateway accounts (SSLCommerz store, bKash merchant), opened for one use:
+// The school's own gateway accounts (SSLCommerz store, bKash merchant, Sonali Payment Gateway), opened for one use:
 // the admission application fee, or monthly and other fees from the guardian portal. Each use
 // has its own switch in the payment settings; the keys are the same. Secrets are opened here only.
 import "server-only";
 import { open as openSecret } from "@/server/crypto/secret-box";
 import type { SchoolDb } from "@/server/db/school-db";
 import type { BkashAccount } from "./bkash";
+import type { SpgAccount } from "./spg";
 
 export type GatewayUse = "admission" | "fees";
 
@@ -18,4 +19,10 @@ export async function bkashAccount(sdb: SchoolDb, use: GatewayUse): Promise<Bkas
   const s = await sdb.admissionPaySetting.findFirst({ select: { bkashEnabled: true, feeBkashEnabled: true, bkashAppKey: true, bkashAppSecret: true, bkashUsername: true, bkashPassword: true, bkashSandbox: true } });
   if (!s || !(use === "admission" ? s.bkashEnabled : s.feeBkashEnabled) || !s.bkashAppKey || !s.bkashAppSecret || !s.bkashUsername || !s.bkashPassword) return null;
   return { appKey: s.bkashAppKey, appSecret: openSecret(s.bkashAppSecret), username: s.bkashUsername, password: openSecret(s.bkashPassword), sandbox: s.bkashSandbox };
+}
+
+export async function spgAccount(sdb: SchoolDb, use: GatewayUse): Promise<SpgAccount | null> {
+  const s = await sdb.admissionPaySetting.findFirst({ select: { spgEnabled: true, feeSpgEnabled: true, spgUsername: true, spgPassword: true, spgAccountNo: true, spgSandbox: true } });
+  if (!s || !(use === "admission" ? s.spgEnabled : s.feeSpgEnabled) || !s.spgUsername || !s.spgPassword || !s.spgAccountNo) return null;
+  return { username: s.spgUsername, password: openSecret(s.spgPassword), accountNo: s.spgAccountNo, sandbox: s.spgSandbox };
 }

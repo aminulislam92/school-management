@@ -38,11 +38,13 @@ async function Settings() {
     sslEnabled: s?.sslEnabled ? "on" : "", sslSandbox: s ? (s.sslSandbox ? "on" : "") : "on",
     bkashAppKey: s?.bkashAppKey ?? "", bkashUsername: s?.bkashUsername ?? "",
     bkashEnabled: s?.bkashEnabled ? "on" : "", bkashSandbox: s ? (s.bkashSandbox ? "on" : "") : "on",
+    spgEnabled: s?.spgEnabled ? "on" : "", feeSpgEnabled: s?.feeSpgEnabled ? "on" : "", spgUsername: s?.spgUsername ?? "", spgAccountNo: s?.spgAccountNo ?? "",
+    spgSandbox: s ? (s.spgSandbox ? "on" : "") : "on",
   };
   return (
     <Card>
       <CardContent>
-        <PaySettingsForm initial={initial} saved={{ sslPass: !!s?.hasPass, bkashSecret: !!s?.hasBkashSecret, bkashPassword: !!s?.hasBkashPassword }} callbackBase={`${proto}://${h.get("host") ?? ""}`} devDemo={process.env.NODE_ENV !== "production"} />
+        <PaySettingsForm initial={initial} saved={{ sslPass: !!s?.hasPass, bkashSecret: !!s?.hasBkashSecret, bkashPassword: !!s?.hasBkashPassword, spgPassword: !!s?.hasSpgPassword }} callbackBase={`${proto}://${h.get("host") ?? ""}`} devDemo={process.env.NODE_ENV !== "production"} />
       </CardContent>
     </Card>
   );

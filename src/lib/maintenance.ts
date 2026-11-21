@@ -25,6 +25,8 @@ const OPEN = [
   "/api/fees/sslcommerz/",
   "/api/admission/bkash/callback",
   "/api/admission/sslcommerz/",
+  "/api/fees/spg/return",
+  "/api/admission/spg/return",
   "/api/sms/webhook/",
   "/api/sms/gateway/",
 ];

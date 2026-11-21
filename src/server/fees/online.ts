@@ -5,6 +5,7 @@
 //   startFeePayment   a PENDING try (our own tranId) and the gateway's page to send the guardian to
 //   finishFeeSsl      SSLCommerz sent them back / notified us: ask its Order Validation API
 //   finishFeeBkash    bKash sent them back: execute (and if unclear ask the status) from our server
+//   finishFeeSpg      Sonali Payment Gateway sent them back (or the reconcile job asks): its verification API
 //   closeFeeTry       cancelled / failed
 //
 // The gateway's own answer, for our tranId and the exact amount, is the only proof. Then the money
@@ -19,9 +20,10 @@ import { toDhakaYmd } from "@/lib/dates";
 import { amountText, parseAmount } from "@/lib/money";
 import { audit } from "@/server/audit";
 import { createBkashPayment, executeBkashPayment, queryBkashPayment } from "@/server/admission/bkash";
-import { bkashAccount, sslStore } from "@/server/admission/gateway-accounts";
+import { bkashAccount, spgAccount, sslStore } from "@/server/admission/gateway-accounts";
 import { bkashPaid, GATEWAY_MIN, gatewayPaid, type GatewayMethod } from "@/server/admission/pay-schema";
-import { gatewaysReady, paySettings } from "@/server/admission/payments";
+import { gatewaysReady, paySettings, SPG_BROWSER_NOTE, spgOutcome } from "@/server/admission/payments";
+import { createSpgPayment, verifySpgPayment } from "@/server/admission/spg";
 import { startSession, validatePayment, type Fetcher } from "@/server/admission/sslcommerz";
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
@@ -63,7 +65,8 @@ export async function startFeePayment(
   if (tries >= FEE_TRIES_PER_DAY) return { ok: false, error: "tries" };
   const ssl = via === "SSLCOMMERZ" ? await sslStore(sdb, "fees") : null;
   const bkash = via === "BKASH_PGW" ? await bkashAccount(sdb, "fees") : null;
-  if (!ssl && !bkash) return { ok: false, error: "off" };
+  const spg = via === "SPG" ? await spgAccount(sdb, "fees") : null;
+  if (!ssl && !bkash && !spg) return { ok: false, error: "off" };
 
   const e = await sdb.enrollment.findUnique({ where: { id: enrollmentId }, select: { student: { select: { studentCode: true, nameEn: true, presentAddress: true } } } });
   if (!e) return { ok: false, error: "nothingDue" };
@@ -75,6 +78,15 @@ export async function startFeePayment(
     return { ok: false as const, error: "gateway" as const };
   };
 
+  if (spg) {
+    const r = await createSpgPayment(spg, {
+      invoice: tranId, amount: total, date: toDhakaYmd(now), name: user.name || e.student.nameEn, phone: user.phone, email: user.email,
+      returnURL: `${origin}/api/fees/spg/return?t=${tranId}`,
+    }, fetcher);
+    if (!r.ok) return failed(r.reason);
+    await sdb.feeOnlinePayment.update({ where: { id: p.id }, data: { gatewayRef: r.session.slice(0, 80) } });
+    return { ok: true, url: r.url };
+  }
   if (bkash) {
     const r = await createBkashPayment(bkash, { invoice: tranId, amount: total, payer: user.phone, callbackURL: `${origin}/api/fees/bkash/callback` }, fetcher);
     if (!r.ok) return failed(r.reason);
@@ -91,11 +103,11 @@ export async function startFeePayment(
   return { ok: true, url: r.url };
 }
 
-const trySelect = { id: true, status: true, method: true, amount: true, tranId: true, enrollmentId: true, userId: true, paymentId: true } as const;
+const trySelect = { id: true, status: true, method: true, amount: true, tranId: true, gatewayRef: true, enrollmentId: true, userId: true, paymentId: true } as const;
 type Try = Prisma.FeeOnlinePaymentGetPayload<{ select: typeof trySelect }>;
 
 /** What the guardian lands on: paid (with the receipt, when it could be made) or not; `fresh` = this call made the receipt. */
-export type FeeFinish = { paid: boolean; paymentId: number | null; enrollmentId: number; fresh?: boolean };
+export type FeeFinish = { paid: boolean; paymentId: number | null; enrollmentId: number; fresh?: boolean; waiting?: boolean };
 
 /**
  * The gateway confirmed the money: the try VERIFIED (once — the redirect and the notification
@@ -166,6 +178,30 @@ export async function finishFeeBkash(sdb: SchoolDb, schoolId: number, paymentID:
     return notPaid;
   }
   return markPaid(sdb, schoolId, p, { trxId: String(answer.trxID) }, now);
+}
+
+/**
+ * Sonali Payment Gateway sent the guardian back (`mode` from its address: never trusted) or the
+ * reconcile job asks ("job"). Only SPG's verification answer for our invoice and the exact amount
+ * makes the receipt; undecided stays PENDING (`waiting`) for the job.
+ */
+export async function finishFeeSpg(sdb: SchoolDb, schoolId: number, tranId: string, mode: string, fetcher?: Fetcher, now = new Date()): Promise<FeeFinish | null> {
+  const p = await sdb.feeOnlinePayment.findUnique({ where: { tranId }, select: trySelect });
+  if (!p || p.method !== "SPG") return null;
+  if (p.status === "VERIFIED") return { paid: true, paymentId: p.paymentId, enrollmentId: p.enrollmentId };
+  const notPaid = { paid: false, paymentId: null, enrollmentId: p.enrollmentId };
+  const account = await spgAccount(sdb, "fees");
+  if (!account) return notPaid;
+  const answer = await verifySpgPayment(account, { session: p.gatewayRef ?? tranId, invoice: tranId }, fetcher);
+  const out = spgOutcome(answer, { tranId, amount: amountText(p.amount) });
+  if (out === "paid") return markPaid(sdb, schoolId, p, { trxId: answer!.trxId }, now);
+  const gaveUp = mode === "cancel" || mode === "failed";
+  if (out === "failed" || gaveUp) {
+    const note = out === "failed" ? `spg:${answer!.status.toLowerCase()}${answer!.status === "PAID" ? ` ${answer!.amount}` : ""}` : `${SPG_BROWSER_NOTE}${mode}`;
+    await sdb.feeOnlinePayment.updateMany({ where: { id: p.id, status: { in: ["PENDING", "FAILED"] } }, data: { status: "FAILED", note } });
+    return notPaid;
+  }
+  return { ...notPaid, waiting: true };
 }
 
 /** The guardian cancelled or the gateway failed (a later valid notification still counts). */

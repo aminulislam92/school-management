@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bkashPaid, gatewayPaid, parsePaySettings } from "./pay-schema";
+import { bkashPaid, gatewayPaid, parsePaySettings, spgPaid, type SpgAnswer } from "./pay-schema";
 
 // fees in the portal: cash at the office unless a test says otherwise
 const form = (o: Record<string, string>) => {
@@ -18,8 +18,9 @@ describe("the school's settings", () => {
     expect(r).toEqual({
       ok: true,
       data: {
-        instructions: "অফিস খোলা সকাল ৯টা–১টা", cashEnabled: false, feeCashEnabled: true, feeSslEnabled: false, feeBkashEnabled: false, feeInstructions: null, sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
+        instructions: "অফিস খোলা সকাল ৯টা–১টা", cashEnabled: false, feeCashEnabled: true, feeSslEnabled: false, feeBkashEnabled: false, feeSpgEnabled: false, feeInstructions: null, sslEnabled: true, sslStoreId: "abcschool0live", sslStorePass: "pw", sslSandbox: false,
         bkashEnabled: true, bkashAppKey: "4f6o0cjiki2rfm34kfdadl1eqq", bkashAppSecret: "secret", bkashUsername: "01770618567", bkashPassword: "pass", bkashSandbox: true,
+        spgEnabled: false, spgUsername: null, spgPassword: null, spgAccountNo: null, spgSandbox: false,
       },
     });
   });
@@ -75,5 +76,28 @@ describe("bKash's answer", () => {
     expect(bkashPaid({ ...ok, merchantInvoiceNumber: "OTHER" }, expect_)).toBe(false);
     expect(bkashPaid({ ...ok, amount: "499.99" }, expect_)).toBe(false);
     expect(bkashPaid({ ...ok, trxID: "" }, expect_)).toBe(false);
+  });
+});
+
+describe("Sonali Payment Gateway", () => {
+  it("settings: the API user, its password and the Sonali account; Bangla digits and dashes in the account are fine", () => {
+    const r = parsePaySettings(form({ spgEnabled: "on", spgUsername: "abcschool", spgPassword: "pw", spgAccountNo: "০২০০-০১২৩৪৫৬৭৮", spgSandbox: "on", feeSpgEnabled: "on", feeCashEnabled: "" }), NONE);
+    expect(r.ok && [r.data.spgEnabled, r.data.feeSpgEnabled, r.data.spgUsername, r.data.spgPassword, r.data.spgAccountNo, r.data.spgSandbox]).toEqual([true, true, "abcschool", "pw", "0200012345678", true]);
+    expect(parsePaySettings(form({ cashEnabled: "on", feeSpgEnabled: "on", spgAccountNo: "12" }), NONE)).toEqual({ ok: false, errors: { spgUsername: "required", spgPassword: "required", spgAccountNo: "accountNo" } });
+    // a saved password is kept
+    const kept = parsePaySettings(form({ spgEnabled: "on", spgUsername: "abcschool", spgAccountNo: "0200012345678" }), { ...NONE, spgPassword: true });
+    expect(kept.ok && kept.data.spgPassword).toBeNull();
+    // SPG alone is a way to pay
+    expect(parsePaySettings(form({ spgEnabled: "on", spgUsername: "abcschool", spgPassword: "pw", spgAccountNo: "0200012345678" }), NONE).ok).toBe(true);
+  });
+  it("paid only for our invoice, in taka, with a transaction id, for exactly the fee (the payer's charge isn't in it)", () => {
+    const ok: SpgAnswer = { status: "PAID", invoice: "ADM5TABC", amount: "500", currency: "BDT", trxId: "SPG1" };
+    const want = { tranId: "ADM5TABC", amount: "500.00" };
+    expect(spgPaid(ok, want)).toBe(true);
+    expect(spgPaid({ ...ok, amount: "507.50" }, want)).toBe(false);
+    expect(spgPaid({ ...ok, status: "PENDING" }, want)).toBe(false);
+    expect(spgPaid({ ...ok, invoice: "ADM5TXYZ" }, want)).toBe(false);
+    expect(spgPaid({ ...ok, currency: "USD" }, want)).toBe(false);
+    expect(spgPaid({ ...ok, trxId: null }, want)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 // npm run cron:dev — the server's scheduler, for your own computer. Keeps calling the jobs that
-// must run often (the SMS queue every minute, the phones' health every 5 minutes) on the
+// must run often (the SMS queue every minute, the phones' health every 5 minutes, unclear SPG payments every 15) on the
 // running `npm run dev`. Needs CRON_SECRET in .env (16+ characters). Stop with Ctrl+C.
 // Run it in a SECOND terminal, while `npm run dev` keeps running in the first one.
 const given = process.env.CRON_BASE_URL;
@@ -15,6 +15,7 @@ if (secret.length < 16) {
 const jobs = [
   { path: "/api/cron/sms-queue", everyMin: 1 },
   { path: "/api/cron/gateway-health", everyMin: 5 },
+  { path: "/api/cron/payment-reconcile", everyMin: 15 },
 ];
 
 let base = bases[0];

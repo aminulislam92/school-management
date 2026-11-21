@@ -15,7 +15,7 @@ describe("what maintenance stops", () => {
   });
 
   it("not money already paid, the SMS gateway, certificates, or itself", () => {
-    for (const path of ["/api/fees/bkash/callback", "/api/fees/sslcommerz/success", "/api/admission/bkash/callback", "/api/admission/sslcommerz/ipn", "/api/sms/webhook/x", "/api/sms/gateway/t", "/api/tls/ask", "/api/maintenance/state"]) {
+    for (const path of ["/api/fees/bkash/callback", "/api/fees/sslcommerz/success", "/api/admission/bkash/callback", "/api/admission/sslcommerz/ipn", "/api/fees/spg/return", "/api/admission/spg/return", "/api/sms/webhook/x", "/api/sms/gateway/t", "/api/tls/ask", "/api/maintenance/state"]) {
       expect(stoppedByMaintenance(path, true)).toBe(false);
     }
   });

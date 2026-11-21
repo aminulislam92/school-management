@@ -13,7 +13,7 @@ export type DashApp = {
 };
 export type FunnelRow = { applied: number; feePaid: number; accepted: number; chosen: number; confirmed: number; admitted: number };
 
-const ONLINE = ["SSLCOMMERZ", "BKASH_PGW", "BKASH", "NAGAD", "ROCKET"]; // a gateway, or an old Send Money TrxID the office checked
+const ONLINE = ["SSLCOMMERZ", "BKASH_PGW", "SPG", "BKASH", "NAGAD", "ROCKET"]; // a gateway, or an old Send Money TrxID the office checked
 const AFTER_ACCEPT = ["PAID", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"];
 
 const appFeePaid = (a: DashApp) => a.payments.some((p) => p.purpose === "APPLICATION" && p.status === "VERIFIED");
