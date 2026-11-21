@@ -1,5 +1,6 @@
 // A certificate from the register (T13.3: the transfer certificate; T13.4: the testimonial; T13.5:
-// the studying and character certificates) as an A4 page: the school's
+// the studying and character certificates; T13.6: a teacher's or staff member's experience and
+// service certificates) as an A4 page: the school's
 // letterhead, the number and date, the title, the text with the student's details filled in, a
 // small table of the facts, the QR that checks it (/verify/<code>), and the head's signature.
 // A second print says "duplicate" (অনুলিপি) across the page, a cancelled one "cancelled". The
@@ -31,7 +32,19 @@ export type AttestationData = {
   class: Named; section: string | null; roll: number | null; group: Named; session: string | null; purpose: string | null; conduct: string | null;
 };
 
-type Options = ({ kind: "TC"; data: TcData } | { kind: "TESTIMONIAL"; data: TestimonialData } | { kind: "STUDYING" | "CHARACTER"; data: AttestationData }) & {
+/** What a staff member's experience or service certificate keeps (src/server/certificates/staff-certificate.ts). */
+export type StaffCertificateData = {
+  nameBn: string | null; nameEn: string; fatherName: string | null; motherName: string | null; dateOfBirth: string | null;
+  designation: string; teacher: boolean; employmentType: string | null; indexNo: string | null; mainSubject: Named;
+  joiningDate: string; until: string | null; working: boolean; years: number; months: number; purpose: string | null; conduct: string | null;
+};
+
+type Options = (
+  | { kind: "TC"; data: TcData }
+  | { kind: "TESTIMONIAL"; data: TestimonialData }
+  | { kind: "STUDYING" | "CHARACTER"; data: AttestationData }
+  | { kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE"; data: StaffCertificateData }
+) & {
   number: string;
   issuedAt: string; // YYYY-MM-DD (Dhaka)
   school: CertificateSchool;
@@ -97,6 +110,29 @@ function people(d: { nameBn: string; nameEn: string; fatherName: string | null; 
     father: (bn ? d.fatherName : d.fatherNameEn || d.fatherName) || DASH,
     mother: (bn ? d.motherName : d.motherNameEn || d.motherName) || DASH,
   };
+}
+
+function staffBody(o: Options & { kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE" }): SafeHtml {
+  const { data: d, t, bn } = o;
+  const k = o.kind === "STAFF_SERVICE" ? "staffService" : "staffExperience";
+  const values = {
+    name: (bn ? d.nameBn : d.nameEn) || d.nameEn, father: d.fatherName || DASH, mother: d.motherName || DASH, designation: d.designation,
+    type: d.employmentType ? t(`employment.${d.employmentType}`) : t("employment.none"), joined: o.date(d.joiningDate),
+    until: d.until ? o.date(d.until) : DASH, length: t("staff.length", { years: d.years, months: d.months }),
+  };
+  // an experience certificate for someone still working says "is working", for one who left "worked"
+  const key = o.kind === "STAFF_SERVICE" ? "staffService.text" : d.working ? "staffExperience.textNow" : "staffExperience.textBefore";
+  const subject = d.mainSubject ? named(d.mainSubject, bn) : null;
+  return html`
+<div class="title"><b>${t(`${k}.title`)}</b><div>${t(`${k}.subtitle`)}</div></div>
+<p class="text">${richText(o, key, values)} ${subject ? richText(o, "staff.subject", { subject }) : null} ${d.indexNo ? richText(o, "staff.index", { index: d.indexNo }) : null} ${richText(o, "staff.conduct", { conduct: d.conduct || t("staff.conductDefault") })} ${d.purpose ? richText(o, "purpose", { purpose: d.purpose }) : null}</p>
+<table class="facts">
+  <tr><td class="k">${t("staff.designation")}</td><td>${d.designation}</td><td class="k">${t("staff.type")}</td><td>${values.type}</td></tr>
+  <tr><td class="k">${t("staff.joined")}</td><td>${values.joined}</td><td class="k">${t(d.working ? "staff.lengthNow" : "staff.until")}</td><td>${d.working ? values.length : values.until}</td></tr>
+  ${d.dateOfBirth || d.indexNo ? html`<tr><td class="k">${t("staff.dob")}</td><td>${d.dateOfBirth ? o.date(d.dateOfBirth) : DASH}</td><td class="k">${t("staff.indexNo")}</td><td>${d.indexNo ?? DASH}</td></tr>` : null}
+  ${d.nameBn ? html`<tr><td class="k">${t("nameOther")}</td><td colspan="3">${bn ? d.nameEn : d.nameBn}</td></tr>` : null}
+</table>
+<p class="wish">${t("staff.wish")}</p>`;
 }
 
 function testimonialBody(o: Options & { kind: "TESTIMONIAL" }): SafeHtml {
@@ -172,7 +208,7 @@ export function certificateHtml(o: Options): string {
     <div class="meta">${meta}</div>
   </div>
   <div class="row"><span>${t("number")}: <b>${o.number}</b></span><span>${t("date")}: <b>${o.date(o.issuedAt)}</b></span></div>
-  ${o.kind === "TC" ? tcBody(o) : o.kind === "TESTIMONIAL" ? testimonialBody(o) : attestationBody(o)}
+  ${o.kind === "TC" ? tcBody(o) : o.kind === "TESTIMONIAL" ? testimonialBody(o) : o.kind === "STAFF_EXPERIENCE" || o.kind === "STAFF_SERVICE" ? staffBody(o) : attestationBody(o)}
   <div class="foot">
     <div class="qr">${trusted(o.qrSvg)}<div>${t("scan")}</div><div class="url">${o.verifyUrl}</div></div>
     <div class="sign">

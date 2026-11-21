@@ -1,5 +1,5 @@
 // GET /api/pdf/certificate/12 — a certificate from the register as A4 (T13.3: the transfer
-// certificate), with the QR that checks it (/verify/<code>). Every print is counted and logged;
+// certificate; T13.4–T13.6 the others), with the QR that checks it (/verify/<code>). Every print is counted and logged;
 // the second and later say "duplicate", a cancelled one "cancelled". certificate.print, and the
 // plan's certificates module. Another school's certificate is simply not found.
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -11,7 +11,7 @@ import { getCertificate, recordPrint } from "@/server/certificates/register";
 import { forSchool } from "@/server/db/school-db";
 import { qrSvg } from "@/server/pdf/barcode";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
-import { type AttestationData, certificateHtml, type TcData, type TestimonialData } from "@/server/pdf/templates/certificate";
+import { type AttestationData, certificateHtml, type StaffCertificateData, type TcData, type TestimonialData } from "@/server/pdf/templates/certificate";
 import { fileDataUri } from "@/server/storage/data-uri";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -31,7 +31,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const c = await getCertificate(sdb, school.id, id);
   if (!c) return plain("Not found", 404);
   const t = await getTranslations("certificatePdf");
-  if (c.kind === "STAFF_EXPERIENCE" || c.kind === "STAFF_SERVICE") return plain(t("notYet"), 404); // staff certificates come with T13.6
   const printed = (await recordPrint(sdb, school.id, id, user.id))!;
 
   const s = await sdb.school.findFirstOrThrow({ select: { nameBn: true, nameEn: true, eiin: true, phone: true, addressLine: true, upazila: true, district: true, logoUrl: true, signatureUrl: true } });
@@ -49,7 +48,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           ? { kind: "TC" as const, data: c.data as unknown as TcData }
           : c.kind === "TESTIMONIAL"
             ? { kind: "TESTIMONIAL" as const, data: c.data as unknown as TestimonialData }
-            : { kind: c.kind, data: c.data as unknown as AttestationData }),
+            : c.kind === "STAFF_EXPERIENCE" || c.kind === "STAFF_SERVICE"
+              ? { kind: c.kind, data: c.data as unknown as StaffCertificateData }
+              : { kind: c.kind, data: c.data as unknown as AttestationData }),
         number: c.number,
         issuedAt: toDhakaYmd(c.issuedAt),
         school: { nameBn: s.nameBn, nameEn: s.nameEn, eiin: s.eiin, phone: s.phone, address: [s.addressLine, s.upazila, s.district].filter(Boolean).join(", "), logo, signature },
