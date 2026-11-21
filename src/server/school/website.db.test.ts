@@ -157,7 +157,8 @@ describe("public home page", () => {
     let c = await publicCommittee(sdb());
     expect(c.members.map((m) => [m.name, m.phone])).toEqual([["আলহাজ্ব আব্দুল করিম", "01712345678"], ["রহিমা বেগম", null]]);
     await moveMember(sdb(), S, b.id, -1, admin);
-    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true }, admin);
+    const more = { qualification: "স্নাতক (বিএ)", occupation: "ব্যবসা", presentAddress: "মেলান্দহ, জামালপুর", permanentAddress: "মেলান্দহ, জামালপুর", showAddress: false };
+    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true, ...more }, admin);
     const png = await sharp({ create: { width: 800, height: 800, channels: 3, background: "#456" } }).png().toBuffer();
     const p1 = await setMemberPhoto(sdb(), S, b.id, png, admin);
     const p2 = await setMemberPhoto(sdb(), S, b.id, png, admin);
@@ -168,16 +169,27 @@ describe("public home page", () => {
     await setCommitteeTitle(sdb(), S, "  গভর্নিং   বডি ", admin);
     c = await publicCommittee(sdb());
     expect(c).toEqual({ title: "গভর্নিং বডি", members: [
-      { id: b.id, name: "রহিমা বেগম", post: "অভিভাবক সদস্য", photo: p2.key, phone: null },
-      { id: a.id, name: "আব্দুল করিম", post: "সভাপতি", photo: null, phone: null },
+      { id: b.id, name: "রহিমা বেগম", post: "অভিভাবক সদস্য", photo: p2.key, phone: null, qualification: null, occupation: null, presentAddress: null, permanentAddress: null },
+      // the addresses only when ticked; education and occupation always
+      { id: a.id, name: "আব্দুল করিম", post: "সভাপতি", photo: null, phone: null, qualification: "স্নাতক (বিএ)", occupation: "ব্যবসা", presentAddress: null, permanentAddress: null },
     ] });
+    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true, ...more, showAddress: true }, admin);
+    expect((await publicCommittee(sdb())).members[1]).toMatchObject({ presentAddress: "মেলান্দহ, জামালপুর", permanentAddress: "মেলান্দহ, জামালপুর" });
+    // the form: "same as present" copies it; too long is refused
+    const f = new FormData();
+    f.set("name", "করিম"); f.set("post", "সদস্য"); f.set("phone", ""); f.set("presentAddress", "  বাড়ি  ১২,  মিরপুর "); f.set("sameAddress", "on"); f.set("occupation", "ক".repeat(81));
+    const pf = parseMemberForm(f);
+    expect(pf.success ? null : pf.error.issues.map((i) => [i.path[0], i.message])).toEqual([["occupation", "occupation"]]);
+    f.set("occupation", "");
+    const ok = parseMemberForm(f);
+    expect(ok.success && [ok.data.presentAddress, ok.data.permanentAddress, ok.data.occupation, ok.data.showAddress]).toEqual(["বাড়ি ১২, মিরপুর", "বাড়ি ১২, মিরপুর", null, false]);
     expect((await siteNav(S, NOW)).committee).toBe(true);
     expect((await publicHome(sdb(), S, NOW)).committee.members).toHaveLength(2);
     await removeMember(sdb(), S, b.id, admin);
     expect(await getFileStore().get(p2.key)).toBeNull();
     await removeMember(sdb(), S, a.id, admin);
     expect((await siteNav(S, NOW)).committee).toBe(false);
-    expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 2 + 2);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 1 + 2 + 2); // + the address shown
   });
 
   it("the gallery: photos kept whole + thumbnail, newest first, edited, removed; YouTube videos once each", async () => {

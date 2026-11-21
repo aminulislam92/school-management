@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, Search, UserPlus, UserRound, FileUp, Inbox } from "lucide-react";
+import { CalendarCheck, Search, UserPlus, UserRound, FileUp, Inbox, IdCard } from "lucide-react";
 import { cn } from "cn";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +55,15 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
             <Inbox className="size-4" />
             {tc("link", { n: waitingChanges })}
           </Link>
+          {/* everyone active's ID cards: a PDF in a new tab */}
+          <a href="/api/pdf/staff-id-cards?category=TEACHER" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })} id="teacher-id-cards">
+            <IdCard className="size-4" />
+            {t("idCardsTeachers")}
+          </a>
+          <a href="/api/pdf/staff-id-cards?category=STAFF" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })} id="staff-id-cards">
+            <IdCard className="size-4" />
+            {t("idCardsStaff")}
+          </a>
           <Link href="/admin/staff/attendance" className={buttonVariants({ variant: "outline" })}>
             <CalendarCheck className="size-4" />
             {t("attendance")}

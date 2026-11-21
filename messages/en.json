@@ -1616,7 +1616,9 @@
     "subjectsOf": "Subjects",
     "attendance": "Staff attendance",
     "importCsv": "Add from CSV",
-    "leaveRegister": "Leave register"
+    "leaveRegister": "Leave register",
+    "idCardsTeachers": "Teachers' ID cards",
+    "idCardsStaff": "Staff ID cards"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -4592,7 +4594,16 @@
       "subject": "Subject"
     },
     "committee": {
-      "title": "Managing committee"
+      "title": "Managing committee",
+      "window": {
+        "open": "Details of {name}",
+        "close": "Close",
+        "phone": "Mobile",
+        "presentAddress": "Present address",
+        "permanentAddress": "Permanent address",
+        "qualification": "Education",
+        "occupation": "Occupation"
+      }
     },
     "gallery": {
       "photos": "Photo gallery",
@@ -4726,7 +4737,7 @@
       "back": "Website settings",
       "title": "Managing committee on the website",
       "short": "Members' names, posts, photos, order",
-      "hint": "Shown on the home page and the \"Committee\" page, in this order. Photos are public (they are given for the website). Phone numbers show only when ticked.",
+      "hint": "Shown on the home page and the \"committee\" page, in this order. A card opens the member's details: photo, name, post, education, occupation; the phone number and addresses only when ticked. Photos are public (they are given for the website).",
       "heading": "Section heading",
       "headingPh": "Managing committee",
       "save": "Save",
@@ -4752,8 +4763,20 @@
         "name": "Enter the name (2–100 letters).",
         "post": "Enter the post, e.g. President.",
         "phone": "Enter a valid mobile number, e.g. 01712345678.",
-        "tooMany": "The list is full."
-      }
+        "tooMany": "The list is full.",
+        "qualification": "Keep the education under 120 characters",
+        "occupation": "Keep the occupation under 80 characters",
+        "address": "Keep the address under 300 characters"
+      },
+      "qualification": "Education",
+      "qualificationPh": "e.g. BA, MBA",
+      "occupation": "Occupation",
+      "occupationPh": "e.g. business",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "sameAddress": "Permanent address is the same",
+      "showAddress": "Show the addresses on the website",
+      "showAddressHint": "Addresses are personal: unticked, only the office sees them. Education and occupation are always shown."
     },
     "gallery": {
       "back": "Website settings",
@@ -7268,7 +7291,8 @@
     "pdsPdf": "PDS (PDF)",
     "requested": "Request sent to the office",
     "ask": "Send to the office",
-    "askRemove": "Yes, ask to remove"
+    "askRemove": "Yes, ask to remove",
+    "idCard": "ID card"
   },
   "staffPds": {
     "title": "Personal Data Sheet (PDS)",
@@ -7363,5 +7387,26 @@
     "requestsTitle": "My requests",
     "askHint": "Changes below are not saved directly: they go to the office as a request; you get an SMS when it is decided.",
     "menuItem": "My profile"
+  },
+  "staffIdCard": {
+    "teacherTitle": "Teacher ID card",
+    "staffTitle": "Staff ID card",
+    "designation": "Designation",
+    "cardNo": "ID no.",
+    "indexNo": "Index no.",
+    "subject": "Subject",
+    "blood": "Blood group",
+    "joined": "Joined",
+    "headTeacher": "Head teacher",
+    "issued": "Issued",
+    "info": "Details",
+    "dateOfBirth": "Date of birth",
+    "mobile": "Mobile",
+    "emergency": "Emergency",
+    "address": "Address",
+    "ifFound": "If found, please return this card to the address below.",
+    "phone": "Phone",
+    "none": "No working teacher or staff member for this choice.",
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file."
   }
 }

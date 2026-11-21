@@ -7,10 +7,15 @@ import { Phone } from "lucide-react";
 import type { SitePerson } from "@/server/school/site-people";
 import type { PublicCommittee } from "@/server/school/committee";
 import { fileUrl } from "@/server/storage";
+import { MemberWindow, type MemberWindowData } from "./member-window";
 import { ScrollRow } from "./scroll-row";
 
 /** What a card shows; `key` is the element id ("person-12", "member-3"); `href`: their own page (T11.6). */
-export type CardPerson = { key: string; name: string; sub: string; photo: string | null; phone: string | null; href?: string; subject?: string | null; degree?: string | null };
+export type CardPerson = {
+  key: string; name: string; sub: string; photo: string | null; phone: string | null; href?: string; subject?: string | null; degree?: string | null;
+  /** a committee member: the card opens their window (member-window.tsx) */
+  details?: Pick<MemberWindowData, "presentAddress" | "permanentAddress" | "qualification" | "occupation">;
+};
 
 export function staffCards(people: SitePerson[], bn: boolean): CardPerson[] {
   return people.map((p) => ({
@@ -19,10 +24,14 @@ export function staffCards(people: SitePerson[], bn: boolean): CardPerson[] {
   }));
 }
 export const memberCards = (members: PublicCommittee["members"]): CardPerson[] =>
-  members.map((m) => ({ key: `member-${m.id}`, name: m.name, sub: m.post, photo: m.photo, phone: m.phone }));
+  members.map((m) => ({
+    key: `member-${m.id}`, name: m.name, sub: m.post, photo: m.photo, phone: m.phone,
+    details: { presentAddress: m.presentAddress, permanentAddress: m.permanentAddress, qualification: m.qualification, occupation: m.occupation },
+  }));
 
 export async function PersonCard({ p }: { p: CardPerson }) {
   const t = await getTranslations("site.people");
+  const tw = await getTranslations("site.committee.window");
   const name = p.name;
   const photo = p.photo ? fileUrl(p.photo) : null;
   return (
@@ -35,10 +44,17 @@ export async function PersonCard({ p }: { p: CardPerson }) {
           <span className="text-3xl font-semibold text-[var(--site-main)]" aria-hidden>{[...name][0]}</span>
         )}
       </div>
-      <p className="mt-4 font-semibold leading-snug">
-        {/* the whole card opens the page (the phone stays its own link, above it) */}
-        {p.href ? <Link href={p.href} className="after:absolute after:inset-0 hover:underline">{name}</Link> : name}
-      </p>
+      {/* a div, not a p: the member's window (a dialog) can't sit inside a paragraph */}
+      <div className="mt-4 font-semibold leading-snug">
+        {/* the whole card opens the page or the window (the phone stays its own link, above it) */}
+        {p.details ? (
+          <MemberWindow
+            id={p.key}
+            m={{ name, post: p.sub, photo, phone: p.phone, ...p.details }}
+            labels={{ open: tw("open", { name }), close: tw("close"), phone: tw("phone"), presentAddress: tw("presentAddress"), permanentAddress: tw("permanentAddress"), qualification: tw("qualification"), occupation: tw("occupation") }}
+          />
+        ) : p.href ? <Link href={p.href} className="after:absolute after:inset-0 hover:underline">{name}</Link> : name}
+      </div>
       <p className="mt-1 text-sm text-[#56616D]">{p.sub}</p>
       {/* T11.6: a teacher's subject and qualification */}
       {p.subject && <p className="mt-2 text-sm"><span className="text-[#56616D]">{t("subject")}: </span><span className="font-medium text-[var(--site-main)]">{p.subject}</span></p>}

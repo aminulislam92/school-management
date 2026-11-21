@@ -1,6 +1,7 @@
 // The managing committee / governing body on the school's website (T6.8): members in the school's
 // order, each with a post, an optional photo (public: written for the website) and a phone number
-// shown only when ticked. Every change is audited.
+// shown only when ticked; their window on the website also shows the qualification and occupation,
+// and both addresses only when ticked. Every change is audited.
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { audit } from "@/server/audit";
@@ -9,7 +10,10 @@ import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
 import { MAX_MEMBERS, type MemberInput } from "./committee-schema";
 
-const select = { id: true, name: true, post: true, phone: true, showPhone: true, photoUrl: true } as const;
+const select = {
+  id: true, name: true, post: true, phone: true, showPhone: true, photoUrl: true,
+  qualification: true, occupation: true, presentAddress: true, permanentAddress: true, showAddress: true,
+} as const;
 const order = [{ sortOrder: "asc" as const }, { id: "asc" as const }];
 
 export function listMembers(sdb: SchoolDb) {
@@ -21,7 +25,11 @@ export async function publicCommittee(sdb: SchoolDb) {
   const [rows, site] = await Promise.all([listMembers(sdb), sdb.schoolWebsite.findFirst({ select: { committeeTitle: true } })]);
   return {
     title: site?.committeeTitle ?? null,
-    members: rows.map((m) => ({ id: m.id, name: m.name, post: m.post, photo: m.photoUrl, phone: m.showPhone ? m.phone : null })),
+    members: rows.map((m) => ({
+      id: m.id, name: m.name, post: m.post, photo: m.photoUrl, phone: m.showPhone ? m.phone : null,
+      qualification: m.qualification, occupation: m.occupation,
+      presentAddress: m.showAddress ? m.presentAddress : null, permanentAddress: m.showAddress ? m.permanentAddress : null,
+    })),
   };
 }
 export type PublicCommittee = Awaited<ReturnType<typeof publicCommittee>>;
@@ -41,7 +49,11 @@ export async function updateMember(sdb: SchoolDb, schoolId: number, id: number, 
   if (!before) return { ok: false as const };
   await sdb.$transaction(async (tx) => {
     await tx.committeeMember.updateMany({ where: { id }, data: input });
-    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "CommitteeMember", entityId: id, before: { name: before.name, post: before.post, phone: before.phone, showPhone: before.showPhone }, after: input });
+    const was = {
+      name: before.name, post: before.post, phone: before.phone, showPhone: before.showPhone, qualification: before.qualification,
+      occupation: before.occupation, presentAddress: before.presentAddress, permanentAddress: before.permanentAddress, showAddress: before.showAddress,
+    };
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "CommitteeMember", entityId: id, before: was, after: input });
   });
   return { ok: true as const };
 }

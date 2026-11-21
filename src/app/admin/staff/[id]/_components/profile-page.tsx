@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, FileDown } from "lucide-react";
+import { ArrowLeft, FileDown, IdCard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getSchoolDb } from "@/lib/tenant";
@@ -31,7 +31,10 @@ export async function ProfileHead({ p }: { p: Profile }) {
           <ArrowLeft className="size-4" />
           {t("back")}
         </Link>
-        <PdsLink staffId={p.id} label={tp("pdsPdf")} />
+        <div className="flex flex-wrap gap-2">
+          {p.isActive && <IdCardLink staffId={p.id} label={tp("idCard")} />}
+          <PdsLink staffId={p.id} label={tp("pdsPdf")} />
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold" id="staff-name">{bn ? (p.nameBn ?? p.nameEn) : p.nameEn}</h1>
@@ -41,6 +44,15 @@ export async function ProfileHead({ p }: { p: Profile }) {
       <p className="text-sm text-muted-foreground">{p.designation} · {p.phone}</p>
       <ProfileTabs staffId={p.id} />
     </div>
+  );
+}
+
+/** Their ID card (front above back, A4 landscape), opened in a new tab; active staff only. */
+export function IdCardLink({ staffId, label }: { staffId: number; label: string }) {
+  return (
+    <a href={`/api/pdf/staff-id-cards?staffId=${staffId}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="staff-id-card">
+      <IdCard className="size-4" />{label}
+    </a>
   );
 }
 

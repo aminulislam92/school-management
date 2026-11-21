@@ -46,7 +46,8 @@ type Options = {
 
 type Card = IdCardData["cards"][number];
 
-const CSS = `
+/** Shared with the staff cards (staff-id-cards.ts): the same size, colours and parts. */
+export const ID_CARD_CSS = `
 /* No letter-spacing anywhere: it pulls Bangla conjuncts and vowel signs apart. */
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -172,6 +173,6 @@ export function idCardsHtml(o: Options): string {
     pages.push(html`<div class="sheet">${batch.map((c) => html`<div class="pair">${front(c, o)}${back(c, o)}</div>`)}</div>`);
   }
   return String(html`<!doctype html>
-<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(CSS)}</style></head>
+<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(ID_CARD_CSS)}</style></head>
 <body>${pages}</body></html>`);
 }

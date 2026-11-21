@@ -660,6 +660,13 @@ model CommitteeMember {
   phone     String?  @db.VarChar(20)
   showPhone Boolean  @default(false)
   photoUrl  String?
+  // shown in the member's window on the website (T6.8): what they do and what they studied always,
+  // both addresses only when ticked (they are personal)
+  qualification    String? @db.VarChar(120)
+  occupation       String? @db.VarChar(80)
+  presentAddress   String? @db.VarChar(300)
+  permanentAddress String? @db.VarChar(300)
+  showAddress      Boolean @default(false)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
