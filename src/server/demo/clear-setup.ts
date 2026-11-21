@@ -104,6 +104,12 @@ export async function clearSetup(db: PrismaClient, schoolId: number, what: Setup
           await tx.marksExtension.deleteMany({ where: staffIn });
           await tx.leaveRequest.deleteMany({ where: staffIn });
           await tx.leaveOpening.deleteMany({ where: staffIn });
+          // the profile's rows (T11.1) go with the staff row too (cascade); said here so it's plain
+          await tx.staffEducation.deleteMany({ where: staffIn });
+          await tx.staffTraining.deleteMany({ where: staffIn });
+          await tx.staffExperience.deleteMany({ where: staffIn });
+          await tx.staffDocument.deleteMany({ where: staffIn });
+          await tx.staffChangeRequest.deleteMany({ where: staffIn });
           await tx.staff.deleteMany({ where: { id: { in: s.staffIds } } });
         }
         if (s.userIds.length) {
@@ -130,6 +136,9 @@ export async function clearSetup(db: PrismaClient, schoolId: number, what: Setup
           await tx.studentLeave.updateMany(by("requestedById"));
           await tx.studentLeave.updateMany(by("decidedById"));
           await tx.leaveOpening.updateMany(by("createdById"));
+          await tx.staffDocument.updateMany(by("uploadedById"));
+          await tx.staffChangeRequest.updateMany(by("requestedById"));
+          await tx.staffChangeRequest.updateMany(by("decidedById"));
           await tx.auditLog.updateMany({ where: { userId: { in: s.userIds } }, data: { userId: null } });
           await tx.scanPairing.deleteMany({ where: { userId: { in: s.userIds } } });
           await tx.passwordReset.deleteMany({ where: { userId: { in: s.userIds } } });
