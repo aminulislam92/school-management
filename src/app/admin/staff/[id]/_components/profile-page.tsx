@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, FileDown, IdCard } from "lucide-react";
+import { ArrowLeft, Award, FileDown, IdCard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getSchoolDb } from "@/lib/tenant";
@@ -34,6 +34,9 @@ export async function ProfileHead({ p }: { p: Profile }) {
         <div className="flex flex-wrap gap-2">
           {p.isActive && <IdCardLink staffId={p.id} label={tp("idCard")} />}
           <PdsLink staffId={p.id} label={tp("pdsPdf")} />
+          <Link href={`/admin/staff/${p.id}/certificate`} className={buttonVariants({ size: "sm", variant: "outline" })} id="staff-certificate">
+            <Award className="size-4" />{tp("certificate")}
+          </Link>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

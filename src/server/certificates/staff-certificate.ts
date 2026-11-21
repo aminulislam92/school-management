@@ -27,19 +27,21 @@ export async function issueStaffCertificate(sdb: SchoolDb, schoolId: number, sta
   if (!s.joiningDate) return { ok: false as const, error: "noJoining" as const };
   const today = toDhakaYmd(now);
   const joined = ymdOf(s.joiningDate);
-  // working now: no last day; someone who left: the office gives it (an experience certificate only)
-  const working = s.isActive && !input.until;
-  if (input.kind === "STAFF_SERVICE" && !working) return { ok: false as const, error: (s.isActive ? "untilService" : "notWorking") as "untilService" | "notWorking" };
-  if (!working && !input.until) return { ok: false as const, error: "untilNeeded" as const };
-  if (input.until && (input.until > today || input.until < joined)) return { ok: false as const, error: "until" as const };
-  const length = span(joined, input.until ?? today);
+  // working now: counted to today (a last day is not taken); someone who left: the office gives
+  // their last working day, and only an experience certificate is possible
+  const working = s.isActive;
+  const until = working ? null : input.until;
+  if (input.kind === "STAFF_SERVICE" && !working) return { ok: false as const, error: "notWorking" as const };
+  if (!working && !until) return { ok: false as const, error: "untilNeeded" as const };
+  if (until && (until > today || until < joined)) return { ok: false as const, error: "until" as const };
+  const length = span(joined, until ?? today);
   const r = await issueCertificate(sdb, schoolId, {
     kind: input.kind, staffId, name: s.nameBn ?? s.nameEn,
     data: {
       nameBn: s.nameBn, nameEn: s.nameEn, fatherName: s.fatherName, motherName: s.motherName, dateOfBirth: s.dateOfBirth ? ymdOf(s.dateOfBirth) : null,
       designation: s.designation, teacher: s.category === "TEACHER", employmentType: s.employmentType, indexNo: s.mpo ? s.indexNo : null,
       mainSubject: s.category === "TEACHER" && s.mainSubject ? { nameBn: s.mainSubject.nameBn, nameEn: s.mainSubject.nameEn } : null,
-      joiningDate: joined, until: input.until, working, years: length?.years ?? 0, months: length?.months ?? 0,
+      joiningDate: joined, until, working, years: length?.years ?? 0, months: length?.months ?? 0,
       purpose: input.purpose || null, conduct: input.conduct || null,
     },
   }, actorId, now);

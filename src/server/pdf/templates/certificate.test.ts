@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
-import { certificateHtml, type TcData } from "./certificate";
+import { certificateHtml, type StaffCertificateData, type TcData } from "./certificate";
 
 const tc = (o: Partial<TcData> = {}): TcData => ({
   studentCode: "2026-0007", nameBn: "রাকিব <হাসান>", nameEn: "Rakib Hasan", fatherName: "আব্দুল করিম", motherName: null, fatherNameEn: null, motherNameEn: null,
@@ -72,6 +72,42 @@ describe("studying and character certificates HTML (T13.5)", () => {
   it("character: 'is' while studying, 'was' for a former student", () => {
     expect(page("CHARACTER", data({ studying: true })).includes("[character.textNow:")).toBe(true);
     expect(page("CHARACTER", data({ studying: false })).includes("[character.textBefore:")).toBe(true);
+  });
+});
+
+describe("staff experience and service certificates HTML (T13.6)", () => {
+  const data = (o: Partial<StaffCertificateData> = {}): StaffCertificateData => ({
+    nameBn: "মো. করিম <উদ্দিন>", nameEn: "Md. Karim Uddin", fatherName: "আব্দুল জব্বার", motherName: null, dateOfBirth: "1985-02-01",
+    designation: "সহকারী শিক্ষক", teacher: true, employmentType: "PERMANENT", indexNo: "N123456", mainSubject: { nameBn: "গণিত", nameEn: "Mathematics" },
+    joiningDate: "2015-01-01", until: null, working: true, years: 11, months: 5, purpose: null, conduct: null, ...o,
+  });
+  const make = (kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE", d: StaffCertificateData) =>
+    certificateHtml({
+      kind, data: d, number: kind === "STAFF_SERVICE" ? "SRV/2026/0001" : "EXP/2026/0001", issuedAt: "2026-06-10",
+      school: { nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: null, phone: null, address: "", logo: null, signature: null },
+      qrSvg: "<svg></svg>", verifyUrl: "http://x/verify/1-a", duplicate: false, cancelled: false, bn: true, fontCss: "", t, date: (ymd) => `d:${ymd}`, number_: String, gpa: String,
+    });
+
+  it("experience while working: the name (escaped), designation, type, joining day, length, subject, index", () => {
+    const h = make("STAFF_EXPERIENCE", data());
+    for (const s of ["EXP/2026/0001", "[staffExperience.title]", "[staffExperience.textNow:", "<b>মো. করিম &lt;উদ্দিন&gt;</b>", "<b>সহকারী শিক্ষক</b>", "<b>[employment.PERMANENT]</b>", "<b>d:2015-01-01</b>", "<b>[staff.length:11|5]</b>", "<b>গণিত</b>", "<b>N123456</b>", "<b>[staff.conductDefault]</b>", "Md. Karim Uddin", "[staff.wish]"]) {
+      expect([s, h.includes(s)]).toEqual([s, true]);
+    }
+  });
+
+  it("experience after leaving says 'worked' to the last day; no subject or index for others; the purpose", () => {
+    const h = make("STAFF_EXPERIENCE", data({ working: false, until: "2025-12-31", mainSubject: null, indexNo: null, teacher: false, employmentType: null, purpose: "নতুন চাকরি" }));
+    for (const s of ["[staffExperience.textBefore:", "<b>d:2025-12-31</b>", "<b>[employment.none]</b>", "<b>নতুন চাকরি</b>", "[staff.until]"]) {
+      expect([s, h.includes(s)]).toEqual([s, true]);
+    }
+    expect([h.includes("[staff.subject:"), h.includes("[staff.index:")]).toEqual([false, false]);
+  });
+
+  it("service certificate: its own title and text", () => {
+    const h = make("STAFF_SERVICE", data({ conduct: "প্রশংসনীয়" }));
+    for (const s of ["SRV/2026/0001", "[staffService.title]", "[staffService.text:", "<b>প্রশংসনীয়</b>"]) {
+      expect([s, h.includes(s)]).toEqual([s, true]);
+    }
   });
 });
 

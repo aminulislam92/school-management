@@ -7302,7 +7302,8 @@
     "requested": "Request sent to the office",
     "ask": "Send to the office",
     "askRemove": "Yes, ask to remove",
-    "idCard": "ID card"
+    "idCard": "ID card",
+    "certificate": "Certificate"
   },
   "staffPds": {
     "title": "Personal Data Sheet (PDS)",
@@ -7455,7 +7456,6 @@
     "headTeacher": "Head teacher",
     "duplicateMark": "DUPLICATE",
     "cancelledMark": "CANCELLED",
-    "notYet": "This kind of certificate can't be printed yet.",
     "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file.",
     "tc": {
       "title": "Transfer Certificate",
@@ -7504,7 +7504,40 @@
       "textNow": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a student of class {class} ({session}) at this institution, roll no. {roll}. To my knowledge they take no part in any activity against the state or society; their conduct is {conduct}.",
       "textBefore": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a former student of this institution, last in class {class} in session {session}. To my knowledge they took no part in any activity against the state or society; their conduct while here was {conduct}."
     },
-    "purpose": "Purpose: {purpose}."
+    "purpose": "Purpose: {purpose}.",
+    "staffExperience": {
+      "title": "Experience Certificate",
+      "subtitle": "অভিজ্ঞতা সনদ",
+      "textNow": "This is to certify that {name}, father: {father}, mother: {mother}, has been working at this institution as {type} {designation} since {joined}. Up to today, their service here is {length}.",
+      "textBefore": "This is to certify that {name}, father: {father}, mother: {mother}, worked at this institution as {type} {designation} from {joined} to {until}. Their service here was {length}."
+    },
+    "staffService": {
+      "title": "Service Certificate",
+      "subtitle": "চাকরির প্রত্যয়নপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, has been working at this institution as {type} {designation} since {joined}."
+    },
+    "staff": {
+      "length": "{years, plural, one {# year} other {# years}} {months, plural, one {# month} other {# months}}",
+      "subject": "They teach {subject}.",
+      "index": "Their MPO index number is {index}.",
+      "conduct": "Their conduct and work during service have been {conduct}.",
+      "conductDefault": "satisfactory",
+      "wish": "I wish them every success.",
+      "designation": "Designation",
+      "type": "Employment",
+      "joined": "Joined",
+      "until": "Last working day",
+      "lengthNow": "Length of service",
+      "dob": "Date of birth",
+      "indexNo": "Index no."
+    },
+    "employment": {
+      "PERMANENT": "permanent",
+      "TEMPORARY": "temporary",
+      "PART_TIME": "part-time",
+      "GUEST": "guest",
+      "none": "regular"
+    }
   },
   "testimonialPage": {
     "back": "Back to the profile",
@@ -7576,6 +7609,46 @@
       "notFound": "Student not found.",
       "notStudying": "This student isn't studying now: no studying certificate.",
       "wrongPerson": "This certificate isn't for this student."
+    }
+  },
+  "staffCertificatePage": {
+    "back": "Back to the profile",
+    "title": "{name}: experience / service certificate",
+    "joined": "joined",
+    "inactive": "no longer working",
+    "saved": "The certificate is saved; print it from the list below.",
+    "given": "Certificates given",
+    "cancelled": "cancelled",
+    "kind": "Which certificate",
+    "kinds": {
+      "STAFF_EXPERIENCE": "Experience certificate",
+      "STAFF_SERVICE": "Service certificate"
+    },
+    "hints": {
+      "STAFF_EXPERIENCE": "With the length of service from the joining date to today.",
+      "STAFF_SERVICE": "Working at this institution now — for a bank, a visa and the like."
+    },
+    "inactiveHint": "They no longer work here, so only an experience certificate can be given: enter the last working day.",
+    "until": "Last working day",
+    "untilHint": "The day they last worked here; the length of service is counted to it.",
+    "conduct": "Conduct and work",
+    "conductHint": "satisfactory",
+    "purpose": "What it is for (optional)",
+    "purposeHint": "e.g. a new job application",
+    "submit": "Save the certificate",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "note": "Name, parents, designation, employment type, joining date, subject and index come from the profile; fix the profile first if something is wrong. Once saved, the certificate is in the register with its number.",
+    "errors": {
+      "kind": "Choose the kind of certificate.",
+      "until": "The last working day can't be before joining or in the future.",
+      "untilNeeded": "Enter the last working day.",
+      "purpose": "Keep it within 100 characters.",
+      "conduct": "Keep it within 60 characters.",
+      "notFound": "Staff member not found.",
+      "noJoining": "The profile has no joining date: add it on the \"Job\" tab first.",
+      "notWorking": "They no longer work here: a service certificate can't be given.",
+      "wrongPerson": "This certificate isn't for this person."
     }
   }
 }

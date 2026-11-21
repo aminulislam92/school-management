@@ -1,7 +1,8 @@
 "use server";
 
 // Certificates given from a student's profile (T13.4: the testimonial; T13.5: the studying and
-// character certificates). certificate.print and the
+// character certificates; T13.6: a staff member's experience/service certificate, from their
+// profile under staff.manage). certificate.print and the
 // plan's certificates module; the student is this school's (loaded through sdb). After saving,
 // the profile lists it with its print link.
 import { revalidatePath } from "next/cache";
@@ -10,6 +11,8 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission, requireFeature } from "@/server/auth/dal";
 import { issueAttestation } from "./attestation";
+import { issueStaffCertificate } from "./staff-certificate";
+import { StaffCertificateInput, staffCertificateValues } from "./staff-certificate-schema";
 import { AttestationInput, attestationValues } from "./attestation-schema";
 import { issueTestimonial } from "./testimonial";
 import { testimonialInput, testimonialValues } from "./testimonial-schema";
@@ -50,4 +53,22 @@ export async function issueAttestationAction(studentId: number, _prev: Certifica
   if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
   revalidatePath(`/admin/students/${studentId}`);
   redirect(`/admin/students/${studentId}?saved=certificate`);
+}
+
+/** A staff member's experience or service certificate (T13.6). Bound on the page: issueStaffCertificateAction.bind(null, staffId). */
+export async function issueStaffCertificateAction(staffId: number, _prev: CertificateFormState, formData: FormData): Promise<CertificateFormState> {
+  const user = await assertPermission("staff.manage"); // the staff record is the office head's (like the PDS)
+  await requireFeature("certificates");
+  const values = staffCertificateValues(formData);
+  const parsed = StaffCertificateInput.safeParse(values);
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const i of parsed.error.issues) errors[String(i.path[0] ?? "form")] ??= i.message;
+    return { errors, values, at: Date.now() };
+  }
+  const { school, sdb } = await getSchoolDb();
+  const r = await issueStaffCertificate(sdb, school.id, staffId, parsed.data, user.id);
+  if (!r.ok) return { errors: { [r.error === "until" || r.error === "untilNeeded" ? "until" : "form"]: r.error }, values, at: Date.now() };
+  revalidatePath(`/admin/staff/${staffId}/certificate`);
+  redirect(`/admin/staff/${staffId}/certificate?saved=1`);
 }

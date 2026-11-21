@@ -196,6 +196,15 @@ function tcBody(o: Options & { kind: "TC" }): SafeHtml {
 <p class="wish">${t("tc.wish")}</p>`;
 }
 
+function bodyOf(o: Options): SafeHtml {
+  switch (o.kind) {
+    case "TC": return tcBody(o);
+    case "TESTIMONIAL": return testimonialBody(o);
+    case "STUDYING": case "CHARACTER": return attestationBody(o);
+    case "STAFF_EXPERIENCE": case "STAFF_SERVICE": return staffBody(o);
+  }
+}
+
 export function certificateHtml(o: Options): string {
   const { school: s, t, bn } = o;
   const meta = [s.address, s.eiin ? `EIIN: ${s.eiin}` : null, s.phone].filter(Boolean).join(" · ");
@@ -208,7 +217,7 @@ export function certificateHtml(o: Options): string {
     <div class="meta">${meta}</div>
   </div>
   <div class="row"><span>${t("number")}: <b>${o.number}</b></span><span>${t("date")}: <b>${o.date(o.issuedAt)}</b></span></div>
-  ${o.kind === "TC" ? tcBody(o) : o.kind === "TESTIMONIAL" ? testimonialBody(o) : o.kind === "STAFF_EXPERIENCE" || o.kind === "STAFF_SERVICE" ? staffBody(o) : attestationBody(o)}
+  ${bodyOf(o)}
   <div class="foot">
     <div class="qr">${trusted(o.qrSvg)}<div>${t("scan")}</div><div class="url">${o.verifyUrl}</div></div>
     <div class="sign">
