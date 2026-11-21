@@ -99,7 +99,8 @@
       "superSettings": "Platform settings",
       "boardExams": "Board exams (irregular)",
       "leave": "Leave",
-      "studentLeave": "Student leave"
+      "studentLeave": "Student leave",
+      "certificates": "Certificate register"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -7702,6 +7703,52 @@
       "max150": "Keep it within 150 characters.",
       "max60": "Keep it within 60 characters.",
       "kind": "Unknown certificate kind."
+    }
+  },
+  "certificateRegister": {
+    "title": "Certificate register",
+    "hint": "Every certificate given, newest first. Click a number to print it again (from the second print it says \"duplicate\"). Cancel a wrong one with a reason — it can't be deleted.",
+    "kind": "Kind",
+    "year": "Year",
+    "status": "Status",
+    "all": "All",
+    "search": "Search",
+    "searchHint": "Number or name",
+    "settings": "Wording and numbers",
+    "count": "{n, plural, one {# certificate} other {# certificates}}",
+    "empty": "No certificates yet. Give one from a student's or staff member's profile.",
+    "noMatch": "No certificate matches.",
+    "cols": {
+      "number": "Number",
+      "kind": "Kind",
+      "name": "Name",
+      "issued": "Given",
+      "by": "Given by",
+      "prints": "Prints",
+      "status": "Status",
+      "cancelled": "Cancelled at",
+      "reason": "Reason"
+    },
+    "statuses": {
+      "ISSUED": "Valid",
+      "CANCELLED": "Cancelled"
+    },
+    "print": "Print",
+    "tcHint": "To cancel a TC, take the TC back from the profile",
+    "cancel": "Cancel",
+    "reasonHint": "Reason (e.g. the name is misspelt)",
+    "reasonFor": "Reason to cancel {number}",
+    "cancelConfirm": "Cancel it",
+    "cancelling": "Cancelling...",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "errors": {
+      "reason": "Give a reason (at least 3 letters, up to 300).",
+      "cancelled": "It was already cancelled.",
+      "notFound": "Certificate not found.",
+      "tc": "Take the TC back from the student's profile; that cancels its certificate."
     }
   }
 }

@@ -11,6 +11,7 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission, requireFeature } from "@/server/auth/dal";
 import { issueAttestation } from "./attestation";
+import { cancelCertificate } from "./register";
 import { issueStaffCertificate } from "./staff-certificate";
 import { StaffCertificateInput, staffCertificateValues } from "./staff-certificate-schema";
 import { AttestationInput, attestationValues } from "./attestation-schema";
@@ -71,4 +72,16 @@ export async function issueStaffCertificateAction(staffId: number, _prev: Certif
   if (!r.ok) return { errors: { [r.error === "until" || r.error === "untilNeeded" ? "until" : "form"]: r.error }, values, at: Date.now() };
   revalidatePath(`/admin/staff/${staffId}/certificate`);
   redirect(`/admin/staff/${staffId}/certificate?saved=1`);
+}
+
+/** T13.8: cancel a wrong certificate from the register, with a reason (never deleted). Bound: cancelCertificateAction.bind(null, id). */
+export async function cancelCertificateAction(id: number, _prev: CertificateFormState, formData: FormData): Promise<CertificateFormState & { ok?: boolean }> {
+  const user = await assertPermission("certificate.cancel");
+  await requireFeature("certificates");
+  const values = { reason: String(formData.get("reason") ?? "") };
+  const { school, sdb } = await getSchoolDb();
+  const r = await cancelCertificate(sdb, school.id, id, values.reason, user.id);
+  if (!r.ok) return { errors: { [r.error === "reason" ? "reason" : "form"]: r.error }, values, at: Date.now() };
+  revalidatePath("/admin/certificates");
+  return { ok: true, at: Date.now() };
 }

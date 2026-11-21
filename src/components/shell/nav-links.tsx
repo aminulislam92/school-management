@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Award,
   UserPlus,
   Contact,
   CalendarCheck,
@@ -58,6 +59,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   academic: GraduationCap,
   settings: Settings,
   audit: History,
+  certificate: Award,
   schools: School,
   plans: Package,
   subscriptions: CreditCard,

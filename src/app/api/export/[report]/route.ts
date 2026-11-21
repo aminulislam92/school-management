@@ -10,6 +10,7 @@ import type { PlanFeature } from "@/server/super/plan-schema";
 import { can, type Permission } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { boardCandidatesWorkbook } from "@/server/export/board";
+import { certificatesWorkbook } from "@/server/export/certificates";
 import { expensesWorkbook } from "@/server/export/expenses";
 import { admissionApplicationsWorkbook, attendanceMonthWorkbook, auditLogWorkbook, guardiansWorkbook, leaveBalancesWorkbook, leaveRegisterWorkbook, smsLogWorkbook, staffAttendanceWorkbook, staffWorkbook } from "@/server/export/lists";
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
@@ -39,6 +40,7 @@ const REPORTS = {
   "audit-log": { permission: "audit.read", build: auditLogWorkbook },
   "admission-applications": { permission: "admission.manage", build: admissionApplicationsWorkbook }, // ?circular=&class=&status=&q=
   "board-candidates": { permission: "student.write", build: boardCandidatesWorkbook }, // ?exam=&year=&kind=&stage=&fee=&q=
+  certificates: { permission: "certificate.print", build: certificatesWorkbook, feature: "certificates" }, // ?kind=&year=&status=&q= (T13.8)
 } satisfies Record<string, { permission: Permission; build: Build; feature?: PlanFeature }>;
 
 export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {

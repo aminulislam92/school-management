@@ -25,6 +25,7 @@ export type NavIcon =
   | "academic"
   | "settings"
   | "audit"
+  | "certificate"
   | "schools"
   | "plans"
   | "subscriptions";

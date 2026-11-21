@@ -90,12 +90,14 @@ export async function recordPrint(sdb: SchoolDb, schoolId: number, id: number, a
   return { duplicate: c.printCount > 0, cancelled: c.status === "CANCELLED" };
 }
 
-export async function cancelCertificate(sdb: SchoolDb, schoolId: number, id: number, rawReason: string, actorId: number, now = new Date()): Promise<{ ok: true } | { ok: false; error: "reason" | "notFound" | "cancelled" }> {
+export async function cancelCertificate(sdb: SchoolDb, schoolId: number, id: number, rawReason: string, actorId: number, now = new Date()): Promise<{ ok: true } | { ok: false; error: "reason" | "notFound" | "cancelled" | "tc" }> {
   const reason = cancelReason(rawReason);
   if (!reason) return { ok: false, error: "reason" };
-  const c = await sdb.certificate.findFirst({ where: { id }, select: { number: true, status: true } });
+  const c = await sdb.certificate.findFirst({ where: { id }, select: { number: true, status: true, kind: true } });
   if (!c) return { ok: false, error: "notFound" };
   if (c.status === "CANCELLED") return { ok: false, error: "cancelled" };
+  // a TC goes with the student's leaving: it is cancelled by taking the TC back (undoTc), never alone
+  if (c.kind === "TC") return { ok: false, error: "tc" };
   await sdb.$transaction((tx) => markCancelled(tx, schoolId, { id, number: c.number }, reason, actorId, now));
   return { ok: true };
 }
@@ -111,20 +113,29 @@ const listSelect = {
   issuedBy: { select: { staff: { select: { nameBn: true, nameEn: true } }, email: true, phone: true } },
 } as const;
 
+const registerWhere = (f: RegisterFilter): Prisma.CertificateWhereInput => ({
+  ...(f.kind ? { kind: f.kind } : {}),
+  ...(f.year ? { year: f.year } : {}),
+  ...(f.status ? { status: f.status } : {}),
+  ...(f.q ? { OR: [{ number: { contains: f.q } }, { name: { contains: f.q } }] } : {}),
+});
+
 /** The register: newest first, a page at a time; searched by number or name. */
 export async function listCertificates(sdb: SchoolDb, f: RegisterFilter) {
-  const where: Prisma.CertificateWhereInput = {
-    ...(f.kind ? { kind: f.kind } : {}),
-    ...(f.year ? { year: f.year } : {}),
-    ...(f.status ? { status: f.status } : {}),
-    ...(f.q ? { OR: [{ number: { contains: f.q } }, { name: { contains: f.q } }] } : {}),
-  };
+  const where = registerWhere(f);
   const [rows, total, years] = await Promise.all([
     sdb.certificate.findMany({ where, orderBy: [{ issuedAt: "desc" }, { id: "desc" }], skip: (f.page - 1) * REGISTER_PAGE, take: REGISTER_PAGE, select: listSelect }),
     sdb.certificate.count({ where }),
     sdb.certificate.groupBy({ by: ["year"], orderBy: { year: "desc" } }),
   ]);
   return { rows, total, years: years.map((y) => y.year) };
+}
+
+export const REGISTER_FILE_MAX = 5000;
+/** The same list for the Excel file (T13.8): all of it, up to REGISTER_FILE_MAX; `more` when cut. */
+export async function allCertificates(sdb: SchoolDb, f: RegisterFilter) {
+  const rows = await sdb.certificate.findMany({ where: registerWhere(f), orderBy: [{ issuedAt: "desc" }, { id: "desc" }], take: REGISTER_FILE_MAX + 1, select: listSelect });
+  return { rows: rows.slice(0, REGISTER_FILE_MAX), more: rows.length > REGISTER_FILE_MAX };
 }
 
 /** One certificate for printing: what it said, and its public code. */
