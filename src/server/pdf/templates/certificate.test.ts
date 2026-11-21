@@ -54,6 +54,27 @@ describe("testimonial HTML (T13.4)", () => {
   });
 });
 
+describe("studying and character certificates HTML (T13.5)", () => {
+  const data = (o: { studying: boolean; purpose?: string | null }) => ({
+    studentCode: "2026-0007", nameBn: "সাদিয়া", nameEn: "Sadia", fatherName: null, motherName: "রহিমা", fatherNameEn: null, motherNameEn: null, dateOfBirth: "2012-01-10", admissionDate: "2020-01-02",
+    class: { nameBn: "সপ্তম", nameEn: "Seven" }, section: "খ", roll: 12, group: null, session: "2026", conduct: null, purpose: null, ...o,
+  });
+  const page = (kind: "STUDYING" | "CHARACTER", d: ReturnType<typeof data>) => certificateHtml({
+    kind, data: d, number: "SC/2026/0001", issuedAt: "2026-06-10",
+    school: { nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: null, phone: null, address: "", logo: null, signature: null },
+    qrSvg: "<svg></svg>", verifyUrl: "http://x/verify/1-a", duplicate: false, cancelled: false, bn: true, fontCss: "", t, date: (ymd) => `d:${ymd}`, number_: String, gpa: (g) => g,
+  });
+  it("studying: the class, section, roll, session and code in bold; the purpose when given", () => {
+    const h = page("STUDYING", data({ studying: true, purpose: "উপবৃত্তি" }));
+    for (const s of ["[studying.title]", "[studying.text:", "<b>সপ্তম</b>", "<b>খ</b>", "<b>12</b>", "<b>2026-0007</b>", "<b>উপবৃত্তি</b>"]) expect([s, h.includes(s)]).toEqual([s, true]);
+    expect(page("STUDYING", data({ studying: true })).includes("[purpose:")).toBe(false);
+  });
+  it("character: 'is' while studying, 'was' for a former student", () => {
+    expect(page("CHARACTER", data({ studying: true })).includes("[character.textNow:")).toBe(true);
+    expect(page("CHARACTER", data({ studying: false })).includes("[character.textBefore:")).toBe(true);
+  });
+});
+
 let hasChrome = true;
 try {
   findChrome();

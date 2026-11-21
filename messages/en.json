@@ -1365,7 +1365,8 @@
     "certificates": "Certificates",
     "certificatePrint": "Print",
     "certificateCancelled": "Cancelled (printed with \"cancelled\")",
-    "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below."
+    "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below.",
+    "giveAttestation": "Studying / character"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -7491,7 +7492,19 @@
       "title": "Testimonial",
       "subtitle": "প্রশংসাপত্র",
       "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, passed the {exam} examination of {year} from this institution under the {board} Board in the {group} group, with GPA {gpa}. Roll no. {roll}, registration no. {reg}, session {session}. To my knowledge they took no part in any activity against the state or society. Their conduct while here was {conduct}."
-    }
+    },
+    "studying": {
+      "title": "Studying Certificate",
+      "subtitle": "প্রত্যয়নপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a regular student of class {class}, section {section}, session {session}, at this institution. Roll no. {roll}, ID {code}. To my knowledge their conduct is {conduct}."
+    },
+    "character": {
+      "title": "Character Certificate",
+      "subtitle": "চারিত্রিক সনদপত্র",
+      "textNow": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a student of class {class} ({session}) at this institution, roll no. {roll}. To my knowledge they take no part in any activity against the state or society; their conduct is {conduct}.",
+      "textBefore": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a former student of this institution, last in class {class} in session {session}. To my knowledge they took no part in any activity against the state or society; their conduct while here was {conduct}."
+    },
+    "purpose": "Purpose: {purpose}."
   },
   "testimonialPage": {
     "back": "Back to the profile",
@@ -7531,6 +7544,37 @@
       "gpa": "GPA is 1.00 to 5.00.",
       "conduct": "Keep the conduct under 60 characters.",
       "notFound": "Student not found.",
+      "wrongPerson": "This certificate isn't for this student."
+    }
+  },
+  "attestationPage": {
+    "back": "Back to the profile",
+    "title": "{name}: studying / character certificate",
+    "roll": "Roll",
+    "kind": "Which certificate",
+    "kinds": {
+      "STUDYING": "Studying certificate (studying now)",
+      "CHARACTER": "Character certificate"
+    },
+    "hints": {
+      "STUDYING": "Studying here now — class, section, roll and session come from the record.",
+      "CHARACTER": "The head's certificate of the student's conduct."
+    },
+    "notStudyingHint": "This student isn't studying now, so only a character certificate can be given (as a former student).",
+    "purpose": "What for (optional)",
+    "purposeHint": "e.g. opening a bank account",
+    "conduct": "Conduct",
+    "conductHint": "good",
+    "submit": "Save the certificate",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "note": "Everything comes from the student's record; correct the profile first if something is wrong. Saving puts it in the register with a number; print it from the profile's \"Certificates\" row.",
+    "errors": {
+      "kind": "Choose the kind.",
+      "purpose": "Keep it under 100 characters.",
+      "conduct": "Keep the conduct under 60 characters.",
+      "notFound": "Student not found.",
+      "notStudying": "This student isn't studying now: no studying certificate.",
       "wrongPerson": "This certificate isn't for this student."
     }
   }

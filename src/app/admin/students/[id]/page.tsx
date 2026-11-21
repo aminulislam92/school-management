@@ -130,6 +130,12 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     </a>
                   )}
                   {canPrint && (
+                    <Link href={`/admin/students/${p.id}/attestation`} className={buttonVariants({ variant: "ghost", size: "sm" })} id="give-attestation">
+                      <FileBadge className="size-4" />
+                      {t("giveAttestation")}
+                    </Link>
+                  )}
+                  {canPrint && (
                     <Link href={`/admin/students/${p.id}/testimonial`} className={buttonVariants({ variant: "ghost", size: "sm" })} id="give-testimonial">
                       <FileBadge className="size-4" />
                       {t("giveTestimonial")}

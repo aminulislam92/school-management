@@ -1,4 +1,5 @@
-// A certificate from the register (T13.3: the transfer certificate; T13.4: the testimonial) as an A4 page: the school's
+// A certificate from the register (T13.3: the transfer certificate; T13.4: the testimonial; T13.5:
+// the studying and character certificates) as an A4 page: the school's
 // letterhead, the number and date, the title, the text with the student's details filled in, a
 // small table of the facts, the QR that checks it (/verify/<code>), and the head's signature.
 // A second print says "duplicate" (অনুলিপি) across the page, a cancelled one "cancelled". The
@@ -23,7 +24,14 @@ export type TestimonialData = {
   dateOfBirth: string; exam: string; year: number; board: string; roll: string; regNo: string; session: string; group: string; gpa: string; conduct: string | null;
 };
 
-type Options = ({ kind: "TC"; data: TcData } | { kind: "TESTIMONIAL"; data: TestimonialData }) & {
+/** What a studying or character certificate keeps (src/server/certificates/attestation.ts). */
+export type AttestationData = {
+  studentCode: string; nameBn: string; nameEn: string; fatherName: string | null; motherName: string | null; fatherNameEn: string | null; motherNameEn: string | null;
+  dateOfBirth: string; admissionDate: string; studying: boolean;
+  class: Named; section: string | null; roll: number | null; group: Named; session: string | null; purpose: string | null; conduct: string | null;
+};
+
+type Options = ({ kind: "TC"; data: TcData } | { kind: "TESTIMONIAL"; data: TestimonialData } | { kind: "STUDYING" | "CHARACTER"; data: AttestationData }) & {
   number: string;
   issuedAt: string; // YYYY-MM-DD (Dhaka)
   school: CertificateSchool;
@@ -110,6 +118,27 @@ function testimonialBody(o: Options & { kind: "TESTIMONIAL" }): SafeHtml {
 <p class="wish">${t("tc.wish")}</p>`;
 }
 
+function attestationBody(o: Options & { kind: "STUDYING" | "CHARACTER" }): SafeHtml {
+  const { data: d, t, bn } = o;
+  const who = people(d, bn);
+  const k = o.kind === "STUDYING" ? "studying" : "character";
+  const values = {
+    ...who, dob: o.date(d.dateOfBirth), class: named(d.class, bn) ?? DASH, section: d.section ?? DASH, roll: d.roll === null ? DASH : o.number_(d.roll),
+    session: d.session ?? DASH, code: d.studentCode, admitted: o.date(d.admissionDate), conduct: d.conduct || t("tc.conductDefault"),
+  };
+  // a character certificate for a former student says "was", for one studying "is"
+  const rich = richText(o, o.kind === "STUDYING" ? "studying.text" : d.studying ? "character.textNow" : "character.textBefore", values);
+  return html`
+<div class="title"><b>${t(`${k}.title`)}</b><div>${t(`${k}.subtitle`)}</div></div>
+<p class="text">${rich} ${d.purpose ? richText(o, "purpose", { purpose: d.purpose }) : null}</p>
+<table class="facts">
+  <tr><td class="k">${t("studentId")}</td><td>${d.studentCode}</td><td class="k">${t("session")}</td><td>${d.session ?? DASH}</td></tr>
+  <tr><td class="k">${t("class")}</td><td>${named(d.class, bn) ?? DASH}${d.section ? ` · ${d.section}` : ""}</td><td class="k">${t("group")}</td><td>${named(d.group, bn) ?? DASH}</td></tr>
+  <tr><td class="k">${t("nameOther")}</td><td colspan="3">${bn ? d.nameEn : d.nameBn}</td></tr>
+</table>
+<p class="wish">${t("tc.wish")}</p>`;
+}
+
 function tcBody(o: Options & { kind: "TC" }): SafeHtml {
   const { data: d, t, bn } = o;
   const dash = DASH;
@@ -143,7 +172,7 @@ export function certificateHtml(o: Options): string {
     <div class="meta">${meta}</div>
   </div>
   <div class="row"><span>${t("number")}: <b>${o.number}</b></span><span>${t("date")}: <b>${o.date(o.issuedAt)}</b></span></div>
-  ${o.kind === "TC" ? tcBody(o) : testimonialBody(o)}
+  ${o.kind === "TC" ? tcBody(o) : o.kind === "TESTIMONIAL" ? testimonialBody(o) : attestationBody(o)}
   <div class="foot">
     <div class="qr">${trusted(o.qrSvg)}<div>${t("scan")}</div><div class="url">${o.verifyUrl}</div></div>
     <div class="sign">
