@@ -49,6 +49,9 @@ function browser(): Promise<Browser> {
       .launch({
         executablePath: findChrome(),
         headless: true,
+        // a busy machine (a CI runner starting Chrome for several test files) can take over the
+        // default 30 s just to start it; the first PDF waits a little longer rather than failing
+        timeout: 50_000,
         args: [
           "--disable-dev-shm-usage", // small /dev/shm in Docker
           "--font-render-hinting=none", // same letter shapes on every server
