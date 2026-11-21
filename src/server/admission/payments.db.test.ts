@@ -316,7 +316,7 @@ describe("Sonali Payment Gateway", () => {
     return { fetcher, seen };
   };
   const PAGE = { Status: "200", session_token: "SESS-1", RedirectToGateway: "https://spg.sonalibank.com.bd/SpgLanding/SESS-1" };
-  const paid = (invoice: string, amount = "500.00") => ({ TransactionStatus: "200", InvoiceNo: invoice, RequestAmount: amount, Currency: "BDT", TransactionId: "SPG777", ChargeAmount: "7.50" });
+  const paid = (invoice: string, amount = "500.00", trx = `SPG-${invoice}`) => ({ TransactionStatus: "200", InvoiceNo: invoice, RequestAmount: amount, Currency: "BDT", TransactionId: trx, ChargeAmount: "7.50" });
 
   it("create → SPG's page with the fee only (SPG adds its charge); the return's Mode proves nothing — only verify says paid", async () => {
     forgetSpgTokens();
@@ -346,7 +346,7 @@ describe("Sonali Payment Gateway", () => {
     const ok = spg({ verify: () => paid(pay.tranId!) });
     expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", ok.fetcher)).toEqual({ token: a.token, paid: true, waiting: false });
     expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", ok.fetcher)).toEqual({ token: a.token, paid: true, waiting: false });
-    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).toMatchObject({ status: "VERIFIED", trxId: "SPG777", note: null });
+    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).toMatchObject({ status: "VERIFIED", trxId: `SPG-${pay.tranId}`, note: null });
     expect((await app(a.id)).status).toBe("PAID");
   });
 
@@ -379,6 +379,16 @@ describe("Sonali Payment Gateway", () => {
     await db.admissionPayment.updateMany({ where: { applicationId: c.id, method: "SPG" }, data: { createdAt: new Date(now.getTime() - 3 * 24 * 3600_000) } });
     expect((await reconcileSpg(now, spg({ verify: () => ({}) }).fetcher)).expired).toBeGreaterThanOrEqual(1);
     expect(await db.admissionPayment.findFirstOrThrow({ where: { applicationId: c.id, method: "SPG" } })).toMatchObject({ status: "FAILED", note: "expired" });
+  });
+
+  it("one bank transaction can't pay a second try", async () => {
+    forgetSpgTokens();
+    const a = await apply(paidSeat);
+    await startGatewayPayment(sdb(), S, a.token, "http://x", { email: "x@y.z" }, "SPG", spg({ create: { ...PAGE, session_token: "SESS-9" } }).fetcher);
+    const pay = await db.admissionPayment.findFirstOrThrow({ where: { applicationId: a.id, method: "SPG" } });
+    const first = await db.admissionPayment.findFirstOrThrow({ where: { schoolId: S, method: "SPG", status: "VERIFIED" } });
+    expect(await finishSpgPayment(sdb(), S, pay.tranId!, "success", spg({ verify: () => paid(pay.tranId!, "500.00", first.trxId!) }).fetcher)).toEqual({ token: a.token, paid: false, waiting: false });
+    expect(await db.admissionPayment.findUniqueOrThrow({ where: { id: pay.id } })).toMatchObject({ status: "FAILED", note: "spg:trx used" });
   });
 
   it("a refused create is a gateway refusal; SPG off → off", async () => {

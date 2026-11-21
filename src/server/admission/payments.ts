@@ -371,6 +371,12 @@ export async function finishSpgPayment(sdb: SchoolDb, schoolId: number, tranId: 
   const answer = await verifySpgPayment(account, { session: p.valId ?? tranId, invoice: tranId }, fetcher);
   const out = spgOutcome(answer, expect);
   if (out === "paid") {
+    // one bank transaction pays one try only (AdmissionPayment's unique schoolId + method + trxId)
+    const used = await sdb.admissionPayment.findFirst({ where: { method: "SPG", trxId: answer!.trxId!.slice(0, 100), id: { not: p.id } }, select: { id: true } });
+    if (used) {
+      await sdb.admissionPayment.updateMany({ where: { id: p.id, status: { in: ["PENDING", "FAILED"] } }, data: { status: "FAILED", note: "spg:trx used" } });
+      return { token, paid: false, waiting: false };
+    }
     await markPaid(sdb, schoolId, p, { trxId: answer!.trxId }, now);
     return { token, paid: true, waiting: false };
   }

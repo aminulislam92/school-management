@@ -25,15 +25,26 @@ export async function reconcileSpg(now = new Date(), fetcher?: Fetcher) {
     db.feeOnlinePayment.findMany({ where: open, select: { schoolId: true, tranId: true }, take: 500 }),
   ]);
   let paid = 0;
+  let errors = 0;
+  // one try that goes wrong never stops the others (it is asked again next time)
+  const each = async <T,>(work: () => Promise<T>) => {
+    try {
+      return await work();
+    } catch (e) {
+      errors++;
+      console.error("[spg-reconcile]", e instanceof Error ? e.message : e);
+      return null;
+    }
+  };
   for (const p of adm) {
     if (!p.tranId) continue;
-    const r = await finishSpgPayment(forSchool(p.schoolId), p.schoolId, p.tranId, "job", fetcher, now);
+    const r = await each(() => finishSpgPayment(forSchool(p.schoolId), p.schoolId, p.tranId!, "job", fetcher, now));
     if (r?.paid) paid++;
   }
   const schools = new Map<number, { id: number; nameBn: string; nameEn: string }>();
   for (const p of fees) {
     const sdb = forSchool(p.schoolId);
-    const r = await finishFeeSpg(sdb, p.schoolId, p.tranId, "job", fetcher, now);
+    const r = await each(() => finishFeeSpg(sdb, p.schoolId, p.tranId, "job", fetcher, now));
     if (!r?.paid) continue;
     paid++;
     if (r.fresh && r.paymentId) {
@@ -48,5 +59,5 @@ export async function reconcileSpg(now = new Date(), fetcher?: Fetcher) {
     db.admissionPayment.updateMany({ where: old, data: { status: "FAILED", note: "expired" } }),
     db.feeOnlinePayment.updateMany({ where: old, data: { status: "FAILED", note: "expired" } }),
   ]);
-  return { asked: adm.length + fees.length, paid, expired: a.count + f.count };
+  return { asked: adm.length + fees.length, paid, errors, expired: a.count + f.count };
 }
