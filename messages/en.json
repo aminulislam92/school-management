@@ -569,7 +569,8 @@
     "general": "General",
     "lateFees": "Late fees",
     "website": "Website",
-    "payments": "Online payments"
+    "payments": "Online payments",
+    "certificates": "Certificates"
   },
   "sessions": {
     "title": "Academic sessions",
@@ -7649,6 +7650,58 @@
       "noJoining": "The profile has no joining date: add it on the \"Job\" tab first.",
       "notWorking": "They no longer work here: a service certificate can't be given.",
       "wrongPerson": "This certificate isn't for this person."
+    }
+  },
+  "certificateSettings": {
+    "title": "Certificate wording and numbers",
+    "hint": "Make each certificate's main sentence, the number's first part and the letterhead your own. Left empty, the default wording is used.",
+    "letterhead": "Letterhead and signature",
+    "letterheadHint": "Change the logo and the head teacher's signature image on the <link>school profile</link>. Here: a line under the name and who signs (designation).",
+    "fields": {
+      "noteBn": "Line under the name (Bangla)",
+      "noteEn": "Line under the name (English)",
+      "signerBn": "Signer's designation (Bangla)",
+      "signerEn": "Signer's designation (English)"
+    },
+    "placeholders": {
+      "noteBn": "যেমন: স্থাপিত: ১৯৬৮ খ্রি.",
+      "noteEn": "e.g. Estd. 1968",
+      "signerBn": "প্রধান শিক্ষক",
+      "signerEn": "Head teacher"
+    },
+    "prefix": "Number's first part",
+    "prefixHint": "Capital English letters, digits and \"-\" (up to 10). The next certificate's number will be like {sample}. The count goes on as before.",
+    "variants": {
+      "CHARACTER": {
+        "textNow": "For a student studying now",
+        "textBefore": "For a former student"
+      },
+      "STAFF_EXPERIENCE": {
+        "textNow": "Still working",
+        "textBefore": "Has left"
+      }
+    },
+    "placeholdersHint": "The {count} placeholders it may use (printed in bold):",
+    "lang": {
+      "bn": "বাংলা",
+      "en": "English"
+    },
+    "startFromDefault": "Start from the default",
+    "emptyIsDefault": "Empty = the default wording",
+    "default": "Default",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved. New certificates use it; ones already given stay as they were.",
+    "errors": {
+      "prefix": "Start with a capital English letter, then letters, digits or \"-\" (up to 10).",
+      "short": "Too short (at least 20 characters).",
+      "long": "Keep it within {max, number} characters.",
+      "braces": "\"'{'\" and \"'}'\" are only for placeholders, like '{'name'}'.",
+      "unknown": "'{'{name}'}' isn't one of this certificate's placeholders.",
+      "noName": "It must have '{'name'}' (whose certificate).",
+      "max150": "Keep it within 150 characters.",
+      "max60": "Keep it within 60 characters.",
+      "kind": "Unknown certificate kind."
     }
   }
 }

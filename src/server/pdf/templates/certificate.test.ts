@@ -111,6 +111,32 @@ describe("staff experience and service certificates HTML (T13.6)", () => {
   });
 });
 
+describe("the school's own wording and letterhead (T13.7)", () => {
+  it("its own sentence in the page's language, values in bold and escaped; the line under the name and the signer", () => {
+    const h = certificateHtml({
+      kind: "TC", data: tc(), number: "CLC/2026/0001", issuedAt: "2026-06-10",
+      custom: { text: { bn: "প্রত্যয়ন <করা> হলো যে {name} ({father}) {left} তারিখে চলে গেছে।" } },
+      school: { nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: null, phone: null, address: "", logo: null, signature: null, note: "স্থাপিত: ১৯৬৮", signer: "অধ্যক্ষ" },
+      qrSvg: "<svg></svg>", verifyUrl: "http://x/verify/1-a", duplicate: false, cancelled: false, bn: true, fontCss: "", t, date: (ymd) => `d:${ymd}`, number_: String, gpa: String,
+    });
+    for (const s of ["প্রত্যয়ন &lt;করা&gt; হলো যে <b>রাকিব &lt;হাসান&gt;</b> (<b>আব্দুল করিম</b>) <b>d:2026-06-10</b> তারিখে চলে গেছে।", '<div class="note">স্থাপিত: ১৯৬৮</div>', '<div class="line">অধ্যক্ষ</div>']) {
+      expect([s, h.includes(s)]).toEqual([s, true]);
+    }
+    expect([h.includes("[tc.text"), h.includes("[headTeacher]")]).toEqual([false, false]);
+  });
+
+  it("no sentence for this language: the default wording", () => {
+    const h = make();
+    expect(h.includes("[tc.text:")).toBe(true);
+    const en = certificateHtml({
+      kind: "TC", data: tc(), number: "TC/2026/0001", issuedAt: "2026-06-10", custom: { text: { bn: "প্রত্যয়ন করা হলো যে {name} চলে গেছে।" } },
+      school: { nameBn: "ডেমো", nameEn: "Demo", eiin: null, phone: null, address: "", logo: null, signature: null },
+      qrSvg: "<svg></svg>", verifyUrl: "http://x", duplicate: false, cancelled: false, bn: false, fontCss: "", t, date: String, number_: String, gpa: String,
+    });
+    expect([en.includes("[tc.text:"), en.includes("প্রত্যয়ন")]).toEqual([true, false]);
+  });
+});
+
 let hasChrome = true;
 try {
   findChrome();

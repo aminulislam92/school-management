@@ -10,7 +10,8 @@ import { toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { nextNumber } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
-import { cancelReason, CERTIFICATE_PREFIX, certificateCounterKey, formatCertificateNumber, type RegisterFilter, STAFF_KINDS } from "./certificate-schema";
+import { settingFor } from "./certificate-settings";
+import { cancelReason, certificateCounterKey, formatCertificateNumber, type RegisterFilter, STAFF_KINDS } from "./certificate-schema";
 
 const SIG_LEN = 12;
 export const REGISTER_PAGE = 50;
@@ -42,7 +43,7 @@ export type IssueInput = {
 export type Issued = { ok: true; id: number; number: string; code: string } | { ok: false; error: "notFound" | "wrongPerson" };
 
 /** The transaction client a certificate is written with (sdb.$transaction's `tx`). */
-export type CertificateTx = { schoolCounter: SchoolDb["schoolCounter"]; certificate: SchoolDb["certificate"]; auditLog: SchoolDb["auditLog"] };
+export type CertificateTx = { schoolCounter: SchoolDb["schoolCounter"]; certificate: SchoolDb["certificate"]; auditLog: SchoolDb["auditLog"]; certificateSetting: SchoolDb["certificateSetting"] };
 
 /**
  * Write one inside a transaction the caller already holds (a TC writes its certificate together
@@ -52,10 +53,13 @@ export async function writeCertificate(tx: CertificateTx, schoolId: number, inpu
   const forStaff = STAFF_KINDS.includes(input.kind);
   const year = Number(toDhakaYmd(now).slice(0, 4));
   const serial = await nextNumber(tx, schoolId, certificateCounterKey(input.kind, year));
-  const number = formatCertificateNumber(CERTIFICATE_PREFIX[input.kind], year, serial);
+  // the school's own prefix and sentences (T13.7); the sentences are kept with it for reprints
+  const setting = await settingFor(tx, schoolId, input.kind);
+  const number = formatCertificateNumber(setting.prefix, year, serial);
+  const data = setting.texts ? { ...input.data, customText: setting.texts } : input.data;
   const c = await tx.certificate.create({
     data: {
-      schoolId, kind: input.kind, year, serial, number, name: input.name.slice(0, 120), data: input.data, issuedAt: now, issuedById: actorId,
+      schoolId, kind: input.kind, year, serial, number, name: input.name.slice(0, 120), data, issuedAt: now, issuedById: actorId,
       studentId: forStaff ? null : input.studentId, staffId: forStaff ? input.staffId : null,
     },
     select: { id: true },

@@ -340,6 +340,8 @@ model School {
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
+  certificateSettings    CertificateSetting[]
+  certificateLetterhead  CertificateLetterhead?
   galleryPhotos          GalleryPhoto[]
   galleryVideos          GalleryVideo[]
   facilities             Facility[]
@@ -822,6 +824,42 @@ model Certificate {
   @@index([schoolId, issuedAt])
   @@index([studentId])
   @@index([staffId])
+}
+
+// T13.7: a school's own wording for one kind of certificate. `prefix` replaces the number's first
+// part (TC/2026/0001 → CLC/2026/0001; from the next one on, the count goes on). `texts` holds the
+// main sentence per variant and language: { "text" | "textNow" | "textBefore": { bn?, en? } },
+// with only the {placeholders} of that variant (certificate-text.ts); empty = the default wording.
+// A certificate keeps the wording it was given with (its `data`), so a later change doesn't
+// change a reprint.
+model CertificateSetting {
+  id          Int             @id @default(autoincrement())
+  schoolId    Int
+  kind        CertificateKind
+  prefix      String?         @db.VarChar(10)
+  texts       Json?
+  updatedAt   DateTime        @updatedAt
+  updatedById Int?
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, kind])
+}
+
+// T13.7: the certificate page's letterhead, one per school: a line under the school's name
+// (e.g. "স্থাপিত: ১৯৬৮") and who signs (প্রধান শিক্ষক / অধ্যক্ষ / সুপার), in both languages.
+// The logo and the signature image are the school's own (settings → school). Read at print time.
+model CertificateLetterhead {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int      @unique
+  noteBn      String?  @db.VarChar(150)
+  noteEn      String?  @db.VarChar(150)
+  signerBn    String?  @db.VarChar(60)
+  signerEn    String?  @db.VarChar(60)
+  updatedAt   DateTime @updatedAt
+  updatedById Int?
+
+  school School @relation(fields: [schoolId], references: [id])
 }
 
 // Per-school sequences: studentCode, receiptNo ... (update inside a transaction)

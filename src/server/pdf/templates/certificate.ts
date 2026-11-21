@@ -7,9 +7,14 @@
 // words come from the caller (`t`), so the template stays free of next-intl; every value is
 // escaped. The details come from the certificate's own copy (`data`), never from today's record.
 import "server-only";
+import { type CustomTexts, fillText } from "@/server/certificates/certificate-text";
 import { html, trusted, type SafeHtml } from "../html";
 
-export type CertificateSchool = { nameBn: string; nameEn: string; eiin: string | null; phone: string | null; address: string; logo: string | null; signature: string | null };
+export type CertificateSchool = {
+  nameBn: string; nameEn: string; eiin: string | null; phone: string | null; address: string; logo: string | null; signature: string | null;
+  /** T13.7 the letterhead, in the page's language: a line under the name, who signs (else "head teacher") */
+  note?: string | null; signer?: string | null;
+};
 type Named = { nameBn: string; nameEn: string } | null;
 
 /** What a TC keeps (src/server/students/leaving.ts). */
@@ -46,6 +51,8 @@ type Options = (
   | { kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE"; data: StaffCertificateData }
 ) & {
   number: string;
+  /** T13.7 the school's own main sentence(s), as kept with the certificate (else the default wording) */
+  custom?: CustomTexts | null;
   issuedAt: string; // YYYY-MM-DD (Dhaka)
   school: CertificateSchool;
   qrSvg: string;
@@ -71,6 +78,7 @@ body { font-family: "Hind Siliguri", sans-serif; color: #111; font-size: 11pt; l
 .head img { width: 18mm; height: 18mm; object-fit: contain; display: block; margin: 0 auto 1.5mm; }
 .head .school { font-size: 18pt; font-weight: 700; color: #1e3a5f; line-height: 1.2; }
 .head .meta { font-size: 9pt; color: #444; }
+.head .note { font-size: 9.5pt; color: #1e3a5f; }
 .row { display: flex; justify-content: space-between; margin-top: 4mm; font-size: 10pt; }
 .title { text-align: center; margin: 7mm 0 6mm; }
 .title b { display: inline-block; font-size: 17pt; color: #1e3a5f; border-bottom: 0.5mm solid #1e3a5f; padding: 0 4mm 0.5mm; }
@@ -96,11 +104,18 @@ const named = (x: Named, bn: boolean) => (x ? (bn ? x.nameBn : x.nameEn) : null)
 const DASH = "—";
 
 /** A sentence from the messages with its details in bold: each value escaped, then put in place. */
-function richText(o: Options, key: string, values: Record<string, string>): SafeHtml {
-  const b = (v: string) => `\u0000${v.replace(/[\u0000\u0001]/g, "")}\u0001`;
-  const text = o.t(key, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, b(v)])));
+const mark = (v: string) => `\u0000${v.replace(/[\u0000\u0001]/g, "")}\u0001`;
+function bolden(text: string): SafeHtml {
   const parts = String(html`${text}`).split(/\u0000|\u0001/);
   return trusted(parts.map((p, i) => (i % 2 ? `<b>${p}</b>` : p)).join(""));
+}
+function richText(o: Options, key: string, values: Record<string, string>): SafeHtml {
+  return bolden(o.t(key, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, mark(v)]))));
+}
+/** The main sentence: the school's own for this variant and language (T13.7), else the message. */
+function mainText(o: Options, key: string, values: Record<string, string>): SafeHtml {
+  const own = o.custom?.[key.split(".")[1]]?.[o.bn ? "bn" : "en"];
+  return own ? bolden(fillText(own.replace(/[\u0000\u0001]/g, ""), values, mark)) : richText(o, key, values);
 }
 
 /** Name, father and mother in the page's language (the other spelling when that one is missing). */
@@ -125,7 +140,7 @@ function staffBody(o: Options & { kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE" }):
   const subject = d.mainSubject ? named(d.mainSubject, bn) : null;
   return html`
 <div class="title"><b>${t(`${k}.title`)}</b><div>${t(`${k}.subtitle`)}</div></div>
-<p class="text">${richText(o, key, values)} ${subject ? richText(o, "staff.subject", { subject }) : null} ${d.indexNo ? richText(o, "staff.index", { index: d.indexNo }) : null} ${richText(o, "staff.conduct", { conduct: d.conduct || t("staff.conductDefault") })} ${d.purpose ? richText(o, "purpose", { purpose: d.purpose }) : null}</p>
+<p class="text">${mainText(o, key, values)} ${subject ? richText(o, "staff.subject", { subject }) : null} ${d.indexNo ? richText(o, "staff.index", { index: d.indexNo }) : null} ${richText(o, "staff.conduct", { conduct: d.conduct || t("staff.conductDefault") })} ${d.purpose ? richText(o, "purpose", { purpose: d.purpose }) : null}</p>
 <table class="facts">
   <tr><td class="k">${t("staff.designation")}</td><td>${d.designation}</td><td class="k">${t("staff.type")}</td><td>${values.type}</td></tr>
   <tr><td class="k">${t("staff.joined")}</td><td>${values.joined}</td><td class="k">${t(d.working ? "staff.lengthNow" : "staff.until")}</td><td>${d.working ? values.length : values.until}</td></tr>
@@ -138,7 +153,7 @@ function staffBody(o: Options & { kind: "STAFF_EXPERIENCE" | "STAFF_SERVICE" }):
 function testimonialBody(o: Options & { kind: "TESTIMONIAL" }): SafeHtml {
   const { data: d, t, bn } = o;
   const who = people(d, bn);
-  const rich = richText(o, "testimonial.text", {
+  const rich = mainText(o, "testimonial.text", {
     ...who, dob: o.date(d.dateOfBirth), exam: t(`exams.${d.exam}`), year: o.number_(d.year), board: t(`boards.${d.board}`), group: d.group,
     gpa: o.gpa(d.gpa), roll: d.roll, reg: d.regNo, session: d.session, conduct: d.conduct || t("tc.conductDefault"),
   });
@@ -163,7 +178,7 @@ function attestationBody(o: Options & { kind: "STUDYING" | "CHARACTER" }): SafeH
     session: d.session ?? DASH, code: d.studentCode, admitted: o.date(d.admissionDate), conduct: d.conduct || t("tc.conductDefault"),
   };
   // a character certificate for a former student says "was", for one studying "is"
-  const rich = richText(o, o.kind === "STUDYING" ? "studying.text" : d.studying ? "character.textNow" : "character.textBefore", values);
+  const rich = mainText(o, o.kind === "STUDYING" ? "studying.text" : d.studying ? "character.textNow" : "character.textBefore", values);
   return html`
 <div class="title"><b>${t(`${k}.title`)}</b><div>${t(`${k}.subtitle`)}</div></div>
 <p class="text">${rich} ${d.purpose ? richText(o, "purpose", { purpose: d.purpose }) : null}</p>
@@ -180,7 +195,7 @@ function tcBody(o: Options & { kind: "TC" }): SafeHtml {
   const dash = DASH;
   const who = people(d, bn);
   const cls = named(d.class, bn) ?? dash;
-  const rich = richText(o, "tc.text", {
+  const rich = mainText(o, "tc.text", {
     ...who, dob: o.date(d.dateOfBirth), class: cls, section: d.section ?? dash,
     roll: d.roll === null ? dash : o.number_(d.roll), session: d.session ?? dash, admitted: o.date(d.admissionDate), left: o.date(d.leftOn),
     reason: d.reason, conduct: d.conduct || t("tc.conductDefault"),
@@ -214,6 +229,7 @@ export function certificateHtml(o: Options): string {
   <div class="head">
     ${s.logo ? html`<img src="${s.logo}" alt="">` : null}
     <div class="school">${bn ? s.nameBn : s.nameEn}</div>
+    ${s.note ? html`<div class="note">${s.note}</div>` : null}
     <div class="meta">${meta}</div>
   </div>
   <div class="row"><span>${t("number")}: <b>${o.number}</b></span><span>${t("date")}: <b>${o.date(o.issuedAt)}</b></span></div>
@@ -222,7 +238,7 @@ export function certificateHtml(o: Options): string {
     <div class="qr">${trusted(o.qrSvg)}<div>${t("scan")}</div><div class="url">${o.verifyUrl}</div></div>
     <div class="sign">
       ${s.signature ? html`<img src="${s.signature}" alt="">` : html`<div style="height:14mm"></div>`}
-      <div class="line">${t("headTeacher")}</div>
+      <div class="line">${s.signer || t("headTeacher")}</div>
       <div>${bn ? s.nameBn : s.nameEn}</div>
     </div>
   </div>

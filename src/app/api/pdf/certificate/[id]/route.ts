@@ -7,6 +7,7 @@ import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { getCurrentSchool } from "@/lib/tenant";
 import { featureRefusal, getCurrentUser } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
+import type { CustomTexts } from "@/server/certificates/certificate-text";
 import { getCertificate, recordPrint } from "@/server/certificates/register";
 import { forSchool } from "@/server/db/school-db";
 import { qrSvg } from "@/server/pdf/barcode";
@@ -34,7 +35,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const printed = (await recordPrint(sdb, school.id, id, user.id))!;
 
   const s = await sdb.school.findFirstOrThrow({ select: { nameBn: true, nameEn: true, eiin: true, phone: true, addressLine: true, upazila: true, district: true, logoUrl: true, signatureUrl: true } });
-  const [logo, signature] = await Promise.all([fileDataUri(s.logoUrl), fileDataUri(s.signatureUrl)]);
+  const [logo, signature, letterhead] = await Promise.all([
+    fileDataUri(s.logoUrl), fileDataUri(s.signatureUrl),
+    sdb.certificateLetterhead.findFirst({ select: { noteBn: true, noteEn: true, signerBn: true, signerEn: true } }), // T13.7
+  ]);
   const url = new URL(request.url);
   const host = request.headers.get("host") ?? url.host;
   const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
@@ -52,8 +56,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               ? { kind: c.kind, data: c.data as unknown as StaffCertificateData }
               : { kind: c.kind, data: c.data as unknown as AttestationData }),
         number: c.number,
+        custom: (c.data as { customText?: CustomTexts }).customText ?? null, // the wording it was given with
         issuedAt: toDhakaYmd(c.issuedAt),
-        school: { nameBn: s.nameBn, nameEn: s.nameEn, eiin: s.eiin, phone: s.phone, address: [s.addressLine, s.upazila, s.district].filter(Boolean).join(", "), logo, signature },
+        school: { nameBn: s.nameBn, nameEn: s.nameEn, eiin: s.eiin, phone: s.phone, address: [s.addressLine, s.upazila, s.district].filter(Boolean).join(", "), logo, signature,
+          note: (bn ? letterhead?.noteBn : letterhead?.noteEn || letterhead?.noteBn) ?? null, signer: (bn ? letterhead?.signerBn : letterhead?.signerEn || letterhead?.signerBn) ?? null },
         qrSvg: qrSvg(verifyUrl),
         verifyUrl,
         duplicate: printed.duplicate,
