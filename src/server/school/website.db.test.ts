@@ -81,7 +81,7 @@ describe("public home page", () => {
     expect(h.school).toMatchObject({ nameBn: "ওয়েব স্কুল", eiin: "123456" });
     expect(h.notices.map((x) => x.title)).toEqual(["public"]);
     expect(h.stats.classes).toBe(5);
-    expect(h.people.teachers[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String), photo: null, phone: null });
+    expect(h.people.teachers[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String), photo: null, phone: null, subject: null, degree: null });
   });
 
   it("teachers and staff: grouped, ordered, hidden, photo and phone only when ticked", async () => {
@@ -94,7 +94,7 @@ describe("public home page", () => {
     let p = await sitePeople(sdb());
     expect(p.teachers.map((x) => x.nameEn)).toEqual(["Admin", "Teacher Two"]);
     expect(p.staff.map((x) => x.nameEn)).toEqual(["Guard One"]);
-    expect(p.teachers[1]).toMatchObject({ photo: null, phone: null });
+    expect(p.teachers[1]).toMatchObject({ photo: null, phone: null, subject: null, degree: null });
     expect(await isPublicStaffPhoto(S, teacher.photoUrl!)).toBe(false);
 
     const f = new FormData();
@@ -125,6 +125,8 @@ describe("public home page", () => {
         trainings: { create: [{ schoolId: S, title: "সৃজনশীল প্রশ্ন", organizer: "মাউশি", fromDate: new Date("2015-05-01"), days: 3 }] },
       },
     });
+    // the card (T11.6): the latest exam passed, with its subject, when no qualification is written
+    expect((await sitePeople(sdb())).teachers.find((x) => x.id === t.id)?.degree).toBe("স্নাতক (সম্মান), গণিত");
     const p = await siteProfile(sdb(), t.id);
     expect(p).toMatchObject({ nameEn: "Profile Teacher", teacher: true, since: 2012, photo: null, phone: null, teaching: [] });
     expect(p!.educations.map((e) => e.exam)).toEqual(["স্নাতক (সম্মান)", "SSC"]); // newest first

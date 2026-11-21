@@ -13,18 +13,31 @@ const byNumber = <T extends { siteOrder: number }>(rows: T[]) =>
   rows.map((r, i) => ({ r, i })).sort((a, b) => (a.r.siteOrder || Infinity) - (b.r.siteOrder || Infinity) || a.i - b.i).map((x) => x.r);
 const shown = { isActive: true, onWebsite: true } as const;
 
-export type SitePerson = { id: number; nameBn: string | null; nameEn: string; designation: string; photo: string | null; phone: string | null };
+/**
+ * `subject`: a teacher's main subject; `degree`: what the school wrote as the qualification, else
+ * the latest exam passed with its subject ("স্নাতক (সম্মান), গণিত") — no result (T11.6).
+ */
+export type SitePerson = {
+  id: number; nameBn: string | null; nameEn: string; designation: string; photo: string | null; phone: string | null;
+  subject: { nameBn: string; nameEn: string } | null; degree: string | null;
+};
 
 /** The people on the website, teachers and other staff apart; `limit` per group (the home page). */
 export async function sitePeople(sdb: SchoolDb, limit?: number) {
   const rows = await sdb.staff.findMany({
     where: shown,
     orderBy: order,
-    select: { id: true, nameBn: true, nameEn: true, designation: true, category: true, photoUrl: true, sitePhoto: true, phone: true, sitePhone: true, siteOrder: true },
+    select: {
+      id: true, nameBn: true, nameEn: true, designation: true, category: true, photoUrl: true, sitePhoto: true, phone: true, sitePhone: true, siteOrder: true,
+      qualification: true, mainSubject: { select: { nameBn: true, nameEn: true } },
+      educations: { orderBy: [{ year: "desc" }, { id: "desc" }], take: 1, select: { exam: true, subject: true } },
+    },
   }).then(byNumber);
   const person = (r: (typeof rows)[number]): SitePerson => ({
     id: r.id, nameBn: r.nameBn, nameEn: r.nameEn, designation: r.designation,
     photo: r.sitePhoto ? r.photoUrl : null, phone: r.sitePhone ? r.phone : null,
+    subject: r.category === "TEACHER" ? r.mainSubject : null,
+    degree: r.qualification || (r.educations[0] ? [r.educations[0].exam, r.educations[0].subject].filter(Boolean).join(", ") : null),
   });
   const teachers = rows.filter((r) => r.category === "TEACHER");
   const staff = rows.filter((r) => r.category === "STAFF");
