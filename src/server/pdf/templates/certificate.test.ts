@@ -14,7 +14,7 @@ const make = (o: { data?: TcData; duplicate?: boolean; cancelled?: boolean; font
     kind: "TC", data: o.data ?? tc(), number: "TC/2026/0001", issuedAt: "2026-06-10",
     school: { nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: "123456", phone: "01700000000", address: "জামালপুর", logo: null, signature: null },
     qrSvg: '<svg id="qr"></svg>', verifyUrl: "http://demo.example.com/verify/1-abc", duplicate: !!o.duplicate, cancelled: !!o.cancelled,
-    bn: true, fontCss: o.fontCss ?? "", t, date: (ymd) => `d:${ymd}`, number_: String,
+    bn: true, fontCss: o.fontCss ?? "", t, date: (ymd) => `d:${ymd}`, number_: String, gpa: (g) => `g:${g}`,
   });
 
 describe("transfer certificate HTML (T13.3)", () => {
@@ -36,6 +36,21 @@ describe("transfer certificate HTML (T13.3)", () => {
     expect(make({ duplicate: true }).includes("[duplicateMark]")).toBe(true);
     const c = make({ duplicate: true, cancelled: true });
     expect([c.includes("[cancelledMark]"), c.includes("[duplicateMark]")]).toEqual([true, false]);
+  });
+});
+
+describe("testimonial HTML (T13.4)", () => {
+  it("the exam, board, year, group, GPA, roll and registration in bold; the facts table", () => {
+    const h = certificateHtml({
+      kind: "TESTIMONIAL",
+      data: { studentCode: "2026-0007", nameBn: "রাকিব", nameEn: "Rakib", fatherName: "করিম", motherName: "সালমা", fatherNameEn: null, motherNameEn: null, dateOfBirth: "2009-03-05", exam: "SSC", year: 2025, board: "Dhaka", roll: "123456", regNo: "1912345678", session: "2022-23", group: "বিজ্ঞান", gpa: "5.00", conduct: null },
+      number: "TM/2026/0001", issuedAt: "2026-06-10",
+      school: { nameBn: "ডেমো স্কুল", nameEn: "Demo School", eiin: null, phone: null, address: "", logo: null, signature: null },
+      qrSvg: "<svg></svg>", verifyUrl: "http://x/verify/1-a", duplicate: false, cancelled: false, bn: true, fontCss: "", t, date: (ymd) => `d:${ymd}`, number_: String, gpa: (g) => `g:${g}`,
+    });
+    for (const s of ["TM/2026/0001", "[testimonial.title]", "<b>রাকিব</b>", "<b>[exams.SSC]</b>", "<b>2025</b>", "<b>[boards.Dhaka]</b>", "<b>বিজ্ঞান</b>", "<b>g:5.00</b>", "<b>123456</b>", "<b>1912345678</b>", "<b>2022-23</b>", "<b>[tc.conductDefault]</b>"]) {
+      expect([s, h.includes(s)]).toEqual([s, true]);
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-// A certificate from the register (T13.3: the transfer certificate) as an A4 page: the school's
+// A certificate from the register (T13.3: the transfer certificate; T13.4: the testimonial) as an A4 page: the school's
 // letterhead, the number and date, the title, the text with the student's details filled in, a
 // small table of the facts, the QR that checks it (/verify/<code>), and the head's signature.
 // A second print says "duplicate" (অনুলিপি) across the page, a cancelled one "cancelled". The
@@ -17,9 +17,13 @@ export type TcData = {
   class: Named; section: string | null; roll: number | null; group: Named; session: string | null; duesCleared: boolean;
 };
 
-type Options = {
-  kind: "TC";
-  data: TcData;
+/** What a testimonial keeps (src/server/certificates/testimonial.ts). */
+export type TestimonialData = {
+  studentCode: string; nameBn: string; nameEn: string; fatherName: string | null; motherName: string | null; fatherNameEn: string | null; motherNameEn: string | null;
+  dateOfBirth: string; exam: string; year: number; board: string; roll: string; regNo: string; session: string; group: string; gpa: string; conduct: string | null;
+};
+
+type Options = ({ kind: "TC"; data: TcData } | { kind: "TESTIMONIAL"; data: TestimonialData }) & {
   number: string;
   issuedAt: string; // YYYY-MM-DD (Dhaka)
   school: CertificateSchool;
@@ -32,6 +36,8 @@ type Options = {
   t: (key: string, values?: Record<string, string | number>) => string;
   date: (ymd: string) => string;
   number_: (n: number) => string;
+  /** "5.00" → "৫.০০" in the page's digits */
+  gpa: (gpa: string) => string;
 };
 
 const CSS = `
@@ -66,26 +72,57 @@ body { font-family: "Hind Siliguri", sans-serif; color: #111; font-size: 11pt; l
 `;
 
 const named = (x: Named, bn: boolean) => (x ? (bn ? x.nameBn : x.nameEn) : null);
+const DASH = "—";
 
-function tcBody(o: Options): SafeHtml {
-  const { data: d, t, bn } = o;
-  const dash = "—";
-  const name = bn ? d.nameBn : d.nameEn;
-  const father = (bn ? d.fatherName : d.fatherNameEn || d.fatherName) || dash;
-  const mother = (bn ? d.motherName : d.motherNameEn || d.motherName) || dash;
-  const cls = named(d.class, bn) ?? dash;
-  // the sentence with the details in bold (each value escaped, then put in place)
+/** A sentence from the messages with its details in bold: each value escaped, then put in place. */
+function richText(o: Options, key: string, values: Record<string, string>): SafeHtml {
   const b = (v: string) => `\u0000${v.replace(/[\u0000\u0001]/g, "")}\u0001`;
-  const text = t("tc.text", {
-    name: b(name), father: b(father), mother: b(mother), dob: b(o.date(d.dateOfBirth)), class: b(cls), section: b(d.section ?? dash),
-    roll: b(d.roll === null ? dash : o.number_(d.roll)), session: b(d.session ?? dash), admitted: b(o.date(d.admissionDate)), left: b(o.date(d.leftOn)),
-    reason: b(d.reason), conduct: b(d.conduct || t("tc.conductDefault")),
-  });
+  const text = o.t(key, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, b(v)])));
   const parts = String(html`${text}`).split(/\u0000|\u0001/);
-  const rich = parts.map((p, i) => (i % 2 ? `<b>${p}</b>` : p)).join("");
+  return trusted(parts.map((p, i) => (i % 2 ? `<b>${p}</b>` : p)).join(""));
+}
+
+/** Name, father and mother in the page's language (the other spelling when that one is missing). */
+function people(d: { nameBn: string; nameEn: string; fatherName: string | null; motherName: string | null; fatherNameEn: string | null; motherNameEn: string | null }, bn: boolean) {
+  return {
+    name: bn ? d.nameBn : d.nameEn,
+    father: (bn ? d.fatherName : d.fatherNameEn || d.fatherName) || DASH,
+    mother: (bn ? d.motherName : d.motherNameEn || d.motherName) || DASH,
+  };
+}
+
+function testimonialBody(o: Options & { kind: "TESTIMONIAL" }): SafeHtml {
+  const { data: d, t, bn } = o;
+  const who = people(d, bn);
+  const rich = richText(o, "testimonial.text", {
+    ...who, dob: o.date(d.dateOfBirth), exam: t(`exams.${d.exam}`), year: o.number_(d.year), board: t(`boards.${d.board}`), group: d.group,
+    gpa: o.gpa(d.gpa), roll: d.roll, reg: d.regNo, session: d.session, conduct: d.conduct || t("tc.conductDefault"),
+  });
+  return html`
+<div class="title"><b>${t("testimonial.title")}</b><div>${t("testimonial.subtitle")}</div></div>
+<p class="text">${rich}</p>
+<table class="facts">
+  <tr><td class="k">${t("exam")}</td><td>${t(`exams.${d.exam}`)} ${o.number_(d.year)}</td><td class="k">${t("board")}</td><td>${t(`boards.${d.board}`)}</td></tr>
+  <tr><td class="k">${t("roll")}</td><td>${d.roll}</td><td class="k">${t("regNo")}</td><td>${d.regNo}</td></tr>
+  <tr><td class="k">${t("group")}</td><td>${d.group}</td><td class="k">GPA</td><td>${o.gpa(d.gpa)}</td></tr>
+  <tr><td class="k">${t("nameOther")}</td><td colspan="3">${bn ? d.nameEn : d.nameBn}</td></tr>
+</table>
+<p class="wish">${t("tc.wish")}</p>`;
+}
+
+function tcBody(o: Options & { kind: "TC" }): SafeHtml {
+  const { data: d, t, bn } = o;
+  const dash = DASH;
+  const who = people(d, bn);
+  const cls = named(d.class, bn) ?? dash;
+  const rich = richText(o, "tc.text", {
+    ...who, dob: o.date(d.dateOfBirth), class: cls, section: d.section ?? dash,
+    roll: d.roll === null ? dash : o.number_(d.roll), session: d.session ?? dash, admitted: o.date(d.admissionDate), left: o.date(d.leftOn),
+    reason: d.reason, conduct: d.conduct || t("tc.conductDefault"),
+  });
   return html`
 <div class="title"><b>${t("tc.title")}</b><div>${t("tc.subtitle")}</div></div>
-<p class="text">${trusted(rich)} ${d.duesCleared ? t("tc.duesCleared") : null}</p>
+<p class="text">${rich} ${d.duesCleared ? t("tc.duesCleared") : null}</p>
 <table class="facts">
   <tr><td class="k">${t("studentId")}</td><td>${d.studentCode}</td><td class="k">${t("session")}</td><td>${d.session ?? dash}</td></tr>
   <tr><td class="k">${t("class")}</td><td>${cls}${d.section ? ` · ${d.section}` : ""}</td><td class="k">${t("group")}</td><td>${named(d.group, bn) ?? dash}</td></tr>
@@ -106,7 +143,7 @@ export function certificateHtml(o: Options): string {
     <div class="meta">${meta}</div>
   </div>
   <div class="row"><span>${t("number")}: <b>${o.number}</b></span><span>${t("date")}: <b>${o.date(o.issuedAt)}</b></span></div>
-  ${tcBody(o)}
+  ${o.kind === "TC" ? tcBody(o) : testimonialBody(o)}
   <div class="foot">
     <div class="qr">${trusted(o.qrSvg)}<div>${t("scan")}</div><div class="url">${o.verifyUrl}</div></div>
     <div class="sign">

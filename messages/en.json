@@ -1361,7 +1361,11 @@
       "FOURTH": "4th"
     },
     "admissionForm": "Admission form",
-    "printTc": "Print TC ({number})"
+    "giveTestimonial": "Testimonial",
+    "certificates": "Certificates",
+    "certificatePrint": "Print",
+    "certificateCancelled": "Cancelled (printed with \"cancelled\")",
+    "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below."
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -7459,6 +7463,75 @@
       "conductDefault": "good",
       "duesCleared": "Nothing is owed to the institution.",
       "wish": "I wish them every success in life."
+    },
+    "exam": "Exam",
+    "board": "Board",
+    "roll": "Roll no.",
+    "regNo": "Registration no.",
+    "exams": {
+      "SSC": "Secondary School Certificate (SSC)",
+      "HSC": "Higher Secondary Certificate (HSC)",
+      "DAKHIL": "Dakhil",
+      "ALIM": "Alim"
+    },
+    "boards": {
+      "Dhaka": "Dhaka",
+      "Rajshahi": "Rajshahi",
+      "Cumilla": "Cumilla",
+      "Jashore": "Jashore",
+      "Chattogram": "Chattogram",
+      "Barishal": "Barishal",
+      "Sylhet": "Sylhet",
+      "Dinajpur": "Dinajpur",
+      "Mymensingh": "Mymensingh",
+      "Madrasah": "Madrasah",
+      "Technical": "Technical"
+    },
+    "testimonial": {
+      "title": "Testimonial",
+      "subtitle": "প্রশংসাপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, passed the {exam} examination of {year} from this institution under the {board} Board in the {group} group, with GPA {gpa}. Roll no. {roll}, registration no. {reg}, session {session}. To my knowledge they took no part in any activity against the state or society. Their conduct while here was {conduct}."
+    }
+  },
+  "testimonialPage": {
+    "back": "Back to the profile",
+    "title": "{name}: testimonial",
+    "note": "Saving puts the testimonial in the register with a number; print it from the profile's \"Certificates\" row (it carries a QR to check it). If it is wrong, an admin can cancel it and give a new one.",
+    "pick": "Choose",
+    "submit": "Save the testimonial",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "groupHint": "e.g. Science",
+    "conductHint": "good",
+    "f": {
+      "exam": "Exam",
+      "year": "Year passed",
+      "board": "Education board",
+      "session": "Session (registration)",
+      "roll": "Roll no.",
+      "regNo": "Registration no.",
+      "group": "Group",
+      "gpa": "GPA",
+      "conduct": "Conduct"
+    },
+    "exams": {
+      "SSC": "SSC",
+      "HSC": "HSC",
+      "DAKHIL": "Dakhil",
+      "ALIM": "Alim"
+    },
+    "errors": {
+      "exam": "Choose the exam.",
+      "year": "Enter the year passed (1980 to this year).",
+      "board": "Choose the board.",
+      "roll": "The roll is 4–10 digits.",
+      "regNo": "The registration is 4–12 digits.",
+      "session": "Write the session like 2022-23.",
+      "group": "Write the group.",
+      "gpa": "GPA is 1.00 to 5.00.",
+      "conduct": "Keep the conduct under 60 characters.",
+      "notFound": "Student not found.",
+      "wrongPerson": "This certificate isn't for this student."
     }
   }
 }

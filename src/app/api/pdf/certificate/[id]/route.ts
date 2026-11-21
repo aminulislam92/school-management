@@ -11,7 +11,7 @@ import { getCertificate, recordPrint } from "@/server/certificates/register";
 import { forSchool } from "@/server/db/school-db";
 import { qrSvg } from "@/server/pdf/barcode";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
-import { certificateHtml, type TcData } from "@/server/pdf/templates/certificate";
+import { certificateHtml, type TcData, type TestimonialData } from "@/server/pdf/templates/certificate";
 import { fileDataUri } from "@/server/storage/data-uri";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const c = await getCertificate(sdb, school.id, id);
   if (!c) return plain("Not found", 404);
   const t = await getTranslations("certificatePdf");
-  if (c.kind !== "TC") return plain(t("notYet"), 404); // the other kinds come with T13.4–T13.6
+  if (c.kind !== "TC" && c.kind !== "TESTIMONIAL") return plain(t("notYet"), 404); // the other kinds come with T13.5–T13.6
   const printed = (await recordPrint(sdb, school.id, id, user.id))!;
 
   const s = await sdb.school.findFirstOrThrow({ select: { nameBn: true, nameEn: true, eiin: true, phone: true, addressLine: true, upazila: true, district: true, logoUrl: true, signatureUrl: true } });
@@ -45,8 +45,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const pdf = await htmlToPdf(
       certificateHtml({
-        kind: "TC",
-        data: c.data as unknown as TcData,
+        ...(c.kind === "TC" ? { kind: "TC" as const, data: c.data as unknown as TcData } : { kind: "TESTIMONIAL" as const, data: c.data as unknown as TestimonialData }),
         number: c.number,
         issuedAt: toDhakaYmd(c.issuedAt),
         school: { nameBn: s.nameBn, nameEn: s.nameEn, eiin: s.eiin, phone: s.phone, address: [s.addressLine, s.upazila, s.district].filter(Boolean).join(", "), logo, signature },
@@ -59,6 +58,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         t: (key, values) => t(key, values),
         date: (ymd) => format.dateTime(dateOnly(ymd), { dateStyle: "long", timeZone: "UTC" }),
         number_: (n) => format.number(n, { useGrouping: false }),
+        gpa: (g) => format.number(Number(g), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       }),
     );
     return new Response(new Uint8Array(pdf), {

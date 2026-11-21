@@ -68,7 +68,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const tabs = TABS.filter((x) => (x !== "history" || canWrite) && (x !== "fees" || canFees));
   const sp = await searchParams;
   const tab: Tab = tabs.includes(sp.tab as Tab) ? (sp.tab as Tab) : "info";
-  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : null;
+  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : sp.saved === "certificate" ? "certificateDone" : null;
   const t = await getTranslations("studentProfile");
   const bn = (await getLocale()) === "bn";
   const format = await getFormatter();
@@ -76,8 +76,9 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const now = p.enrollments.find((e) => e.isCurrent) ?? p.enrollments[0];
   const primary = p.guardians.find((g) => g.isPrimary) ?? p.guardians[0];
   const photo = signedFileUrl(p.photoUrl);
-  // T13.3: the transfer certificate of a student who left with a TC (cancelled ones too: the register keeps them)
-  const tc = p.status === "LEFT" && canPrint ? await sdb.certificate.findFirst({ where: { studentId: p.id, kind: "TC" }, orderBy: { id: "desc" }, select: { id: true, number: true, status: true } }) : null;
+  // T13.3/T13.4: the student's certificates in the register, newest first (cancelled ones too, struck through)
+  const certs = canPrint ? await sdb.certificate.findMany({ where: { studentId: p.id }, orderBy: { id: "desc" }, take: 10, select: { id: true, kind: true, number: true, status: true } }) : [];
+  const tk = await getTranslations("certificates.kinds");
 
   return (
     <div className="max-w-5xl space-y-4">
@@ -128,6 +129,12 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                       {t("idCard")}
                     </a>
                   )}
+                  {canPrint && (
+                    <Link href={`/admin/students/${p.id}/testimonial`} className={buttonVariants({ variant: "ghost", size: "sm" })} id="give-testimonial">
+                      <FileBadge className="size-4" />
+                      {t("giveTestimonial")}
+                    </Link>
+                  )}
                   {p.status === "ACTIVE" && (
                     <Link href={`/admin/students/${p.id}/tc`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                       <LogOut className="size-4" />
@@ -146,17 +153,23 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     kind: t(`leftKinds.${p.leftKind ?? "TC"}`),
                   })}
                 </span>
-                {tc && tc.status === "ISSUED" && (
-                  <a id="tc-certificate" href={`/api/pdf/certificate/${tc.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    <FileBadge className="size-4" />
-                    {t("printTc", { number: tc.number })}
-                  </a>
-                )}
                 {canWrite && (
                   <span className="ml-auto">
                     <RowActionButton action={undoTcAction} fields={{ studentId: p.id }} label={t("undoTc")} confirmLabel={t("undoTcConfirm")} errors="tcErrors" variant="outline" />
                   </span>
                 )}
+              </div>
+            )}
+            {certs.length > 0 && (
+              <div id="certificates" className="flex flex-wrap items-center gap-1.5 text-sm">
+                <span className="text-muted-foreground">{t("certificates")}:</span>
+                {certs.map((c) => (
+                  <a key={c.id} id={`cert-${c.id}`} href={`/api/pdf/certificate/${c.id}`} target="_blank" rel="noopener" title={c.status === "CANCELLED" ? t("certificateCancelled") : t("certificatePrint")}
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), c.status === "CANCELLED" && "text-muted-foreground line-through")}>
+                    <FileBadge className="size-4" />
+                    {tk(c.kind)} · {c.number}
+                  </a>
+                ))}
               </div>
             )}
             <p className="text-sm text-muted-foreground">{bn ? p.nameEn : p.nameBn}</p>
