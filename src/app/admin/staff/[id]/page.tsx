@@ -17,6 +17,7 @@ import { getStaff } from "@/server/staff/staff";
 import { getProfile, profileSummary } from "@/server/staff/profile";
 import { toDhakaYmd } from "@/lib/dates";
 import { ProfileTabs } from "./_components/profile-tabs";
+import { PdsLink } from "./_components/profile-page";
 import { teachingOf } from "@/server/academic/teachers";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { RowActionButton } from "../../academic/_components/row-action-button";
@@ -67,11 +68,14 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
           <ArrowLeft className="size-4" />
           {t("back")}
         </Link>
+        <div className="flex flex-wrap items-center gap-3">
+        <PdsLink staffId={s.id} label={tp("pdsPdf")} />
         {can(me.roles, "leave.approve") && (
           <Link href={`/admin/leave/register/${s.id}`} id="leave-register-link" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
             {t("leaveRegister")}
           </Link>
         )}
+        </div>
       </div>
       {created && (
         <p id="created" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">

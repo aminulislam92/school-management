@@ -7,6 +7,8 @@ import { forSchool } from "@/server/db/school-db";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { BankInput, ContactInput, EducationInput, ExperienceInput, JobInput, PersonalInput, TrainingInput } from "./profile-schema";
+import { getFileStore } from "@/server/storage";
+import { listStaffDocuments, removeStaffDocument, uploadStaffDocument } from "./documents";
 import { getProfile, profileSummary, removeRow, revealBankAccount, saveBank, saveContact, saveJob, savePersonal, saveRow } from "./profile";
 
 process.env.SECRET_BOX_KEY ||= randomBytes(32).toString("base64");
@@ -133,5 +135,23 @@ describe("the staff profile (T11.2)", () => {
     expect(await removeRow(forSchool(other), other, id.teacher, "education", rowId, admin)).toEqual({ ok: false, errors: { form: "notFound" } });
     expect(await removeRow(sdb(), S, id.teacher, "education", rowId, admin)).toEqual({ ok: true, changed: true });
     expect(await db.staffEducation.count({ where: { staffId: id.teacher } })).toBe(0);
+  });
+
+  it("papers (T11.3): checked by content, private, removed with the file; only this staff member's", async () => {
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    expect(await uploadStaffDocument(sdb(), S, id.teacher, "CERTIFICATE", "SSC সনদ", Buffer.from("not a file"), admin)).toEqual({ ok: false, error: "type" });
+    expect(await uploadStaffDocument(sdb(), S, id.teacher, "PASSPORT", "", pdf, admin)).toEqual({ ok: false, error: "kind" });
+    expect(await uploadStaffDocument(forSchool(other), other, id.teacher, "CERTIFICATE", "", pdf, admin)).toEqual({ ok: false, error: "notFound" });
+    const up = await uploadStaffDocument(sdb(), S, id.teacher, "CERTIFICATE", "  SSC   সনদ ", pdf, admin);
+    expect(up).toMatchObject({ ok: true });
+    const key = up.ok ? up.key : "";
+    expect(key).toMatch(new RegExp(`^schools/${S}/staff/docs/[0-9a-f]{18}\\.pdf$`));
+    expect((await getFileStore().get(key))?.length).toBe(pdf.length);
+    const docs = await listStaffDocuments(sdb(), id.teacher);
+    expect(docs.map((d) => [d.kind, d.title])).toEqual([["CERTIFICATE", "SSC সনদ"]]);
+    expect(await removeStaffDocument(sdb(), S, id.guard, docs[0].id, admin)).toEqual({ ok: false }); // not the guard's
+    expect(await removeStaffDocument(sdb(), S, id.teacher, docs[0].id, admin)).toEqual({ ok: true });
+    expect(await getFileStore().get(key)).toBeNull();
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "StaffDocument" } })).toBe(2);
   });
 });

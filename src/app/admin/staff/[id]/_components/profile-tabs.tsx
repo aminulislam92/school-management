@@ -2,7 +2,7 @@
 import { getTranslations } from "next-intl/server";
 import { SectionTabs } from "@/components/shell/section-tabs";
 
-export const PROFILE_TABS = ["personal", "job", "education", "training", "experience", "bank"] as const;
+export const PROFILE_TABS = ["personal", "job", "education", "training", "experience", "documents", "bank"] as const;
 
 export async function ProfileTabs({ staffId }: { staffId: number }) {
   const t = await getTranslations("staffProfile.tabs");

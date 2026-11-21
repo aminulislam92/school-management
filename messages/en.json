@@ -6988,7 +6988,8 @@
       "education": "Education",
       "training": "Training",
       "experience": "Experience",
-      "bank": "Bank"
+      "bank": "Bank",
+      "documents": "Papers"
     },
     "category": {
       "TEACHER": "Teacher",
@@ -7179,6 +7180,78 @@
       "designation": "Write the designation.",
       "notFound": "Not found.",
       "tooMany": "At most 30 lines here."
-    }
+    },
+    "docs": {
+      "cardTitle": "Papers",
+      "cardHint": "Certificates, marksheets, NID, appointment letter, MPO papers, NTRCA certificate — a photo or scan, or a PDF. The files are private: only those allowed can open them, and a link stops working after a while.",
+      "none": "No papers yet.",
+      "full": "At most 30 papers; remove one to add another.",
+      "kind": "Kind of paper",
+      "pick": "— Pick —",
+      "title": "Name (optional)",
+      "titleHint": "e.g. SSC certificate",
+      "file": "File",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "added": "Added.",
+      "hint": "A photo (JPG, PNG, WebP) or a PDF, up to {mb, number} MB",
+      "image": "Image",
+      "kinds": {
+        "CERTIFICATE": "Certificate / marksheet",
+        "NID": "National ID",
+        "APPOINTMENT": "Appointment / joining letter",
+        "MPO": "MPO papers",
+        "NTRCA": "NTRCA certificate",
+        "OTHER": "Other"
+      },
+      "errors": {
+        "empty": "Pick a file.",
+        "tooBig": "The file is over 5 MB.",
+        "type": "Only a photo (JPG, PNG, WebP) or a PDF.",
+        "kind": "Pick the kind of paper.",
+        "title": "Keep the name within 120 letters.",
+        "tooMany": "At most 30 papers.",
+        "notFound": "Not found.",
+        "forbidden": "Not allowed.",
+        "login": "Log in again.",
+        "readOnly": "View only now (subscription): nothing is saved.",
+        "badRequest": "Bad request.",
+        "noFile": "Pick a file.",
+        "failed": "Not uploaded; try again."
+      }
+    },
+    "pdsPdf": "PDS (PDF)"
+  },
+  "staffPds": {
+    "title": "Personal Data Sheet (PDS)",
+    "photo": "Photo",
+    "part": {
+      "personal": "1. Personal",
+      "job": "2. Job",
+      "education": "3. Education",
+      "training": "4. Training",
+      "experience": "5. Earlier jobs",
+      "bank": "6. Salary bank account"
+    },
+    "f": {
+      "name": "Name",
+      "designation": "Designation",
+      "phone": "Mobile",
+      "email": "E-mail",
+      "indexNo": "Index number",
+      "grade": "Grade",
+      "joiningDate": "Joined this institution"
+    },
+    "emergency": "Emergency contact",
+    "leftLabel": "Until retirement",
+    "ntrca": "NTRCA certificate (year, subject)",
+    "teaching": "This session",
+    "classTeacherOf": "Class teacher",
+    "period": "Period",
+    "declaration": "I declare that all the information above is true and correct.",
+    "staffSign": "Signature of the teacher / staff member, and date",
+    "headSign": "Signature and seal of the head of the institution",
+    "printed": "Printed",
+    "noEngine": "This server can't make PDFs yet."
   }
 }

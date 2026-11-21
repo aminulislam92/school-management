@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { getProfile, type Profile } from "@/server/staff/profile";
@@ -25,10 +26,13 @@ export async function ProfileHead({ p }: { p: Profile }) {
   const bn = (await getLocale()) === "bn";
   return (
     <div className="space-y-3">
-      <Link href="/admin/staff" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />
-        {t("back")}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/admin/staff" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" />
+          {t("back")}
+        </Link>
+        <PdsLink staffId={p.id} label={tp("pdsPdf")} />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold" id="staff-name">{bn ? (p.nameBn ?? p.nameEn) : p.nameEn}</h1>
         <Badge variant="outline">{tp(`category.${p.category}`)}</Badge>
@@ -37,5 +41,14 @@ export async function ProfileHead({ p }: { p: Profile }) {
       <p className="text-sm text-muted-foreground">{p.designation} · {p.phone}</p>
       <ProfileTabs staffId={p.id} />
     </div>
+  );
+}
+
+/** The PDS as A4 (T11.4), opened in a new tab. */
+export function PdsLink({ staffId, label }: { staffId: number; label: string }) {
+  return (
+    <a href={`/api/pdf/staff-profile/${staffId}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="pds-pdf">
+      <FileDown className="size-4" />{label}
+    </a>
   );
 }

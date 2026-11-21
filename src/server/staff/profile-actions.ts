@@ -8,6 +8,7 @@ import { assertPermission } from "@/server/auth/dal";
 import {
   addressFromForm, BankInput, ContactInput, EducationInput, ExperienceInput, fields, issues, JobInput, PersonalInput, TrainingInput,
 } from "./profile-schema";
+import { removeStaffDocument } from "./documents";
 import { removeRow, revealBankAccount, saveAddress, saveBank, saveContact, saveJob, savePersonal, saveRow, type ProfileResult, type RowKind } from "./profile";
 
 export type ProfileState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; at?: number; account?: string };
@@ -107,4 +108,13 @@ export async function removeRowAction(staffId: number, kind: RowKind, rowId: num
   const { user, school, sdb } = await office();
   if (!(kind in ROW)) return { errors: { form: "notFound" }, at: now() };
   return done(staffId, await removeRow(sdb, school.id, staffId, kind, rowId, user.id), {});
+}
+
+/** T11.3: remove one of a staff member's papers (the file goes too). */
+export async function removeStaffDocumentAction(staffId: number, docId: number): Promise<ProfileState> {
+  const { user, school, sdb } = await office();
+  const r = await removeStaffDocument(sdb, school.id, staffId, docId, user.id);
+  if (!r.ok) return { errors: { form: "notFound" }, at: now() };
+  revalidatePath(`/admin/staff/${staffId}`, "layout");
+  return { saved: "saved", at: now() };
 }
