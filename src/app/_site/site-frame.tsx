@@ -8,7 +8,8 @@ export async function SiteFrame({ schoolId, children, id, active, wide }: { scho
   const { school, theme } = await siteFrame(schoolId);
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#17212B]" style={themeStyle(theme)}>
-      <div className="print:hidden"><SiteHeader school={school} schoolId={schoolId} active={active} /></div>
+      {/* no wrapper: the menu inside it sticks to the top only when it sits straight in this column */}
+      <SiteHeader school={school} schoolId={schoolId} active={active} />
       <main className={`mx-auto w-full ${wide ? "max-w-6xl" : "max-w-4xl"} flex-1 px-4 py-10 print:max-w-none print:p-0`} id={id}>{children}</main>
       <div className="print:hidden"><SiteFooter school={school} schoolId={schoolId} /></div>
     </div>

@@ -32,7 +32,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
   const logo = fileUrl(school.logoUrl);
   return (
     <>
-      <header className="border-b border-[#E2E6EA] bg-white">
+      <header className="border-b border-[#E2E6EA] bg-white print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             {logo ? (

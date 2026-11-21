@@ -1,4 +1,5 @@
-// Under the top bar of every public page: the menu (only what there is to open) and the headline
+// Under the top bar of every public page: the menu (only what there is to open; it stays at the
+// top of the window while the page scrolls) and the headline
 // strip — the latest public notices running from right to left, each opening its notice. The strip
 // stops while the pointer, a finger or the keyboard is on it, and runs at half speed for visitors
 // who asked their device for less motion (globals.css). Colours come from the school's theme.
@@ -31,8 +32,10 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
   );
 
   return (
-    <div className="print:hidden" id="site-nav">
-      <nav aria-label={t("label")} className="bg-[var(--site-deep)] ‍">
+    <>
+      {/* sticky: works because SiteHeader's pieces sit straight in the page's own column (site-frame.tsx) */}
+      <div className="sticky top-0 z-40 shadow-[0_2px_8px_-4px_rgb(0_0_0/0.35)] print:hidden" id="site-nav">
+      <nav aria-label={t("label")} className="bg-[var(--site-deep)]">
         <div className="mx-auto max-w-6xl px-4">
           <div className="hidden h-11 items-stretch lg:flex">{items.map((i) => link(i, "flex items-center px-4 text-[0.95rem]"))}</div>
           <details className="group lg:hidden">
@@ -40,13 +43,15 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
               <Menu className="size-5" aria-hidden />
               {t("menu")}
             </summary>
-            <div className="-mx-4 flex flex-col border-t border-white/15 pb-2">{items.map((i) => link(i, "px-4 py-2.5"))}</div>
+            {/* a long menu on a short phone screen scrolls inside itself */}
+            <div className="-mx-4 flex max-h-[70vh] flex-col overflow-y-auto border-t border-white/15 pb-2">{items.map((i) => link(i, "px-4 py-2.5"))}</div>
           </details>
         </div>
       </nav>
+      </div>
 
-      {nav.headlines.length > 0 && <Headlines items={nav.headlines} label={t("headlines")} newLabel={t("new")} />}
-    </div>
+      {nav.headlines.length > 0 && <div className="print:hidden"><Headlines items={nav.headlines} label={t("headlines")} newLabel={t("new")} /></div>}
+    </>
   );
 }
 
