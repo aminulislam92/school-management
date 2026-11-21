@@ -36,6 +36,53 @@ export async function sitePeople(sdb: SchoolDb, limit?: number) {
 }
 export type SitePeople = Awaited<ReturnType<typeof sitePeople>>;
 
+/**
+ * One person's page on the website (T11.6): only someone the school shows there (active, "on the
+ * website"). What they do here — no personal details (parents, birth date, NID, addresses, bank):
+ * the designation, since when here, a teacher's main subject and this session's classes, exams
+ * passed (without the result), trainings, earlier jobs. Photo and phone as ticked.
+ */
+export async function siteProfile(sdb: SchoolDb, staffId: number) {
+  const s = await sdb.staff.findFirst({
+    where: { id: staffId, ...shown },
+    select: {
+      id: true, nameBn: true, nameEn: true, designation: true, category: true, photoUrl: true, sitePhoto: true, phone: true, sitePhone: true, joiningDate: true,
+      mainSubject: { select: { nameBn: true, nameEn: true } },
+      educations: { orderBy: [{ year: "desc" }, { id: "desc" }], select: { id: true, exam: true, subject: true, institution: true, year: true } },
+      trainings: { orderBy: [{ fromDate: "desc" }, { id: "desc" }], select: { id: true, title: true, organizer: true, fromDate: true, days: true } },
+      experiences: { orderBy: [{ fromDate: "desc" }, { id: "desc" }], select: { id: true, designation: true, institution: true, fromDate: true, toDate: true } },
+    },
+  });
+  if (!s) return null;
+  const teacher = s.category === "TEACHER";
+  const taught = teacher
+    ? await sdb.teacherSubjectAssignment.findMany({
+        where: { staffId, session: { isCurrent: true } },
+        select: { subject: { select: { id: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, nameBn: true, nameEn: true } } } }, section: { select: { class: { select: { id: true, order: true, nameBn: true, nameEn: true } } } } },
+      })
+    : [];
+  // "Mathematics: Class 6, 7" — a subject's two papers count once, classes in their order
+  const subjects = new Map<number, { nameBn: string; nameEn: string; classes: Map<number, { order: number; nameBn: string; nameEn: string }> }>();
+  for (const t of taught) {
+    const sub = t.subject.paperOf ?? t.subject;
+    const row = subjects.get(sub.id) ?? { nameBn: sub.nameBn, nameEn: sub.nameEn, classes: new Map() };
+    row.classes.set(t.section.class.id, t.section.class);
+    subjects.set(sub.id, row);
+  }
+  const year = (d: Date | null) => (d ? d.getUTCFullYear() : null);
+  return {
+    id: s.id, nameBn: s.nameBn, nameEn: s.nameEn, designation: s.designation, teacher,
+    photo: s.sitePhoto ? s.photoUrl : null, phone: s.sitePhone ? s.phone : null,
+    since: year(s.joiningDate),
+    mainSubject: teacher ? s.mainSubject : null,
+    teaching: [...subjects.values()].map((x) => ({ nameBn: x.nameBn, nameEn: x.nameEn, classes: [...x.classes.values()].sort((a, b) => a.order - b.order) })),
+    educations: s.educations,
+    trainings: s.trainings.map((t) => ({ id: t.id, title: t.title, organizer: t.organizer, year: year(t.fromDate), days: t.days })),
+    experiences: s.experiences.map((x) => ({ id: x.id, designation: x.designation, institution: x.institution, from: year(x.fromDate), to: year(x.toDate) })),
+  };
+}
+export type SiteProfile = NonNullable<Awaited<ReturnType<typeof siteProfile>>>;
+
 /** Is this file the photo of someone shown on the website with the photo ticked? */
 export async function isPublicStaffPhoto(schoolId: number, key: string) {
   return (await db.staff.count({ where: { schoolId, photoUrl: key, sitePhoto: true, ...shown } })) > 0;

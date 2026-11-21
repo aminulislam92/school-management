@@ -4053,7 +4053,10 @@
       "noLogin": "No login",
       "status": "Status",
       "active": "Active",
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "category": "Type",
+      "lastExam": "Latest degree",
+      "trainings": "Trainings"
     },
     "attendance": {
       "title": "Monthly attendance: {section}, {month}",
@@ -4608,6 +4611,17 @@
       "more": "See all",
       "prev": "Previous",
       "next": "Next"
+    },
+    "profile": {
+      "all": "All teachers and staff",
+      "mainSubject": "Main subject",
+      "since": "Joined here",
+      "teaching": "Teaching this year",
+      "education": "Education",
+      "training": "Training",
+      "experience": "Earlier work",
+      "days": "{n, number, plural, one {# day} other {# days}}",
+      "now": "present"
     }
   },
   "websiteSettings": {
@@ -5837,6 +5851,7 @@
     "hint": "Add teachers and staff from one file, with their logins if you like. You see what each line will do before adding.",
     "step1": "Download the sample and open it in Excel/Google Sheets; one person per line.",
     "step2": "name_en, designation and phone are needed; name_bn, email, joining_date (e.g. 2015-01-10 or 10/01/2015), qualification and index_no (MPO index) are optional.",
+    "stepProfile": "Profile columns can be added too (optional): father_name, mother_name, date_of_birth, gender (male/female), blood_group (e.g. B+), employment_type (permanent/temporary/part-time/guest), first_joining_date; for teachers mpo_date, ntrca_reg_no, ntrca_year. No NID, TIN or bank account from a file — type those on the profile.",
     "step3": "roles makes a login: teacher, class teacher, office staff, accountant (several: separate with ;). Empty = no login (give one later from the profile). The admin role can't come from a file.",
     "step4": "Save as \"CSV UTF-8\" (at most {max, number} lines at a time). A line whose mobile number is already a staff member is skipped; nothing is changed.",
     "save": "Add {n, number}",
@@ -5865,7 +5880,8 @@
       "adminRole": "The admin role can't come from a file — give it on the staff profile.",
       "dupPhone": "This mobile number is on line {line, number} too.",
       "dupEmail": "This e-mail is on line {line, number} too.",
-      "loginTaken": "Another login in the school uses this mobile/e-mail (e.g. a guardian): leave roles empty or use another number."
+      "loginTaken": "Another login in the school uses this mobile/e-mail (e.g. a guardian): leave roles empty or use another number.",
+      "profile": "{column}: {problem}"
     }
   },
   "superSettings": {

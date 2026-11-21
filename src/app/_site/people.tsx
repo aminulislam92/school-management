@@ -1,6 +1,7 @@
 // People on a school's public pages (teachers, staff, the committee): one person's card (round
 // photo when there is a public one, else the first letter; name, designation or post, the phone
 // number only when ticked), a sliding row of them for the home page, and a grid for the full pages.
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Phone } from "lucide-react";
 import type { SitePerson } from "@/server/school/site-people";
@@ -8,11 +9,11 @@ import type { PublicCommittee } from "@/server/school/committee";
 import { fileUrl } from "@/server/storage";
 import { ScrollRow } from "./scroll-row";
 
-/** What a card shows; `key` is the element id ("person-12", "member-3"). */
-export type CardPerson = { key: string; name: string; sub: string; photo: string | null; phone: string | null };
+/** What a card shows; `key` is the element id ("person-12", "member-3"); `href`: their own page (T11.6). */
+export type CardPerson = { key: string; name: string; sub: string; photo: string | null; phone: string | null; href?: string };
 
 export function staffCards(people: SitePerson[], bn: boolean): CardPerson[] {
-  return people.map((p) => ({ key: `person-${p.id}`, name: (bn && p.nameBn) || p.nameEn, sub: p.designation, photo: p.photo, phone: p.phone }));
+  return people.map((p) => ({ key: `person-${p.id}`, name: (bn && p.nameBn) || p.nameEn, sub: p.designation, photo: p.photo, phone: p.phone, href: `/teachers/${p.id}` }));
 }
 export const memberCards = (members: PublicCommittee["members"]): CardPerson[] =>
   members.map((m) => ({ key: `member-${m.id}`, name: m.name, sub: m.post, photo: m.photo, phone: m.phone }));
@@ -21,7 +22,7 @@ export function PersonCard({ p }: { p: CardPerson }) {
   const name = p.name;
   const photo = p.photo ? fileUrl(p.photo) : null;
   return (
-    <div className="flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={p.key}>
+    <div className="relative flex h-full flex-col items-center border border-[#E2E6EA] bg-white px-4 pb-5 pt-6 text-center transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={p.key}>
       <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--site-tint)] ring-2 ring-[var(--site-main)] ring-offset-2">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the school's own small, already-resized photo
@@ -30,10 +31,13 @@ export function PersonCard({ p }: { p: CardPerson }) {
           <span className="text-3xl font-semibold text-[var(--site-main)]" aria-hidden>{[...name][0]}</span>
         )}
       </div>
-      <p className="mt-4 font-semibold leading-snug">{name}</p>
+      <p className="mt-4 font-semibold leading-snug">
+        {/* the whole card opens the page (the phone stays its own link, above it) */}
+        {p.href ? <Link href={p.href} className="after:absolute after:inset-0 hover:underline">{name}</Link> : name}
+      </p>
       <p className="mt-1 text-sm text-[#56616D]">{p.sub}</p>
       {p.phone && (
-        <a href={`tel:${p.phone}`} className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm text-[var(--site-main)] hover:underline">
+        <a href={`tel:${p.phone}`} className="relative z-10 mt-auto inline-flex items-center gap-1.5 pt-3 text-sm text-[var(--site-main)] hover:underline">
           <Phone className="size-3.5" aria-hidden />{p.phone}
         </a>
       )}

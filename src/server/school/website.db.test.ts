@@ -12,7 +12,7 @@ import { parseMemberForm } from "./committee-schema";
 import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, updatePhoto } from "./gallery";
 import { parsePhotoMeta, parseVideoForm } from "./gallery-schema";
 import { addFacility, listFacilities, moveFacility, parseFacilityForm, removeFacility, setFacilityImage, updateFacility } from "./facilities";
-import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
+import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople, siteProfile } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
 const run = Date.now().toString(36);
@@ -114,6 +114,28 @@ describe("public home page", () => {
     expect((await siteNav(S, NOW)).teachers).toBe(true);
     await db.auditLog.deleteMany({ where: { schoolId: S, entity: "Staff" } });
     await db.staff.deleteMany({ where: { id: { in: [guard.id, teacher.id] } } });
+  });
+
+  it("a teacher's page (T11.6): only someone on the website; their work, no personal details", async () => {
+    const t = await db.staff.create({
+      data: {
+        schoolId: S, nameEn: "Profile Teacher", designation: "সিনিয়র শিক্ষক", phone: "01711000061", category: "TEACHER", joiningDate: new Date("2012-03-01"),
+        fatherName: "আব্দুল করিম", nid: "1234567890", dateOfBirth: new Date("1980-01-01"), presentAddress: "মিরপুর", bankName: "সোনালী ব্যাংক",
+        educations: { create: [{ schoolId: S, exam: "SSC", institution: "জিলা স্কুল", year: 1996, resultKind: "DIVISION", result: "1" }, { schoolId: S, exam: "স্নাতক (সম্মান)", subject: "গণিত", institution: "আনন্দ মোহন কলেজ", year: 2002, resultKind: "CLASS", result: "2" }] },
+        trainings: { create: [{ schoolId: S, title: "সৃজনশীল প্রশ্ন", organizer: "মাউশি", fromDate: new Date("2015-05-01"), days: 3 }] },
+      },
+    });
+    const p = await siteProfile(sdb(), t.id);
+    expect(p).toMatchObject({ nameEn: "Profile Teacher", teacher: true, since: 2012, photo: null, phone: null, teaching: [] });
+    expect(p!.educations.map((e) => e.exam)).toEqual(["স্নাতক (সম্মান)", "SSC"]); // newest first
+    expect(p!.trainings).toEqual([{ id: expect.any(Number), title: "সৃজনশীল প্রশ্ন", organizer: "মাউশি", year: 2015, days: 3 }]);
+    const shown = JSON.stringify(p);
+    for (const secret of ["আব্দুল করিম", "1234567890", "মিরপুর", "সোনালী", "result", "01711000061"]) expect([secret, shown.includes(secret)]).toEqual([secret, false]);
+    expect(await siteProfile(forSchool(S + 1_000_000), t.id)).toBeNull(); // another school's site
+    await db.staff.update({ where: { id: t.id }, data: { onWebsite: false } });
+    expect(await siteProfile(sdb(), t.id)).toBeNull();
+    await db.staff.update({ where: { id: t.id }, data: { onWebsite: true, isActive: false } });
+    expect(await siteProfile(sdb(), t.id)).toBeNull();
   });
 
   it("the committee: added in order, edited, moved, photo public and replaced, phone only when ticked, removed", async () => {
