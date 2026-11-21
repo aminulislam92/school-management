@@ -68,6 +68,7 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
+    await db.certificate.deleteMany({ where }); // T13.3: a TC writes its certificate
     await db.paymentAllocation.deleteMany({ where: { payment: where } });
     await db.payment.deleteMany({ where });
     await db.invoice.deleteMany({ where });
@@ -123,12 +124,15 @@ describe("one student's fees", () => {
     const input = TcInput.parse({ leftOn: TODAY, reason: "অন্য স্কুলে ভর্তি" });
     expect(await issueTc(sdb(), S, s1, input, id.admin, new Date(`${TODAY}T10:00:00+06:00`))).toEqual({ ok: false, errors: { dues: "dues" } });
     expect((await db.student.findUniqueOrThrow({ where: { id: s1 } })).status).toBe("ACTIVE");
-    expect(await issueTc(sdb(), S, s1, { ...input, duesOk: true }, id.admin, new Date(`${TODAY}T10:00:00+06:00`))).toEqual({ ok: true });
+    const r = await issueTc(sdb(), S, s1, { ...input, duesOk: true }, id.admin, new Date(`${TODAY}T10:00:00+06:00`));
+    expect(r).toMatchObject({ ok: true });
+    // T13.3: the certificate doesn't say "nothing owed"
+    expect((await db.certificate.findUniqueOrThrow({ where: { id: r.ok ? r.certificateId! : 0 } })).data).toMatchObject({ duesCleared: false });
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC" } });
     expect([(log.after as { duesAtTc: string }).duesAtTc, (log.after as { duesMonths: string }).duesMonths]).toEqual(["970.00", "মাসিক বেতন 2, মাসিক বেতন 3"]);
     // No dues: no tick needed.
     const s2 = await studentOf(id.e2);
     await collectPayment(sdb(), S, { enrollmentId: id.e2, invoiceIds: [id.e2jan], amount: "500", method: "CASH", trxId: "", paidOn: TODAY }, id.admin, TODAY);
-    expect(await issueTc(sdb(), S, s2, input, id.admin, new Date(`${TODAY}T10:00:00+06:00`))).toEqual({ ok: true });
+    expect(await issueTc(sdb(), S, s2, input, id.admin, new Date(`${TODAY}T10:00:00+06:00`))).toMatchObject({ ok: true });
   });
 });

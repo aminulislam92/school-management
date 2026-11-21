@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, IdCard, LogOut, Pencil, Phone, Printer, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileBadge, IdCard, LogOut, Pencil, Phone, Printer, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -76,6 +76,8 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const now = p.enrollments.find((e) => e.isCurrent) ?? p.enrollments[0];
   const primary = p.guardians.find((g) => g.isPrimary) ?? p.guardians[0];
   const photo = signedFileUrl(p.photoUrl);
+  // T13.3: the transfer certificate of a student who left with a TC (cancelled ones too: the register keeps them)
+  const tc = p.status === "LEFT" && canPrint ? await sdb.certificate.findFirst({ where: { studentId: p.id, kind: "TC" }, orderBy: { id: "desc" }, select: { id: true, number: true, status: true } }) : null;
 
   return (
     <div className="max-w-5xl space-y-4">
@@ -144,6 +146,12 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     kind: t(`leftKinds.${p.leftKind ?? "TC"}`),
                   })}
                 </span>
+                {tc && tc.status === "ISSUED" && (
+                  <a id="tc-certificate" href={`/api/pdf/certificate/${tc.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <FileBadge className="size-4" />
+                    {t("printTc", { number: tc.number })}
+                  </a>
+                )}
                 {canWrite && (
                   <span className="ml-auto">
                     <RowActionButton action={undoTcAction} fields={{ studentId: p.id }} label={t("undoTc")} confirmLabel={t("undoTcConfirm")} errors="tcErrors" variant="outline" />

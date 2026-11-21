@@ -74,6 +74,7 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
+    await db.certificate.deleteMany({ where }); // T13.3: a TC writes its certificate
     await db.enrollment.deleteMany({ where });
     await db.studentGuardian.deleteMany({ where: { student: where } });
     await db.guardian.deleteMany({ where });
@@ -116,8 +117,13 @@ describe("TC", () => {
 
   it("marks the student and this year's enrollment LEFT, logs out, and keeps everything", async () => {
     const ver = (await db.user.findUniqueOrThrow({ where: { id: id.rahimUser } })).sessionVersion;
-    expect(await tc(id.rahim, `${year}-06-10`)).toEqual({ ok: true });
+    const r = await tc(id.rahim, `${year}-06-10`);
+    expect(r).toMatchObject({ ok: true });
     expect(await state(id.rahim)).toEqual(["LEFT", `${year}-06-10`, "অন্য স্কুলে ভর্তি", ["LEFT"]]);
+    // T13.3: the transfer certificate, in the register, with what it will print
+    const cert = await db.certificate.findUniqueOrThrow({ where: { id: r.ok ? r.certificateId! : 0 } });
+    expect([cert.kind, cert.studentId, cert.status, cert.number]).toEqual(["TC", id.rahim, "ISSUED", `TC/${NOW.getUTCFullYear()}/0001`]);
+    expect(cert.data).toMatchObject({ nameEn: "Rahim", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি", section: "A", roll: 1, conduct: null, duesCleared: true });
     expect((await db.user.findUniqueOrThrow({ where: { id: id.rahimUser } })).sessionVersion).toBe(ver + 1); // phones logged out
     expect(await login()).toEqual({ ok: false, reason: "studentLoginOff" });
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC", entityId: String(id.rahim) } });
@@ -146,6 +152,8 @@ describe("TC", () => {
     await db.plan.update({ where: { id: planId }, data: { maxStudents: 10 } });
     expect(await undoTc(sdb(), S, id.rahim, actor, NOW)).toEqual({ ok: true });
     expect(await state(id.rahim)).toEqual(["ACTIVE", null, null, ["ACTIVE"]]);
+    // T13.3: its certificate is cancelled, not deleted
+    expect(await db.certificate.findFirstOrThrow({ where: { studentId: id.rahim, kind: "TC" }, select: { status: true, cancelReason: true } })).toEqual({ status: "CANCELLED", cancelReason: "টিসি ফিরিয়ে নেওয়া হয়েছে (আবার পড়ছে)" });
     expect(await login()).toMatchObject({ ok: true });
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC_UNDO", entityId: String(id.rahim) } });
     expect(log.before).toEqual({ status: "LEFT", kind: "TC", leftOn: `${year}-06-10`, reason: "অন্য স্কুলে ভর্তি" });
@@ -162,5 +170,6 @@ describe("TC", () => {
     const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, action: "TC", entityId: String(id.jamal) } });
     expect(log.after).toMatchObject({ kind: "DROPOUT" });
     expect(await leftThisSession(sdb())).toEqual({ ...before, DROPOUT: before.DROPOUT + 1 });
+    expect(await db.certificate.count({ where: { studentId: id.jamal } })).toBe(0); // a dropout gets no certificate
   });
 });

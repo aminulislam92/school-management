@@ -41,6 +41,29 @@ export type IssueInput = {
 };
 export type Issued = { ok: true; id: number; number: string; code: string } | { ok: false; error: "notFound" | "wrongPerson" };
 
+/** The transaction client a certificate is written with (sdb.$transaction's `tx`). */
+export type CertificateTx = { schoolCounter: SchoolDb["schoolCounter"]; certificate: SchoolDb["certificate"]; auditLog: SchoolDb["auditLog"] };
+
+/**
+ * Write one inside a transaction the caller already holds (a TC writes its certificate together
+ * with the student's leaving: both or neither). The caller has checked the person is this school's.
+ */
+export async function writeCertificate(tx: CertificateTx, schoolId: number, input: IssueInput, actorId: number, now = new Date()) {
+  const forStaff = STAFF_KINDS.includes(input.kind);
+  const year = Number(toDhakaYmd(now).slice(0, 4));
+  const serial = await nextNumber(tx, schoolId, certificateCounterKey(input.kind, year));
+  const number = formatCertificateNumber(CERTIFICATE_PREFIX[input.kind], year, serial);
+  const c = await tx.certificate.create({
+    data: {
+      schoolId, kind: input.kind, year, serial, number, name: input.name.slice(0, 120), data: input.data, issuedAt: now, issuedById: actorId,
+      studentId: forStaff ? null : input.studentId, staffId: forStaff ? input.staffId : null,
+    },
+    select: { id: true },
+  });
+  await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Certificate", entityId: c.id, after: { kind: input.kind, number, name: input.name } });
+  return { id: c.id, number, code: certificateCode(schoolId, c.id) };
+}
+
 export async function issueCertificate(sdb: SchoolDb, schoolId: number, input: IssueInput, actorId: number, now = new Date()): Promise<Issued> {
   const forStaff = STAFF_KINDS.includes(input.kind);
   if (forStaff ? !input.staffId || input.studentId : !input.studentId || input.staffId) return { ok: false, error: "wrongPerson" };
@@ -49,20 +72,7 @@ export async function issueCertificate(sdb: SchoolDb, schoolId: number, input: I
     ? await sdb.staff.findFirst({ where: { id: input.staffId }, select: { id: true } })
     : await sdb.student.findFirst({ where: { id: input.studentId }, select: { id: true } });
   if (!found) return { ok: false, error: "notFound" };
-  const year = Number(toDhakaYmd(now).slice(0, 4));
-  return sdb.$transaction(async (tx) => {
-    const serial = await nextNumber(tx, schoolId, certificateCounterKey(input.kind, year));
-    const number = formatCertificateNumber(CERTIFICATE_PREFIX[input.kind], year, serial);
-    const c = await tx.certificate.create({
-      data: {
-        schoolId, kind: input.kind, year, serial, number, name: input.name.slice(0, 120), data: input.data, issuedAt: now, issuedById: actorId,
-        studentId: forStaff ? null : input.studentId, staffId: forStaff ? input.staffId : null,
-      },
-      select: { id: true },
-    });
-    await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Certificate", entityId: c.id, after: { kind: input.kind, number, name: input.name } });
-    return { ok: true as const, id: c.id, number, code: certificateCode(schoolId, c.id) };
-  });
+  return sdb.$transaction(async (tx) => ({ ok: true as const, ...(await writeCertificate(tx, schoolId, input, actorId, now)) }));
 }
 
 /** One more print (or the first): the second and later say "duplicate". Logged. Null: not this school's. */
@@ -82,11 +92,14 @@ export async function cancelCertificate(sdb: SchoolDb, schoolId: number, id: num
   const c = await sdb.certificate.findFirst({ where: { id }, select: { number: true, status: true } });
   if (!c) return { ok: false, error: "notFound" };
   if (c.status === "CANCELLED") return { ok: false, error: "cancelled" };
-  await sdb.$transaction(async (tx) => {
-    await tx.certificate.updateMany({ where: { id, status: "ISSUED" }, data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: reason } });
-    await audit(tx, { schoolId, userId: actorId, action: "CANCEL", entity: "Certificate", entityId: id, before: { status: "ISSUED" }, after: { status: "CANCELLED", number: c.number, reason } });
-  });
+  await sdb.$transaction((tx) => markCancelled(tx, schoolId, { id, number: c.number }, reason, actorId, now));
   return { ok: true };
+}
+
+/** Cancel inside a transaction the caller holds (taking back a TC cancels its certificate). */
+export async function markCancelled(tx: CertificateTx, schoolId: number, c: { id: number; number: string }, reason: string, actorId: number, now = new Date()) {
+  await tx.certificate.updateMany({ where: { id: c.id, status: "ISSUED" }, data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: reason } });
+  await audit(tx, { schoolId, userId: actorId, action: "CANCEL", entity: "Certificate", entityId: c.id, before: { status: "ISSUED" }, after: { status: "CANCELLED", number: c.number, reason } });
 }
 
 const listSelect = {

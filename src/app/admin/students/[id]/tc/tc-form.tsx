@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { TcFormState } from "@/server/students/leaving-actions";
-import { LEAVE_KINDS, TC_REASONS } from "@/server/students/leaving-schema";
+import { CONDUCTS, LEAVE_KINDS, TC_REASONS } from "@/server/students/leaving-schema";
 
 type Props = {
   studentId: number;
@@ -20,7 +20,7 @@ export function TcForm({ studentId, today, action, dues }: Props) {
   const t = useTranslations("tcPage");
   const te = useTranslations("tcErrors");
   const [state, formAction, pending] = useActionState(action, {});
-  const values = state.values ?? { kind: "TC", leftOn: today, reason: "" };
+  const values = state.values ?? { kind: "TC", leftOn: today, reason: "", conduct: "" };
   const [kind, setKind] = useState(values.kind ?? "TC");
   const errors = state.errors ?? {};
   const reason = useRef<HTMLInputElement>(null);
@@ -72,6 +72,16 @@ export function TcForm({ studentId, today, action, dues }: Props) {
           </div>
           {error("reason")}
         </div>
+        {/* T13.3: only a TC gets a certificate, which says this */}
+        {kind === "TC" && (
+          <div className="space-y-2 sm:col-span-2" id="conduct-box">
+            <Label htmlFor="conduct">{t("conduct")}</Label>
+            <Input id="conduct" name="conduct" maxLength={60} list="conducts" defaultValue={values.conduct ?? ""} placeholder={t("conductHint")} className="max-w-xs" aria-invalid={!!errors.conduct} />
+            <datalist id="conducts">{CONDUCTS.map((c) => <option key={c} value={c} />)}</datalist>
+            <p className="text-xs text-muted-foreground">{t("certificateNote")}</p>
+            {error("conduct")}
+          </div>
+        )}
       </div>
       {dues && (
         <label className="flex items-start gap-2 rounded-md border border-destructive/40 p-3 text-sm" id="dues-ok">

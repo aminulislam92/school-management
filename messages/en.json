@@ -1360,7 +1360,8 @@
       "OPTIONAL": "elective",
       "FOURTH": "4th"
     },
-    "admissionForm": "Admission form"
+    "admissionForm": "Admission form",
+    "printTc": "Print TC ({number})"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1498,7 +1499,10 @@
       "TC": "Gets a TC (transfer certificate).",
       "DROPOUT": "No TC; counted apart as a dropout in reports.",
       "OTHER": "No TC."
-    }
+    },
+    "conduct": "Conduct (printed on the certificate)",
+    "conductHint": "good",
+    "certificateNote": "Saving puts the transfer certificate in the register with a number; print it from the profile (it carries a QR to check it)."
   },
   "tcErrors": {
     "leftOn": "Enter a valid date.",
@@ -1511,7 +1515,8 @@
     "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
     "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade.",
     "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway.",
-    "kind": "Choose how they leave."
+    "kind": "Choose how they leave.",
+    "conduct": "Keep the conduct under 60 characters."
   },
   "studentExport": {
     "sheet": "Students",
@@ -7431,6 +7436,29 @@
       "CHARACTER": "Character certificate",
       "STAFF_EXPERIENCE": "Experience certificate",
       "STAFF_SERVICE": "Service certificate"
+    }
+  },
+  "certificatePdf": {
+    "number": "Ref. no.",
+    "date": "Date",
+    "studentId": "ID",
+    "session": "Session",
+    "class": "Class",
+    "group": "Group",
+    "nameOther": "Name in Bangla",
+    "scan": "Scan to check",
+    "headTeacher": "Head teacher",
+    "duplicateMark": "DUPLICATE",
+    "cancelledMark": "CANCELLED",
+    "notYet": "This kind of certificate can't be printed yet.",
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file.",
+    "tc": {
+      "title": "Transfer Certificate",
+      "subtitle": "ছাড়পত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, studied in class {class}, section {section}, roll no. {roll}, session {session}, at this institution. They were admitted on {admitted} and left on {left}. Reason for leaving: {reason}. Their conduct while here was {conduct}.",
+      "conductDefault": "good",
+      "duesCleared": "Nothing is owed to the institution.",
+      "wish": "I wish them every success in life."
     }
   }
 }

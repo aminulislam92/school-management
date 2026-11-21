@@ -13,10 +13,15 @@ export const TcInput = z.object({
   kind: z.enum(LEAVE_KINDS, { message: "kind" }).default("TC"),
   leftOn: z.string().trim().refine(isYmd, { message: "leftOn" }),
   reason: z.string().trim().min(2, { message: "reason" }).max(200, { message: "reason" }),
+  // T13.3: what the transfer certificate says of their conduct ("ভালো", "সন্তোষজনক" …); empty = the default
+  conduct: z.string().default("").transform((s) => s.replace(/\s+/g, " ").trim()).pipe(z.string().max(60, { message: "conduct" })),
 });
 export type TcInput = z.infer<typeof TcInput>;
 
-export const tcFormValues = (f: FormData) => ({ kind: String(f.get("kind") ?? "TC"), leftOn: String(f.get("leftOn") ?? ""), reason: String(f.get("reason") ?? "") });
+export const tcFormValues = (f: FormData) => ({ kind: String(f.get("kind") ?? "TC"), leftOn: String(f.get("leftOn") ?? ""), reason: String(f.get("reason") ?? ""), conduct: String(f.get("conduct") ?? "") });
+
+/** Offered in the conduct box (any text is allowed). */
+export const CONDUCTS = ["ভালো", "সন্তোষজনক", "অত্যন্ত ভালো"] as const;
 
 /** zod issues → { leftOn: "leftOn" } */
 export function tcErrors(error: z.ZodError): Record<string, string> {
