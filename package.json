@@ -23,6 +23,7 @@
     "demo:exams": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-exams.ts",
     "demo:staff": "node --env-file=.env --import tsx scripts/demo-staff.ts",
     "demo:certificates": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-certificates.ts",
+    "demo:admission": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-admission.ts",
     "e2e": "playwright test",
     "storage:check": "node --env-file=.env --import tsx scripts/storage-copy.ts check",
     "storage:copy": "node --env-file=.env --import tsx scripts/storage-copy.ts",
