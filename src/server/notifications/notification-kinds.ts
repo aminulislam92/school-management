@@ -22,7 +22,6 @@ export const NOTIFICATION_KINDS = {
   "result.published": "result",
   "attendance.absent": "attendance",
   "studentLeave.decided": "own",
-  "routine.published": "notice",
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

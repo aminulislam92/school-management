@@ -7822,10 +7822,9 @@
       "notice.published": "নতুন নোটিশ: {title}",
       "fee.due": "{name}-এর ৳{amount, number} ফি বকেয়া।",
       "fee.receipt": "{name}-এর ৳{amount, number} ফি জমা হয়েছে (রসিদ {receipt})।",
-      "result.published": "{name}-এর {exam}-এর ফল প্রকাশিত হয়েছে।",
+      "result.published": "{name}-এর {exam, select, FINAL {বার্ষিক ফলাফল} other {{exam}-এর ফল}} প্রকাশিত হয়েছে।",
       "attendance.absent": "{name} আজ অনুপস্থিত।",
-      "studentLeave.decided": "{status, select, APPROVED {{name}-এর ছুটির আবেদন মঞ্জুর হয়েছে।} other {{name}-এর ছুটির আবেদন নামঞ্জুর হয়েছে।}}",
-      "routine.published": "ক্লাস রুটিন হালনাগাদ হয়েছে।"
+      "studentLeave.decided": "{status, select, APPROVED {{name}-এর ছুটির আবেদন মঞ্জুর হয়েছে।} other {{name}-এর ছুটির আবেদন নামঞ্জুর হয়েছে।}}"
     }
   }
 }

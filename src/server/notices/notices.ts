@@ -9,6 +9,7 @@ import { getFileStore } from "@/server/storage";
 import { ATTACHMENT_MAX_BYTES, looksLikePdf, noticeWhere, type NoticeInput, type NoticeViewer } from "./notice-schema";
 import { STAFF_ROLES } from "@/server/auth/permissions";
 import { notify } from "@/server/notifications/notify";
+import { notifyNoticeFamilies } from "@/server/notifications/portal-events";
 
 export const NOTICE_PAGE_SIZE = 25;
 const select = {
@@ -61,7 +62,7 @@ export async function saveNotice(sdb: SchoolDb, schoolId: number, id: number | n
 
 /** Publish (readers see it from now) or take back to a draft. */
 export async function setPublished(sdb: SchoolDb, schoolId: number, id: number, publish: boolean, actorId: number, now = new Date()) {
-  const n = await sdb.notice.findUnique({ where: { id }, select: { publishedAt: true, title: true, audience: true } });
+  const n = await sdb.notice.findUnique({ where: { id }, select: { publishedAt: true, title: true, audience: true, classId: true, sectionId: true } });
   if (!n) return { ok: false as const, error: "notFound" };
   if (!!n.publishedAt === publish) return { ok: true as const };
   await sdb.$transaction(async (tx) => {
@@ -71,6 +72,8 @@ export async function setPublished(sdb: SchoolDb, schoolId: number, id: number, 
     if (publish && (n.audience === "ALL" || n.audience === "STAFF")) {
       await notify(tx, { schoolId, to: { roles: STAFF_ROLES, except: actorId }, kind: "notice.published", params: { title: n.title }, link: "/admin", refKey: `notice:${id}` });
     }
+    // T14.4: one for families → the students it is for (studying this session) and their guardians
+    if (publish) await notifyNoticeFamilies(tx, schoolId, { id, title: n.title, audience: n.audience, classId: n.classId, sectionId: n.sectionId }, actorId);
   });
   return { ok: true as const };
 }

@@ -7822,10 +7822,9 @@
       "notice.published": "New notice: {title}",
       "fee.due": "{name}: ৳{amount, number} in fees is due.",
       "fee.receipt": "{name}: ৳{amount, number} received (receipt {receipt}).",
-      "result.published": "{name}'s {exam} result is out.",
+      "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
       "attendance.absent": "{name} is absent today.",
-      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
-      "routine.published": "The class routine was updated."
+      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}"
     }
   }
 }

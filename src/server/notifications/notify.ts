@@ -21,6 +21,8 @@ export type NotifyInput = {
   link?: string | null;
   /** one event once per person ("leave:42") */
   refKey?: string | null;
+  /** shown from this time (a result published later); default now */
+  at?: Date;
 };
 /** The transaction client a notification is written with (`sdb` or its transaction; a daily job uses forSchool(id)). */
 export type NotifyTx = { user: Pick<SchoolDb["user"], "findMany">; notification: Pick<SchoolDb["notification"], "createMany"> };
@@ -43,7 +45,7 @@ export async function notify(tx: NotifyTx, input: NotifyInput): Promise<number> 
   const r = await tx.notification.createMany({
     data: ids.map((userId) => ({
       schoolId: input.schoolId, userId, kind: input.kind, params: input.params ?? undefined,
-      link: input.link?.slice(0, 300) ?? null, refKey: input.refKey?.slice(0, 120) ?? null,
+      link: input.link?.slice(0, 300) ?? null, refKey: input.refKey?.slice(0, 120) ?? null, ...(input.at ? { createdAt: input.at } : {}),
     })),
     skipDuplicates: true, // the same refKey for the same person: once
   });
@@ -54,17 +56,18 @@ const rowSelect = { id: true, kind: true, params: true, link: true, createdAt: t
 const clean = <T extends { kind: string }>(rows: T[]) => rows.filter((r) => isNotificationKind(r.kind)); // a kind no longer known isn't shown
 
 /** The bell: the unread count and the newest few. */
-export async function bell(sdb: SchoolDb, userId: number) {
+export async function bell(sdb: SchoolDb, userId: number, now = new Date()) {
+  const due = { lte: now }; // one set for later (a result's publish time) waits until then
   const [unread, rows] = await Promise.all([
-    sdb.notification.count({ where: { userId, readAt: null } }),
-    sdb.notification.findMany({ where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: BELL_SIZE, select: rowSelect }),
+    sdb.notification.count({ where: { userId, readAt: null, createdAt: due } }),
+    sdb.notification.findMany({ where: { userId, createdAt: due }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: BELL_SIZE, select: rowSelect }),
   ]);
   return { unread, rows: clean(rows) };
 }
 
 /** The full list, newest first, a page at a time; only unread when asked. */
-export async function listNotifications(sdb: SchoolDb, userId: number, opts: { page: number; unread?: boolean }) {
-  const where = { userId, ...(opts.unread ? { readAt: null } : {}) };
+export async function listNotifications(sdb: SchoolDb, userId: number, opts: { page: number; unread?: boolean }, now = new Date()) {
+  const where = { userId, createdAt: { lte: now }, ...(opts.unread ? { readAt: null } : {}) };
   const page = Math.max(1, opts.page);
   const [rows, total] = await Promise.all([
     sdb.notification.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * NOTIFICATION_PAGE, take: NOTIFICATION_PAGE, select: rowSelect }),
@@ -75,7 +78,7 @@ export async function listNotifications(sdb: SchoolDb, userId: number, opts: { p
 
 /** Mark read: some (only the person's own) or all. Returns how many changed. */
 export async function markRead(sdb: SchoolDb, userId: number, ids: readonly number[] | "all", now = new Date()) {
-  const r = await sdb.notification.updateMany({ where: { userId, readAt: null, ...(ids === "all" ? {} : { id: { in: [...ids] } }) }, data: { readAt: now } });
+  const r = await sdb.notification.updateMany({ where: { userId, readAt: null, createdAt: { lte: now }, ...(ids === "all" ? {} : { id: { in: [...ids] } }) }, data: { readAt: now } });
   return r.count;
 }
 

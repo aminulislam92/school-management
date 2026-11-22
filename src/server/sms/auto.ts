@@ -39,6 +39,7 @@ import { streakSms } from "@/server/services/absence-streak";
 import { kickSms } from "./kick";
 import { cancelSms, enqueueSms, type SmsItem } from "./queue";
 import { fillTemplate } from "./parts";
+import { cancelResultNotifications, moveResultNotifications, notifyAbsence, notifyReceipt, notifyResult, notifyStudentLeaveDecided } from "@/server/notifications/portal-events";
 
 export type SmsSchool = { id: number; nameBn: string; nameEn: string };
 export type { AutoSms };
@@ -100,6 +101,7 @@ async function send(sdb: SchoolDb, schoolId: number, purpose: SmsPurpose, items:
  * those who are no longer absent get theirs taken back if it hasn't gone yet.
  */
 export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date: string; nowAbsent: number[]; noLongerAbsent: number[] }, now = new Date()): Promise<AutoSms> {
+  await notifyAbsence(sdb, school.id, input); // T14.4: the families' bell, whatever the SMS settings
   if (input.noLongerAbsent.length) {
     await cancelSms(sdb, school.id, { refKeys: input.noLongerAbsent.map((id) => absentKey(id, input.date)) }, "marked present again");
     for (const id of input.noLongerAbsent) await cancelSms(sdb, school.id, { prefix: absentStreakPrefix(id) }, "marked present again");
@@ -144,6 +146,7 @@ export async function absenceSms(sdb: SchoolDb, school: SmsSchool, input: { date
 
 /** After a payment: the receipt by SMS — to the guardian who paid online, else to the primary guardian. */
 export async function receiptSms(sdb: SchoolDb, school: SmsSchool, paymentId: number): Promise<AutoSms> {
+  await notifyReceipt(sdb, school.id, paymentId); // T14.4
   const r = await receiptSmsWork(sdb, school, paymentId);
   if (process.env.NODE_ENV !== "production") {
     const why =
@@ -183,6 +186,7 @@ async function receiptSmsWork(sdb: SchoolDb, school: SmsSchool, paymentId: numbe
 
 /** After a result was published (now or at a set time): each student's GPA and position. */
 export async function resultSms(sdb: SchoolDb, school: SmsSchool, batchId: number, now = new Date()): Promise<AutoSms> {
+  await notifyResult(sdb, school.id, batchId); // T14.4: shown from the publish time
   const p = await prepare(sdb, "smsOnResult", "RESULT");
   if (!p) return { status: "off" };
   const b = await sdb.resultBatch.findUnique({ where: { id: batchId }, select: { id: true, status: true, kind: true, publishedAt: true, exam: { select: { name: true } }, class: { select: { nameBn: true, nameEn: true } } } });
@@ -214,11 +218,15 @@ export async function resultSms(sdb: SchoolDb, school: SmsSchool, batchId: numbe
 
 /** A scheduled result moved to another time: its waiting SMS move with it. */
 export async function moveResultSms(sdb: SchoolDb, batchId: number, at: Date): Promise<number> {
+  await moveResultNotifications(sdb, batchId, at); // T14.4
   return (await sdb.smsMessage.updateMany({ where: { refKey: { startsWith: resultPrefix(batchId) }, status: "QUEUED" }, data: { sendAfter: at } })).count;
 }
 
 /** A result unpublished: SMS not gone yet are taken back (credits returned). */
-export const cancelResultSms = (sdb: SchoolDb, schoolId: number, batchId: number) => cancelSms(sdb, schoolId, { prefix: resultPrefix(batchId) }, "result unpublished");
+export const cancelResultSms = async (sdb: SchoolDb, schoolId: number, batchId: number) => {
+  await cancelResultNotifications(sdb, batchId); // T14.4
+  return cancelSms(sdb, schoolId, { prefix: resultPrefix(batchId) }, "result unpublished");
+};
 
 /** For the result page: what happened to this result's SMS so far. */
 export async function resultSmsSummary(sdb: SchoolDb, batchId: number) {
@@ -447,6 +455,7 @@ export async function studentLeaveRequestSms(sdb: SchoolDb, school: SmsSchool, r
 export async function studentLeaveDecisionSms(sdb: SchoolDb, school: SmsSchool, requestId: number, now = new Date()): Promise<AutoSms> {
   const r = await sdb.studentLeave.findUnique({ where: { id: requestId }, select: studentLeaveSelect });
   if (!r || (r.status !== "APPROVED" && r.status !== "DECLINED")) return { status: "nothing" };
+  await notifyStudentLeaveDecided(sdb, school.id, requestId); // T14.4
   const p = await prepare(sdb, "smsOnStudentLeave", r.status === "APPROVED" ? "STUDENT_LEAVE_APPROVED" : "STUDENT_LEAVE_DECLINED");
   if (!p) return { status: "off" };
   const to = guardianPhone(r.enrollment.student);

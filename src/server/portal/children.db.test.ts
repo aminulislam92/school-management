@@ -3,6 +3,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
+import { bell, notify } from "@/server/notifications/notify";
+import { notifyAbsence, portalUsers } from "@/server/notifications/portal-events";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { myChildren, ownsEnrollment, type Portal } from "./children";
@@ -105,3 +107,29 @@ describe("whose data the portal shows", () => {
     expect(await ownsEnrollment({ ...p, sdb: forSchool(other) } as Portal, id.aE)).toBe(false);
   });
 });
+
+describe("the families' bell (T14.4)", () => {
+  it("a studying child's logins: their own and their guardians'; none for one who left", async () => {
+    const users = await portalUsers(sdb(), [id.a, id.c, id.d]);
+    expect([...(users.get(id.a) ?? [])].sort()).toEqual([id.studentUser, id.guardianUser].sort());
+    expect(users.has(id.c)).toBe(false);
+    expect(users.get(id.d)).toEqual([id.otherGuardianUser]);
+  });
+
+  it("absent today: the child and the guardian are told; marked present again, it goes", async () => {
+    await notifyAbsence(sdb(), S, { date: "2026-11-22", nowAbsent: [id.aE], noLongerAbsent: [] });
+    expect((await bell(sdb(), id.guardianUser)).rows.map((r) => [r.kind, r.link])).toEqual([["attendance.absent", "/portal/attendance"]]);
+    expect((await bell(sdb(), id.studentUser)).unread).toBe(1);
+    expect((await bell(sdb(), id.otherGuardianUser)).unread).toBe(0);
+    await notifyAbsence(sdb(), S, { date: "2026-11-22", nowAbsent: [], noLongerAbsent: [id.aE] });
+    expect((await bell(sdb(), id.guardianUser)).unread).toBe(0);
+  });
+
+  it("one set for later (a result's publish time) shows only from then", async () => {
+    const later = new Date(Date.now() + 3 * 86_400_000);
+    await sdb().$transaction((tx) => notify(tx, { schoolId: S, to: { userIds: [id.guardianUser] }, kind: "result.published", params: { name: "বড়", exam: "FINAL" }, refKey: `later-${run}`, at: later }));
+    expect((await bell(sdb(), id.guardianUser)).unread).toBe(0);
+    expect((await bell(sdb(), id.guardianUser, new Date(later.getTime() + 1000))).unread).toBe(1);
+  });
+});
+
