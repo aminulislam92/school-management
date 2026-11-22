@@ -7,6 +7,8 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
 import { ATTACHMENT_MAX_BYTES, looksLikePdf, noticeWhere, type NoticeInput, type NoticeViewer } from "./notice-schema";
+import { STAFF_ROLES } from "@/server/auth/permissions";
+import { notify } from "@/server/notifications/notify";
 
 export const NOTICE_PAGE_SIZE = 25;
 const select = {
@@ -59,12 +61,16 @@ export async function saveNotice(sdb: SchoolDb, schoolId: number, id: number | n
 
 /** Publish (readers see it from now) or take back to a draft. */
 export async function setPublished(sdb: SchoolDb, schoolId: number, id: number, publish: boolean, actorId: number, now = new Date()) {
-  const n = await sdb.notice.findUnique({ where: { id }, select: { publishedAt: true, title: true } });
+  const n = await sdb.notice.findUnique({ where: { id }, select: { publishedAt: true, title: true, audience: true } });
   if (!n) return { ok: false as const, error: "notFound" };
   if (!!n.publishedAt === publish) return { ok: true as const };
   await sdb.$transaction(async (tx) => {
     await tx.notice.update({ where: { id }, data: { publishedAt: publish ? now : null } });
     await audit(tx, { schoolId, userId: actorId, action: publish ? "PUBLISH" : "UNPUBLISH", entity: "Notice", entityId: id, after: { title: n.title } });
+    // T14.3: a notice for everyone or for staff → the staff (once, even if published again)
+    if (publish && (n.audience === "ALL" || n.audience === "STAFF")) {
+      await notify(tx, { schoolId, to: { roles: STAFF_ROLES, except: actorId }, kind: "notice.published", params: { title: n.title }, link: "/admin", refKey: `notice:${id}` });
+    }
   });
   return { ok: true as const };
 }

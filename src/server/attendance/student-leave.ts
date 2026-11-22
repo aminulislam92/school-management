@@ -18,6 +18,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays } from "@/server/school/off-days";
 import { canCancel, insideSession, leaveDays, type StudentLeaveInput } from "./student-leave-schema";
+import { notify } from "@/server/notifications/notify";
 
 export * from "./student-leave-schema";
 
@@ -40,7 +41,7 @@ const mayAnswer = (sections: Set<number> | null, sectionId: number) => sections 
 
 const enrollmentSelect = {
   id: true, status: true, sectionId: true, roll: true,
-  student: { select: { id: true, nameEn: true, studentCode: true, status: true } },
+  student: { select: { id: true, nameEn: true, nameBn: true, studentCode: true, status: true } },
   session: { select: { startDate: true, endDate: true, isCurrent: true } },
   section: { select: { name: true, class: { select: { nameEn: true } } } },
 } satisfies Prisma.EnrollmentSelect;
@@ -102,6 +103,12 @@ export async function applyStudentLeave(
       after: { from: input.from, to: input.to, days, reason: input.reason, status: approve ? "APPROVED" : "PENDING" },
     });
     if (approve) marked = await markLeave(tx, schoolId, actorId, r.id, e, input.from, input.to, opts.today);
+    // T14.3: a request that waits → the section's class teacher this session (none: the admins)
+    else {
+      const teachers = await tx.classTeacherAssignment.findMany({ where: { sectionId: e.sectionId, session: { isCurrent: true } }, select: { staff: { select: { userId: true } } } });
+      const ids = teachers.map((t) => t.staff.userId).filter((id): id is number => id !== null);
+      await notify(tx, { schoolId, to: ids.length ? { userIds: ids, except: actorId } : { roles: ["ADMIN"], except: actorId }, kind: "studentLeave.requested", params: { name: e.student.nameBn }, link: "/admin/student-leave", refKey: `sleave:${r.id}` });
+    }
     return r.id;
   });
   return { ok: true, id, days, approved: approve, marked };

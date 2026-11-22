@@ -21,6 +21,7 @@ import { cleanImage } from "@/server/storage/images";
 import { electiveOffer } from "@/server/academic/elective-offer";
 import { offerFor } from "@/server/services/electives";
 import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, classRules, formNeeds, normalizeAppNo, PHOTO_PREFIX, seatPhase, type ApplicationInput, type RawExtras } from "./admission-schema";
+import { notify } from "@/server/notifications/notify";
 
 export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
 export const APPLICATION_PAGE_SIZE = 50;
@@ -98,9 +99,12 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
         const no = appNo(seat.circular.session.name, taken + 1 + attempt);
         const token = randomBytes(18).toString("base64url");
         const { electiveSubjectIds, ...extras } = rules.extras;
-        await tx.admissionApplication.create({
+        const made = await tx.admissionApplication.create({
           data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...places, photoKey, ...extras, electiveSubjectIds: electiveSubjectIds ?? Prisma.DbNull, dateOfBirth: dateOnly(dateOfBirth), ip },
+          select: { id: true },
         });
+        // T14.3: the admission office
+        await notify(tx, { schoolId, to: { permission: "admission.manage" }, kind: "admission.applied", params: { name: input.nameBn, appNo: no }, link: `/admin/admission/${circularId}/applications/${made.id}`, refKey: `app:${made.id}` });
         return { ok: true as const, token, appNo: no };
       });
     } catch (e) {

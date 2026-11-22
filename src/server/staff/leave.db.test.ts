@@ -210,3 +210,20 @@ describe("other schools", () => {
     expect(r).toMatchObject({ ok: false, error: "staff" });
   });
 });
+
+describe("the bell (T14.3)", () => {
+  it("a waiting request tells the school's admins; the answer tells the person who logs in", async () => {
+    const u = await db.user.create({ data: { schoolId: S, email: `bilal-${run}@x.test`, roles: { create: [{ role: "TEACHER" }] } } });
+    await db.staff.update({ where: { id: id.bilal }, data: { userId: u.id } });
+    const r = await apply(id.bilal, type["Sick leave"], "2027-02-01", "2027-02-02");
+    expect(r.ok).toBe(true);
+    const reqId = r.ok ? r.id : 0;
+    const told = await db.notification.findMany({ where: { schoolId: S, refKey: `leave:${reqId}` }, select: { kind: true, params: true, link: true, user: { select: { roles: { select: { role: true } } } } } });
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((n) => n.kind === "leave.requested" && n.link === "/admin/leave/requests" && n.user.roles.some((x) => x.role === "ADMIN"))).toBe(true);
+    expect(told[0].params).toEqual({ name: "Bilal" });
+    expect(await decideLeave(sdb(), S, reqId, { approve: false, note: "busy week" }, actor, TODAY)).toMatchObject({ ok: true });
+    expect(await db.notification.findMany({ where: { userId: u.id }, select: { kind: true, params: true } })).toEqual([{ kind: "leave.decided", params: { status: "DECLINED" } }]);
+    expect(await db.notification.count({ where: { schoolId: other } })).toBe(0);
+  });
+});

@@ -12,7 +12,6 @@ export const NOTIFICATION_KINDS = {
   "marks.decided": "own",
   "studentLeave.requested": "work",
   "admission.applied": "work",
-  "admission.trxid": "work",
   "fee.paidOnline": "money",
   "sms.lowCredit": "school",
   "subscription.ending": "school",

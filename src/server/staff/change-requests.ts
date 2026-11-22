@@ -13,6 +13,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { placeLine } from "@/server/geo/local";
 import { addressFromRaw, EducationInput, MAX_PENDING_CHANGES, rowInFuture, SelfContactInput, TrainingInput } from "./profile-schema";
 import { removeRow, saveAddress, saveContact, saveRow } from "./profile";
+import { notify } from "@/server/notifications/notify";
 
 export type ChangeOp = "set" | "add" | "edit" | "remove";
 export type Shown = Record<string, string | null>;
@@ -93,6 +94,7 @@ export async function askChange(sdb: SchoolDb, schoolId: number, staffId: number
   // the same thing asked again replaces the one waiting
   const replaced = waiting.filter((w) => w.kind === kind && (op === "set" || (w.rowId !== null && w.rowId === rowId)));
   if (waiting.length - replaced.length >= MAX_PENDING_CHANGES) return fail({ form: "tooManyAsks" });
+  const who = await sdb.staff.findUnique({ where: { id: staffId }, select: { nameBn: true, nameEn: true } });
   return sdb.$transaction(async (tx) => {
     if (replaced.length) await tx.staffChangeRequest.updateMany({ where: { id: { in: replaced.map((r) => r.id) } }, data: { status: "WITHDRAWN", decidedAt: new Date(), note: "replaced" } });
     const r = await tx.staffChangeRequest.create({
@@ -100,6 +102,8 @@ export async function askChange(sdb: SchoolDb, schoolId: number, staffId: number
       select: { id: true },
     });
     await audit(tx, { schoolId, userId, action: "CREATE", entity: "StaffChangeRequest", entityId: r.id, after: { kind, op, ...(c.shown ?? {}) } });
+    // T14.3: the office (staff.manage)
+    await notify(tx, { schoolId, to: { permission: "staff.manage", except: userId }, kind: "change.requested", params: { name: who?.nameBn ?? who?.nameEn ?? "" }, link: "/admin/staff/requests", refKey: `change:${r.id}` });
     return { ok: true as const, id: r.id };
   });
 }
@@ -139,7 +143,7 @@ async function applyContact(sdb: SchoolDb, schoolId: number, staffId: number, ra
  * if it can't be applied the request stays waiting and the reason comes back.
  */
 export async function decideChange(sdb: SchoolDb, schoolId: number, requestId: number, approve: boolean, note: string | null, actorId: number, now = new Date()): Promise<{ ok: true } | { ok: false; errors: Record<string, string> }> {
-  const r = await sdb.staffChangeRequest.findUnique({ where: { id: requestId }, select: { id: true, staffId: true, kind: true, op: true, rowId: true, after: true, status: true } });
+  const r = await sdb.staffChangeRequest.findUnique({ where: { id: requestId }, select: { id: true, staffId: true, kind: true, op: true, rowId: true, after: true, status: true, requestedById: true } });
   if (!r || r.status !== "PENDING") return fail({ form: "notFound" });
   // letters, not characters: a Bangla vowel sign counts apart ("না" is 2 characters but 1 letter)
   if (!approve && (!note || [...note].filter((ch) => /[\p{L}\p{N}]/u.test(ch)).length < 3)) return fail({ note: "reason" });
@@ -165,6 +169,8 @@ export async function decideChange(sdb: SchoolDb, schoolId: number, requestId: n
   await sdb.$transaction(async (tx) => {
     await tx.staffChangeRequest.update({ where: { id: r.id }, data: { status: approve ? "APPROVED" : "DECLINED", note: approve ? null : note, decidedById: actorId, decidedAt: now } });
     await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "StaffChangeRequest", entityId: r.id, before: { status: "PENDING" }, after: { status: approve ? "APPROVED" : "DECLINED", kind: r.kind, op: r.op, ...(note ? { note } : {}) } });
+    // T14.3: the answer → who asked
+    await notify(tx, { schoolId, to: { userIds: [r.requestedById], except: actorId }, kind: "change.decided", params: { status: approve ? "APPROVED" : "DECLINED" }, link: "/admin/my-profile", refKey: `change-decided:${r.id}` });
   });
   return { ok: true };
 }

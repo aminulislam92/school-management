@@ -12,6 +12,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { myMarkSheets, sheetKey, sheetStates, type MarksUser } from "./marks";
 import { MAX_PENDING, type ExtensionInput } from "./marks-window";
+import { notify } from "@/server/notifications/notify";
 
 type Name = { nameBn: string | null; nameEn: string };
 
@@ -132,7 +133,7 @@ export async function revokeExtension(sdb: SchoolDb, schoolId: number, examId: n
 export async function requestExtension(
   sdb: SchoolDb, schoolId: number, user: MarksUser, examId: number, sheet: { sectionId: number; examSubjectId: number }, input: { all: boolean; reason: string },
 ): Promise<{ ok: true; requestId: number } | { ok: false; error: "notAllowed" | "notClosed" | "already" | "tooMany" }> {
-  const staff = await sdb.staff.findFirst({ where: { userId: user.id, isActive: true }, select: { id: true, nameEn: true } });
+  const staff = await sdb.staff.findFirst({ where: { userId: user.id, isActive: true }, select: { id: true, nameEn: true, nameBn: true } });
   const list = await myMarkSheets(sdb, user, examId);
   const mine = list?.sheets.find((s) => s.sectionId === sheet.sectionId && s.examSubjectId === sheet.examSubjectId);
   if (!staff || !list || !mine) return { ok: false, error: "notAllowed" };
@@ -148,6 +149,8 @@ export async function requestExtension(
       schoolId, userId: user.id, action: "MARKS_REQUEST", entity: "Exam", entityId: `${examId} ${list.exam.name}`,
       after: { request: r.id, teacher: staff.nameEn, sheet: input.all ? "all" : `${mine.class.nameEn} ${mine.section} / ${mine.subject.code}`, reason: input.reason },
     });
+    // T14.3: those who run exams
+    await notify(tx, { schoolId, to: { permission: "exam.manage", except: user.id }, kind: "marks.requested", params: { name: staff.nameBn ?? staff.nameEn, exam: list.exam.name }, link: `/admin/exams/${examId}`, refKey: `marks:${r.id}` });
     return r.id;
   });
   return { ok: true, requestId };
@@ -171,7 +174,7 @@ export type Decision = { approve: true; until: Date } | { approve: false; note: 
 export async function decideRequest(sdb: SchoolDb, schoolId: number, examId: number, requestId: number, d: Decision, actorId: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await sdb.marksExtensionRequest.findFirst({
     where: { id: requestId, examId },
-    select: { id: true, status: true, staffId: true, sectionId: true, examSubjectId: true, reason: true, staff: { select: { nameEn: true } }, exam: { select: { name: true } } },
+    select: { id: true, status: true, staffId: true, sectionId: true, examSubjectId: true, reason: true, staff: { select: { nameEn: true, userId: true } }, exam: { select: { name: true } } },
   });
   if (!r) return { ok: false, error: "notFound" };
   if (r.status !== "PENDING") return { ok: false, error: "decided" };
@@ -202,6 +205,8 @@ export async function decideRequest(sdb: SchoolDb, schoolId: number, examId: num
       before: { request: r.id, status: "PENDING" },
       after: { request: r.id, status: d.approve ? "APPROVED" : "DECLINED", teacher: r.staff.nameEn, ...(d.approve ? { extension: extensionId, until: d.until.toISOString() } : { note: d.note }) },
     });
+    // T14.3: the answer → the teacher
+    if (r.staff.userId) await notify(tx, { schoolId, to: { userIds: [r.staff.userId], except: actorId }, kind: "marks.decided", params: { status: d.approve ? "APPROVED" : "DECLINED", exam: r.exam.name }, link: "/admin/marks", refKey: `marks-decided:${r.id}` });
   });
   return { ok: true };
 }

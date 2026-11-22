@@ -5,13 +5,13 @@
 // section, a guardian's own child) are the caller's: it names those users. The same `refKey`
 // reaches a person once. Read with the person's own id only; old rows go after KEEP_DAYS.
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { PERMISSIONS, type Permission } from "@/server/auth/permissions";
 import type { SchoolDb } from "@/server/db/school-db";
 import { BELL_SIZE, isNotificationKind, KEEP_DAYS, NOTIFICATION_PAGE, type NotificationKind } from "./notification-kinds";
 
-export type Recipients = { userIds?: readonly number[]; permission?: Permission; except?: number | null };
+export type Recipients = { userIds?: readonly number[]; permission?: Permission; roles?: readonly Role[]; except?: number | null };
 export type NotifyInput = {
   schoolId: number;
   to: Recipients;
@@ -22,14 +22,15 @@ export type NotifyInput = {
   /** one event once per person ("leave:42") */
   refKey?: string | null;
 };
-/** The transaction client a notification is written with. */
-export type NotifyTx = { user: SchoolDb["user"]; notification: SchoolDb["notification"] };
+/** The transaction client a notification is written with (`sdb` or its transaction; a daily job uses forSchool(id)). */
+export type NotifyTx = { user: Pick<SchoolDb["user"], "findMany">; notification: Pick<SchoolDb["notification"], "createMany"> };
 
 /** Who is told: the named users (of this school, active) plus everyone whose roles have the permission. */
 export async function recipients(tx: NotifyTx, schoolId: number, to: Recipients): Promise<number[]> {
   const or: Prisma.UserWhereInput[] = [];
   if (to.userIds?.length) or.push({ id: { in: [...to.userIds] } });
   if (to.permission) or.push({ roles: { some: { role: { in: [...PERMISSIONS[to.permission]] } } } });
+  if (to.roles?.length) or.push({ roles: { some: { role: { in: [...to.roles] } } } });
   if (or.length === 0) return [];
   const users = await tx.user.findMany({ where: { schoolId, isActive: true, OR: or }, select: { id: true } });
   return users.map((u) => u.id).filter((id) => id !== to.except);
