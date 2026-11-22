@@ -277,8 +277,12 @@ describe("admitting the chosen", () => {
         fatherNameEn: "MD. KARIM UDDIN", fatherPhone: "01822000001", fatherNid: "1234567890", fatherOccupation: "প্রবাসী", motherDead: true,
       },
     });
+    // T10.11: the subjects chosen on the application come ticked on the admission form
+    const v11 = admitFormValues({ ...(await applicationForAdmit(sdb(), waiting.id))!, electiveSubjectIds: [12, 15], optionalSubjectId: 15 }, sectionId, "2026-12-02");
+    expect([v11["enrollment.electiveSubjectIds"], v11["enrollment.optionalSubjectId"]]).toEqual([["12", "15"], "15"]);
     const form = (await applicationForAdmit(sdb(), waiting.id))!;
     const v = admitFormValues(form, sectionId, "2026-12-02");
+    expect([v["enrollment.electiveSubjectIds"], v["enrollment.optionalSubjectId"]]).toEqual([[], ""]); // none asked (class One)
     expect([v.guardianWho, v["other.relationLabel"], v["other.name"], v["other.phone"], v["other.nid"], v["other.occupation"], v["student.fatherPhone"], v["student.motherDead"]]).toEqual(["OTHER", "চাচা", "রফিক উদ্দিন", "01722000001", "5555555555", "প্রবাসী", "01822000001", "on"]);
     const r = await admitSelected(sdb(), S, lotterySeat, sectionId, actor, AFTER);
     expect(r.ok && r.outcomes!.map((o) => o.ok)).toEqual([true]);
