@@ -79,7 +79,7 @@ export async function requestPasswordReset(
   });
 
   await (deps.deliver ?? deliverResetCode)(
-    { userId: user.id, schoolId: input.schoolId, email: user.email, phone: user.phone, username: user.username },
+    { userId: user.id, schoolId: input.schoolId, email: user.email, phone: user.phone, username: user.username, via: parseIdentifier(input.identifier)?.field ?? "username" },
     code,
   );
 }
