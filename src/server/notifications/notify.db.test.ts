@@ -69,6 +69,18 @@ describe("notifications (T14.1)", () => {
     expect((await bell(forSchool(other), u.admin)).rows).toEqual([]); // through another school: nothing
   });
 
+  it("T14.6 a group switched off isn't written for that person; others still get it", async () => {
+    await db.user.update({ where: { id: u.admin2 }, data: { notificationsOff: ["work"] } });
+    const n = await sdb().$transaction((tx) => notify(tx, { schoolId: S, to: { permission: "leave.approve" }, kind: "leave.requested", refKey: "leave:off" }));
+    expect(n).toBe(1);
+    expect(await db.notification.count({ where: { userId: u.admin2, refKey: "leave:off" } })).toBe(0);
+    // another group still comes
+    expect(await sdb().$transaction((tx) => notify(tx, { schoolId: S, to: { userIds: [u.admin2] }, kind: "sms.lowCredit", params: { n: 5 } }))).toBe(1);
+    await db.notification.deleteMany({ where: { refKey: "leave:off" } });
+    await db.notification.deleteMany({ where: { kind: "sms.lowCredit" } });
+    await db.user.update({ where: { id: u.admin2 }, data: { notificationsOff: [] } });
+  });
+
   it("older than 90 days go", async () => {
     await db.notification.updateMany({ where: { userId: u.guardian }, data: { createdAt: new Date("2026-01-01") } });
     expect(await purgeOldNotifications(new Date("2026-06-01"))).toBeGreaterThanOrEqual(1);

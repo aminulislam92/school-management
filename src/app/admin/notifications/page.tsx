@@ -1,8 +1,9 @@
 // /admin/notifications — every notification of the person logged in (T14.2): all or unread, 30 a
-// page, mark all read. Their own only (any staff role).
+// page, mark all read, and which groups they get (T14.6). Their own only (any staff role).
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { NotificationList } from "@/components/notifications/notification-list";
+import { NotificationPrefs } from "@/components/notifications/notification-prefs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requireUser } from "@/server/auth/dal";
@@ -27,5 +28,10 @@ async function List({ searchParams }: { searchParams: SearchParams }) {
   const { sdb } = await getSchoolDb();
   const sp = await searchParams;
   const page = Math.max(1, Math.min(1000, Number(sp.page) || 1));
-  return <NotificationList sdb={sdb} userId={user.id} page={page} unread={sp.unread === "1"} base="/admin/notifications" />;
+  return (
+    <div className="space-y-8">
+      <NotificationList sdb={sdb} userId={user.id} page={page} unread={sp.unread === "1"} base="/admin/notifications" />
+      <NotificationPrefs sdb={sdb} userId={user.id} panel="staff" />
+    </div>
+  );
 }

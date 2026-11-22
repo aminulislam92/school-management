@@ -896,6 +896,7 @@ model User {
   failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   locale             String?
+  notificationsOff   Json? // T14.6: the notification groups this person switched off (["money", ...])
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt

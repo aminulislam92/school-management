@@ -170,7 +170,7 @@
   },
   "forgotPassword": {
     "title": "Forgot your password?",
-    "description": "Enter your email, mobile number or Student ID. We'll send a 6-digit code.",
+    "description": "Enter your email, mobile number or Student ID. We'll send a 6-digit code to your email or mobile (SMS).",
     "identifier": "Email, mobile number or Student ID",
     "sendCode": "Send code",
     "sending": "Sending...",
@@ -7836,6 +7836,31 @@
       "onlineNoReceipt": "{n, plural, one {# fee paid online has} other {# fees paid online have}} no receipt",
       "feesDue": "{name}: ৳{amount, number} due"
     },
-    "workTitle": "Waiting for you"
+    "workTitle": "Waiting for you",
+    "prefs": {
+      "title": "Which notifications you get",
+      "hintStaff": "Untick a kind and no new notifications of it will come; earlier ones stay.",
+      "hintPortal": "Untick a kind and no new notifications of it will come; earlier ones stay. This does not stop SMS.",
+      "groups": {
+        "work": "Requests that come to me",
+        "own": "Answers to my requests",
+        "money": "Fees and money",
+        "notice": "Notices",
+        "attendance": "Absence",
+        "result": "Results"
+      },
+      "groupHints": {
+        "work": "Leave, profile changes, time for marks, student leave, online applications",
+        "own": "Leave, profile change or student leave approved/declined",
+        "money": "Fees paid online, new fees, receipts",
+        "notice": "A new notice published",
+        "attendance": "When absent today",
+        "result": "When an exam's results are published"
+      },
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Could not save.",
+      "alwaysOn": "Low SMS credit and subscription notices can't be switched off. Pending work still shows in the bell."
+    }
   }
 }

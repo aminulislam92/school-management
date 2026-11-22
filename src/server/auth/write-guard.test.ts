@@ -13,7 +13,7 @@ const OPEN: Record<string, string[]> = {
   "src/server/auth/otp-actions.ts": ["otpAction"],
   "src/server/portal/portal-actions.ts": ["switchChildAction"], // a cookie: which child to show
   "src/i18n/actions.ts": ["setLocale"], // a cookie: the language
-  "src/server/notifications/notification-actions.ts": ["markNotificationsReadAction"], // one's own bell (T14.2)
+  "src/server/notifications/notification-actions.ts": ["markNotificationsReadAction", "saveNotificationPrefsAction"], // one's own bell (T14.2) and its switches (T14.6)
   // parents on the school's website (T6.9): no login; the service refuses when the school
   // doesn't take applications (plan, view-only, suspended) or the circular isn't open
   "src/server/admission/apply-actions.ts": ["applyAction", "findApplicationAction"],

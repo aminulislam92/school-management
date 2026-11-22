@@ -27,6 +27,29 @@ export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];
 export const isNotificationKind = (k: string): k is NotificationKind => Object.hasOwn(NOTIFICATION_KINDS, k);
 
+/** The groups a person may switch off (T14.6), per panel. "school" (SMS credit, the subscription) stays on. */
+export const STAFF_GROUPS = ["work", "own", "money", "notice"] as const satisfies readonly NotificationGroup[];
+export const PORTAL_GROUPS = ["attendance", "result", "money", "own", "notice"] as const satisfies readonly NotificationGroup[];
+const ALL_GROUPS = new Set<string>(Object.values(NOTIFICATION_KINDS));
+
+/** The stored `User.notificationsOff`: known groups only, anything else ignored. */
+export function offGroups(stored: unknown): NotificationGroup[] {
+  if (!Array.isArray(stored)) return [];
+  return [...new Set(stored.filter((g): g is NotificationGroup => typeof g === "string" && ALL_GROUPS.has(g) && g !== "school"))];
+}
+
+/** Does this person still get this kind? */
+export const wants = (stored: unknown, kind: NotificationKind) => !offGroups(stored).includes(NOTIFICATION_KINDS[kind]);
+
+/**
+ * Saving one panel's switches: the panel's groups not ticked are off, the other panel's choices
+ * are kept (someone who is both staff and a guardian sets each on its own page).
+ */
+export function nextOff(stored: unknown, panel: readonly NotificationGroup[], on: readonly string[]): NotificationGroup[] {
+  const kept = offGroups(stored).filter((g) => !panel.includes(g));
+  return [...kept, ...panel.filter((g) => !on.includes(g))];
+}
+
 /** How long a notification is kept. */
 export const KEEP_DAYS = 90;
 /** The bell's list. */

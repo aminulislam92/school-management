@@ -3,13 +3,13 @@
 // the school whose roles have a permission (permissions.ts — "leave.approve" gets leave
 // requests), active only, never the one who did it. Row-level limits (a class teacher's own
 // section, a guardian's own child) are the caller's: it names those users. The same `refKey`
-// reaches a person once. Read with the person's own id only; old rows go after KEEP_DAYS.
+// reaches a person once; a group the person switched off (T14.6) isn't written. Read with the person's own id only; old rows go after KEEP_DAYS.
 import "server-only";
 import type { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { PERMISSIONS, type Permission } from "@/server/auth/permissions";
 import type { SchoolDb } from "@/server/db/school-db";
-import { BELL_SIZE, isNotificationKind, KEEP_DAYS, NOTIFICATION_PAGE, type NotificationKind } from "./notification-kinds";
+import { BELL_SIZE, isNotificationKind, KEEP_DAYS, NOTIFICATION_PAGE, type NotificationKind, wants } from "./notification-kinds";
 
 export type Recipients = { userIds?: readonly number[]; permission?: Permission; roles?: readonly Role[]; except?: number | null };
 export type NotifyInput = {
@@ -27,25 +27,31 @@ export type NotifyInput = {
 /** The transaction client a notification is written with (`sdb` or its transaction; a daily job uses forSchool(id)). */
 export type NotifyTx = { user: Pick<SchoolDb["user"], "findMany">; notification: Pick<SchoolDb["notification"], "createMany"> };
 
-/** Who is told: the named users (of this school, active) plus everyone whose roles have the permission. */
-export async function recipients(tx: NotifyTx, schoolId: number, to: Recipients): Promise<number[]> {
+/**
+ * Who is told: the named users (of this school, active) plus everyone whose roles have the
+ * permission, minus those who switched this kind's group off (T14.6) when a kind is given.
+ */
+export async function recipients(tx: NotifyTx, schoolId: number, to: Recipients, kind?: NotificationKind): Promise<number[]> {
   const or: Prisma.UserWhereInput[] = [];
   if (to.userIds?.length) or.push({ id: { in: [...to.userIds] } });
   if (to.permission) or.push({ roles: { some: { role: { in: [...PERMISSIONS[to.permission]] } } } });
   if (to.roles?.length) or.push({ roles: { some: { role: { in: [...to.roles] } } } });
   if (or.length === 0) return [];
-  const users = await tx.user.findMany({ where: { schoolId, isActive: true, OR: or }, select: { id: true } });
-  return users.map((u) => u.id).filter((id) => id !== to.except);
+  const users = await tx.user.findMany({ where: { schoolId, isActive: true, OR: or }, select: { id: true, notificationsOff: true } });
+  return users.filter((u) => u.id !== to.except && (!kind || wants(u.notificationsOff, kind))).map((u) => u.id);
 }
 
 /** Tell them. Returns how many rows were written (a repeated refKey writes none). */
 export async function notify(tx: NotifyTx, input: NotifyInput): Promise<number> {
-  const ids = await recipients(tx, input.schoolId, input.to);
+  const ids = await recipients(tx, input.schoolId, input.to, input.kind);
   if (ids.length === 0) return 0;
+  // The time comes from this server's clock, the same one the bell reads with (a time left to the
+  // database engine can be a few ms ahead of Node's clock, so a new row looked "later" for a moment).
+  const createdAt = input.at ?? new Date();
   const r = await tx.notification.createMany({
     data: ids.map((userId) => ({
       schoolId: input.schoolId, userId, kind: input.kind, params: input.params ?? undefined,
-      link: input.link?.slice(0, 300) ?? null, refKey: input.refKey?.slice(0, 120) ?? null, ...(input.at ? { createdAt: input.at } : {}),
+      link: input.link?.slice(0, 300) ?? null, refKey: input.refKey?.slice(0, 120) ?? null, createdAt,
     })),
     skipDuplicates: true, // the same refKey for the same person: once
   });
