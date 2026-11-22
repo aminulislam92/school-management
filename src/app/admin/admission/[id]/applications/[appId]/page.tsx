@@ -24,6 +24,9 @@ import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { personName } from "@/server/fees/reports";
 import { DecideButton, ReasonForm } from "../../../_components/decision-forms";
+import { SubjectChangeForm } from "../../../_components/subject-change-form";
+import { readSubjectIds, subjectChoiceFor, subjectLines, subjectNames } from "@/server/admission/application-subjects";
+import { changeApplicationSubjectsAction } from "@/server/admission/application-subjects-actions";
 
 type Params = Promise<{ id: string; appId: string }>;
 
@@ -54,7 +57,11 @@ async function Application({ params }: { params: Params }) {
   if (!a) notFound();
   await connection(); // the photo's address is signed for a short time
   const photo = signedFileUrl(a.photoKey);
-  const docs = await applicationDocs(sdb, a.id); // T10.4
+  const [docs, choice, names] = await Promise.all([
+    applicationDocs(sdb, a.id), // T10.4
+    subjectChoiceFor(sdb, { classId: a.seat.classId, groupId: a.groupId }), // T10.10: what the class/group offers
+    subjectNames(sdb, [...readSubjectIds(a.electiveSubjectIds), ...(a.optionalSubjectId ? [a.optionalSubjectId] : [])]),
+  ]);
   const t = await getTranslations("onlineAdmission");
   const ta = await getTranslations("apply");
   const tf = await getTranslations("admissionForm");
@@ -65,6 +72,7 @@ async function Application({ params }: { params: Params }) {
   const taka = (x: string | number) => format.number(Number(x), { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
   const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
   const who = (u: Parameters<typeof personName>[0] | null) => (u ? (bn ? personName(u).nameBn : personName(u).nameEn) : null);
+  const lines = subjectLines(a, names, bn);
   const rows: [string, string | null][] = [
     [ta("fields.nameBn"), a.nameBn],
     [ta("fields.nameEn"), a.nameEn],
@@ -74,6 +82,7 @@ async function Application({ params }: { params: Params }) {
     [ta("fields.religion"), tf(`religions.${a.religion}`)],
     [ta("fields.prevSchoolRequired"), [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
     ...(a.group ? [[ta("fields.groupId"), bn ? a.group.nameBn : a.group.nameEn] as [string, string]] : []),
+    ...(lines ? ([[ta("fields.electiveSubjectIds"), lines.main], [ta("fields.optionalSubjectId"), lines.fourth]] as [string, string | null][]) : []),
     ...(a.sscRoll ? ([[ta("sscTitle"), `${ta(`boards.${a.sscBoard}`)}, ${a.sscYear}`], [ta("sscRollReg"), `${a.sscRoll} / ${a.sscRegNo}`], [ta("fields.sscGpa"), a.sscGpa?.toFixed(2) ?? null]] as [string, string | null][]) : []),
     // the parents: "করিম উদ্দিন (MD. KARIM UDDIN)", then what else the family gave
     ...(["father", "mother"] as const).flatMap((who) => {
@@ -154,6 +163,26 @@ async function Application({ params }: { params: Params }) {
               {!["SUBMITTED", "PAID", "REJECTED"].includes(a.status) && <p className="text-muted-foreground">{t("decide.later")}</p>}
             </CardContent>
           </Card>
+
+          {choice && (
+            <Card id="subjects">
+              <CardHeader><CardTitle className="text-base">{t("subjects.title")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {a.status === "ADMITTED" ? (
+                  <p className="text-muted-foreground">{t("subjects.admitted")}</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">{t("subjects.hint")}</p>
+                    <SubjectChangeForm
+                      offered={choice.offered} rule={choice.rule}
+                      ids={readSubjectIds(a.electiveSubjectIds).join(",")} fourth={a.optionalSubjectId ? String(a.optionalSubjectId) : ""}
+                      action={changeApplicationSubjectsAction.bind(null, circularId, a.id)}
+                    />
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {quotasOn(readQuotas(a.circular.quotas)) && (
             <Card id="quota">

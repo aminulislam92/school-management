@@ -17,9 +17,11 @@ type Props = {
   initialIds: string; // "12,15"
   initialFourth: string;
   error: (key: string) => React.ReactNode;
+  /** the parent's "this is your preference" line (the office's change form leaves it out) */
+  note?: boolean;
 };
 
-export function SubjectPick({ offered, rule, initialIds, initialFourth, error }: Props) {
+export function SubjectPick({ offered, rule, initialIds, initialFourth, error, note = true }: Props) {
   const t = useTranslations("apply.subjects");
   const bn = useLocale() === "bn";
   const name = (e: { nameBn: string; nameEn: string }) => (bn ? e.nameBn : e.nameEn);
@@ -73,7 +75,7 @@ export function SubjectPick({ offered, rule, initialIds, initialFourth, error }:
       )}
       {taken.length === 0 && <input type="hidden" name="optionalSubjectId" value="" />}
       {error("optionalSubjectId")}
-      <p className="text-xs text-[#56616D]">{t("preference")}</p>
+      {note && <p className="text-xs text-[#56616D]">{t("preference")}</p>}
     </fieldset>
   );
 }

@@ -38,6 +38,13 @@ describe("application form PDF", () => {
     expect(out).not.toContain("[sscPart]");
   });
 
+  it("T10.10 the elective and 4th subjects in the page's language; none, no rows", () => {
+    const d = { ...data(), subjects: { bn: { main: "138 জীববিজ্ঞান", fourth: "134 কৃষিশিক্ষা" }, en: { main: "138 Biology", fourth: "134 Agriculture" } } } as ApplicationSheetData;
+    const out = make(d);
+    for (const s of ["[subjects]", "138 জীববিজ্ঞান", "[fourthSubject]", "134 কৃষিশিক্ষা"]) expect(out).toContain(s);
+    expect(make(data()).includes("[subjects]")).toBe(false);
+  });
+
   it("someone else as guardian: their name, who they are, NID and work; the SSC result for class 11", () => {
     const out = make(data({ guardianRelation: "OTHER", guardianName: "রফিক", guardianLabel: "চাচা", guardianNid: "5555555555", guardianOccupation: "প্রবাসী", sscRoll: "123456", sscRegNo: "1234567890", sscBoard: "DHAKA", sscYear: 2026, sscGpa: "5.00" }));
     for (const s of ["রফিক", "চাচা", "5555555555", "প্রবাসী", "[sscPart]", "board:DHAKA", "5.00"]) expect(out).toContain(s);

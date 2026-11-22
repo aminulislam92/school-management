@@ -5136,7 +5136,23 @@
     "docsNotSeen": "{n, number} required originals not seen yet — the child can't be admitted until they are.",
     "docSeenBy": "Original seen by {who}, {when}",
     "quotaTitle": "Quota and twin",
-    "selectedVia": "Got the seat: {how}"
+    "selectedVia": "Got the seat: {how}",
+    "subjects": {
+      "title": "Subjects (the parent's preference)",
+      "hint": "What the parent chose on the application; change it before admission if needed — the same rules, logged.",
+      "admitted": "Admitted: change the subjects on the student's profile or the section subject list now.",
+      "save": "Save subjects",
+      "saving": "Saving...",
+      "saved": "Subjects saved.",
+      "errors": {
+        "notFound": "Application not found.",
+        "admitted": "Already admitted; it can't be changed here any more.",
+        "noSubjects": "This class/group has no subjects to choose."
+      },
+      "dashTitle": "Subjects chosen (rejected not counted)",
+      "main": "Main",
+      "fourth": "4th"
+    }
   },
   "apply": {
     "backHome": "Home",
@@ -6310,7 +6326,9 @@
     "feePaid": "{amount} · paid ({method})",
     "feeWaiting": "{amount} · waiting to be checked ({method})",
     "feeDue": "{amount} · not paid yet",
-    "noEngine": "The PDF can't be made right now."
+    "noEngine": "The PDF can't be made right now.",
+    "subjects": "Elective subjects",
+    "fourthSubject": "4th subject"
   },
   "boardExams": {
     "title": "Board exams: irregular candidates",

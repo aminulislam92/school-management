@@ -11,6 +11,7 @@ import { createSubject, NewSubjectInput } from "@/server/academic/subjects";
 import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput, type RawExtras, type SeatInput } from "./admission-schema";
 import { getFileStore } from "@/server/storage";
 import { APPLICATION_FILLER } from "./application-fixture";
+import { changeApplicationSubjects, subjectCounts } from "./application-subjects";
 import { admissionOnline, applicationByToken, findApplication, listApplications, parseApplicationParams, submitApplication } from "./applications";
 import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
 
@@ -300,6 +301,17 @@ describe("circulars", () => {
       expect(ok.ok).toBe(true);
       const row = await db.admissionApplication.findUniqueOrThrow({ where: { token: ok.ok ? ok.token : "" }, select: { electiveSubjectIds: true, optionalSubjectId: true } });
       expect(row).toEqual({ electiveSubjectIds: [bio, agri], optionalSubjectId: agri });
+
+      // T10.10: the office changes it by the same rules, logged with codes; counted on the dashboard; not after admission
+      const app = await db.admissionApplication.findUniqueOrThrow({ where: { token: ok.ok ? ok.token : "" }, select: { id: true } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${hm},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { electiveSubjectIds: "fourthNeeds" } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${hm},${bio}`, optionalSubjectId: String(hm) }, actor)).toEqual({ ok: true });
+      const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, entity: "AdmissionApplication", entityId: String(app.id), action: "UPDATE" }, orderBy: { id: "desc" } });
+      expect([log.before, log.after]).toEqual([{ subjects: "138, 134 (4th 134)" }, { subjects: "126, 138 (4th 126)" }]);
+      expect((await subjectCounts(sdb(), cid)).find((x) => x.seatId === nine)?.subjects.map((x) => [x.code, x.main, x.fourth])).toEqual([["126", 0, 1], ["138", 1, 0]]);
+      expect(await changeApplicationSubjects(forSchool(other), other, cid, app.id, { electiveSubjectIds: `${bio},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { form: "notFound" } });
+      await db.admissionApplication.update({ where: { id: app.id }, data: { status: "ADMITTED" } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${bio},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { form: "admitted" } });
     });
 
     it("class Eleven: the SSC result, checked", async () => {

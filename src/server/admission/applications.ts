@@ -127,7 +127,8 @@ const fullSelect = {
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
   guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { id: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examRooms: true, class: { select: { nameBn: true, nameEn: true } } } },
+  electiveSubjectIds: true, optionalSubjectId: true, // T10.9
+  seat: { select: { id: true, classId: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examRooms: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, quotas: true, session: { select: { name: true } } } },
   meritPos: true, examRoll: true, admitBy: true, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true,
 } as const;
@@ -215,6 +216,7 @@ const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
   fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, fee: true, class: { select: { nameBn: true, nameEn: true } } } },
   group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
+  electiveSubjectIds: true, optionalSubjectId: true, // T10.9
   payments: { select: { method: true, status: true, purpose: true } },
 } as const;
 

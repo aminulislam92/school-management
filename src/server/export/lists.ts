@@ -14,6 +14,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { allApplications, parseApplicationParams } from "@/server/admission/applications";
+import { readSubjectIds, subjectLines, subjectNames } from "@/server/admission/application-subjects";
 import { feeWord } from "@/server/admission/payments";
 import { auditLogAll } from "@/server/audit-log/audit-log";
 import { changeText, parseAuditParams } from "@/server/audit-log/audit-query";
@@ -416,6 +417,9 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
   const f = parseApplicationParams(params);
   const { rows, more } = await allApplications(sdb, c.id, f, LIST_EXPORT_MAX);
   const seat = c.seats.find((s) => s.id === f.seatId);
+  // T10.10: the subjects by code and name, in the file's language
+  const bnFile = (await getLocale()) === "bn";
+  const subjectNamesMap = await subjectNames(sdb, rows.flatMap((a) => [...readSubjectIds(a.electiveSubjectIds), ...(a.optionalSubjectId ? [a.optionalSubjectId] : [])]));
   const table: XlsxInput = {
     sheetName: ta("applicationsTitle"),
     title: `${name(school)} — ${c.title}`,
@@ -440,6 +444,8 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
       { header: ta("address"), width: 34 },
       { header: ta("prevSchool"), width: 22 },
       { header: ta("group"), width: 12 },
+      { header: tp("fields.electiveSubjectIds"), width: 24 },
+      { header: tp("fields.optionalSubjectId"), width: 16 },
       { header: ta("sscBoard"), width: 12 },
       { header: ta("sscRoll"), width: 10, kind: "text" },
       { header: ta("sscRegNo"), width: 13, kind: "text" },
@@ -452,7 +458,7 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
     rows: rows.map((a) => [
       a.appNo, a.nameBn, a.nameEn, name(a.seat.class), toDhakaYmd(a.dateOfBirth), tf(`genders.${a.gender}`), tf(`religions.${a.religion}`), a.birthRegNo,
       a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "),
-      a.group ? name(a.group) : "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
+      a.group ? name(a.group) : "", subjectLines(a, subjectNamesMap, bnFile)?.main ?? "", subjectLines(a, subjectNamesMap, bnFile)?.fourth ?? "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
       ta(`statuses.${a.status}`), ta(`feeStates.${feeWord(a)}`), stamp(a.createdAt),
     ]),
   };

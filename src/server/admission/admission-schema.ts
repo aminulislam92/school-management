@@ -358,21 +358,33 @@ export function classRules(
   // same rules as admission (how many, 4th-only, the 4th's main subject). Judged once the group is right.
   const subjects = errors.groupId ? null : rule.subjectsFor?.(extras.groupId) ?? null;
   if (subjects && subjects.offered.length > 0) {
-    const ids = [...new Set(raw.electiveSubjectIds.split(",").map((x) => x.trim()).filter(Boolean))];
-    const chosen = ids.map(Number);
-    const fourth = raw.optionalSubjectId ? Number(raw.optionalSubjectId) : null;
-    if (chosen.length === 0) errors.electiveSubjectIds = "subjectsRequired";
-    else if (chosen.some((id) => !subjects.offered.some((o) => o.id === id)) || (fourth !== null && !Number.isInteger(fourth))) errors.electiveSubjectIds = "subjectOffered";
+    const c = checkSubjectChoice(raw.electiveSubjectIds, raw.optionalSubjectId, subjects);
+    if (!c.ok) Object.assign(errors, c.errors);
     else {
-      const w = checkElectives(chosen, fourth, subjects.offered, subjects.rule);
-      if (w) errors[w.field === "electives" ? "electiveSubjectIds" : "optionalSubjectId"] = w.code;
-      else {
-        extras.electiveSubjectIds = chosen;
-        extras.optionalSubjectId = fourth;
-      }
+      extras.electiveSubjectIds = c.electiveSubjectIds;
+      extras.optionalSubjectId = c.optionalSubjectId;
     }
   }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, extras };
+}
+
+/**
+ * T10.9/T10.10: a choice of subjects ("12,15" and the 4th) against what the class and group offer,
+ * by the admission rules — the parent's form and the office's change judge it the same way.
+ */
+export function checkSubjectChoice(
+  rawIds: string,
+  rawFourth: string,
+  subjects: { offered: readonly Offered[]; rule: ElectiveRule | null },
+): { ok: true; electiveSubjectIds: number[]; optionalSubjectId: number | null } | { ok: false; errors: Record<string, string> } {
+  const chosen = [...new Set(toEnglishDigits(rawIds).split(",").map((x) => x.trim()).filter(Boolean))].map(Number);
+  const f = toEnglishDigits(rawFourth).trim();
+  const fourth = f ? Number(f) : null;
+  if (chosen.length === 0) return { ok: false, errors: { electiveSubjectIds: "subjectsRequired" } };
+  if (chosen.some((id) => !subjects.offered.some((o) => o.id === id)) || (fourth !== null && !Number.isInteger(fourth))) return { ok: false, errors: { electiveSubjectIds: "subjectOffered" } };
+  const w = checkElectives(chosen, fourth, subjects.offered, subjects.rule);
+  if (w) return { ok: false, errors: { [w.field === "electives" ? "electiveSubjectIds" : "optionalSubjectId"]: w.code } };
+  return { ok: true, electiveSubjectIds: chosen, optionalSubjectId: fourth };
 }
 
 /** The honeypot: a field hidden from people. A bot fills it; then nothing is saved. */

@@ -19,6 +19,7 @@ import { examReady, seatPlaces } from "@/server/admission/admission-exam";
 import { readRooms } from "@/server/services/admission-exam-plan";
 import { applicationPayments, feeState, gatewaysReady, paySettings } from "@/server/admission/payments";
 import { admissionFeeState } from "@/server/admission/admission-fee";
+import { readSubjectIds, subjectLines, subjectNames } from "@/server/admission/application-subjects";
 import { applicationDocs } from "@/server/admission/admission-docs";
 import { quotasOn, readQuotas } from "@/server/admission/quota-schema";
 import { toDhakaYmd } from "@/lib/dates";
@@ -57,6 +58,8 @@ async function Copy({ params, searchParams }: Props) {
   const admitGateways = admitFee?.canPay ? gatewaysReady(settings) : [];
   const landedNs = admitFee?.on && a.status === "SELECTED" ? "admitPay" : "pay";
   const docs = await applicationDocs(sdb, a.id); // T10.4
+  // T10.10: the subjects chosen (or as the office changed them)
+  const subjectsNow = subjectLines(a, await subjectNames(sdb, [...readSubjectIds(a.electiveSubjectIds), ...(a.optionalSubjectId ? [a.optionalSubjectId] : [])]), (await getLocale()) === "bn");
   // T10.7: the room and seat of the test, when the office has set the rooms
   const examSeat = examReady(a.seat, a) && !a.seat.resultAt ? (await seatPlaces(sdb, a.seat.id, readRooms(a.seat.examRooms))).get(a.examRoll!) : undefined;
   const docLanded = typeof sp.doc === "string" ? sp.doc : null;
@@ -80,6 +83,7 @@ async function Copy({ params, searchParams }: Props) {
     [t("fields.religion"), tf(`religions.${a.religion}`)],
     [t("fields.prevSchoolRequired"), [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
     ...(a.group ? [[t("fields.groupId"), bn ? a.group.nameBn : a.group.nameEn] as [string, string]] : []),
+    ...(subjectsNow ? ([[t("fields.electiveSubjectIds"), subjectsNow.main], [t("fields.optionalSubjectId"), subjectsNow.fourth]] as [string, string | null][]) : []),
     ...(a.sscRoll
       ? ([
           [t("sscTitle"), `${t(`boards.${a.sscBoard}`)}, ${a.sscYear}`],
