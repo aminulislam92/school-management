@@ -341,6 +341,7 @@ model School {
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
   certificateSettings    CertificateSetting[]
+  notifications          Notification[]
   certificateLetterhead  CertificateLetterhead?
   galleryPhotos          GalleryPhoto[]
   galleryVideos          GalleryVideo[]
@@ -932,6 +933,7 @@ model User {
   staffDocsUploaded     StaffDocument[]        @relation("StaffDocUploadedBy")
   staffChangesAsked     StaffChangeRequest[]   @relation("StaffChangeRequestedBy")
   staffChangesDecided   StaffChangeRequest[]   @relation("StaffChangeDecidedBy")
+  notifications         Notification[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -2727,4 +2729,26 @@ model LeaveOpening {
 
   @@unique([staffId, typeId, year])
   @@index([schoolId, year])
+}
+
+// T14.1: the bell. One row per person told: what happened (`kind` + `params`, made into words
+// when shown, in the reader's language), where it leads (`link`, a path inside the panel), read or
+// not. `refKey` keeps one event from reaching the same person twice. Kept 90 days (the daily job).
+model Notification {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  userId    Int
+  kind      String    @db.VarChar(40)
+  params    Json?
+  link      String?   @db.VarChar(300)
+  refKey    String?   @db.VarChar(120)
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  school School @relation(fields: [schoolId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, refKey])
+  @@index([userId, readAt, createdAt])
+  @@index([schoolId, createdAt])
 }
