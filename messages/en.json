@@ -5731,7 +5731,7 @@
     "section": "Section",
     "admitting": "Admitting…",
     "admitAll": "Admit all into this section",
-    "admitAllHint": "In merit order, rolls after the section's last. Those who don't fit (another group's section, electives to pick, a guardian who isn't a parent) are listed: admit them with the form.",
+    "admitAllHint": "In merit order, rolls after the section's last; each in the subjects chosen on the application (or as the office changed them). Those who don't fit (another group's section, subjects that no longer fit the rules, a guardian who isn't a parent) are listed with the reason: admit them with the form.",
     "admittedN": "{n, number} admitted.",
     "useForm": "Admit with the form",
     "errors": {
