@@ -94,3 +94,15 @@ export function neededFor(own: number | null | undefined, code: string, fourthOn
   const want = fourthOnly ? BOARD_FOURTH_NEEDS[code] : undefined;
   return (want && alongside.find((o) => o.code === want)?.id) || null;
 }
+
+// ── One class and group's choice, from the school's whole list (forms and the application check) ──
+
+export type OfferedElective = Offered & { classId: number; groupId: number | null; code: string; nameBn: string; nameEn: string };
+export type ClassRule = ElectiveRule & { classId: number; groupId: number | null };
+
+/** What a student of this class (and group) may choose from, and their rule (the group's, else the class's). */
+export function offerFor(list: readonly OfferedElective[], rules: readonly ClassRule[], classId: number, groupId: number | null) {
+  const offered = list.filter((e) => e.classId === classId && (e.groupId === null || e.groupId === groupId));
+  const r = ruleFor(rules.filter((x) => x.classId === classId), groupId);
+  return { offered, rule: r ? { pick: r.pick, fourthRequired: r.fourthRequired } : null };
+}

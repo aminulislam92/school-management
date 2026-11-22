@@ -561,6 +561,10 @@ model AdmissionApplication {
   photoKey           String? // the child's photo (storage key, private); copied to the student on admission
   examRoll           Int? // the admission test's roll in its class (seat), given by the office before the test
   groupId            Int? // class 9 / 11: the group asked for
+  // T10.9: the subjects the parent chose (a preference: the office may change it before admission):
+  // elective subject ids as offered (a two-paper subject as its parent), and which is the 4th
+  electiveSubjectIds Json?
+  optionalSubjectId  Int?
   sscRoll            String? // class 11: the SSC (or equivalent) result
   sscRegNo           String?
   sscBoard           String? // one of SSC_BOARDS (src/server/admission/admission-schema.ts)

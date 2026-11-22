@@ -5223,7 +5223,9 @@
       "sscGpa": "GPA",
       "photo": "Student's photo",
       "guardianName": "Guardian's name",
-      "guardianLabel": "Relation to the child"
+      "guardianLabel": "Relation to the child",
+      "electiveSubjectIds": "Elective subjects",
+      "optionalSubjectId": "4th subject"
     },
     "errors": {
       "seatId": "Choose a class.",
@@ -5265,7 +5267,14 @@
       "postOffice": "Write the post office.",
       "postCode": "A post code has 4 digits.",
       "nidRequired": "Give the National ID number (10, 13 or 17 digits).",
-      "occupationRequired": "Choose the occupation."
+      "occupationRequired": "Choose the occupation.",
+      "subjectsRequired": "Choose the elective subjects.",
+      "subjectOffered": "That subject isn't offered to this class/group; choose from the list.",
+      "electiveCount": "Choose as many subjects as it says above.",
+      "fourthRequired": "Choose one of the subjects taken as the 4th subject.",
+      "fourthOnly": "A \"4th only\" subject (Agriculture, Home Science) must be the 4th subject.",
+      "fourthNotTaken": "The 4th subject must be one of those taken.",
+      "fourthNeeds": "With this 4th subject, the subject it needs as a main one (such as Biology) must be taken too."
     },
     "doneTitle": "Application submitted",
     "doneHint": "Write down the application number or print this page. Keep this page's link to check the status later.",
@@ -5533,6 +5542,18 @@
         "off": "This circular has no quotas.",
         "notFound": "Application not found."
       }
+    },
+    "subjects": {
+      "title": "Elective and 4th subjects",
+      "rule": "Choose {n, plural, one {# subject} other {# subjects}}.",
+      "ruleFourth": "Choose {n, plural, one {# subject} other {# subjects}}; one of them is the 4th subject.",
+      "free": "Tick the elective subjects the student will study.",
+      "fourthOnly": "4th only",
+      "full": "That's the number of subjects: untick one to take another.",
+      "locked": "The greyed subjects can't go with this choice (the 4th-subject rules).",
+      "fourth": "4th subject:",
+      "noFourth": "None",
+      "preference": "This is your preference; the school may change it before admission."
     }
   },
   "subjectImport": {

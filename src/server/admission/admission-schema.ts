@@ -10,6 +10,7 @@ import { z } from "zod";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 import { dhakaDayEnd, dhakaDayStart, isYmd, toDhakaYmd } from "@/lib/dates";
 import { PLACE_PARTS, PlaceInput } from "@/lib/geo/place-schema";
+import { checkElectives, type ElectiveRule, type Offered } from "@/server/services/electives";
 import { bdPhone, birthRegNo, GENDERS, nameBn, nameEn, nid, RELATIONS, RELIGIONS } from "@/server/students/admission-schema";
 
 export const SELECTIONS = ["LOTTERY", "EXAM", "MERIT"] as const satisfies readonly AdmissionSelection[];
@@ -303,11 +304,18 @@ export function ageOn(dob: string, day: string): number {
   return Number(day.slice(0, 4)) - Number(dob.slice(0, 4)) - (day.slice(5) < dob.slice(5) ? 1 : 0);
 }
 
-export const EXTRA_KEYS = ["groupId", "sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa"] as const;
+// T10.9: the subjects as one comma list ("12,15": the boxes keep it in one hidden field, so a draft
+// keeps it too) and the 4th
+export const EXTRA_KEYS = ["groupId", "sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa", "electiveSubjectIds", "optionalSubjectId"] as const;
 export type RawExtras = Record<(typeof EXTRA_KEYS)[number], string>;
 /** The class-dependent fields as typed (classRules cleans them). */
 export const rawExtras = (f: FormData) => Object.fromEntries(EXTRA_KEYS.map((k) => [k, String(f.get(k) ?? "")])) as RawExtras;
-export type ClassExtras = { groupId: number | null; sscRoll: string | null; sscRegNo: string | null; sscBoard: string | null; sscYear: number | null; sscGpa: string | null };
+export type ClassExtras = {
+  groupId: number | null; sscRoll: string | null; sscRegNo: string | null; sscBoard: string | null; sscYear: number | null; sscGpa: string | null;
+  electiveSubjectIds: number[] | null; optionalSubjectId: number | null;
+};
+/** T10.9: what a child of this class may choose, by the group asked for (services/electives.ts offerFor); null = nothing to choose. */
+export type SubjectsFor = (groupId: number | null) => { offered: readonly Offered[]; rule: ElectiveRule | null } | null;
 
 /**
  * The class's own rules on a parsed application: the age limits on `day`, the previous school,
@@ -316,7 +324,7 @@ export type ClassExtras = { groupId: number | null; sscRoll: string | null; sscR
 export function classRules(
   typed: RawExtras,
   input: ApplicationInput,
-  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[]; thisYear: number },
+  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[]; thisYear: number; subjectsFor?: SubjectsFor },
 ): { ok: true; extras: ClassExtras } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const raw = Object.fromEntries(EXTRA_KEYS.map((k) => [k, toEnglishDigits(typed[k] ?? "").trim()])) as RawExtras;
@@ -326,7 +334,7 @@ export function classRules(
     if (!input.prevSchool) errors.prevSchool = "required";
     if (!input.prevClass) errors.prevClass = "required";
   }
-  const extras: ClassExtras = { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null };
+  const extras: ClassExtras = { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null, electiveSubjectIds: null, optionalSubjectId: null };
   if (rule.needs.group) {
     const g = Number(raw.groupId);
     if (rule.groupIds.includes(g)) extras.groupId = g;
@@ -346,6 +354,24 @@ export function classRules(
     if (gpa && Number(raw.sscGpa) <= 5) extras.sscGpa = Number(raw.sscGpa).toFixed(2);
     else errors.sscGpa = "sscGpa";
   }
+  // T10.9: the elective and 4th subjects, required where the class (and group) offers any, by the
+  // same rules as admission (how many, 4th-only, the 4th's main subject). Judged once the group is right.
+  const subjects = errors.groupId ? null : rule.subjectsFor?.(extras.groupId) ?? null;
+  if (subjects && subjects.offered.length > 0) {
+    const ids = [...new Set(raw.electiveSubjectIds.split(",").map((x) => x.trim()).filter(Boolean))];
+    const chosen = ids.map(Number);
+    const fourth = raw.optionalSubjectId ? Number(raw.optionalSubjectId) : null;
+    if (chosen.length === 0) errors.electiveSubjectIds = "subjectsRequired";
+    else if (chosen.some((id) => !subjects.offered.some((o) => o.id === id)) || (fourth !== null && !Number.isInteger(fourth))) errors.electiveSubjectIds = "subjectOffered";
+    else {
+      const w = checkElectives(chosen, fourth, subjects.offered, subjects.rule);
+      if (w) errors[w.field === "electives" ? "electiveSubjectIds" : "optionalSubjectId"] = w.code;
+      else {
+        extras.electiveSubjectIds = chosen;
+        extras.optionalSubjectId = fourth;
+      }
+    }
+  }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, extras };
 }
 
@@ -360,7 +386,7 @@ export type ApplyStep = "class" | "child" | "ssc" | "parents" | "address" | "rev
 export const applySteps = (needs: FormNeeds | null): ApplyStep[] => ["class", "child", ...(needs?.ssc ? (["ssc"] as const) : []), "parents", "address", "review"];
 export const STEP_FIELDS: Record<Exclude<ApplyStep, "review">, readonly string[]> = {
   class: ["seatId"],
-  child: ["photo", "nameBn", "nameEn", "dateOfBirth", "birthRegNo", "gender", "religion", "prevSchool", "prevClass", "groupId"],
+  child: ["photo", "nameBn", "nameEn", "dateOfBirth", "birthRegNo", "gender", "religion", "prevSchool", "prevClass", "groupId", "electiveSubjectIds", "optionalSubjectId"],
   ssc: ["sscRoll", "sscRegNo", "sscBoard", "sscYear", "sscGpa"],
   parents: PARENT_KEYS,
   address: ADDRESS_KEYS,
@@ -376,7 +402,7 @@ export const stepOf = (errors: Record<string, string>, steps: readonly ApplyStep
 export function checkStep(
   f: FormData,
   step: ApplyStep,
-  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[] } | null,
+  rule: { needs: FormNeeds; minAge: number | null; maxAge: number | null; day: string; groupIds: readonly number[]; subjectsFor?: SubjectsFor } | null,
   now: Date,
 ): Record<string, string> {
   if (step === "review") return {};

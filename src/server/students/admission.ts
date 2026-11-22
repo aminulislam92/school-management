@@ -3,7 +3,7 @@
 // nothing is saved and the Student ID number is given back.
 // Always called with `sdb`; every id from the form is loaded through it first.
 import "server-only";
-import { neededFor } from "@/server/services/electives";
+import { electiveOffer } from "@/server/academic/elective-offer";
 import { Prisma } from "@prisma/client";
 import { dateOnly } from "@/lib/dates";
 import { formatStudentCode, nextNumber, studentCounterKey } from "@/server/db/counters";
@@ -26,41 +26,23 @@ const fail = (field: string, code: string): AdmissionResult => ({ ok: false, err
 
 /** Everything the admission form needs to offer valid choices. */
 export async function admissionOptions(sdb: SchoolDb) {
-  const [sessions, classes, sections, groups, electives, rolls, rules] = await Promise.all([
+  const [sessions, classes, sections, groups, offer, rolls] = await Promise.all([
     sdb.academicSession.findMany({ orderBy: [{ isCurrent: "desc" }, { startDate: "desc" }], select: { id: true, name: true, type: true, isCurrent: true } }),
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, order: true, hasGroups: true } }),
     sdb.section.findMany({ where: { isActive: true }, orderBy: [{ shift: "asc" }, { version: "asc" }, { name: "asc" }], select: { id: true, classId: true, name: true, version: true, shift: true, groupId: true, capacity: true } }),
     sdb.group.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } }),
-    // 4th-subject candidates per class/group (a two-paper subject is offered once, as its parent).
-    sdb.classSubject.findMany({
-      where: { type: "OPTIONAL", subject: { isActive: true } },
-      orderBy: [{ sortOrder: "asc" }],
-      select: { classId: true, groupId: true, fourthOnly: true, fourthNeedsId: true, subject: { select: { id: true, code: true, nameBn: true, nameEn: true, paperOf: { select: { id: true, code: true, nameBn: true, nameEn: true } } } } },
-    }),
+    // 4th-subject candidates per class/group (a two-paper subject once, as its parent) and the rules
+    electiveOffer(sdb),
     // Highest roll so far per session + section, to suggest the next one.
     sdb.enrollment.groupBy({ by: ["sessionId", "sectionId"], _max: { roll: true } }),
-    // how many electives, and a 4th required (per class / group)
-    sdb.electiveRule.findMany({ select: { classId: true, groupId: true, pick: true, fourthRequired: true } }),
   ]);
-  // needs: the subject that must be a main one when this (4th-only) one is the 4th
-  const choices = new Map<string, { classId: number; groupId: number | null; id: number; code: string; nameBn: string; nameEn: string; fourthOnly: boolean; needs: number | null }>();
-  for (const e of electives) {
-    const s = e.subject.paperOf ?? e.subject; // a paper → its two-paper parent
-    choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourthOnly: e.fourthOnly, needs: e.fourthNeedsId });
-  }
-  // no subject named by the school: the board's rule (Agriculture/Home Science 4th → Biology main)
-  const offered = [...choices.values()];
-  for (const c of offered) {
-    const alongside = offered.filter((x) => x.classId === c.classId && (x.groupId === null || c.groupId === null || x.groupId === c.groupId));
-    c.needs = neededFor(c.needs, c.code, c.fourthOnly, alongside);
-  }
   return {
     sessions,
     classes,
     sections,
     groups,
-    electives: [...choices.values()],
-    electiveRules: rules,
+    electives: offer.electives,
+    electiveRules: offer.rules,
     maxRolls: Object.fromEntries(rolls.map((r) => [`${r.sessionId}:${r.sectionId}`, r._max.roll ?? 0])),
   };
 }
