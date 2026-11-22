@@ -9,5 +9,5 @@ import { BellMenu } from "./bell-menu";
 export async function NotificationBell({ listHref }: { listHref: string }) {
   const [school, user] = await Promise.all([getCurrentSchool(), getCurrentUser()]);
   if (!school || !user || user.mustChangePassword || user.schoolId !== school.id) return null;
-  return <BellMenu initial={await bellView(forSchool(school.id), user.id)} listHref={listHref} />;
+  return <BellMenu initial={await bellView(forSchool(school.id), school.id, user)} listHref={listHref} />;
 }

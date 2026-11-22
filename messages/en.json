@@ -7825,6 +7825,17 @@
       "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
       "attendance.absent": "{name} is absent today.",
       "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}"
-    }
+    },
+    "work": {
+      "leaveRequests": "{n, plural, one {# leave application waits} other {# leave applications wait}} for an answer",
+      "profileRequests": "{n, plural, one {# profile change request waits} other {# profile change requests wait}}",
+      "marksRequests": "{n, plural, one {# request} other {# requests}} for more time to enter marks",
+      "studentLeave": "{n, plural, one {# student leave application waits} other {# student leave applications wait}}",
+      "attendanceToday": "Today's attendance not taken in {n, plural, one {# section} other {# sections}}",
+      "applications": "{n, plural, one {# free online application waits} other {# free online applications wait}} to be accepted",
+      "onlineNoReceipt": "{n, plural, one {# fee paid online has} other {# fees paid online have}} no receipt",
+      "feesDue": "{name}: ৳{amount, number} due"
+    },
+    "workTitle": "Waiting for you"
   }
 }

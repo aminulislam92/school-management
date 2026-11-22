@@ -9,5 +9,5 @@ export async function GET() {
   const school = await getCurrentSchool();
   const user = await getCurrentUser(); // also checks the user belongs to this school and it's ACTIVE
   if (!school || !user || user.mustChangePassword || user.schoolId !== school.id) return Response.json({ unread: 0, rows: [] }, { status: 401 });
-  return Response.json(await bellView(forSchool(school.id), user.id), { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(await bellView(forSchool(school.id), school.id, user), { headers: { "Cache-Control": "private, no-store" } });
 }

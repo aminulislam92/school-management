@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { bell, listNotifications, markRead, notify, purgeOldNotifications } from "./notify";
+import { pendingWork } from "./pending-work";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -30,6 +31,9 @@ afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
     await db.notification.deleteMany({ where });
+    await db.leaveRequest.deleteMany({ where });
+    await db.leaveType.deleteMany({ where });
+    await db.staff.deleteMany({ where });
     await db.userRole.deleteMany({ where: { user: where } });
     await db.user.deleteMany({ where });
     await db.school.delete({ where: { id: schoolId } });
@@ -69,5 +73,15 @@ describe("notifications (T14.1)", () => {
     await db.notification.updateMany({ where: { userId: u.guardian }, data: { createdAt: new Date("2026-01-01") } });
     expect(await purgeOldNotifications(new Date("2026-06-01"))).toBeGreaterThanOrEqual(1);
     expect(await db.notification.count({ where: { userId: u.guardian } })).toBe(0);
+  });
+
+  it("T14.5 waiting for you: a leave request waits for the admins, not the teacher; gone once answered", async () => {
+    const type = (await db.leaveType.create({ data: { schoolId: S, nameBn: "নৈমিত্তিক", nameEn: `Casual ${run}` } })).id;
+    const staff = (await db.staff.create({ data: { schoolId: S, nameEn: "Rahim", designation: "Teacher", phone: "01711999001", userId: u.teacher } })).id;
+    const r = await db.leaveRequest.create({ data: { schoolId: S, staffId: staff, typeId: type, from: new Date("2026-12-01"), to: new Date("2026-12-01"), days: 1, reason: "x", requestedById: u.teacher } });
+    expect((await pendingWork(sdb(), S, { id: u.admin, roles: ["ADMIN"] }, "2026-11-22")).filter((w) => w.key === "leaveRequests")).toEqual([{ key: "leaveRequests", n: 1, link: "/admin/leave/requests" }]);
+    expect((await pendingWork(sdb(), S, { id: u.teacher, roles: ["TEACHER"] }, "2026-11-22")).some((w) => w.key === "leaveRequests")).toBe(false);
+    await db.leaveRequest.update({ where: { id: r.id }, data: { status: "APPROVED" } });
+    expect((await pendingWork(sdb(), S, { id: u.admin, roles: ["ADMIN"] }, "2026-11-22")).some((w) => w.key === "leaveRequests")).toBe(false);
   });
 });

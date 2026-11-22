@@ -7825,6 +7825,17 @@
       "result.published": "{name}-এর {exam, select, FINAL {বার্ষিক ফলাফল} other {{exam}-এর ফল}} প্রকাশিত হয়েছে।",
       "attendance.absent": "{name} আজ অনুপস্থিত।",
       "studentLeave.decided": "{status, select, APPROVED {{name}-এর ছুটির আবেদন মঞ্জুর হয়েছে।} other {{name}-এর ছুটির আবেদন নামঞ্জুর হয়েছে।}}"
-    }
+    },
+    "work": {
+      "leaveRequests": "{n, number}টি ছুটির আবেদন উত্তরের অপেক্ষায়",
+      "profileRequests": "{n, number}টি প্রোফাইল বদলের অনুরোধ অপেক্ষায়",
+      "marksRequests": "নম্বরের সময় বাড়ানোর {n, number}টি অনুরোধ অপেক্ষায়",
+      "studentLeave": "শিক্ষার্থীর {n, number}টি ছুটির আবেদন অপেক্ষায়",
+      "attendanceToday": "{n, number}টি সেকশনের আজকের হাজিরা বাকি",
+      "applications": "বিনা ফির {n, number}টি অনলাইন আবেদন গ্রহণের অপেক্ষায়",
+      "onlineNoReceipt": "অনলাইনে পরিশোধিত {n, number}টি ফি-র রসিদ হয়নি",
+      "feesDue": "{name}: ৳{amount, number} বকেয়া"
+    },
+    "workTitle": "আপনার অপেক্ষমাণ কাজ"
   }
 }
