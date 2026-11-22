@@ -136,7 +136,7 @@ export async function checkImport(sdb: SchoolDb, sessionId: number, rows: Import
       // Not given: work it out when there is only one way (Science: 4th Higher Math → Biology is the other).
       const rule = ruleFor(opts.electiveRules.filter((r) => r.classId === cls.id), groupId);
       // a 4th that names its partner (Agriculture → Biology): that one is the main subject
-      const main = fourth?.needs ? [fourth.needs] : offered.filter((e) => !e.fourthOnly && e.id !== fourth?.id).map((e) => e.id);
+      const main = fourth?.needs && offered.some((e) => e.id === fourth.needs) ? [fourth.needs] : offered.filter((e) => !e.fourthOnly && e.id !== fourth?.id).map((e) => e.id);
       const need = rule ? rule.pick - (fourth ? 1 : 0) : 0;
       if (need <= 0) electives = fourth ? [fourth.id] : [];
       else if (main.length === need) electives = [...(fourth ? [fourth.id] : []), ...main];

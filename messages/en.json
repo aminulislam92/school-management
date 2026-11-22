@@ -1223,7 +1223,9 @@
     "guardianTitle": "Guardian",
     "extraGuardian": "Another guardian",
     "postOfficeShort": "Post office",
-    "printForm": "Print admission form (PDF)"
+    "printForm": "Print admission form (PDF)",
+    "electivesFull": "That's the number of subjects: untick one to take another.",
+    "electivesLocked": "The greyed subjects can't go with this choice (the 4th-subject rules)."
   },
   "studentsPage": {
     "title": "Students",

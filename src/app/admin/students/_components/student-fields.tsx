@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PlacePick } from "@/app/admission/_components/place-pick";
 import { OCCUPATIONS } from "@/lib/occupations";
 import { BLOOD_GROUPS, GENDERS, RELIGIONS } from "@/server/students/admission-schema";
+import { canTick, fourthChoices } from "@/server/services/electives";
 import type { AdmissionOptions } from "@/server/students/admission";
 
 export type Values = Record<string, string | string[]>;
@@ -100,6 +101,14 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
   const rules = options.electiveRules.filter((r) => String(r.classId) === classId);
   const rule = rules.find((r) => r.groupId !== null && String(r.groupId) === effectiveGroup) ?? rules.find((r) => r.groupId === null) ?? null;
   const nextRoll = (options.maxRolls[`${sessionOk}:${sectionId}`] ?? 0) + 1;
+  // live limits (the same rules the save checks): no more than the rule's number, nothing that
+  // can't end in a valid choice, and only the subjects that can be the 4th
+  const offered = electives.map((e) => ({ id: e.id, fourthOnly: e.fourthOnly, needs: e.needs ?? null }));
+  const chosenIds = takenElectives.map((e) => e.id);
+  const fourths = fourthChoices(chosenIds, offered);
+  const full = !!rule && chosenIds.length >= rule.pick;
+  const askedFourth = one(values["enrollment.optionalSubjectId"]);
+  const fourthDefault = fourths.some((f) => String(f) === askedFourth) ? askedFourth : rule?.fourthRequired && fourths.length === 1 ? String(fourths[0]) : "";
 
   return (
     <Card>
@@ -179,14 +188,17 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
             <legend className="text-sm font-medium">{t("electives")}</legend>
             <p className="text-xs text-muted-foreground">{t("electivesHint")}</p>
             {rule && <p className="text-xs font-medium" id="elective-rule">{t(rule.fourthRequired ? "electiveRuleFourth" : "electiveRule", { n: rule.pick })}</p>}
-            <div className="flex flex-wrap gap-2">
+            {/* key: another class or group starts with fresh boxes — the ticks left in the old boxes
+                would otherwise stay on screen while the count starts again from none */}
+            <div key={`${classId}:${effectiveGroup}`} className="flex flex-wrap gap-2">
               {electives.map((e) => (
-                <label key={e.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5">
+                <label key={e.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary/5 has-disabled:opacity-50">
                   <input
                     type="checkbox"
                     name="enrollment.electiveSubjectIds"
                     value={e.id}
                     defaultChecked={checked.includes(String(e.id))}
+                    disabled={!checked.includes(String(e.id)) && !canTick(chosenIds, e.id, offered, rule)}
                     onChange={(ev) => setChecked((c) => (ev.target.checked ? [...c, String(e.id)] : c.filter((x) => x !== String(e.id))))}
                     className="size-4 accent-primary"
                   />
@@ -198,18 +210,24 @@ export function EnrollmentPart({ options, values, errors }: { options: Admission
                 </label>
               ))}
             </div>
+            {electives.some((e) => !checked.includes(String(e.id)) && !canTick(chosenIds, e.id, offered, rule)) && (
+              <p className="text-xs text-muted-foreground" id="electives-locked">{t(full ? "electivesFull" : "electivesLocked")}</p>
+            )}
             <FieldError errors={errors} name="enrollment.electiveSubjectIds" />
             {takenElectives.length > 0 && (
               // key: the list of choices changes with the ticks above
               <div key={takenElectives.map((e) => e.id).join(",")} className="flex flex-wrap items-center gap-3 pt-1 text-sm">
                 <span className="font-medium">{t("fourth")}</span>
-                <label className="flex items-center gap-1.5">
-                  <input type="radio" name="enrollment.optionalSubjectId" value="" defaultChecked={!takenElectives.some((e) => String(e.id) === one(values["enrollment.optionalSubjectId"]))} className="size-4 accent-primary" />
-                  {t("noFourth")}
-                </label>
+                {!rule?.fourthRequired && (
+                  <label className="flex items-center gap-1.5">
+                    <input type="radio" name="enrollment.optionalSubjectId" value="" defaultChecked={fourthDefault === ""} className="size-4 accent-primary" />
+                    {t("noFourth")}
+                  </label>
+                )}
                 {takenElectives.map((e) => (
-                  <label key={e.id} className="flex items-center gap-1.5">
-                    <input type="radio" name="enrollment.optionalSubjectId" value={e.id} defaultChecked={String(e.id) === one(values["enrollment.optionalSubjectId"])} className="size-4 accent-primary" />
+                  <label key={e.id} className="flex items-center gap-1.5 has-disabled:opacity-50">
+                    {/* only a subject that can be the 4th (the others must stay main subjects) */}
+                    <input type="radio" name="enrollment.optionalSubjectId" value={e.id} defaultChecked={String(e.id) === fourthDefault} disabled={!fourths.includes(e.id)} className="size-4 accent-primary" />
                     {name(e)}
                   </label>
                 ))}

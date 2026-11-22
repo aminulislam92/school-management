@@ -4,6 +4,7 @@
 // and its test; the school is the argument), so no "server-only" here.
 import type { PrismaClient, Religion } from "@prisma/client";
 import type { DemoSetup } from "./import-demo";
+import { neededFor } from "@/server/services/electives";
 
 export async function loadDemoSetup(db: PrismaClient, schoolId: number): Promise<DemoSetup | null> {
   const [sessions, classes, sections, groups, optional, rules, religion] = await Promise.all([
@@ -35,6 +36,10 @@ export async function loadDemoSetup(db: PrismaClient, schoolId: number): Promise
   for (const e of optional) {
     const s = e.subject.paperOf ?? e.subject;
     electives.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, fourthOnly: e.fourthOnly, needs: e.fourthNeedsId });
+  }
+  for (const c of electives.values()) {
+    const alongside = [...electives.values()].filter((x) => x.classId === c.classId && (x.groupId === null || c.groupId === null || x.groupId === c.groupId));
+    c.needs = neededFor(c.needs, c.code, c.fourthOnly, alongside); // the board's rule when the school named none
   }
   const religionsByClass: Record<number, Religion[]> = {};
   for (const r of religion) if (r.subject.religion) religionsByClass[r.classId] = [...new Set([...(religionsByClass[r.classId] ?? []), r.subject.religion])];

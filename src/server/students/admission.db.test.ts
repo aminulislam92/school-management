@@ -189,6 +189,9 @@ describe("admitStudent", () => {
     expect(await nine([id.higherMath, homeSci], homeSci)).toEqual({ ok: false, errors: { "enrollment.electiveSubjectIds": "fourthNeeds:138" } });
     expect((await admissionOptions(sdb())).electives.find((e) => e.id === homeSci)?.needs).toBe(id.biology);
     await db.classSubject.updateMany({ where: { classId: id.nine, subjectId: homeSci }, data: { fourthNeedsId: null } });
+    // named by nobody: the board's rule (Home Science 151 / Agriculture 134 as the 4th → Biology 138 main) all the same
+    expect(await nine([id.higherMath, homeSci], homeSci)).toEqual({ ok: false, errors: { "enrollment.electiveSubjectIds": "fourthNeeds:138" } });
+    expect((await admissionOptions(sdb())).electives.find((e) => e.id === homeSci)?.needs).toBe(id.biology);
     // the options carry the rule and the flag, for the form's hint
     const o = await admissionOptions(sdb());
     expect(o.electiveRules.filter((r) => r.classId === id.nine)).toEqual([{ classId: id.nine, groupId: id.science, pick: 2, fourthRequired: true }]);

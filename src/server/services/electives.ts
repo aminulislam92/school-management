@@ -11,6 +11,11 @@
 // Pure: no database; ids are the subjects as offered (a two-paper subject as its parent).
 
 export type ElectiveRule = { pick: number; fourthRequired: boolean };
+/**
+ * A `needs` counts only when that subject is offered to this student: Agriculture offered to every
+ * group needs Biology in Science, but a Business Studies student (no Biology) takes it on its own.
+ */
+const offeredHas = (offered: readonly { id: number }[], id: number) => offered.some((o) => o.id === id);
 export type Offered = { id: number; fourthOnly: boolean; needs?: number | null };
 export type ElectiveError = { field: "electives" | "fourth"; code: "electiveCount" | "fourthRequired" | "fourthOnly" | "fourthNotTaken" | "fourthNeeds"; n?: number; subjectId?: number };
 
@@ -21,7 +26,7 @@ export function checkElectives(chosen: readonly number[], fourth: number | null,
   const only = chosen.find((id) => id !== fourth && offered.find((o) => o.id === id)?.fourthOnly);
   if (only !== undefined) return { field: "fourth", code: "fourthOnly", subjectId: only };
   const needs = fourth === null ? null : offered.find((o) => o.id === fourth)?.needs;
-  if (needs && !chosen.includes(needs)) return { field: "electives", code: "fourthNeeds", subjectId: needs };
+  if (needs && offeredHas(offered, needs) && !chosen.includes(needs)) return { field: "electives", code: "fourthNeeds", subjectId: needs };
   return null;
 }
 
@@ -30,3 +35,62 @@ export const ruleFor = <R extends { groupId: number | null }>(rules: readonly R[
   (groupId !== null ? rules.find((r) => r.groupId === groupId) : undefined) ?? rules.find((r) => r.groupId === null) ?? null;
 
 export const PICK_MAX = 6;
+
+// ── For the forms (live, before saving): what may still be ticked, and what may be the 4th ──
+
+const onlyOf = (offered: readonly Offered[], id: number) => !!offered.find((o) => o.id === id)?.fourthOnly;
+
+/** Which of a student's chosen subjects could be their 4th: every other one may be a main subject, and the one it `needs` is taken. */
+export function fourthChoices(chosen: readonly number[], offered: readonly Offered[]): number[] {
+  return chosen.filter((f) => {
+    if (chosen.some((id) => id !== f && onlyOf(offered, id))) return false;
+    const needs = offered.find((o) => o.id === f)?.needs;
+    return !needs || !offeredHas(offered, needs) || chosen.includes(needs);
+  });
+}
+
+/** A whole choice passes checkElectives with some 4th (or none, when that is allowed). */
+function choiceOk(chosen: readonly number[], offered: readonly Offered[], rule: ElectiveRule | null): boolean {
+  if (rule && chosen.length !== rule.pick) return false;
+  const fourths = fourthChoices(chosen, offered);
+  if (fourths.length > 0) return true;
+  return !(rule?.fourthRequired && chosen.length > 0) && !chosen.some((id) => onlyOf(offered, id));
+}
+
+/**
+ * May a student who has ticked `chosen` also tick `id`? Only while under the rule's `pick`, and only
+ * if the ticks can still end in a valid choice (Science: after Higher Math, Agriculture that needs
+ * Biology can't come in — there's no room left for Biology). Tries the other offered subjects (a few).
+ */
+export function canTick(chosen: readonly number[], id: number, offered: readonly Offered[], rule: ElectiveRule | null): boolean {
+  const next = [...chosen, id];
+  if (rule && next.length > rule.pick) return false;
+  const rest = offered.map((o) => o.id).filter((x) => !next.includes(x));
+  const room = rule ? rule.pick - next.length : rest.length;
+  // every way of adding up to `room` more (exactly `room` with a rule)
+  const grow = (from: number, picked: number[]): boolean => {
+    const all = [...next, ...picked];
+    if ((!rule || picked.length === room) && choiceOk(all, offered, rule)) return true;
+    if (picked.length === room) return false;
+    for (let i = from; i < rest.length; i++) if (grow(i + 1, [...picked, rest[i]])) return true;
+    return false;
+  };
+  return grow(0, []);
+}
+
+// ── The board's own rule, when the school named none ──
+
+/**
+ * SSC (class 9–10 Science, national curriculum): Agriculture (134) or Home Science (151) as the 4th
+ * keeps Biology (138) a main subject — so with "pick 2" Higher Math can't come in with them.
+ * Board subject codes. Used only when the school didn't name a subject itself
+ * (ClassSubject.fourthNeedsId) and Biology is offered alongside.
+ */
+export const BOARD_FOURTH_NEEDS: Readonly<Record<string, string>> = { "134": "138", "151": "138" };
+
+/** The subject that must be a main one when this (4th-only) one is the 4th: the school's, else the board's, else none. */
+export function neededFor(own: number | null | undefined, code: string, fourthOnly: boolean, alongside: readonly { id: number; code: string }[]): number | null {
+  if (own) return own;
+  const want = fourthOnly ? BOARD_FOURTH_NEEDS[code] : undefined;
+  return (want && alongside.find((o) => o.code === want)?.id) || null;
+}

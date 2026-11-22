@@ -3,7 +3,7 @@
 // Every id is loaded through `sdb`: another school's section is simply not found.
 import "server-only";
 import type { SchoolDb } from "@/server/db/school-db";
-import { checkElectives, ruleFor } from "@/server/services/electives";
+import { checkElectives, ruleFor, neededFor } from "@/server/services/electives";
 import { hasReligionSubject } from "@/server/services/marks";
 import type { Religion } from "@prisma/client";
 import type { EnrollmentInput } from "./admission-schema";
@@ -64,18 +64,26 @@ export async function checkEnrollment(
   const [candidates, rules] = await Promise.all([
     sdb.classSubject.findMany({
       where: { classId: cls.id, type: "OPTIONAL", OR: [{ groupId: null }, { groupId }] },
-      select: { fourthOnly: true, fourthNeedsId: true, subject: { select: { id: true, paperOfId: true } } },
+      select: { fourthOnly: true, fourthNeedsId: true, subject: { select: { id: true, code: true, paperOfId: true, paperOf: { select: { code: true } } } } },
     }),
     sdb.electiveRule.findMany({ where: { classId: cls.id }, select: { groupId: true, pick: true, fourthRequired: true } }),
   ]);
   const papersOf = new Map<number, number[]>();
   const fourthOnly = new Set<number>();
   const needs = new Map<number, number>();
+  const codes = new Map<number, string>();
   for (const c of candidates) {
     const key = c.subject.paperOfId ?? c.subject.id;
     papersOf.set(key, [...(papersOf.get(key) ?? []), c.subject.id]);
+    codes.set(key, c.subject.paperOf?.code ?? c.subject.code);
     if (c.fourthOnly) fourthOnly.add(key);
     if (c.fourthNeedsId) needs.set(key, c.fourthNeedsId);
+  }
+  // no subject named by the school: the board's rule (Agriculture/Home Science 4th → Biology main)
+  const alongside = [...codes].map(([id, code]) => ({ id, code }));
+  for (const [id, code] of codes) {
+    const n = neededFor(needs.get(id), code, fourthOnly.has(id), alongside);
+    if (n) needs.set(id, n);
   }
   if (en.electiveSubjectIds.some((id) => !papersOf.has(id))) return fail("enrollment.electiveSubjectIds", "electiveNotOffered");
   const wrong = checkElectives(en.electiveSubjectIds, en.optionalSubjectId, [...papersOf.keys()].map((id) => ({ id, fourthOnly: fourthOnly.has(id), needs: needs.get(id) ?? null })), ruleFor(rules, groupId));

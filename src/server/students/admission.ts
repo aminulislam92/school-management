@@ -3,6 +3,7 @@
 // nothing is saved and the Student ID number is given back.
 // Always called with `sdb`; every id from the form is loaded through it first.
 import "server-only";
+import { neededFor } from "@/server/services/electives";
 import { Prisma } from "@prisma/client";
 import { dateOnly } from "@/lib/dates";
 import { formatStudentCode, nextNumber, studentCounterKey } from "@/server/db/counters";
@@ -46,6 +47,12 @@ export async function admissionOptions(sdb: SchoolDb) {
   for (const e of electives) {
     const s = e.subject.paperOf ?? e.subject; // a paper → its two-paper parent
     choices.set(`${e.classId}:${e.groupId}:${s.id}`, { classId: e.classId, groupId: e.groupId, id: s.id, code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, fourthOnly: e.fourthOnly, needs: e.fourthNeedsId });
+  }
+  // no subject named by the school: the board's rule (Agriculture/Home Science 4th → Biology main)
+  const offered = [...choices.values()];
+  for (const c of offered) {
+    const alongside = offered.filter((x) => x.classId === c.classId && (x.groupId === null || c.groupId === null || x.groupId === c.groupId));
+    c.needs = neededFor(c.needs, c.code, c.fourthOnly, alongside);
   }
   return {
     sessions,
