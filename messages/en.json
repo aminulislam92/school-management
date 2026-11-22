@@ -7791,5 +7791,42 @@
       "notFound": "Certificate not found.",
       "tc": "Take the TC back from the student's profile; that cancels its certificate."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications: {n, number} unread",
+    "readAll": "Mark all read",
+    "seeAll": "See all",
+    "empty": "No notifications yet.",
+    "noneUnread": "No unread notifications.",
+    "show": "Show",
+    "all": "All",
+    "unreadOnly": "Unread",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "fallback": "A notification",
+    "kinds": {
+      "leave.requested": "{name} applied for leave.",
+      "leave.decided": "{status, select, APPROVED {Your leave application was approved.} other {Your leave application was declined.}}",
+      "change.requested": "{name} asked to change their profile.",
+      "change.decided": "{status, select, APPROVED {Your profile change request was approved.} other {Your profile change request was declined.}}",
+      "marks.requested": "{name} asked for more time to enter marks ({exam}).",
+      "marks.decided": "{status, select, APPROVED {Your request for more time to enter marks was approved ({exam}).} other {Your request for more time to enter marks was declined ({exam}).}}",
+      "studentLeave.requested": "{name}'s guardian applied for leave.",
+      "admission.applied": "New online application: {name} ({appNo}).",
+      "admission.trxid": "Application {appNo}: a TrxID is waiting to be checked.",
+      "fee.paidOnline": "{name} paid ৳{amount, number} online.",
+      "sms.lowCredit": "SMS credits low: {n, number} left.",
+      "subscription.ending": "The subscription ends in {days, plural, one {# day} other {# days}}.",
+      "notice.published": "New notice: {title}",
+      "fee.due": "{name}: ৳{amount, number} in fees is due.",
+      "fee.receipt": "{name}: ৳{amount, number} received (receipt {receipt}).",
+      "result.published": "{name}'s {exam} result is out.",
+      "attendance.absent": "{name} is absent today.",
+      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
+      "routine.published": "The class routine was updated."
+    }
   }
 }

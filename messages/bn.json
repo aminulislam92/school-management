@@ -7791,5 +7791,42 @@
       "notFound": "সনদ পাওয়া যায়নি।",
       "tc": "টিসি শিক্ষার্থীর প্রোফাইল থেকে ফিরিয়ে নিন; তাতে সনদও বাতিল হবে।"
     }
+  },
+  "notifications": {
+    "title": "নোটিফিকেশন",
+    "bellLabel": "নোটিফিকেশন: {n, number}টি না-পড়া",
+    "readAll": "সব পড়া হয়েছে",
+    "seeAll": "সব দেখুন",
+    "empty": "এখনো কোনো নোটিফিকেশন নেই।",
+    "noneUnread": "না-পড়া কোনো নোটিফিকেশন নেই।",
+    "show": "দেখান",
+    "all": "সব",
+    "unreadOnly": "না-পড়া",
+    "pages": "পাতা",
+    "prev": "আগের পাতা",
+    "next": "পরের পাতা",
+    "page": "পাতা {page, number} / {pages, number}",
+    "fallback": "একটি নোটিফিকেশন",
+    "kinds": {
+      "leave.requested": "{name} ছুটির আবেদন করেছেন।",
+      "leave.decided": "{status, select, APPROVED {আপনার ছুটির আবেদন মঞ্জুর হয়েছে।} other {আপনার ছুটির আবেদন নামঞ্জুর হয়েছে।}}",
+      "change.requested": "{name} প্রোফাইলের তথ্য বদলের অনুরোধ করেছেন।",
+      "change.decided": "{status, select, APPROVED {আপনার প্রোফাইল বদলের অনুরোধ মঞ্জুর হয়েছে।} other {আপনার প্রোফাইল বদলের অনুরোধ নামঞ্জুর হয়েছে।}}",
+      "marks.requested": "{name} নম্বর দেওয়ার সময় বাড়ানোর অনুরোধ করেছেন ({exam})।",
+      "marks.decided": "{status, select, APPROVED {নম্বর দেওয়ার সময় বাড়ানোর অনুরোধ মঞ্জুর হয়েছে ({exam})।} other {নম্বর দেওয়ার সময় বাড়ানোর অনুরোধ নামঞ্জুর হয়েছে ({exam})।}}",
+      "studentLeave.requested": "{name}-এর অভিভাবক ছুটির আবেদন করেছেন।",
+      "admission.applied": "নতুন অনলাইন আবেদন: {name} ({appNo})।",
+      "admission.trxid": "আবেদন {appNo}: টাকা পাঠানোর TrxID যাচাই বাকি।",
+      "fee.paidOnline": "{name} অনলাইনে ৳{amount, number} ফি দিয়েছেন।",
+      "sms.lowCredit": "SMS ক্রেডিট কম: {n, number}টি বাকি।",
+      "subscription.ending": "সাবস্ক্রিপশন {days, number} দিনের মধ্যে শেষ হবে।",
+      "notice.published": "নতুন নোটিশ: {title}",
+      "fee.due": "{name}-এর ৳{amount, number} ফি বকেয়া।",
+      "fee.receipt": "{name}-এর ৳{amount, number} ফি জমা হয়েছে (রসিদ {receipt})।",
+      "result.published": "{name}-এর {exam}-এর ফল প্রকাশিত হয়েছে।",
+      "attendance.absent": "{name} আজ অনুপস্থিত।",
+      "studentLeave.decided": "{status, select, APPROVED {{name}-এর ছুটির আবেদন মঞ্জুর হয়েছে।} other {{name}-এর ছুটির আবেদন নামঞ্জুর হয়েছে।}}",
+      "routine.published": "ক্লাস রুটিন হালনাগাদ হয়েছে।"
+    }
   }
 }
