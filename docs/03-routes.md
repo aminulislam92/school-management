@@ -86,6 +86,8 @@ src/
 | `/super/subscriptions` | মেয়াদ শেষের পথে ও GRACE অবস্থার স্কুল | 0.3 |
 | `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
+| `/super/schools/[id]/users` | একটি স্কুলের সব লগইন (সুপার অ্যাডমিন): খোঁজা (সবাই/অ্যাডমিন/স্টাফ/শিক্ষার্থী/অভিভাবক), চালু/বন্ধ, সব ডিভাইস থেকে লগআউট, অস্থায়ী পাসওয়ার্ড, লগইনের ইমেল/ফোন, অ্যাডমিন ভূমিকা দেওয়া/সরানো (স্টাফ, শেষ অ্যাডমিন নয়), নতুন অ্যাডমিন; স্পর্শকাতর কাজে আবার পাসওয়ার্ড (১০ মিনিট, `super_reauth` কুকি); স্কুলের অডিট লগে "প্ল্যাটফর্ম", স্কুলের অ্যাডমিনের বেলে `platform.userChanged` | 6.15 |
+| `/super/users?q=` | সব স্কুলে ইমেল/মোবাইল/লগইন নাম/স্টাফের নাম দিয়ে খোঁজা (৫০টি), স্কুলের ইউজার পাতার লিংক | 6.15 |
 | `/super/profile` | সুপার অ্যাডমিনের নিজের প্রোফাইল: নাম ও মোবাইল, ইমেল বদল (পাসওয়ার্ড + নতুন ঠিকানায় কোড; পুরোনো ঠিকানায় জানানো), পাসওয়ার্ড বদলের লিংক, অন্য সব ডিভাইস থেকে লগআউট, শেষ লগইন ও সাম্প্রতিক কাজ | 6.14 |
 | `/super/settings` | প্ল্যাটফর্ম সেটিংস: রক্ষণাবেক্ষণ মোড (চালু/বন্ধ, পেজের লেখা, আনুমানিক শেষ; `.env`-এর `MAINTENANCE_MODE` চালু থাকলে জানায়); সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই); লগইন OTP ও পাসওয়ার্ড রিসেট কোডের মেয়াদ (মিনিট); ইমেলের মেইল সার্ভার (SMTP; পাসওয়ার্ড এনক্রিপ্ট, দেখানো হয় না; পরীক্ষা ইমেল নিজের ঠিকানায়) | 7.10, 6.12, 6.13 |
 | `/scan/<token>` | মোবাইল স্ক্যানার (পাবলিক, QR-এর টোকেনই প্রমাণ): ক্যামেরায় বারকোড/QR পড়ে কম্পিউটারে পাঠায়, হাতে কোডও লেখা যায় | — |
@@ -110,6 +112,7 @@ src/
 | `saveMaintenanceAction` | `/super/settings` |
 | `saveCodeMinutesAction` | `/super/settings` |
 | `saveSuperProfileAction`, `emailChangeAction`, `logoutOtherDevicesAction` | `/super/profile` |
+| `superReauthAction`, `superSetUserActiveAction`, `superResetPasswordAction`, `superLogoutUserAction`, `superSetAdminAction`, `superEditLoginAction`, `superAddAdminAction` | `/super/schools/[id]/users` |
 | `saveSmtpAction`, `clearSmtpAction`, `testSmtpAction` | `/super/settings` |
 | `startScannerAction`, `endScannerAction`, `removeScannerPhoneAction` (student.read) | স্কুল প্যানেলের হেডার: মোবাইল স্ক্যানার |
 | API: `POST /api/scan/join`, `POST /api/scan/send` (ফোন, টোকেন/কী দিয়ে), `GET /api/scan/stream` (কম্পিউটার, SSE) | মোবাইল স্ক্যানার |
@@ -444,4 +447,4 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | expense.manage | ✔ | | ✔ | | | | |
 | portal.view | | | | | | ✔ | ✔ |
 
-কোড: `src/server/auth/permissions.ts` (টেস্ট: `permissions.test.ts`)। `super.manage` শুধু SUPER_ADMIN-এর। SUPER_ADMIN স্কুলের ভেতরের ডেটায় সরাসরি হাত দেবে না; প্রয়োজনে "স্কুল হিসেবে দেখুন" (impersonate) পরে যোগ হবে, অডিট লগসহ।
+কোড: `src/server/auth/permissions.ts` (টেস্ট: `permissions.test.ts`)। `super.manage` শুধু SUPER_ADMIN-এর। SUPER_ADMIN স্কুলের ভেতরের ডেটায় সরাসরি হাত দেবে না, শুধু লগইন সামলাবে (T6.15: `/super/schools/[id]/users`, অডিট লগে "প্ল্যাটফর্ম", অ্যাডমিনের বেলে জানানো); "স্কুল হিসেবে প্রবেশ" T6.17-এ।

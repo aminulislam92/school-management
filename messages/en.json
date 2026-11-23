@@ -100,7 +100,8 @@
       "boardExams": "Board exams (irregular)",
       "leave": "Leave",
       "studentLeave": "Student leave",
-      "certificates": "Certificate register"
+      "certificates": "Certificate register",
+      "superUsers": "Find users"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -387,7 +388,8 @@
       "CREATE": "School created",
       "OTHER": "Change"
     },
-    "noHistory": "No changes yet."
+    "noHistory": "No changes yet.",
+    "usersLink": "Users and admins"
   },
   "subs": {
     "plan": "Plan",
@@ -1724,6 +1726,7 @@
     "kind": "Kind",
     "kinds": {
       "all": "Everyone",
+      "admin": "Admins",
       "staff": "Staff",
       "student": "Students",
       "guardian": "Guardians"
@@ -1773,7 +1776,15 @@
     "notFound": "Not found.",
     "useOwnPage": "To change your own password, use “Change password” in the top menu.",
     "inactive": "A switched-off login can't get a new password. Switch it on first.",
-    "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password."
+    "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password.",
+    "reauth": "First confirm with your password above (it lasts 10 minutes).",
+    "notStaff": "Only a staff login can be made an admin.",
+    "noRoleLeft": "That is their only role; without it the login could do nothing.",
+    "email": "Enter a valid email.",
+    "phone": "Enter a valid mobile number.",
+    "required": "An email or a mobile — at least one.",
+    "taken": "Another login of this school uses this email or mobile.",
+    "name": "Enter a name (up to 80 characters)."
   },
   "teachersPage": {
     "title": "Teacher assignments",
@@ -7900,7 +7911,8 @@
       "fee.receipt": "{name}: ৳{amount, number} received (receipt {receipt}).",
       "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
       "attendance.absent": "{name} is absent today.",
-      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}"
+      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
+      "platform.userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}."
     },
     "work": {
       "leaveRequests": "{n, plural, one {# leave application waits} other {# leave applications wait}} for an answer",
@@ -7989,6 +8001,50 @@
       "title": "Recent activity",
       "none": "Nothing yet.",
       "school": "School #{id}"
+    }
+  },
+  "superUsers": {
+    "title": "{school}: users",
+    "hint": "Every login of this school. What you do is in the school's audit log as \"platform\", and the school's admins hear about it in the bell.",
+    "reauth": {
+      "label": "Your password",
+      "submit": "Confirm",
+      "hint": "A temporary password, a new admin, the admin role and a login's email/phone need your password first, for safety; once given it lasts 10 minutes.",
+      "wrong": "The password isn't right.",
+      "open": "Confirmed — sensitive actions are open until {until}."
+    },
+    "addAdmin": {
+      "title": "Add an admin",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Mobile",
+      "hint": "They log in with the email or the mobile (at least one); the temporary password is shown once and must be changed at the first login.",
+      "submit": "Add the admin",
+      "created": "Admin added. Temporary password:",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "editLogin": {
+      "open": "Email/phone",
+      "email": "Email",
+      "phone": "Mobile",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved"
+    },
+    "logout": "Log out everywhere",
+    "logoutConfirm": "Yes, log out",
+    "makeAdmin": "Make admin",
+    "makeAdminConfirm": "Yes, make admin",
+    "unadmin": "Remove admin",
+    "unadminConfirm": "Yes, remove",
+    "everywhere": {
+      "title": "Find a user in every school",
+      "hint": "Search by email, mobile, login name or staff name: who is in which school, in which role.",
+      "placeholder": "Email, mobile or name (3 characters or more)",
+      "short": "Type at least 3 characters.",
+      "school": "School",
+      "first50": "The first 50 are shown; search more precisely."
     }
   }
 }

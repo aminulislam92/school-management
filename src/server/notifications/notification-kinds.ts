@@ -22,6 +22,8 @@ export const NOTIFICATION_KINDS = {
   "result.published": "result",
   "attendance.absent": "attendance",
   "studentLeave.decided": "own",
+  // the platform (T6.15): the super admin changed a login of this school
+  "platform.userChanged": "school",
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

@@ -11,6 +11,7 @@ export const SUPER_NAV: NavGroup[] = [
     key: "saas",
     items: [
       { key: "schools", href: "/super/schools", icon: "schools", permission: "super.manage", ready: true },
+      { key: "superUsers", href: "/super/users", icon: "users", permission: "super.manage", ready: true },
       { key: "plans", href: "/super/plans", icon: "plans", permission: "super.manage", ready: true },
       { key: "subscriptions", href: "/super/subscriptions", icon: "subscriptions", permission: "super.manage", ready: true },
       { key: "superSms", href: "/super/sms", icon: "sms", permission: "super.manage", ready: true },
