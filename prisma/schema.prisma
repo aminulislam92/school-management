@@ -2135,6 +2135,17 @@ model PlatformSetting {
   // How long a code by SMS/email stays valid (T14.7), in minutes; limits in server/super/code-rules.ts
   otpMinutes       Int       @default(5) // a guardian's login code
   resetCodeMinutes Int       @default(10) // a password reset code
+  // The mail server for the platform's emails (T6.13), set on /super/settings; none = .env SMTP_*.
+  // The password only sealed (secret-box), never shown again, never in the audit log.
+  smtpHost         String?   @db.VarChar(255)
+  smtpPort         Int?
+  smtpSecurity     String?   @db.VarChar(10) // "auto" | "tls" | "starttls"
+  smtpUser         String?   @db.VarChar(255)
+  smtpPassEnc      String?   @db.Text
+  smtpFrom         String?   @db.VarChar(255)
+  smtpFromName     String?   @db.VarChar(60)
+  smtpTestedAt     DateTime? // the last test email
+  smtpTestOk       Boolean?
   updatedAt        DateTime  @updatedAt
 }
 

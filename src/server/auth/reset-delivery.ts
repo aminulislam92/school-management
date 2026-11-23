@@ -1,4 +1,5 @@
-// How a password-reset code reaches the user (T5.11): by email when email is set up (.env SMTP_*)
+// How a password-reset code reaches the user (T5.11): by email when email is set up (the super
+// admin's mail server, T6.13, else .env SMTP_*)
 // and the account has an address, by SMS to their own mobile when they are a school's user with
 // one (the school pays one credit) — what they typed decides which is tried first
 // (reset-channels.ts), the other is the fallback. Otherwise printed in the server terminal during
@@ -38,7 +39,7 @@ const EMAIL = {
 export const deliverResetCode: DeliverResetCode = async (to, code, minutes) => {
   const school = to.schoolId === null ? null : await db.school.findUnique({ where: { id: to.schoolId }, select: { nameBn: true, nameEn: true, setting: { select: { defaultLocale: true } } } });
   const locale = smtpLocale(school);
-  for (const channel of resetChannels(to.via, to, emailEnabled())) {
+  for (const channel of resetChannels(to.via, to, await emailEnabled())) {
     if (channel === "email" && to.email) {
       const fromName = school ? (locale === "bn" ? school.nameBn : school.nameEn) : undefined;
       if (await sendEmail({ to: to.email, subject: EMAIL[locale].subject, text: EMAIL[locale].text(code, minutes), fromName })) return;

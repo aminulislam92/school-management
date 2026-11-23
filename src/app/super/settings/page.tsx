@@ -1,17 +1,19 @@
 // /super/settings — platform settings (SUPER_ADMIN): maintenance mode (T7.10), the line at
-// the bottom of every PDF, and how long login / password reset codes stay valid (T14.7).
+// the bottom of every PDF, how long login / password reset codes stay valid (T6.12), and the mail server (T6.13).
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { codeMinutes } from "@/server/auth/code-minutes";
 import { requirePermission } from "@/server/auth/dal";
+import { smtpView } from "@/server/email/smtp-settings";
 import { CODE_MINUTES } from "@/server/super/code-rules";
 import { maintenanceFromEnv, maintenanceSetting } from "@/server/super/maintenance";
 import { toDhakaInput } from "@/server/super/maintenance-schema";
-import { saveCodeMinutesAction, saveMaintenanceAction, savePdfCreditAction } from "@/server/super/platform-settings-actions";
+import { clearSmtpAction, saveCodeMinutesAction, saveMaintenanceAction, savePdfCreditAction, saveSmtpAction, testSmtpAction } from "@/server/super/platform-settings-actions";
 import { platformSettings } from "@/server/super/platform-settings";
 import { CodeMinutesForm, MaintenanceForm, PdfCreditForm } from "./settings-forms";
+import { SmtpForm } from "./smtp-form";
 
 export default async function SettingsPage() {
   const t = await getTranslations("superSettings");
@@ -26,9 +28,9 @@ export default async function SettingsPage() {
 }
 
 async function Settings() {
-  await requirePermission("super.manage");
+  const user = await requirePermission("super.manage");
   const t = await getTranslations("superSettings");
-  const [s, m, codes] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes()]);
+  const [s, m, codes, smtp] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes(), smtpView()]);
   const fromEnv = maintenanceFromEnv();
   return (
     <>
@@ -62,6 +64,15 @@ async function Settings() {
       </CardHeader>
       <CardContent>
         <CodeMinutesForm action={saveCodeMinutesAction} saved={{ otp: String(codes.otp), reset: String(codes.reset) }} limits={CODE_MINUTES} />
+      </CardContent>
+    </Card>
+    <Card id="smtp">
+      <CardHeader>
+        <CardTitle className="text-base">{t("smtp.title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("smtp.hint")}</p>
+      </CardHeader>
+      <CardContent>
+        <SmtpForm view={{ ...smtp, testedAt: smtp.testedAt?.toISOString() ?? null, myEmail: user.email ?? null }} save={saveSmtpAction} clear={clearSmtpAction} test={testSmtpAction} />
       </CardContent>
     </Card>
     </>

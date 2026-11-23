@@ -6015,6 +6015,64 @@
       "error": "{what, select, otp {Login code} other {Reset code}}: enter whole minutes from {min, number} to {max, number}.",
       "save": "Save",
       "saved": "Saved"
+    },
+    "smtp": {
+      "title": "Email (SMTP)",
+      "hint": "The mail server password reset codes go through. Set here, it is used instead of .env's SMTP_*.",
+      "source": {
+        "db": "In use now: the server saved here.",
+        "env": "In use now: the server's .env ({host}). Save one here to use it instead.",
+        "off": "Email is off: no mail server is set, codes go by SMS only."
+      },
+      "lastTestOk": "Last test ({at}): the email went ✓",
+      "lastTestFailed": "Last test ({at}): the email didn't go",
+      "unreadable": "The saved password can't be read (did the server's SECRET_BOX_KEY change?). Type it again and save; until then email is off.",
+      "host": "Server (host)",
+      "port": "Port",
+      "security": "Connection",
+      "securities": {
+        "auto": "Auto (465 = TLS, else STARTTLS)",
+        "tls": "TLS (usually 465)",
+        "starttls": "STARTTLS (usually 587)"
+      },
+      "user": "Login (username)",
+      "password": "Password / SMTP key",
+      "passwordSaved": "Saved ✓ (never shown)",
+      "passwordNone": "Not given yet",
+      "passwordKeep": "Leave it empty to keep the saved one; type a new one to change it. Stored encrypted, never shown.",
+      "passwordHint": "Stored encrypted, never shown.",
+      "from": "Sender address",
+      "fromHint": "An address on a domain verified with the mail service, e.g. no-reply@your-domain.",
+      "fromName": "Sender name (main site)",
+      "fromNameHint": "A school's users see the school's name as the sender.",
+      "help": "Brevo: smtp-relay.brevo.com, 587, STARTTLS. Gmail: smtp.gmail.com, 587 (needs an App Password). cPanel: mail.your-domain, 465, TLS.",
+      "save": "Save",
+      "saved": "Saved",
+      "test": "Send a test email ({to})",
+      "testing": "Sending…",
+      "testSent": "A test email was sent to {to}. Check the inbox (and spam).",
+      "clear": "Remove the setting here",
+      "noEmail": "Your account has no email, so no test email can be sent.",
+      "errors": {
+        "host": "Enter the server's name (e.g. smtp-relay.brevo.com). This server or its private network won't do.",
+        "port": "A port from 1 to 65535.",
+        "security": "Choose the connection.",
+        "user": "The login is too long.",
+        "password": "The password is too long or has a line break.",
+        "from": "Enter a valid sender email address.",
+        "fromName": "A name up to 60 characters, without < > \".",
+        "key": "SECRET_BOX_KEY in the server's .env isn't right, so the password couldn't be encrypted. Fix it and try again."
+      },
+      "testErrors": {
+        "off": "No mail server is set.",
+        "auth": "Wrong login or password (the mail server refused it).",
+        "connect": "Couldn't reach the mail server: check the host, port and connection.",
+        "refused": "The mail server wouldn't send it (is the sender address verified?).",
+        "blocked": "This host points into the server's own network, so it was blocked.",
+        "other": "The email didn't go. See the [email] line in the server log.",
+        "noEmail": "Your account has no email.",
+        "tooMany": "No more than 5 test emails in 10 minutes. Try again a little later."
+      }
     }
   },
   "scanner": {

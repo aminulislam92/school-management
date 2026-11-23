@@ -12,7 +12,7 @@ describe("email settings (.env SMTP_*)", () => {
 
   it("port 587 by default; 465 means TLS from the start; the user is the sender when no SMTP_FROM", () => {
     expect(smtpConfig({ SMTP_HOST: "mail.x.com", SMTP_USER: "No-Reply@X.com", SMTP_PASS: "p" })).toEqual({
-      host: "mail.x.com", port: 587, secure: false, auth: { user: "No-Reply@X.com", pass: "p" }, from: { name: "", address: "no-reply@x.com" },
+      host: "mail.x.com", port: 587, secure: false, auth: { user: "No-Reply@X.com", pass: "p" }, from: { name: "", address: "no-reply@x.com" }, source: "env",
     });
     expect(smtpConfig({ SMTP_HOST: "h.x", SMTP_PORT: "465", SMTP_FROM: "a@x.com", SMTP_FROM_NAME: "স্কুল" })).toMatchObject({ port: 465, secure: true, auth: null, from: { name: "স্কুল" } });
     expect(smtpConfig({ SMTP_HOST: "h.x", SMTP_PORT: "465", SMTP_SECURE: "false", SMTP_FROM: "a@x.com" })?.secure).toBe(false);
