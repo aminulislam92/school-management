@@ -2132,6 +2132,9 @@ model PlatformSetting {
   maintenanceOn    Boolean   @default(false)
   maintenanceNote  String?   @db.VarChar(200) // shown on the page, e.g. what is being done
   maintenanceUntil DateTime? // shown as "expected back at"; nothing switches off by itself
+  // How long a code by SMS/email stays valid (T14.7), in minutes; limits in server/super/code-rules.ts
+  otpMinutes       Int       @default(5) // a guardian's login code
+  resetCodeMinutes Int       @default(10) // a password reset code
   updatedAt        DateTime  @updatedAt
 }
 

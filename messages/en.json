@@ -174,7 +174,7 @@
     "identifier": "Email, mobile number or Student ID",
     "sendCode": "Send code",
     "sending": "Sending...",
-    "codeSent": "If this account exists, a code was sent for \"{identifier}\". It is valid for 10 minutes.",
+    "codeSent": "If this account exists, a code was sent for \"{identifier}\". It is valid for {minutes, plural, one {# minute} other {# minutes}}.",
     "code": "6-digit code",
     "setPassword": "Save new password",
     "startOver": "Start over",
@@ -3746,8 +3746,8 @@
     "phoneHint": "The number you gave the school at admission.",
     "send": "Send code",
     "sending": "Sending…",
-    "sent": "If this number belongs to a guardian here, a 6-digit code was sent to {phone}. Valid for 5 minutes.",
-    "resent": "A new code was sent to {phone}. The old one no longer works.",
+    "sent": "If this number belongs to a guardian here, a 6-digit code was sent to {phone}. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
+    "resent": "A new code was sent to {phone}. The old one no longer works. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
     "code": "Code",
     "signIn": "Log in",
     "checking": "Checking…",
@@ -3767,7 +3767,8 @@
       "noSchool": "Log in from your school's address.",
       "schoolClosed": "This school's service is closed now.",
       "noPortal": "This school's plan has no parent and student portal. Please contact the school."
-    }
+    },
+    "resendIn": "Send again ({time})"
   },
   "notices": {
     "title": "Notices",
@@ -5997,6 +5998,23 @@
         "noteHtml": "The text can't contain < or >.",
         "until": "The time must be in the future, within 7 days."
       }
+    },
+    "codes": {
+      "title": "Login and password codes",
+      "hint": "How many minutes a code sent by SMS or email stays valid. The same for every school.",
+      "minutes": "minutes",
+      "otp": {
+        "label": "Guardian login code (OTP)",
+        "hint": "{min, number} to {max, number} minutes (default {default, number})."
+      },
+      "reset": {
+        "label": "Password reset code",
+        "hint": "{min, number} to {max, number} minutes (default {default, number})."
+      },
+      "note": "A change applies to new codes only; codes already sent end at their own time. A long time gives more chances to guess a code; a very short one kills the code of an SMS that comes late.",
+      "error": "{what, select, otp {Login code} other {Reset code}}: enter whole minutes from {min, number} to {max, number}.",
+      "save": "Save",
+      "saved": "Saved"
     }
   },
   "scanner": {
@@ -7862,5 +7880,9 @@
       "error": "Could not save.",
       "alwaysOn": "Low SMS credit and subscription notices can't be switched off. Pending work still shows in the bell."
     }
+  },
+  "codeTimer": {
+    "left": "Code expires in {time}",
+    "expired": "The code has expired. Ask for a new one."
   }
 }

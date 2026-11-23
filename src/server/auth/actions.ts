@@ -90,6 +90,8 @@ export type ForgotPasswordState = {
   step: "request" | "code" | "done";
   identifier?: string;
   error?: "required" | "schoolClosed" | Extract<ResetResult, { ok: false }>["problem"];
+  /** the code just asked for (T14.7): its countdown on the page, the same whether or not it went */
+  code?: { at: number; expiresIn: number; minutes: number };
 };
 
 /** One action for both steps of /forgot-password (the form sends `step`). */
@@ -111,8 +113,8 @@ export async function forgotPasswordAction(
   }
 
   if (formData.get("step") === "request") {
-    await requestPasswordReset({ identifier, schoolId });
-    return { step: "code", identifier };
+    const { minutes } = await requestPasswordReset({ identifier, schoolId });
+    return { step: "code", identifier, code: { at: Date.now(), expiresIn: minutes * 60, minutes } };
   }
 
   const result = await resetPassword({
@@ -122,5 +124,5 @@ export async function forgotPasswordAction(
     next: String(formData.get("next") ?? ""),
     confirm: String(formData.get("confirm") ?? ""),
   });
-  return result.ok ? { step: "done" } : { step: "code", identifier, error: result.problem };
+  return result.ok ? { step: "done" } : { step: "code", identifier, error: result.problem, code: prev.code };
 }

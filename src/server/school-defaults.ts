@@ -163,8 +163,8 @@ export const DEFAULT_SMS_TEMPLATES = [
   },
   {
     key: "OTP",
-    bodyBn: "আপনার লগইন কোড {code}। ৫ মিনিট বৈধ। কাউকে জানাবেন না।",
-    bodyEn: "Your login code is {code}. Valid for 5 minutes. Do not share it.",
+    bodyBn: "আপনার লগইন কোড {code}। {minutes} মিনিট বৈধ। কাউকে জানাবেন না।",
+    bodyEn: "Your login code is {code}. Valid for {minutes} minutes. Do not share it.",
   },
 ];
 

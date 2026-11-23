@@ -1,6 +1,7 @@
 // Guardian login with a code by SMS (US-1.2, T5.11). Uses the plain `db` with an explicit
 // schoolId (nobody is logged in yet; the school comes from the domain).
-//   request  a 6-digit code to the number, valid OTP_MINUTES. Always the same answer, whether
+//   request  a 6-digit code to the number, valid as long as the super admin set (T14.7,
+//            codeMinutes; 5 by default). Always the same answer, whether
 //            or not the number belongs to a guardian here (nobody can test numbers): a code
 //            row is written either way, so the limits (one a minute, OTP_MAX_PER_HOUR an
 //            hour) work the same; the SMS goes only to a real guardian with a child studying
@@ -19,8 +20,8 @@ import { smsInt, smsLocale } from "@/server/sms/auto-text";
 import { fillTemplate } from "@/server/sms/parts";
 import { enqueueSms } from "@/server/sms/queue";
 import type { AuthUser } from "./authenticate";
+import { codeMinutes } from "./code-minutes";
 
-export const OTP_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_MAX_PER_HOUR = 5;
 export const OTP_RESEND_SECONDS = 60;
@@ -44,7 +45,7 @@ const same = (a: string, b: string) => {
 const studyingChild = { students: { some: { student: { status: "ACTIVE" as const } } } };
 
 export type OtpRequest =
-  | { ok: true; phone: string; messageId: number | null }
+  | { ok: true; phone: string; messageId: number | null; minutes: number }
   | { ok: false; error: "phone" }
   | { ok: false; error: "wait"; seconds: number }
   | { ok: false; error: "tooMany" }
@@ -61,15 +62,16 @@ export async function requestOtp(schoolId: number, rawPhone: string, now = new D
   if (since < OTP_RESEND_SECONDS) return { ok: false, error: "wait", seconds: Math.ceil(OTP_RESEND_SECONDS - since) };
   if (recent.length >= OTP_MAX_PER_HOUR) return { ok: false, error: "tooMany" };
 
+  const minutes = (await codeMinutes()).otp;
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
   // a new code replaces any older unused one
   await db.otpCode.updateMany({ where: { schoolId, phone, usedAt: null }, data: { usedAt: now } });
-  const row = await db.otpCode.create({ data: { schoolId, phone, codeHash: hashOtp(schoolId, phone, code), expiresAt: new Date(now.getTime() + OTP_MINUTES * 60_000), createdAt: now } });
+  const row = await db.otpCode.create({ data: { schoolId, phone, codeHash: hashOtp(schoolId, phone, code), expiresAt: new Date(now.getTime() + minutes * 60_000), createdAt: now } });
 
   const guardian = await db.guardian.findFirst({ where: { schoolId, phone, ...studyingChild }, select: { id: true } });
   if (!guardian) {
     devNote(`${phone} is not a guardian here with a child studying now — no SMS sent (the page still says "sent", so nobody can test numbers).`);
-    return { ok: true, phone, messageId: null };
+    return { ok: true, phone, messageId: null, minutes };
   }
 
   const [setting, tpl] = await Promise.all([
@@ -79,18 +81,18 @@ export async function requestOtp(schoolId: number, rawPhone: string, now = new D
   const l = smsLocale(setting?.defaultLocale);
   const t = tpl ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === "OTP")!;
   const digits = l === "bn" ? code.replace(/\d/g, (d) => smsInt(Number(d), "bn")) : code;
-  const body = fillTemplate(l === "bn" ? t.bodyBn : t.bodyEn, { code: digits }).text;
+  const body = fillTemplate(l === "bn" ? t.bodyBn : t.bodyEn, { code: digits, minutes: smsInt(minutes, l) }).text;
   const refKey = `otp:${row.id}`;
   const q = await enqueueSms(forSchool(schoolId), schoolId, [{ to: phone, body, refKey }], "OTP");
   if (!q.ok) {
     devNote(`no SMS to ${phone}: ${q.error}${q.error === "credits" ? " (the school has no SMS credits left)" : ""}.`);
     await db.otpCode.update({ where: { id: row.id }, data: { usedAt: now } });
     if (q.error === "credits") return { ok: false, error: "credits" };
-    return { ok: true, phone, messageId: null };
+    return { ok: true, phone, messageId: null, minutes };
   }
   const m = await db.smsMessage.findFirst({ where: { schoolId, refKey }, select: { id: true } });
   devNote(`code ${code} for ${phone} — queued as SMS #${m?.id} (see SMS → logs for what happened to it).`);
-  return { ok: true, phone, messageId: m?.id ?? null };
+  return { ok: true, phone, messageId: m?.id ?? null, minutes };
 }
 
 export type OtpVerify = { ok: true; user: AuthUser } | { ok: false; error: "invalid" | "inactive" | "usePassword" };

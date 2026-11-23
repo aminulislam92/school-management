@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { CodeCountdown } from "@/components/code-countdown";
 import { PasswordInput } from "@/components/password-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,8 @@ export function ForgotPasswordForm() {
       <form action={formAction} className="space-y-4" noValidate>
         <input type="hidden" name="step" value="reset" />
         <input type="hidden" name="identifier" value={state.identifier} />
-        <p className="text-sm text-muted-foreground">{t("codeSent", { identifier: state.identifier ?? "" })}</p>
+        <p className="text-sm text-muted-foreground">{t("codeSent", { identifier: state.identifier ?? "", minutes: state.code?.minutes ?? 0 })}</p>
+        {state.code && <CodeCountdown key={state.code.at} seconds={state.code.expiresIn} id="forgot-countdown" />}
         <div className="space-y-2">
           <Label htmlFor="code">{t("code")}</Label>
           <Input

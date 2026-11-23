@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { authenticate } from "./authenticate";
 import { hashPassword } from "./password";
 import {
-  RESET_CODE_MINUTES,
   RESET_MAX_ATTEMPTS,
   RESET_MAX_PER_HOUR,
   requestPasswordReset,
@@ -116,8 +115,11 @@ describe("resetPassword", () => {
   it("an expired code doesn't work", async () => {
     await clearResets();
     const t0 = new Date();
-    await requestPasswordReset({ identifier: email, schoolId: A }, { deliver, now: t0 });
-    const later = new Date(t0.getTime() + (RESET_CODE_MINUTES + 1) * 60_000);
+    const { minutes } = await requestPasswordReset({ identifier: email, schoolId: A }, { deliver, now: t0 });
+    const later = new Date(t0.getTime() + (minutes + 1) * 60_000);
+    // just before the end it still works (the time the super admin set, T14.7)
+    const before = new Date(t0.getTime() + minutes * 60_000 - 1000);
+    expect(await db.passwordReset.count({ where: { userId, usedAt: null, expiresAt: { gt: before } } })).toBe(1);
     expect(await resetPassword({ identifier: email, schoolId: A, code: lastCode(), next: NEW, confirm: NEW }, later)).toEqual({
       ok: false,
       problem: "invalidCode",

@@ -21,29 +21,31 @@ export type ResetRecipient = {
   via: "email" | "phone" | "username";
 };
 
-export type DeliverResetCode = (to: ResetRecipient, code: string) => Promise<void>;
+export type DeliverResetCode = (to: ResetRecipient, code: string, minutes: number) => Promise<void>;
+
+const bnDigits = (s: string) => s.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
 const BODY = {
-  bn: (code: string) => `পাসওয়ার্ড রিসেটের কোড ${code.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}। ১০ মিনিট বৈধ। কাউকে জানাবেন না।`,
-  en: (code: string) => `Your password reset code is ${code}. Valid for 10 minutes. Do not share it.`,
+  bn: (code: string, minutes: number) => `পাসওয়ার্ড রিসেটের কোড ${bnDigits(code)}। ${bnDigits(String(minutes))} মিনিট বৈধ। কাউকে জানাবেন না।`,
+  en: (code: string, minutes: number) => `Your password reset code is ${code}. Valid for ${minutes} minutes. Do not share it.`,
 };
 
 const EMAIL = {
-  bn: { subject: "পাসওয়ার্ড রিসেটের কোড", text: (code: string) => `আপনার পাসওয়ার্ড রিসেটের কোড: ${code}\n\nকোডটি ১০ মিনিট বৈধ। কাউকে জানাবেন না।\nআপনি কোড না চেয়ে থাকলে এই ইমেইলটি উপেক্ষা করুন; আপনার পাসওয়ার্ড বদলাবে না।` },
-  en: { subject: "Password reset code", text: (code: string) => `Your password reset code: ${code}\n\nIt is valid for 10 minutes. Do not share it.\nIf you did not ask for it, ignore this email; your password stays the same.` },
+  bn: { subject: "পাসওয়ার্ড রিসেটের কোড", text: (code: string, minutes: number) => `আপনার পাসওয়ার্ড রিসেটের কোড: ${code}\n\nকোডটি ${bnDigits(String(minutes))} মিনিট বৈধ। কাউকে জানাবেন না।\nআপনি কোড না চেয়ে থাকলে এই ইমেইলটি উপেক্ষা করুন; আপনার পাসওয়ার্ড বদলাবে না।` },
+  en: { subject: "Password reset code", text: (code: string, minutes: number) => `Your password reset code: ${code}\n\nIt is valid for ${minutes} minutes. Do not share it.\nIf you did not ask for it, ignore this email; your password stays the same.` },
 };
 
-export const deliverResetCode: DeliverResetCode = async (to, code) => {
+export const deliverResetCode: DeliverResetCode = async (to, code, minutes) => {
   const school = to.schoolId === null ? null : await db.school.findUnique({ where: { id: to.schoolId }, select: { nameBn: true, nameEn: true, setting: { select: { defaultLocale: true } } } });
   const locale = smtpLocale(school);
   for (const channel of resetChannels(to.via, to, emailEnabled())) {
     if (channel === "email" && to.email) {
       const fromName = school ? (locale === "bn" ? school.nameBn : school.nameEn) : undefined;
-      if (await sendEmail({ to: to.email, subject: EMAIL[locale].subject, text: EMAIL[locale].text(code), fromName })) return;
+      if (await sendEmail({ to: to.email, subject: EMAIL[locale].subject, text: EMAIL[locale].text(code, minutes), fromName })) return;
     }
     if (channel === "sms" && to.schoolId !== null && to.phone) {
       const refKey = `reset:${to.userId}:${Date.now()}`;
-      const q = await enqueueSms(forSchool(to.schoolId), to.schoolId, [{ to: to.phone, body: BODY[locale](code), refKey }], "OTP");
+      const q = await enqueueSms(forSchool(to.schoolId), to.schoolId, [{ to: to.phone, body: BODY[locale](code, minutes), refKey }], "OTP");
       if (q.ok) {
         const m = await db.smsMessage.findFirst({ where: { schoolId: to.schoolId, refKey }, select: { id: true } });
         if (m) kickSms([m.id]);

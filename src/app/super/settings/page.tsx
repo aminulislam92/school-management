@@ -1,15 +1,17 @@
-// /super/settings — platform settings (SUPER_ADMIN): maintenance mode (T7.10) and the line at
-// the bottom of every PDF.
+// /super/settings — platform settings (SUPER_ADMIN): maintenance mode (T7.10), the line at
+// the bottom of every PDF, and how long login / password reset codes stay valid (T14.7).
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { codeMinutes } from "@/server/auth/code-minutes";
 import { requirePermission } from "@/server/auth/dal";
+import { CODE_MINUTES } from "@/server/super/code-rules";
 import { maintenanceFromEnv, maintenanceSetting } from "@/server/super/maintenance";
 import { toDhakaInput } from "@/server/super/maintenance-schema";
-import { saveMaintenanceAction, savePdfCreditAction } from "@/server/super/platform-settings-actions";
+import { saveCodeMinutesAction, saveMaintenanceAction, savePdfCreditAction } from "@/server/super/platform-settings-actions";
 import { platformSettings } from "@/server/super/platform-settings";
-import { MaintenanceForm, PdfCreditForm } from "./settings-forms";
+import { CodeMinutesForm, MaintenanceForm, PdfCreditForm } from "./settings-forms";
 
 export default async function SettingsPage() {
   const t = await getTranslations("superSettings");
@@ -26,7 +28,7 @@ export default async function SettingsPage() {
 async function Settings() {
   await requirePermission("super.manage");
   const t = await getTranslations("superSettings");
-  const [s, m] = await Promise.all([platformSettings(), maintenanceSetting()]);
+  const [s, m, codes] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes()]);
   const fromEnv = maintenanceFromEnv();
   return (
     <>
@@ -51,6 +53,15 @@ async function Settings() {
       </CardHeader>
       <CardContent>
         <PdfCreditForm action={savePdfCreditAction} saved={s.pdfCredit} />
+      </CardContent>
+    </Card>
+    <Card id="code-minutes">
+      <CardHeader>
+        <CardTitle className="text-base">{t("codes.title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("codes.hint")}</p>
+      </CardHeader>
+      <CardContent>
+        <CodeMinutesForm action={saveCodeMinutesAction} saved={{ otp: String(codes.otp), reset: String(codes.reset) }} limits={CODE_MINUTES} />
       </CardContent>
     </Card>
     </>
