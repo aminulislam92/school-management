@@ -18,7 +18,10 @@ import { toDhakaYmd } from "@/lib/dates";
 import { placeLine, placeOk } from "@/server/geo/local";
 import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
+import { electiveOffer } from "@/server/academic/elective-offer";
+import { offerFor } from "@/server/services/electives";
 import { APPLY_PER_IP_HOUR, APPLY_PER_PHONE, appNo, classRules, formNeeds, normalizeAppNo, PHOTO_PREFIX, seatPhase, type ApplicationInput, type RawExtras } from "./admission-schema";
+import { notify } from "@/server/notifications/notify";
 
 export const STATUSES = ["SUBMITTED", "PAID", "REJECTED", "SELECTED", "WAITING", "NOT_SELECTED", "ADMITTED"] as const satisfies readonly ApplicationStatus[];
 export const APPLICATION_PAGE_SIZE = 50;
@@ -41,16 +44,20 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
   if (!(await admissionOnline(schoolId, now))) return { ok: false, error: "closed" };
   const seat = await sdb.admissionSeat.findFirst({
     where: { id: input.seatId, circularId },
-    select: { id: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, class: { select: { level: true, order: true, hasGroups: true } }, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, ageOn: true, session: { select: { name: true } } } } },
+    select: { id: true, isOpen: true, applyFrom: true, applyTo: true, minAge: true, maxAge: true, classId: true, class: { select: { level: true, order: true, hasGroups: true } }, circular: { select: { id: true, publishedAt: true, applyFrom: true, applyTo: true, ageOn: true, session: { select: { name: true } } } } },
   });
   if (!seat) return { ok: false, error: "seatId", errors: { seatId: "seatId" } };
   if (seatPhase(seat.circular, seat, now) !== "open") return { ok: false, error: "closed" }; // the class's own dates and switch
 
   // the class's own rules: age limits, previous school, group, SSC result
   const needs = formNeeds(seat.class);
-  const groups = needs.group ? await sdb.group.findMany({ where: { isActive: true }, select: { id: true } }) : [];
+  const [groups, offer] = await Promise.all([
+    needs.group ? sdb.group.findMany({ where: { isActive: true }, select: { id: true } }) : [],
+    electiveOffer(sdb, [seat.classId]), // T10.9: the subjects to choose from (by group)
+  ]);
   const rules = classRules(extras, input, {
     needs, minAge: seat.minAge, maxAge: seat.maxAge, groupIds: groups.map((g) => g.id), thisYear: Number(toDhakaYmd(now).slice(0, 4)),
+    subjectsFor: (groupId) => offerFor(offer.electives, offer.rules, seat.classId, groupId),
     day: seat.circular.ageOn ? seat.circular.ageOn.toISOString().slice(0, 10) : toDhakaYmd(seat.applyTo ?? seat.circular.applyTo),
   });
   if (!rules.ok) return { ok: false, error: "fields", errors: rules.errors };
@@ -91,7 +98,13 @@ export async function submitApplication(sdb: SchoolDb, schoolId: number, circula
         const taken = await tx.admissionApplication.count({ where: { appNo: { startsWith: prefix } } });
         const no = appNo(seat.circular.session.name, taken + 1 + attempt);
         const token = randomBytes(18).toString("base64url");
-        await tx.admissionApplication.create({ data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...places, photoKey, ...rules.extras, dateOfBirth: dateOnly(dateOfBirth), ip } });
+        const { electiveSubjectIds, ...extras } = rules.extras;
+        const made = await tx.admissionApplication.create({
+          data: { schoolId, circularId, seatId, appNo: no, token, ...rest, ...places, photoKey, ...extras, electiveSubjectIds: electiveSubjectIds ?? Prisma.DbNull, dateOfBirth: dateOnly(dateOfBirth), ip },
+          select: { id: true },
+        });
+        // T14.3: the admission office
+        await notify(tx, { schoolId, to: { permission: "admission.manage" }, kind: "admission.applied", params: { name: input.nameBn, appNo: no }, link: `/admin/admission/${circularId}/applications/${made.id}`, refKey: `app:${made.id}` });
         return { ok: true as const, token, appNo: no };
       });
     } catch (e) {
@@ -118,7 +131,8 @@ const fullSelect = {
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true,
   guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true, permanentAddress: true, photoKey: true,
   groupId: true, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true, group: { select: { nameBn: true, nameEn: true } }, decisionNote: true,
-  seat: { select: { id: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examRooms: true, class: { select: { nameBn: true, nameEn: true } } } },
+  electiveSubjectIds: true, optionalSubjectId: true, // T10.9
+  seat: { select: { id: true, classId: true, fee: true, selection: true, selectedAt: true, resultAt: true, resultNote: true, examAt: true, examPlace: true, examRooms: true, class: { select: { nameBn: true, nameEn: true } } } },
   circular: { select: { id: true, title: true, notes: true, applyTo: true, quotas: true, session: { select: { name: true } } } },
   meritPos: true, examRoll: true, admitBy: true, quota: true, quotaRefused: true, twinAppNo: true, selectedVia: true,
 } as const;
@@ -206,6 +220,7 @@ const listSelect = {
   id: true, appNo: true, status: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true, prevSchool: true, prevClass: true,
   fatherName: true, motherName: true, phone: true, address: true, createdAt: true, seat: { select: { id: true, fee: true, class: { select: { nameBn: true, nameEn: true } } } },
   group: { select: { nameBn: true, nameEn: true } }, sscRoll: true, sscRegNo: true, sscBoard: true, sscYear: true, sscGpa: true,
+  electiveSubjectIds: true, optionalSubjectId: true, // T10.9
   payments: { select: { method: true, status: true, purpose: true } },
 } as const;
 

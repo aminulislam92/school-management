@@ -23,7 +23,14 @@ const codeFor = async (to: string) => {
   return /([০-৯]{6})/.exec(m.body)![1].replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 };
 
+// The code times as the platform starts (T14.7); what the local database had is put back after.
+let keptMinutes: { otpMinutes: number; resetCodeMinutes: number } | null = null;
+const setMinutes = (otpMinutes: number, resetCodeMinutes: number) =>
+  db.platformSetting.upsert({ where: { id: 1 }, update: { otpMinutes, resetCodeMinutes }, create: { id: 1, otpMinutes, resetCodeMinutes } });
+
 beforeAll(async () => {
+  keptMinutes = await db.platformSetting.findUnique({ where: { id: 1 }, select: { otpMinutes: true, resetCodeMinutes: true } });
+  await setMinutes(5, 10);
   planId = (await db.plan.create({ data: { name: `OT ${run}`, price: "1", billingCycle: "MONTHLY", maxStudents: 100, features: [] } })).id;
   actor = (await db.user.create({ data: { email: `ot-${run}@x.test` } })).id;
   const r = await createSchool(
@@ -73,6 +80,7 @@ afterAll(async () => {
   await db.school.delete({ where: { id: S } });
   await db.user.delete({ where: { id: actor } });
   await db.plan.delete({ where: { id: planId } });
+  if (keptMinutes) await setMinutes(keptMinutes.otpMinutes, keptMinutes.resetCodeMinutes);
   await db.$disconnect();
 });
 
@@ -82,8 +90,8 @@ describe("guardian login by SMS code", () => {
     const r = await requestOtp(S, "+880 1711-000001", clock);
     expect(r).toMatchObject({ ok: true, phone: G });
     expect(r.ok && r.messageId).toBeGreaterThan(0);
-    expect(await requestOtp(S, "01611999999", clock)).toEqual({ ok: true, phone: "01611999999", messageId: null }); // nobody here
-    expect(await requestOtp(S, LEFT, clock)).toEqual({ ok: true, phone: LEFT, messageId: null }); // child left
+    expect(await requestOtp(S, "01611999999", clock)).toEqual({ ok: true, phone: "01611999999", messageId: null, minutes: 5 }); // nobody here
+    expect(await requestOtp(S, LEFT, clock)).toEqual({ ok: true, phone: LEFT, messageId: null, minutes: 5 }); // child left
     const m = await db.smsMessage.findMany({ where: { schoolId: S }, select: { to: true, purpose: true, body: true } });
     expect(m).toHaveLength(1);
     expect(m[0].body).toMatch(/^আপনার লগইন কোড [০-৯]{6}। ৫ মিনিট বৈধ।/);
@@ -139,6 +147,23 @@ describe("guardian login by SMS code", () => {
     await requestPasswordReset({ identifier: STAFF, schoolId: S }, { now: clock });
     const m = await db.smsMessage.findFirstOrThrow({ where: { schoolId: S, to: STAFF, refKey: { startsWith: "reset:" } } });
     expect([m.purpose, /^পাসওয়ার্ড রিসেটের কোড [০-৯]{6}। ১০ মিনিট বৈধ।/.test(m.body)]).toEqual(["OTP", true]);
+  });
+
+  it("T14.7 the time the super admin set: in the code's end and in the SMS; codes already sent keep theirs", async () => {
+    later(3600);
+    await requestOtp(S, G, clock);
+    const first = await db.otpCode.findFirstOrThrow({ where: { schoolId: S, phone: G }, orderBy: { id: "desc" } });
+    expect(first.expiresAt.getTime() - clock.getTime()).toBe(5 * 60_000);
+    await setMinutes(7, 15);
+    expect((await db.otpCode.findUniqueOrThrow({ where: { id: first.id } })).expiresAt).toEqual(first.expiresAt); // unchanged
+    later(61);
+    expect(await requestOtp(S, G, clock)).toMatchObject({ ok: true, minutes: 7 });
+    const second = await db.otpCode.findFirstOrThrow({ where: { schoolId: S, phone: G }, orderBy: { id: "desc" } });
+    expect(second.expiresAt.getTime() - clock.getTime()).toBe(7 * 60_000);
+    const sms = await db.smsMessage.findFirstOrThrow({ where: { schoolId: S, refKey: `otp:${second.id}` } });
+    expect(sms.body).toMatch(/^আপনার লগইন কোড [০-৯]{6}। ৭ মিনিট বৈধ।/);
+    expect(await requestPasswordReset({ identifier: STAFF, schoolId: S }, { now: clock })).toEqual({ minutes: 15 });
+    await setMinutes(5, 10);
   });
 
   it("no credits: the code isn't sent, and the guardian is told", async () => {

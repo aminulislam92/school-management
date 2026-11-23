@@ -64,7 +64,7 @@ export async function SiteFooter({ school, schoolId }: { school: SiteSchool; sch
 
         <div>
           <h2 className={heading}>{t("contactTitle")}</h2>
-          <ul className="space-y-3" id="site-contact">
+          <ul className="scroll-mt-20 space-y-3" id="site-contact">
             {where && <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0" aria-hidden />{where}</li>}
             {school.phone && <li className="flex gap-2.5"><Phone className="mt-1 size-4 shrink-0" aria-hidden /><a href={`tel:${school.phone}`} className="underline-offset-4 hover:text-white hover:underline">{school.phone}</a></li>}
             {school.email && <li className="flex gap-2.5"><Mail className="mt-1 size-4 shrink-0" aria-hidden /><a href={`mailto:${school.email}`} className="break-all underline-offset-4 hover:text-white hover:underline">{school.email}</a></li>}

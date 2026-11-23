@@ -1,4 +1,5 @@
-// /admin/staff/[id] — the person (details, photo), their login and roles, and switching them off.
+// /admin/staff/[id] — the person (details, photo), their login and roles, and switching them off;
+// T11.2: the profile's tabs, and a summary (age, service, retirement, main subject, MPO).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +14,10 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { createStaffLoginAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
 import { getStaff } from "@/server/staff/staff";
+import { getProfile, profileSummary } from "@/server/staff/profile";
+import { toDhakaYmd } from "@/lib/dates";
+import { ProfileTabs } from "./_components/profile-tabs";
+import { PdsLink } from "./_components/profile-page";
 import { teachingOf } from "@/server/academic/teachers";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { RowActionButton } from "../../academic/_components/row-action-button";
@@ -48,6 +53,11 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
   const created = (await searchParams).created === "1";
   const isMe = s.userId === me.id;
   const teaching = await teachingOf(sdb, s.id);
+  const profile = (await getProfile(sdb, s.id))!;
+  const sum = profileSummary(profile, toDhakaYmd(new Date()));
+  const tp = await getTranslations("staffProfile");
+  const span = (x: { years: number; months: number; days: number } | null) => (x ? tp("span", { y: x.years, m: x.months }) : "—");
+  const ymd = (d: string | null) => (d ? format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) : "—");
   const showTeaching = teaching.classTeacher.length + teaching.subjects.length > 0 || s.roles.some((r) => r === "TEACHER" || r === "CLASS_TEACHER");
   const label = (x: { nameBn: string; nameEn: string }) => (bn ? x.nameBn : x.nameEn);
 
@@ -58,11 +68,14 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
           <ArrowLeft className="size-4" />
           {t("back")}
         </Link>
+        <div className="flex flex-wrap items-center gap-3">
+        <PdsLink staffId={s.id} label={tp("pdsPdf")} />
         {can(me.roles, "leave.approve") && (
           <Link href={`/admin/leave/register/${s.id}`} id="leave-register-link" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
             {t("leaveRegister")}
           </Link>
         )}
+        </div>
       </div>
       {created && (
         <p id="created" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
@@ -91,6 +104,33 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
           )}
         </div>
       </div>
+
+      <ProfileTabs staffId={s.id} />
+
+      <Card id="profile-summary">
+        <CardHeader><CardTitle className="text-base">{tp("summaryTitle")}</CardTitle></CardHeader>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+            <div><dt className="text-muted-foreground">{tp("age")}</dt><dd>{sum.age === null ? "—" : tp("years", { n: sum.age })}</dd></div>
+            <div><dt className="text-muted-foreground">{tp("service")}</dt><dd id="summary-service">{span(sum.service)}</dd></div>
+            <div>
+              <dt className="text-muted-foreground">{tp("retirement")}</dt>
+              <dd id="summary-retirement">
+                {ymd(sum.retirement)}
+                {sum.retired ? <span className="text-destructive"> · {tp("retired")}</span> : sum.left && <span className="text-muted-foreground"> · {tp("left", { y: sum.left.years, m: sum.left.months })}</span>}
+              </dd>
+            </div>
+            {profile.employmentType && <div><dt className="text-muted-foreground">{tp("f.employmentType")}</dt><dd>{tp(`employment.${profile.employmentType}`)}</dd></div>}
+            {profile.category === "TEACHER" && (
+              <>
+                <div><dt className="text-muted-foreground">{tp("f.mainSubjectId")}</dt><dd>{profile.mainSubject ? label(profile.mainSubject) : "—"}</dd></div>
+                <div><dt className="text-muted-foreground">{tp("f.mpo")}</dt><dd>{profile.mpo ? (profile.mpoDate ? tp("mpoSince", { date: ymd(profile.mpoDate) }) : tp("yes")) : tp("no")}</dd></div>
+              </>
+            )}
+          </dl>
+          {sum.age === null && <p className="mt-3 text-xs text-muted-foreground">{tp("fillPersonal")}</p>}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

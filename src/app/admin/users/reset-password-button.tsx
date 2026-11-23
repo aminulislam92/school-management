@@ -8,10 +8,19 @@ import { Copy, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resetPasswordAction, type ResetState } from "@/server/users/users-actions";
 
-export function ResetPasswordButton({ userId }: { userId: number }) {
+export function ResetPasswordButton({
+  userId,
+  action = resetPasswordAction,
+  fields = {},
+}: {
+  userId: number;
+  /** The super admin's (T6.15) uses its own action, with the school in `fields`. */
+  action?: (prev: ResetState, formData: FormData) => Promise<ResetState>;
+  fields?: Record<string, string | number>;
+}) {
   const t = useTranslations("usersPage");
   const te = useTranslations("userErrors");
-  const [state, formAction, pending] = useActionState<ResetState, FormData>(resetPasswordAction, {});
+  const [state, formAction, pending] = useActionState<ResetState, FormData>(action, {});
   const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -47,6 +56,9 @@ export function ResetPasswordButton({ userId }: { userId: number }) {
   return (
     <form action={formAction} className="inline-flex flex-wrap items-center gap-1">
       <input type="hidden" name="userId" value={userId} />
+      {Object.entries(fields).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <Button type="submit" size="sm" variant="destructive" disabled={pending}>
         {t("resetConfirm")}
       </Button>

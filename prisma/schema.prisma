@@ -339,6 +339,10 @@ model School {
   website                SchoolWebsite?
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
+  certificates           Certificate[]
+  certificateSettings    CertificateSetting[]
+  notifications          Notification[]
+  certificateLetterhead  CertificateLetterhead?
   galleryPhotos          GalleryPhoto[]
   galleryVideos          GalleryVideo[]
   facilities             Facility[]
@@ -398,6 +402,11 @@ model School {
   studentLeaves          StudentLeave[]
   leaveRequests          LeaveRequest[]
   leaveOpenings          LeaveOpening[]
+  staffEducations        StaffEducation[]
+  staffTrainings         StaffTraining[]
+  staffExperiences       StaffExperience[]
+  staffDocuments         StaffDocument[]
+  staffChangeRequests    StaffChangeRequest[]
 }
 
 model SchoolSetting {
@@ -413,6 +422,7 @@ model SchoolSetting {
   smsOnResult           Boolean  @default(true)
   smsOnLeaveRequest Boolean @default(true) // T8.3: leave applications to the admins, the answer to the staff member
   smsOnStudentLeave Boolean @default(true) // T8.6: a guardian's leave application to the class teacher, the answer to the guardian
+  smsOnProfileChange Boolean @default(true) // T11.5: a staff member's profile change request to the admins, the answer to them; a changed salary account to them and the admins
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
@@ -552,6 +562,10 @@ model AdmissionApplication {
   photoKey           String? // the child's photo (storage key, private); copied to the student on admission
   examRoll           Int? // the admission test's roll in its class (seat), given by the office before the test
   groupId            Int? // class 9 / 11: the group asked for
+  // T10.9: the subjects the parent chose (a preference: the office may change it before admission):
+  // elective subject ids as offered (a two-paper subject as its parent), and which is the 4th
+  electiveSubjectIds Json?
+  optionalSubjectId  Int?
   sscRoll            String? // class 11: the SSC (or equivalent) result
   sscRegNo           String?
   sscBoard           String? // one of SSC_BOARDS (src/server/admission/admission-schema.ts)
@@ -654,6 +668,13 @@ model CommitteeMember {
   phone     String?  @db.VarChar(20)
   showPhone Boolean  @default(false)
   photoUrl  String?
+  // shown in the member's window on the website (T6.8): what they do and what they studied always,
+  // both addresses only when ticked (they are personal)
+  qualification    String? @db.VarChar(120)
+  occupation       String? @db.VarChar(80)
+  presentAddress   String? @db.VarChar(300)
+  permanentAddress String? @db.VarChar(300)
+  showAddress      Boolean @default(false)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -758,6 +779,94 @@ model SmsCreditTransaction {
   @@index([schoolId, createdAt])
 }
 
+// The certificate register (T13.1): every certificate the school gives — a transfer certificate,
+// a testimonial, a studying or character certificate, a staff member's experience or service
+// certificate. Numbered per kind and year ("TC/2026/0012", the counter "certtc:2026"); `data`
+// keeps what was printed, so a reprint shows the same even after the record changes (a reprint
+// says "duplicate"). Never deleted: a wrong one is cancelled with a reason. Its public check is
+// /verify/<id>-<signature> (signed like a receipt's code, so no column).
+enum CertificateKind {
+  TC // ছাড়পত্র (transfer certificate)
+  TESTIMONIAL // প্রশংসাপত্র (SSC/HSC)
+  STUDYING // প্রত্যয়নপত্র (now studying here)
+  CHARACTER // চারিত্রিক সনদ
+  STAFF_EXPERIENCE // অভিজ্ঞতা সনদ
+  STAFF_SERVICE // চাকরির প্রত্যয়নপত্র
+}
+
+enum CertificateStatus {
+  ISSUED
+  CANCELLED
+}
+
+model Certificate {
+  id            Int               @id @default(autoincrement())
+  schoolId      Int
+  kind          CertificateKind
+  year          Int // the year it was given (Dhaka): the number restarts every year
+  serial        Int
+  number        String            @db.VarChar(40) // "TC/2026/0012"
+  studentId     Int?
+  staffId       Int?
+  name          String            @db.VarChar(120) // whose, as printed (the register's search)
+  data          Json // everything printed, as it was then
+  status        CertificateStatus @default(ISSUED)
+  issuedAt      DateTime          @default(now())
+  issuedById    Int?
+  printCount    Int               @default(0)
+  lastPrintedAt DateTime?
+  cancelledAt   DateTime?
+  cancelledById Int?
+  cancelReason  String?           @db.VarChar(300)
+
+  school      School   @relation(fields: [schoolId], references: [id])
+  student     Student? @relation(fields: [studentId], references: [id])
+  staff       Staff?   @relation(fields: [staffId], references: [id])
+  issuedBy    User?    @relation("CertificateIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy User?    @relation("CertificateCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, kind, year, serial])
+  @@index([schoolId, issuedAt])
+  @@index([studentId])
+  @@index([staffId])
+}
+
+// T13.7: a school's own wording for one kind of certificate. `prefix` replaces the number's first
+// part (TC/2026/0001 → CLC/2026/0001; from the next one on, the count goes on). `texts` holds the
+// main sentence per variant and language: { "text" | "textNow" | "textBefore": { bn?, en? } },
+// with only the {placeholders} of that variant (certificate-text.ts); empty = the default wording.
+// A certificate keeps the wording it was given with (its `data`), so a later change doesn't
+// change a reprint.
+model CertificateSetting {
+  id          Int             @id @default(autoincrement())
+  schoolId    Int
+  kind        CertificateKind
+  prefix      String?         @db.VarChar(10)
+  texts       Json?
+  updatedAt   DateTime        @updatedAt
+  updatedById Int?
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, kind])
+}
+
+// T13.7: the certificate page's letterhead, one per school: a line under the school's name
+// (e.g. "স্থাপিত: ১৯৬৮") and who signs (প্রধান শিক্ষক / অধ্যক্ষ / সুপার), in both languages.
+// The logo and the signature image are the school's own (settings → school). Read at print time.
+model CertificateLetterhead {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int      @unique
+  noteBn      String?  @db.VarChar(150)
+  noteEn      String?  @db.VarChar(150)
+  signerBn    String?  @db.VarChar(60)
+  signerEn    String?  @db.VarChar(60)
+  updatedAt   DateTime @updatedAt
+  updatedById Int?
+
+  school School @relation(fields: [schoolId], references: [id])
+}
+
 // Per-school sequences: studentCode, receiptNo ... (update inside a transaction)
 model SchoolCounter {
   id       Int    @id @default(autoincrement())
@@ -774,6 +883,8 @@ model SchoolCounter {
 
 model User {
   id                 Int       @id @default(autoincrement())
+  certificatesIssued    Certificate[] @relation("CertificateIssuedBy")
+  certificatesCancelled Certificate[] @relation("CertificateCancelledBy")
   schoolId           Int? // null only for SUPER_ADMIN
   email              String?
   phone              String?
@@ -785,6 +896,8 @@ model User {
   failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   locale             String?
+  displayName        String?   @db.VarChar(80) // T6.14: a name for someone with no staff/student/guardian record (the super admin)
+  notificationsOff   Json? // T14.6: the notification groups this person switched off (["money", ...])
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -792,6 +905,7 @@ model User {
   school         School?         @relation(fields: [schoolId], references: [id])
   roles          UserRole[]
   passwordResets PasswordReset[]
+  emailChanges   EmailChangeCode[]
   staff          Staff?
   student        Student?
   guardian       Guardian?
@@ -819,6 +933,10 @@ model User {
   studentLeaveRequested StudentLeave[]     @relation("StudentLeaveRequestedBy")
   studentLeaveDecided   StudentLeave[]     @relation("StudentLeaveDecidedBy")
   leaveOpenings         LeaveOpening[]
+  staffDocsUploaded     StaffDocument[]        @relation("StaffDocUploadedBy")
+  staffChangesAsked     StaffChangeRequest[]   @relation("StaffChangeRequestedBy")
+  staffChangesDecided   StaffChangeRequest[]   @relation("StaffChangeDecidedBy")
+  notifications         Notification[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -826,6 +944,23 @@ model User {
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
+// A code sent to a new email address before it replaces the old one (T6.14, the super admin's
+// own profile). Only an HMAC of the code is kept, like PasswordReset.
+model EmailChangeCode {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  newEmail  String    @db.VarChar(255)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model PasswordReset {
   id        Int       @id @default(autoincrement())
   userId    Int
@@ -992,6 +1127,7 @@ model Subject {
   examSubjects      ExamSubject[]
   resultAdjustments ResultAdjustment[]
   boardCandidates   BoardCandidateSubject[]
+  mainSubjectOf     Staff[]                    @relation("StaffMainSubject")
 
   @@unique([schoolId, stage, code])
 }
@@ -1040,6 +1176,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  certificates     Certificate[]
   schoolId         Int
   userId           Int?          @unique
   studentCode      String // 2026-0001, unique inside school
@@ -1182,6 +1319,7 @@ model EnrollmentSubject {
 
 model Staff {
   id            Int       @id @default(autoincrement())
+  certificates  Certificate[]
   schoolId      Int
   userId        Int?      @unique
   nameBn        String?
@@ -1202,11 +1340,53 @@ model Staff {
   sitePhoto     Boolean   @default(false)
   sitePhone     Boolean   @default(false)
   siteOrder     Int       @default(0)
+  // T11.1 the profile (PDS): who they are …
+  fatherName        String?        @db.VarChar(100)
+  motherName        String?        @db.VarChar(100)
+  dateOfBirth       DateTime?      @db.Date
+  gender            Gender?
+  religion          Religion?
+  bloodGroup        BloodGroup?
+  maritalStatus     MaritalStatus?
+  nid               String?        @db.VarChar(17)
+  tin               String?        @db.VarChar(12) // e-TIN, 12 digits
+  // the addresses as picked (src/lib/geo/place-schema.ts) and as one line, like a student's
+  presentAddress    String?        @db.Text
+  permanentAddress  String?        @db.Text
+  presentPlace      Json?
+  permanentPlace    Json?
+  emergencyName     String?        @db.VarChar(100)
+  emergencyRelation String?        @db.VarChar(50)
+  emergencyPhone    String?        @db.VarChar(14)
+  // … their job (joiningDate above = joined this school) …
+  employmentType    EmploymentType?
+  firstJoiningDate  DateTime?      @db.Date // first day in any job (service length counts from here)
+  retirementDate    DateTime?      @db.Date // set by hand; null = 60 years after dateOfBirth
+  // teachers only: the subject they teach, MPO, and the NTRCA registration
+  mainSubjectId     Int?
+  mpo               Boolean        @default(false)
+  mpoDate           DateTime?      @db.Date
+  ntrcaRegNo        String?        @db.VarChar(30)
+  ntrcaYear         Int?
+  ntrcaSubject      String?        @db.VarChar(80)
+  // … and where the salary goes: the account number sealed (secret-box), its last 4 shown
+  bankName          String?        @db.VarChar(80)
+  bankBranch        String?        @db.VarChar(80)
+  bankRouting       String?        @db.VarChar(9)
+  bankAccountName   String?        @db.VarChar(100)
+  bankAccountNo     String?        @db.VarChar(255)
+  bankAccountLast4  String?        @db.VarChar(4)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   school         School                     @relation(fields: [schoolId], references: [id])
   user           User?                      @relation(fields: [userId], references: [id])
+  mainSubject    Subject?                   @relation("StaffMainSubject", fields: [mainSubjectId], references: [id], onDelete: SetNull)
+  educations     StaffEducation[]
+  trainings      StaffTraining[]
+  experiences    StaffExperience[]
+  documents      StaffDocument[]
+  changeRequests StaffChangeRequest[]
   attendances    StaffAttendance[]
   classTeacherOf ClassTeacherAssignment[]
   subjectsTaught TeacherSubjectAssignment[]
@@ -1222,6 +1402,154 @@ model Staff {
 enum StaffCategory {
   TEACHER // শিক্ষক
   STAFF // কর্মচারী (office, accounts, library, lab, guard …)
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  WIDOWED
+  DIVORCED
+}
+
+enum EmploymentType {
+  PERMANENT // স্থায়ী
+  TEMPORARY // অস্থায়ী
+  PART_TIME // খণ্ডকালীন
+  GUEST // অতিথি
+}
+
+/** How an exam's result is written: বিভাগ / শ্রেণি (1st, 2nd, 3rd), GPA (of 5), CGPA (of 4 or 5), or as typed. */
+enum EduResultKind {
+  DIVISION
+  CLASS
+  GPA
+  CGPA
+  OTHER
+}
+
+// T11.1: a staff member's exams passed (SSC, HSC, degree … B.Ed), newest last
+model StaffEducation {
+  id          Int        @id @default(autoincrement())
+  schoolId    Int
+  staffId     Int
+  exam        String     @db.VarChar(60) // "এসএসসি", "B.Ed" …
+  institution String     @db.VarChar(120) // board or university
+  subject     String?    @db.VarChar(80) // group / department
+  year        Int
+  resultKind  EduResultKind
+  result      String     @db.VarChar(20) // "1", "5.00", "3.45", or the text (OTHER)
+  outOf       Int? // CGPA: of 4 or 5
+  order       Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  school School @relation(fields: [schoolId], references: [id])
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+}
+
+model StaffTraining {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  staffId   Int
+  title     String    @db.VarChar(150)
+  organizer String?   @db.VarChar(150)
+  fromDate  DateTime? @db.Date
+  toDate    DateTime? @db.Date
+  days      Int? // when the dates aren't known
+  order     Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  school School @relation(fields: [schoolId], references: [id])
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+}
+
+// jobs before this school
+model StaffExperience {
+  id          Int       @id @default(autoincrement())
+  schoolId    Int
+  staffId     Int
+  institution String    @db.VarChar(150)
+  designation String    @db.VarChar(80)
+  fromDate    DateTime  @db.Date
+  toDate      DateTime? @db.Date
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  school School @relation(fields: [schoolId], references: [id])
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+}
+
+enum StaffDocKind {
+  CERTIFICATE // a certificate or marksheet
+  NID
+  APPOINTMENT // appointment / joining letter
+  MPO
+  NTRCA
+  OTHER
+}
+
+// T11.3: scans of a staff member's papers (private files: signedFileUrl, staff.manage or themselves)
+model StaffDocument {
+  id           Int          @id @default(autoincrement())
+  schoolId     Int
+  staffId      Int
+  kind         StaffDocKind
+  title        String       @db.VarChar(120)
+  fileKey      String       @db.VarChar(200)
+  uploadedById Int?
+  createdAt    DateTime     @default(now())
+
+  school     School @relation(fields: [schoolId], references: [id])
+  staff      Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  uploadedBy User?  @relation("StaffDocUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([staffId])
+}
+
+enum StaffChangeKind {
+  CONTACT // phone, e-mail, emergency contact
+  ADDRESS
+  EDUCATION // add / change / remove one exam
+  TRAINING
+}
+
+enum StaffChangeStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  WITHDRAWN
+}
+
+// T11.5: what a staff member asks to change in their own profile; the office approves (then it is
+// applied, in the AuditLog) or declines with a reason. Bank details are never asked for here.
+model StaffChangeRequest {
+  id            Int               @id @default(autoincrement())
+  schoolId      Int
+  staffId       Int
+  kind          StaffChangeKind
+  op            String            @db.VarChar(10) // "set" (contact, address) or add / edit / remove (a row)
+  rowId         Int? // the education / training row it changes
+  before        Json? // what it was, to show next to the new
+  after         Json? // what they ask for
+  status        StaffChangeStatus @default(PENDING)
+  note          String?           @db.VarChar(300) // the office's reason when declined
+  requestedById Int
+  decidedById   Int?
+  decidedAt     DateTime?
+  createdAt     DateTime          @default(now())
+
+  school      School @relation(fields: [schoolId], references: [id])
+  staff       Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  requestedBy User   @relation("StaffChangeRequestedBy", fields: [requestedById], references: [id])
+  decidedBy   User?  @relation("StaffChangeDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([schoolId, status])
+  @@index([staffId])
 }
 
 model StaffAttendance {
@@ -1823,6 +2151,20 @@ model PlatformSetting {
   maintenanceOn    Boolean   @default(false)
   maintenanceNote  String?   @db.VarChar(200) // shown on the page, e.g. what is being done
   maintenanceUntil DateTime? // shown as "expected back at"; nothing switches off by itself
+  // How long a code by SMS/email stays valid (T14.7), in minutes; limits in server/super/code-rules.ts
+  otpMinutes       Int       @default(5) // a guardian's login code
+  resetCodeMinutes Int       @default(10) // a password reset code
+  // The mail server for the platform's emails (T6.13), set on /super/settings; none = .env SMTP_*.
+  // The password only sealed (secret-box), never shown again, never in the audit log.
+  smtpHost         String?   @db.VarChar(255)
+  smtpPort         Int?
+  smtpSecurity     String?   @db.VarChar(10) // "auto" | "tls" | "starttls"
+  smtpUser         String?   @db.VarChar(255)
+  smtpPassEnc      String?   @db.Text
+  smtpFrom         String?   @db.VarChar(255)
+  smtpFromName     String?   @db.VarChar(60)
+  smtpTestedAt     DateTime? // the last test email
+  smtpTestOk       Boolean?
   updatedAt        DateTime  @updatedAt
 }
 
@@ -2421,4 +2763,26 @@ model LeaveOpening {
 
   @@unique([staffId, typeId, year])
   @@index([schoolId, year])
+}
+
+// T14.1: the bell. One row per person told: what happened (`kind` + `params`, made into words
+// when shown, in the reader's language), where it leads (`link`, a path inside the panel), read or
+// not. `refKey` keeps one event from reaching the same person twice. Kept 90 days (the daily job).
+model Notification {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  userId    Int
+  kind      String    @db.VarChar(40)
+  params    Json?
+  link      String?   @db.VarChar(300)
+  refKey    String?   @db.VarChar(120)
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  school School @relation(fields: [schoolId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, refKey])
+  @@index([userId, readAt, createdAt])
+  @@index([schoolId, createdAt])
 }

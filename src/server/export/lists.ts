@@ -14,6 +14,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { allApplications, parseApplicationParams } from "@/server/admission/applications";
+import { readSubjectIds, subjectLines, subjectNames } from "@/server/admission/application-subjects";
 import { feeWord } from "@/server/admission/payments";
 import { auditLogAll } from "@/server/audit-log/audit-log";
 import { changeText, parseAuditParams } from "@/server/audit-log/audit-query";
@@ -28,6 +29,7 @@ import { staffAttendanceMonth } from "@/server/staff/attendance";
 import { leaveBalanceSheet, leaveRegisterOf } from "@/server/staff/leave";
 import { can } from "@/server/auth/permissions";
 import { listStaff, type StaffListFilter } from "@/server/staff/staff";
+import { retirementOn } from "@/server/services/staff-service";
 import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
 
 type Params = Record<string, string | string[] | undefined>;
@@ -168,9 +170,23 @@ export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, p
   const q = one(params.q).trim().slice(0, 60);
   const [list, extra] = await Promise.all([
     listStaff(sdb, { q, show }),
-    sdb.staff.findMany({ where: show === "all" ? {} : { isActive: show === "active" }, select: { id: true, email: true, joiningDate: true, qualification: true, indexNo: true } }),
+    sdb.staff.findMany({
+      where: show === "all" ? {} : { isActive: show === "active" },
+      select: {
+        id: true, email: true, joiningDate: true, qualification: true, indexNo: true,
+        // T11.6: the profile (Excel only; no NID, TIN or bank account number in a file)
+        category: true, fatherName: true, dateOfBirth: true, gender: true, bloodGroup: true, employmentType: true, firstJoiningDate: true, retirementDate: true,
+        mainSubject: { select: { nameBn: true, nameEn: true } }, mpo: true, mpoDate: true, ntrcaRegNo: true, ntrcaYear: true, bankName: true, bankBranch: true,
+        educations: { orderBy: [{ year: "desc" }, { id: "desc" }], take: 1, select: { exam: true, year: true } },
+        _count: { select: { trainings: true } },
+      },
+    }),
   ]);
   const more = new Map(extra.map((x) => [x.id, x]));
+  const wide = params.format !== "pdf"; // a PDF page can't hold them all
+  const tf = await getTranslations("staffProfile");
+  const ymd = (d: Date | null) => (d ? toDhakaYmd(d) : null);
+  const BLOOD: Record<string, string> = { A_POS: "A+", A_NEG: "A−", B_POS: "B+", B_NEG: "B−", AB_POS: "AB+", AB_NEG: "AB−", O_POS: "O+", O_NEG: "O−" };
   const table: XlsxInput = {
     sheetName: t("staff.title"),
     title: `${name(school)} — ${t("staff.title")}`,
@@ -185,6 +201,26 @@ export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, p
       { header: t("staff.indexNo"), width: 11, kind: "text" },
       { header: t("staff.roles"), width: 24 },
       { header: t("staff.status"), width: 10 },
+      ...(wide
+        ? ([
+            { header: t("staff.category"), width: 10 },
+            { header: tf("f.employmentType"), width: 11 },
+            { header: tf("f.fatherName"), width: 20 },
+            { header: tf("f.dateOfBirth"), width: 12, kind: "date" },
+            { header: tf("f.gender"), width: 8 },
+            { header: tf("f.bloodGroup"), width: 7 },
+            { header: tf("f.firstJoiningDate"), width: 12, kind: "date" },
+            { header: tf("retirement"), width: 12, kind: "date" },
+            { header: tf("f.mainSubjectId"), width: 16 },
+            { header: tf("f.mpoDate"), width: 12, kind: "date" },
+            { header: tf("f.ntrcaRegNo"), width: 14, kind: "text" },
+            { header: tf("f.ntrcaYear"), width: 8, kind: "number" },
+            { header: t("staff.lastExam"), width: 16 },
+            { header: t("staff.trainings"), width: 8, kind: "number" },
+            { header: tf("f.bankName"), width: 16 },
+            { header: tf("f.bankBranch"), width: 14 },
+          ] satisfies XlsxColumn[])
+        : []),
     ],
     rows: list.map((s): XlsxCell[] => {
       const x = more.get(s.id);
@@ -192,6 +228,15 @@ export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, p
         name(s), s.designation, s.phone, x?.email ?? null, x?.joiningDate ?? null, x?.qualification ?? null, x?.indexNo ?? null,
         s.user ? s.user.roles.map((r) => tr(r.role)).join(", ") || t("yes") : t("staff.noLogin"),
         s.isActive ? t("staff.active") : t("staff.inactive"),
+        ...(wide && x
+          ? [
+              tf(`category.${x.category}`), x.employmentType ? tf(`employment.${x.employmentType}`) : null, x.fatherName,
+              x.dateOfBirth, x.gender ? tf(`genders.${x.gender}`) : null, x.bloodGroup ? BLOOD[x.bloodGroup] : null, x.firstJoiningDate,
+              (() => { const r = retirementOn(ymd(x.dateOfBirth), ymd(x.retirementDate)); return r ? dateOnly(r) : null; })(),
+              x.mainSubject ? name(x.mainSubject) : null, x.mpo ? x.mpoDate : null, x.ntrcaRegNo, x.ntrcaYear,
+              x.educations[0] ? `${x.educations[0].exam} (${x.educations[0].year})` : null, x._count.trainings || null, x.bankName, x.bankBranch,
+            ]
+          : wide ? Array<XlsxCell>(16).fill(null) : []),
       ];
     }),
   };
@@ -372,6 +417,9 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
   const f = parseApplicationParams(params);
   const { rows, more } = await allApplications(sdb, c.id, f, LIST_EXPORT_MAX);
   const seat = c.seats.find((s) => s.id === f.seatId);
+  // T10.10: the subjects by code and name, in the file's language
+  const bnFile = (await getLocale()) === "bn";
+  const subjectNamesMap = await subjectNames(sdb, rows.flatMap((a) => [...readSubjectIds(a.electiveSubjectIds), ...(a.optionalSubjectId ? [a.optionalSubjectId] : [])]));
   const table: XlsxInput = {
     sheetName: ta("applicationsTitle"),
     title: `${name(school)} — ${c.title}`,
@@ -396,6 +444,8 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
       { header: ta("address"), width: 34 },
       { header: ta("prevSchool"), width: 22 },
       { header: ta("group"), width: 12 },
+      { header: tp("fields.electiveSubjectIds"), width: 24 },
+      { header: tp("fields.optionalSubjectId"), width: 16 },
       { header: ta("sscBoard"), width: 12 },
       { header: ta("sscRoll"), width: 10, kind: "text" },
       { header: ta("sscRegNo"), width: 13, kind: "text" },
@@ -408,7 +458,7 @@ export async function admissionApplicationsWorkbook(sdb: SchoolDb, school: Schoo
     rows: rows.map((a) => [
       a.appNo, a.nameBn, a.nameEn, name(a.seat.class), toDhakaYmd(a.dateOfBirth), tf(`genders.${a.gender}`), tf(`religions.${a.religion}`), a.birthRegNo,
       a.fatherName, a.motherName, a.phone, a.address, [a.prevSchool, a.prevClass].filter(Boolean).join(", "),
-      a.group ? name(a.group) : "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
+      a.group ? name(a.group) : "", subjectLines(a, subjectNamesMap, bnFile)?.main ?? "", subjectLines(a, subjectNamesMap, bnFile)?.fourth ?? "", a.sscBoard ? tp(`boards.${a.sscBoard}`) : "", a.sscRoll ?? "", a.sscRegNo ?? "", a.sscYear ? String(a.sscYear) : "", a.sscGpa ? a.sscGpa.toFixed(2) : "",
       ta(`statuses.${a.status}`), ta(`feeStates.${feeWord(a)}`), stamp(a.createdAt),
     ]),
   };

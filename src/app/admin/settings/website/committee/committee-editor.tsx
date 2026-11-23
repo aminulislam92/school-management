@@ -1,7 +1,8 @@
 "use client";
 
 // The committee on /admin/settings/website/committee: the heading, a card per member (photo,
-// name, post, phone + "show the number", up/down, remove) and an "add a member" card.
+// name, post, phone + "show the number", qualification, occupation, both addresses + "show the
+// addresses", up/down, remove) and an "add a member" card.
 import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,19 +11,31 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   moveMemberAction, removeMemberAction, removeMemberPhotoAction, saveCommitteeTitleAction, saveMemberAction, type MemberFormState,
 } from "@/server/school/committee-actions";
 
-export type MemberRow = { id: number; name: string; post: string; phone: string; showPhone: boolean; photo: string | null };
+export type MemberRow = {
+  id: number; name: string; post: string; phone: string; showPhone: boolean; photo: string | null;
+  qualification: string; occupation: string; presentAddress: string; permanentAddress: string; showAddress: boolean;
+};
+type MemberValues = Omit<MemberRow, "id" | "photo">;
+const EMPTY: MemberValues = { name: "", post: "", phone: "", showPhone: false, qualification: "", occupation: "", presentAddress: "", permanentAddress: "", showAddress: false };
+/** A failed save's values back into the fields (React empties the form after an action). */
+const fromState = (v: Record<string, string>): MemberValues => ({
+  name: v.name, post: v.post, phone: v.phone, showPhone: v.showPhone === "on", qualification: v.qualification, occupation: v.occupation,
+  presentAddress: v.presentAddress, permanentAddress: v.sameAddress === "on" ? v.presentAddress : v.permanentAddress, showAddress: v.showAddress === "on",
+});
 const MAX_MB = 5;
 
-export function CommitteeEditor({ title, members, max, posts }: { title: string; members: MemberRow[]; max: number; posts: string[] }) {
+export function CommitteeEditor({ title, members, max, posts, occupations }: { title: string; members: MemberRow[]; max: number; posts: string[]; occupations: string[] }) {
   const t = useTranslations("websiteSettings.committee");
   const [titleState, titleAction, titlePending] = useActionState(saveCommitteeTitleAction, { at: 0 } as { saved?: boolean; at: number });
   return (
     <div className="max-w-4xl space-y-6">
       <datalist id="committee-posts">{posts.map((p) => <option key={p} value={p} />)}</datalist>
+      <datalist id="committee-occupations">{occupations.map((p) => <option key={p} value={p} />)}</datalist>
       <form action={titleAction} className="flex flex-wrap items-end gap-2" id="committee-title-form">
         <div className="space-y-1.5">
           <Label htmlFor="committeeTitle">{t("heading")}</Label>
@@ -42,8 +55,10 @@ export function CommitteeEditor({ title, members, max, posts }: { title: string;
   );
 }
 
-function Fields({ v, errors, idp }: { v: { name: string; post: string; phone: string; showPhone: boolean }; errors?: Record<string, string>; idp: string }) {
+function Fields({ v, errors, idp }: { v: MemberValues; errors?: Record<string, string>; idp: string }) {
   const t = useTranslations("websiteSettings.committee");
+  // "same as present": tracked for showing the box, the checkbox itself stays uncontrolled
+  const [same, setSame] = useState(!!v.presentAddress && v.presentAddress === v.permanentAddress);
   const err = (k: string) => errors?.[k] && <p className="text-xs text-destructive" role="alert">{t(`errors.${errors[k]}`)}</p>;
   return (
     <>
@@ -66,6 +81,39 @@ function Fields({ v, errors, idp }: { v: { name: string; post: string; phone: st
           {t("showPhone")}
         </label>
       </div>
+      {/* what the member's window on the website shows */}
+      <div className="grid gap-2.5 sm:col-span-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor={`${idp}-qualification`}>{t("qualification")}</Label>
+          <Input id={`${idp}-qualification`} name="qualification" defaultValue={v.qualification} maxLength={120} placeholder={t("qualificationPh")} aria-invalid={!!errors?.qualification} />
+          {err("qualification")}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`${idp}-occupation`}>{t("occupation")}</Label>
+          <Input id={`${idp}-occupation`} name="occupation" defaultValue={v.occupation} maxLength={80} list="committee-occupations" placeholder={t("occupationPh")} aria-invalid={!!errors?.occupation} />
+          {err("occupation")}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label htmlFor={`${idp}-presentAddress`}>{t("presentAddress")}</Label>
+          <Textarea id={`${idp}-presentAddress`} name="presentAddress" defaultValue={v.presentAddress} maxLength={300} rows={2} aria-invalid={!!errors?.presentAddress} />
+          {err("presentAddress")}
+          <label className="flex items-center gap-2 pt-1 text-sm">
+            <input type="checkbox" name="sameAddress" defaultChecked={same} onChange={(e) => setSame(e.target.checked)} className="size-4" />
+            {t("sameAddress")}
+          </label>
+        </div>
+        {!same && (
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor={`${idp}-permanentAddress`}>{t("permanentAddress")}</Label>
+            <Textarea id={`${idp}-permanentAddress`} name="permanentAddress" defaultValue={v.permanentAddress} maxLength={300} rows={2} aria-invalid={!!errors?.permanentAddress} />
+            {err("permanentAddress")}
+          </div>
+        )}
+        <label className="flex items-start gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="showAddress" defaultChecked={v.showAddress} className="mt-0.5 size-4" />
+          <span>{t("showAddress")}<span className="block text-xs text-muted-foreground">{t("showAddressHint")}</span></span>
+        </label>
+      </div>
     </>
   );
 }
@@ -78,7 +126,7 @@ function MemberCard({ m, first, last, n }: { m: MemberRow; first: boolean; last:
   const [state, action, pending] = useActionState(saveMemberAction, { at: 0 } as MemberFormState);
   const [busy, setBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const v = state.values ? { ...state.values, showPhone: state.values.showPhone === "on" } as MemberRow : m;
+  const v = state.values ? fromState(state.values) : m;
 
   async function upload(f: File) {
     setPhotoError(null);
@@ -150,7 +198,7 @@ function MemberCard({ m, first, last, n }: { m: MemberRow; first: boolean; last:
 function AddMember() {
   const t = useTranslations("websiteSettings.committee");
   const [state, action, pending] = useActionState(saveMemberAction, { at: 0 } as MemberFormState);
-  const v = state.values ? { name: state.values.name, post: state.values.post, phone: state.values.phone, showPhone: state.values.showPhone === "on" } : { name: "", post: "", phone: "", showPhone: false };
+  const v = state.values ? fromState(state.values) : EMPTY;
   return (
     <Card id="member-add">
       <CardHeader><CardTitle className="flex items-center gap-2 text-base"><UserPlus className="size-4" />{t("add")}</CardTitle></CardHeader>

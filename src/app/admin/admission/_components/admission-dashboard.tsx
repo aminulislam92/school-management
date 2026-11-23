@@ -10,6 +10,7 @@ const COLS = ["applied", "feePaid", "accepted", "chosen", "confirmed", "admitted
 
 export async function AdmissionDashboardCard({ d }: { d: AdmissionDashboard }) {
   const t = await getTranslations("admissionDash");
+  const ts = await getTranslations("onlineAdmission.subjects");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
   const n = (x: number) => format.number(x);
@@ -118,6 +119,28 @@ export async function AdmissionDashboardCard({ d }: { d: AdmissionDashboard }) {
             )}
           </div>
         </div>
+
+        {d.subjects.length > 0 && (
+          // T10.10: how many chose each subject (main / 4th), per class — for teachers and sections
+          <div id="dash-subjects">
+            <p className="mb-2 text-sm font-medium">{ts("dashTitle")}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {d.subjects.map((x) => (
+                <div key={x.seatId} data-subjects={x.seatId}>
+                  <p className="mb-1 text-xs text-muted-foreground">{x.class ? (bn ? x.class.nameBn : x.class.nameEn) : ""}</p>
+                  <ul className="space-y-1 text-sm">
+                    {x.subjects.map((s) => (
+                      <li key={s.id} className="flex justify-between gap-2" data-subject={s.code}>
+                        <span className="truncate"><span className="font-mono text-xs text-muted-foreground">{s.code}</span> {bn ? s.nameBn : s.nameEn}</span>
+                        <span className="shrink-0 tabular-nums">{ts("main")} {n(s.main)} · {ts("fourth")} {n(s.fourth)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

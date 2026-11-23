@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getLocale } from "next-intl/server";
 import { School } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/bell";
 import { MobileScanner } from "@/components/scanner/mobile-scanner";
 import { AppShell } from "@/components/shell/app-shell";
 import { getCurrentSchool } from "@/lib/tenant";
@@ -22,9 +23,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Suspense>
       }
       tools={
-        <Suspense fallback={null}>
-          <Scanner />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <Scanner />
+          </Suspense>
+          <Suspense fallback={null}>
+            <NotificationBell listHref="/admin/notifications" />
+          </Suspense>
+        </>
       }
     >
       {children}

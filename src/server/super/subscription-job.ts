@@ -16,6 +16,8 @@ import { toDhakaYmd } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { notifyAdmins } from "@/server/sms/admin-notice";
 import { currentSubscription, nextState, reminderDue, reminderKey, subscriptionAccess, type SubRow } from "@/server/services/subscription-state";
+import { notify } from "@/server/notifications/notify";
+import { forSchool } from "@/server/db/school-db";
 
 const subSelect = { id: true, status: true, startsAt: true, endsAt: true, graceEndsAt: true } as const;
 
@@ -60,6 +62,9 @@ export async function runSubscriptionJob(now = new Date(), { only }: { only?: nu
     const trial = access.status === "TRIAL" || current.status === "TRIAL";
     const body = `${t(kind, { school: school.nameBn, trial: trial ? "yes" : "no", end: day(current.endsAt), grace: access.graceEndsAt ? day(access.graceEndsAt) : "" })}${contact}`;
     report.reminders += await notifyAdmins(school, body, (phone) => reminderKey(current.id, kind, phone), now);
+    // T14.3: the bell too, once per reminder ("ends in N days"; 0 = it has ended)
+    const days = Math.max(0, Math.ceil((current.endsAt.getTime() - now.getTime()) / 86_400_000));
+    await notify(forSchool(school.id), { schoolId: school.id, to: { permission: "settings.manage" }, kind: "subscription.ending", params: { days }, link: "/admin", refKey: `sub:${current.id}:${kind}` });
   }
   return report;
 }

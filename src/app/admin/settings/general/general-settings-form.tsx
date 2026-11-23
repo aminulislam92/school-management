@@ -117,6 +117,7 @@ export function GeneralSettingsForm({ initial: saved, classes }: { initial: Init
             {toggle("smsOnMarksRequest", t("smsOnMarksRequest"), t("smsOnMarksRequestHint"))}
             {toggle("smsOnLeaveRequest", t("smsOnLeaveRequest"), t("smsOnLeaveRequestHint"))}
             {toggle("smsOnStudentLeave", t("smsOnStudentLeave"), t("smsOnStudentLeaveHint"))}
+            {toggle("smsOnProfileChange", t("smsOnProfileChange"), t("smsOnProfileChangeHint"))}
             <div className="space-y-1.5 pt-2">
               <Label htmlFor="absentStreakDays">{t("absentStreakDays")}</Label>
               <Input id="absentStreakDays" name="absentStreakDays" inputMode="numeric" defaultValue={String(initial.absentStreakDays)} className="w-24" aria-invalid={!!err.absentStreakDays} aria-describedby="absentStreakDays-hint" />

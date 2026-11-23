@@ -330,7 +330,7 @@ export async function SchoolHome({
       {(site?.chairMessage || site?.headMessage) && (
         <section
           aria-label={t("messages")}
-          className="relative overflow-hidden bg-[var(--site-tint)]"
+          className="relative scroll-mt-14 overflow-hidden bg-[var(--site-tint)]"
           id="site-messages"
         >
           <AlponaFlower className="pointer-events-none absolute -left-24 -top-24 size-72 text-[var(--site-main)] opacity-[0.07]" />

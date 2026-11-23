@@ -9,6 +9,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { toDhakaYmd } from "@/lib/dates";
 import { getCurrentSchool } from "@/lib/tenant";
+import { electiveOffer } from "@/server/academic/elective-offer";
 import { forSchool } from "@/server/db/school-db";
 import { formNeeds, overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { applyAction } from "@/server/admission/apply-actions";
@@ -37,6 +38,7 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
   const sdb = forSchool(school.id);
   const [online, c, groups] = await Promise.all([admissionOnline(school.id, now), publicCircular(sdb, id, now), sdb.group.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } })]);
   if (!online || !c) notFound();
+  const subjects = await electiveOffer(sdb, c.seats.map((s) => s.classId)); // T10.9: the subjects to choose (class 9 / 11)
   const t = await getTranslations("apply");
   const td = await getTranslations("apply.docs");
   const format = await getFormatter();
@@ -107,8 +109,8 @@ async function Circular({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="apply-title" className="text-2xl font-bold">{t("formTitle")}</h2>
         {phase === "open" ? (
           <div className="mt-6">
-            <ApplyForm circularId={c.id} action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now), needs: formNeeds(s.class), ageHint: ageHint(s), minAge: s.minAge, maxAge: s.maxAge, ageDay: c.ageOn ? c.ageOn.toISOString().slice(0, 10) : toDhakaYmd(s.applyTo ?? c.applyTo) }))}
-              groups={groups.map((g) => ({ id: g.id, name: bn ? g.nameBn : g.nameEn }))} />
+            <ApplyForm circularId={c.id} action={applyAction.bind(null, c.id)} seats={c.seats.map((s) => ({ id: s.id, classId: s.classId, className: className(s), seats: s.seats, fee: taka(s.fee), selection: s.selection, phase: seatPhase(c, s, now), needs: formNeeds(s.class), ageHint: ageHint(s), minAge: s.minAge, maxAge: s.maxAge, ageDay: c.ageOn ? c.ageOn.toISOString().slice(0, 10) : toDhakaYmd(s.applyTo ?? c.applyTo) }))}
+              groups={groups.map((g) => ({ id: g.id, name: bn ? g.nameBn : g.nameEn }))} subjects={subjects} />
           </div>
         ) : (
           <p className="mt-4 bg-[var(--site-tint)] p-4" id="apply-closed">{phase === "upcoming" ? t("opensOn", { day: day(c.applyFrom) }) : t("closedOn", { day: day(c.applyTo) })}</p>

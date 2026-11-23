@@ -17,8 +17,18 @@ export function PeopleForm({ rows }: { rows: PersonRow[] }) {
   const [state, action, pending] = useActionState(savePeopleAction, { at: 0 } as { saved?: number; at: number });
   if (!rows.length) return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{t("empty")}</p>;
   const tick = "size-4 accent-[var(--primary)]";
+  // every photo box at once (the boxes stay uncontrolled: React's reset after saving keeps working)
+  const allPhotos = (on: boolean) => document.querySelectorAll<HTMLInputElement>('#people-form input[name^="photo:"]').forEach((b) => (b.checked = on));
+  const withPhoto = rows.filter((r) => r.photo).length;
   return (
     <form action={action} className="max-w-5xl space-y-4" id="people-form">
+      {withPhoto > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button type="button" size="sm" variant="outline" onClick={() => allPhotos(true)} id="photos-all">{t("photosAll", { n: withPhoto })}</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => allPhotos(false)} id="photos-none">{t("photosNone")}</Button>
+          <span className="text-xs text-muted-foreground">{t("photosHint")}</span>
+        </div>
+      )}
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { listMembers } from "@/server/school/committee";
-import { COMMITTEE_POSTS, MAX_MEMBERS } from "@/server/school/committee-schema";
+import { COMMITTEE_POSTS, MAX_MEMBERS, OCCUPATIONS } from "@/server/school/committee-schema";
 import { fileUrl } from "@/server/storage";
 import { CommitteeEditor } from "./committee-editor";
 
@@ -37,7 +37,11 @@ async function Committee() {
       title={site?.committeeTitle ?? ""}
       max={MAX_MEMBERS}
       posts={[...COMMITTEE_POSTS]}
-      members={members.map((m) => ({ id: m.id, name: m.name, post: m.post, phone: m.phone ?? "", showPhone: m.showPhone, photo: fileUrl(m.photoUrl) }))}
+      occupations={[...OCCUPATIONS]}
+      members={members.map((m) => ({
+        id: m.id, name: m.name, post: m.post, phone: m.phone ?? "", showPhone: m.showPhone, photo: fileUrl(m.photoUrl),
+        qualification: m.qualification ?? "", occupation: m.occupation ?? "", presentAddress: m.presentAddress ?? "", permanentAddress: m.permanentAddress ?? "", showAddress: m.showAddress,
+      }))}
     />
   );
 }

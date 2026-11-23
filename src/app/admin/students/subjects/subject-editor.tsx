@@ -11,7 +11,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import type { SubjectEditState } from "@/server/students/subject-actions";
-import { checkElectives, ruleFor } from "@/server/services/electives";
+import { canTick, checkElectives, fourthChoices, ruleFor } from "@/server/services/electives";
 
 type Named = { nameBn: string; nameEn: string };
 type Column = Named & { key: number; code: string; fourthOnly: boolean; groups: (number | null)[]; needs: number | null };
@@ -47,6 +47,9 @@ export function SubjectEditor({
   const same = (a: Row, b: Row) => a.groupId === b.groupId && a.fourth === b.fourth && [...a.electives].sort().join() === [...b.electives].sort().join();
   const changed = students.filter((s) => !same(rows.get(s.enrollmentId)!, start.get(s.enrollmentId)!));
   const offeredTo = (c: Column, groupId: number | null) => c.groups.includes(null) || (groupId !== null && c.groups.includes(groupId));
+  const offeredFor = (r: Row) => columns.filter((c) => offeredTo(c, r.groupId)).map((c) => ({ id: c.key, fourthOnly: c.fourthOnly, needs: c.needs }));
+  // live limits: an unticked subject that can't join (the rule's number, or no valid way to finish)
+  const blocked = (r: Row, key: number) => !r.electives.includes(key) && !canTick(r.electives, key, offeredFor(r), ruleFor(rules, r.groupId));
   const problem = (r: Row) => {
     const offered = columns.filter((c) => offeredTo(c, r.groupId));
     if (offered.length === 0) return null;
@@ -123,8 +126,9 @@ export function SubjectEditor({
                         <input
                           type="checkbox"
                           checked={r.electives.includes(c.key)}
+                          disabled={blocked(r, c.key)}
                           onChange={(e) => toggle(s.enrollmentId, c.key, e.target.checked)}
-                          className="size-4 accent-primary"
+                          className="size-4 accent-primary disabled:opacity-30"
                           aria-label={`${name(s)} ${c.code}`}
                           data-tick={`${s.studentCode}:${c.code}`}
                         />
@@ -145,7 +149,8 @@ export function SubjectEditor({
                       <option value="">—</option>
                       {r.electives.map((k) => {
                         const c = columns.find((x) => x.key === k)!;
-                        return <option key={k} value={k}>{c.code} {name(c)}</option>;
+                        // only a subject that can be the 4th (the one already set stays selectable)
+                        return <option key={k} value={k} disabled={k !== r.fourth && !fourthChoices(r.electives, offeredFor(r)).includes(k)}>{c.code} {name(c)}</option>;
                       })}
                     </select>
                   </td>

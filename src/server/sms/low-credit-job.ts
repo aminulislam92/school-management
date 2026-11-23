@@ -11,6 +11,8 @@ import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
 import { notifyAdmins } from "./admin-notice";
 import { LOW_CREDITS } from "./usage";
+import { notify } from "@/server/notifications/notify";
+import { forSchool } from "@/server/db/school-db";
 
 export const lowCreditKey = (purchaseId: number, phone: string) => `lowcredit:${purchaseId}:${phone}`;
 
@@ -33,6 +35,8 @@ export async function runLowCreditReminders(now = new Date(), { only }: { only?:
     const balance = school.setting?.smsCreditBalance ?? 0;
     const body = t(balance === 0 ? "empty" : "low", { school: school.nameBn, n: balance }) + (setting?.alertPhone ? t("contact", { phone: setting.alertPhone }) : "");
     reminded += await notifyAdmins(school, body, (phone) => lowCreditKey(last?.id ?? 0, phone), now);
+    // T14.3: the bell too, once per top-up
+    await notify(forSchool(school.id), { schoolId: school.id, to: { permission: "settings.manage" }, kind: "sms.lowCredit", params: { n: balance }, link: "/admin/sms/send", refKey: `lowcredit:${last?.id ?? 0}` });
   }
   return { low: schoolsLow, reminded };
 }

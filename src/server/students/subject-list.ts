@@ -6,7 +6,7 @@
 import "server-only";
 import type { Religion, SubjectType } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
-import { checkElectives, ruleFor } from "@/server/services/electives";
+import { checkElectives, ruleFor, neededFor } from "@/server/services/electives";
 import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
 import { toEnglishDigits } from "@/lib/bangla";
 import { audit } from "@/server/audit";
@@ -67,7 +67,8 @@ function placeStudent(all: ReturnType<typeof columnsOf>, rules: { groupId: numbe
   if (classHasGroups && st.groupId === null && all.some((c) => c.rows.some((r) => r.groupId !== null))) problems.push({ code: "noGroup" });
   if (offered.length > 0) {
     const chosen = [...new Set(st.electives.map((id) => all.find((c) => c.rows.some((r) => r.subject.id === id))?.col.key).filter((k): k is number => k !== undefined))];
-    const wrong = checkElectives(chosen, st.optionalSubjectId, offered.map((c) => ({ id: c.col.key, fourthOnly: c.col.fourthOnly, needs: c.rows[0].fourthNeedsId })), ruleFor(rules, st.groupId));
+    const alongside = offered.map((c) => ({ id: c.col.key, code: c.col.code }));
+    const wrong = checkElectives(chosen, st.optionalSubjectId, offered.map((c) => ({ id: c.col.key, fourthOnly: c.col.fourthOnly, needs: neededFor(c.rows[0].fourthNeedsId, c.col.code, c.col.fourthOnly, alongside) })), ruleFor(rules, st.groupId));
     if (wrong) {
       const named = wrong.subjectId ? all.find((c) => c.col.key === wrong.subjectId)?.col.code : undefined;
       problems.push({ code: wrong.code, n: wrong.n, subject: named });
@@ -140,7 +141,11 @@ export async function subjectTable(sdb: SchoolDb, f: SubjectFilter, sessionIds: 
   return {
     class: cls,
     // for fixing: every elective of the class (even one nobody takes yet), the groups to pick from, the rules
-    electiveColumns: all.filter((c) => c.col.type === "OPTIONAL").map((c) => ({ ...c.col, needs: c.rows[0].fourthNeedsId })),
+    electiveColumns: all.filter((c) => c.col.type === "OPTIONAL").map((c, _i, opt) => {
+      // alongside: the electives offered to the same students (its groups, or everyone)
+      const alongside = opt.filter((x) => x.col.groups.includes(null) || c.col.groups.includes(null) || x.col.groups.some((g) => c.col.groups.includes(g))).map((x) => ({ id: x.col.key, code: x.col.code }));
+      return { ...c.col, needs: neededFor(c.rows[0].fourthNeedsId, c.col.code, c.col.fourthOnly, alongside) };
+    }),
     groups,
     rules,
     columns,

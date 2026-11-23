@@ -8,7 +8,7 @@ import { dash, SHEET_CSS } from "./admission-sheet";
 
 export type ApplicationSheetLabels = {
   title: string; session: string; eiin: string; phone: string; appNo: string; class: string; group: string; appliedOn: string; examRoll: string; fee: string; photo: string;
-  childPart: string; nameBn: string; nameEn: string; dateOfBirth: string; birthRegNo: string; gender: string; religion: string; prevSchool: string;
+  childPart: string; subjects: string; fourthSubject: string; nameBn: string; nameEn: string; dateOfBirth: string; birthRegNo: string; gender: string; religion: string; prevSchool: string;
   sscPart: string; sscBoardYear: string; sscRollReg: string; sscGpa: string;
   parentsPart: string; father: string; mother: string; name: string; nameInEnglish: string; mobile: string; nid: string; occupation: string; dead: string;
   guardianPart: string; guardian: string; relation: string; addressPart: string; present: string; permanent: string; same: string;
@@ -33,6 +33,7 @@ type Options = {
 export function applicationSheetHtml(o: Options): string {
   const { data: d, labels: l, bn } = o;
   const a = d.a;
+  const subjects = d.subjects?.[bn ? "bn" : "en"] ?? null; // T10.10: the elective and 4th subjects
   const name = (x: { nameBn: string; nameEn: string } | null | undefined) => (x ? (bn ? x.nameBn : x.nameEn) : "");
   const meta = [d.school.address, d.school.eiin ? `${l.eiin}: ${d.school.eiin}` : null, d.school.phone ? `${l.phone}: ${d.school.phone}` : null].filter(Boolean).join(" · ");
   const kv = (rows: [string, string | null][]) => {
@@ -81,6 +82,7 @@ ${kv([
   [l.dateOfBirth, o.date(a.dateOfBirth)], [l.birthRegNo, a.birthRegNo],
   [l.gender, o.gender(a.gender)], [l.religion, o.religion(a.religion)],
   [l.prevSchool, [a.prevSchool, a.prevClass].filter(Boolean).join(", ") || null],
+  ...(subjects ? ([[l.subjects, subjects.main], [l.fourthSubject, subjects.fourth]] as [string, string | null][]) : []),
 ])}
 
 ${a.sscRoll

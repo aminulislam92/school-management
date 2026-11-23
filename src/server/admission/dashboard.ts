@@ -6,6 +6,7 @@ import { UPAZILAS } from "@/lib/geo/areas";
 import { amountText } from "@/lib/money";
 import type { SchoolDb } from "@/server/db/school-db";
 import { daily, funnel, money, people, type DashApp } from "@/server/services/admission-dashboard";
+import { subjectCounts } from "./application-subjects";
 
 const UPAZILA = new Map(UPAZILAS.map((u) => [u.id, u]));
 
@@ -42,7 +43,9 @@ export async function admissionDashboard(sdb: SchoolDb, circularId: number, toda
   const from = [toDhakaYmd(c.applyFrom), days[0]].filter(Boolean).sort()[0]!;
   const last = [toDhakaYmd(c.applyTo), days.at(-1)].filter((d): d is string => !!d).sort().at(-1)!;
   const p = people(apps);
+  const subjects = await subjectCounts(sdb, circularId); // T10.10
   return {
+    subjects: subjects.map((x) => ({ ...x, class: c.seats.find((s) => s.id === x.seatId)?.class ?? null })),
     seats,
     total: { seats: c.seats.reduce((n, s) => n + s.seats, 0), row: total, left: seats.reduce((n, s) => n + s.left, 0) },
     daily: from <= today ? daily(days, from, last < today ? last : today) : [],

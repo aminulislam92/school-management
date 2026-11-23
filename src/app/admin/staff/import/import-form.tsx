@@ -21,6 +21,8 @@ export function StaffImportForm() {
   const ts = useTranslations("subjectImport");
   const tr = useTranslations("roles");
   const te = useTranslations("staffErrors");
+  const tpf = useTranslations("staffProfile.f");
+  const tpe = useTranslations("staffProfile.errors");
   const format = useFormatter();
   const [state, action, pending] = useActionState<StaffImportState, FormData>(importStaffAction, {});
   const [text, setText] = useState("");
@@ -31,6 +33,11 @@ export function StaffImportForm() {
   const why = (e: string) => {
     const [key, a] = e.split(":");
     if (key === "dupPhone" || key === "dupEmail") return t(`errors.${key}`, { line: Number(a) });
+    if (key === "profile") {
+      // T11.6: "profile:dateOfBirth.tooYoung" — the column, and why (the profile form's words)
+      const [field, code] = a.split(".");
+      return t("errors.profile", { column: tpf.has(field) ? tpf(field) : field, problem: tpe.has(code) ? tpe(code) : code });
+    }
     return t.has(`errors.${key}`) ? t(`errors.${key}`) : te.has(key) ? te(key, { name: "" }) : key;
   };
   const logins = state.logins ?? [];
@@ -46,6 +53,7 @@ export function StaffImportForm() {
           </a>
         </li>
         <li>{t("step2")}</li>
+        <li>{t("stepProfile")}</li>
         <li>{t("step3")}</li>
         <li>{t("step4", { max: STAFF_IMPORT_MAX_ROWS })}</li>
       </ol>

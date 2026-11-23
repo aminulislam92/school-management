@@ -12,7 +12,7 @@ import { parseMemberForm } from "./committee-schema";
 import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, updatePhoto } from "./gallery";
 import { parsePhotoMeta, parseVideoForm } from "./gallery-schema";
 import { addFacility, listFacilities, moveFacility, parseFacilityForm, removeFacility, setFacilityImage, updateFacility } from "./facilities";
-import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople } from "./site-people";
+import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople, siteProfile } from "./site-people";
 import { getWebsite, isPublicNoticeFile, addSlide, listSlides, MAX_SLIDES, moveSlide, publicHome, publicNoticeById, publicNotices, siteFooter, siteNav, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption, setWebsiteImage } from "./website";
 
 const run = Date.now().toString(36);
@@ -81,7 +81,7 @@ describe("public home page", () => {
     expect(h.school).toMatchObject({ nameBn: "ওয়েব স্কুল", eiin: "123456" });
     expect(h.notices.map((x) => x.title)).toEqual(["public"]);
     expect(h.stats.classes).toBe(5);
-    expect(h.people.teachers[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String), photo: null, phone: null });
+    expect(h.people.teachers[0]).toEqual({ id: expect.any(Number), nameBn: null, nameEn: "Admin", designation: expect.any(String), photo: null, phone: null, subject: null, degree: null });
   });
 
   it("teachers and staff: grouped, ordered, hidden, photo and phone only when ticked", async () => {
@@ -94,7 +94,7 @@ describe("public home page", () => {
     let p = await sitePeople(sdb());
     expect(p.teachers.map((x) => x.nameEn)).toEqual(["Admin", "Teacher Two"]);
     expect(p.staff.map((x) => x.nameEn)).toEqual(["Guard One"]);
-    expect(p.teachers[1]).toMatchObject({ photo: null, phone: null });
+    expect(p.teachers[1]).toMatchObject({ photo: null, phone: null, subject: null, degree: null });
     expect(await isPublicStaffPhoto(S, teacher.photoUrl!)).toBe(false);
 
     const f = new FormData();
@@ -116,6 +116,30 @@ describe("public home page", () => {
     await db.staff.deleteMany({ where: { id: { in: [guard.id, teacher.id] } } });
   });
 
+  it("a teacher's page (T11.6): only someone on the website; their work, no personal details", async () => {
+    const t = await db.staff.create({
+      data: {
+        schoolId: S, nameEn: "Profile Teacher", designation: "সিনিয়র শিক্ষক", phone: "01711000061", category: "TEACHER", joiningDate: new Date("2012-03-01"),
+        fatherName: "আব্দুল করিম", nid: "1234567890", dateOfBirth: new Date("1980-01-01"), presentAddress: "মিরপুর", bankName: "সোনালী ব্যাংক",
+        educations: { create: [{ schoolId: S, exam: "SSC", institution: "জিলা স্কুল", year: 1996, resultKind: "DIVISION", result: "1" }, { schoolId: S, exam: "স্নাতক (সম্মান)", subject: "গণিত", institution: "আনন্দ মোহন কলেজ", year: 2002, resultKind: "CLASS", result: "2" }] },
+        trainings: { create: [{ schoolId: S, title: "সৃজনশীল প্রশ্ন", organizer: "মাউশি", fromDate: new Date("2015-05-01"), days: 3 }] },
+      },
+    });
+    // the card (T11.6): the latest exam passed, with its subject, when no qualification is written
+    expect((await sitePeople(sdb())).teachers.find((x) => x.id === t.id)?.degree).toBe("স্নাতক (সম্মান), গণিত");
+    const p = await siteProfile(sdb(), t.id);
+    expect(p).toMatchObject({ nameEn: "Profile Teacher", teacher: true, since: 2012, photo: null, phone: null, teaching: [] });
+    expect(p!.educations.map((e) => e.exam)).toEqual(["স্নাতক (সম্মান)", "SSC"]); // newest first
+    expect(p!.trainings).toEqual([{ id: expect.any(Number), title: "সৃজনশীল প্রশ্ন", organizer: "মাউশি", year: 2015, days: 3 }]);
+    const shown = JSON.stringify(p);
+    for (const secret of ["আব্দুল করিম", "1234567890", "মিরপুর", "সোনালী", "result", "01711000061"]) expect([secret, shown.includes(secret)]).toEqual([secret, false]);
+    expect(await siteProfile(forSchool(S + 1_000_000), t.id)).toBeNull(); // another school's site
+    await db.staff.update({ where: { id: t.id }, data: { onWebsite: false } });
+    expect(await siteProfile(sdb(), t.id)).toBeNull();
+    await db.staff.update({ where: { id: t.id }, data: { onWebsite: true, isActive: false } });
+    expect(await siteProfile(sdb(), t.id)).toBeNull();
+  });
+
   it("the committee: added in order, edited, moved, photo public and replaced, phone only when ticked, removed", async () => {
     const add = (name: string, post: string, phone = "", showPhone = false) => {
       const f = new FormData();
@@ -133,7 +157,8 @@ describe("public home page", () => {
     let c = await publicCommittee(sdb());
     expect(c.members.map((m) => [m.name, m.phone])).toEqual([["আলহাজ্ব আব্দুল করিম", "01712345678"], ["রহিমা বেগম", null]]);
     await moveMember(sdb(), S, b.id, -1, admin);
-    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true }, admin);
+    const more = { qualification: "স্নাতক (বিএ)", occupation: "ব্যবসা", presentAddress: "মেলান্দহ, জামালপুর", permanentAddress: "মেলান্দহ, জামালপুর", showAddress: false };
+    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true, ...more }, admin);
     const png = await sharp({ create: { width: 800, height: 800, channels: 3, background: "#456" } }).png().toBuffer();
     const p1 = await setMemberPhoto(sdb(), S, b.id, png, admin);
     const p2 = await setMemberPhoto(sdb(), S, b.id, png, admin);
@@ -144,16 +169,27 @@ describe("public home page", () => {
     await setCommitteeTitle(sdb(), S, "  গভর্নিং   বডি ", admin);
     c = await publicCommittee(sdb());
     expect(c).toEqual({ title: "গভর্নিং বডি", members: [
-      { id: b.id, name: "রহিমা বেগম", post: "অভিভাবক সদস্য", photo: p2.key, phone: null },
-      { id: a.id, name: "আব্দুল করিম", post: "সভাপতি", photo: null, phone: null },
+      { id: b.id, name: "রহিমা বেগম", post: "অভিভাবক সদস্য", photo: p2.key, phone: null, qualification: null, occupation: null, presentAddress: null, permanentAddress: null },
+      // the addresses only when ticked; education and occupation always
+      { id: a.id, name: "আব্দুল করিম", post: "সভাপতি", photo: null, phone: null, qualification: "স্নাতক (বিএ)", occupation: "ব্যবসা", presentAddress: null, permanentAddress: null },
     ] });
+    await updateMember(sdb(), S, a.id, { name: "আব্দুল করিম", post: "সভাপতি", phone: null, showPhone: true, ...more, showAddress: true }, admin);
+    expect((await publicCommittee(sdb())).members[1]).toMatchObject({ presentAddress: "মেলান্দহ, জামালপুর", permanentAddress: "মেলান্দহ, জামালপুর" });
+    // the form: "same as present" copies it; too long is refused
+    const f = new FormData();
+    f.set("name", "করিম"); f.set("post", "সদস্য"); f.set("phone", ""); f.set("presentAddress", "  বাড়ি  ১২,  মিরপুর "); f.set("sameAddress", "on"); f.set("occupation", "ক".repeat(81));
+    const pf = parseMemberForm(f);
+    expect(pf.success ? null : pf.error.issues.map((i) => [i.path[0], i.message])).toEqual([["occupation", "occupation"]]);
+    f.set("occupation", "");
+    const ok = parseMemberForm(f);
+    expect(ok.success && [ok.data.presentAddress, ok.data.permanentAddress, ok.data.occupation, ok.data.showAddress]).toEqual(["বাড়ি ১২, মিরপুর", "বাড়ি ১২, মিরপুর", null, false]);
     expect((await siteNav(S, NOW)).committee).toBe(true);
     expect((await publicHome(sdb(), S, NOW)).committee.members).toHaveLength(2);
     await removeMember(sdb(), S, b.id, admin);
     expect(await getFileStore().get(p2.key)).toBeNull();
     await removeMember(sdb(), S, a.id, admin);
     expect((await siteNav(S, NOW)).committee).toBe(false);
-    expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 2 + 2);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "CommitteeMember" } })).toBe(2 + 1 + 1 + 1 + 2 + 2); // + the address shown
   });
 
   it("the gallery: photos kept whole + thumbnail, newest first, edited, removed; YouTube videos once each", async () => {

@@ -47,7 +47,7 @@ async function makeSchool(code: string) {
   return r.schoolId;
 }
 
-const NO: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "" };
+const NO: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "", electiveSubjectIds: "", optionalSubjectId: "" };
 let n = 0;
 async function apply(seatId: number) {
   n++;

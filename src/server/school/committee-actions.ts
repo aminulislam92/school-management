@@ -19,7 +19,8 @@ const idOf = (f: FormData) => {
   const id = Number(f.get("id"));
   return Number.isInteger(id) && id > 0 ? id : null;
 };
-const valuesOf = (f: FormData) => Object.fromEntries(["name", "post", "phone", "showPhone"].map((k) => [k, String(f.get(k) ?? "")]));
+const valuesOf = (f: FormData) =>
+  Object.fromEntries(["name", "post", "phone", "showPhone", "qualification", "occupation", "presentAddress", "permanentAddress", "sameAddress", "showAddress"].map((k) => [k, String(f.get(k) ?? "")]));
 
 /** Adds a member (no `id`) or saves one (`id`). */
 export async function saveMemberAction(_prev: MemberFormState, formData: FormData): Promise<MemberFormState> {

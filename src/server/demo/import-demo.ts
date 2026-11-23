@@ -28,7 +28,7 @@ export type DemoFile = { path: string; rows: Partial<Record<ImportKey, string>>[
 
 // ── A seeded random ─────────────────────────────────────────────────────
 
-function random(seed: number) {
+export function random(seed: number) {
   let a = seed >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;

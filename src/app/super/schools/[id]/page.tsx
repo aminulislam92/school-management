@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Users } from "lucide-react";
 import { CreditUsage } from "@/components/sms/credit-usage";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -101,6 +101,10 @@ async function SchoolDetail({ params }: { params: Params }) {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{school.nameBn}</h1>
           <SchoolStatusBadge status={school.status} label={t(`schoolStatus.${school.status}`)} />
+          <Link href={`/super/schools/${school.id}/users`} className={buttonVariants({ variant: "outline", size: "sm" })} id="school-users">
+            <Users className="size-4" />
+            {t("usersLink")}
+          </Link>
           <a href={`${siteUrl}/login`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ExternalLink className="size-4" />
             {t("openSite")}

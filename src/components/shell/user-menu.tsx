@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronDown, IdCard, KeyRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,12 +19,18 @@ export function UserMenu({
   roleLabels,
   signOutLabel,
   changePasswordLabel,
+  myProfileLabel,
+  myProfileHref = "/admin/my-profile",
 }: {
   name: string;
   roleLabels: string[];
   signOutLabel: string;
   /** Leave out for users without a password (guardians log in with an SMS code). */
   changePasswordLabel?: string;
+  /** Teachers and staff: their own profile (T11.5). */
+  myProfileLabel?: string;
+  /** The super admin's is /super/profile (T6.14). */
+  myProfileHref?: string;
 }) {
   return (
     <DropdownMenu>
@@ -40,6 +46,12 @@ export function UserMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {myProfileLabel && (
+          <DropdownMenuItem render={<Link href={myProfileHref} />}>
+            <IdCard className="size-4" />
+            {myProfileLabel}
+          </DropdownMenuItem>
+        )}
         {changePasswordLabel && (
           <DropdownMenuItem render={<Link href="/change-password" />}>
             <KeyRound className="size-4" />

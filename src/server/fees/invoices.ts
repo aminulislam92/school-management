@@ -13,6 +13,7 @@ import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import { invoiceKey, planInvoices, toPaisa, fromPaisa, type BillPeriod, type PlannedInvoice } from "@/server/services/fees";
+import { notifyNewInvoices } from "@/server/notifications/portal-events";
 
 /** What the admin asks for. Monthly: a range of months; one-time: a due date. */
 export type InvoiceRequest = {
@@ -156,6 +157,7 @@ export async function generateInvoices(sdb: SchoolDb, schoolId: number, req: Inv
   const c = check(req, d, today);
   if (!c.ok) return c;
   const r = plan(d!, req.period);
+  const since = new Date();
   const made = await write(sdb, schoolId, d!.session.id, d!.feeType.id, r.invoices);
   const total = fromPaisa(r.invoices.reduce((s, i) => s + toPaisa(i.total), 0));
   if (made > 0) {
@@ -163,6 +165,7 @@ export async function generateInvoices(sdb: SchoolDb, schoolId: number, req: Inv
       schoolId, userId: actorId, action: "GENERATE", entity: "Invoice", entityId: `${d!.feeType.nameEn} · ${d!.session.name}`,
       after: { period: req.period.kind === "MONTHLY" ? `${req.period.from}..${req.period.to}` : req.period.dueDate, classes: d!.classes.map((x) => x.nameEn).join(", "), invoices: made, total },
     });
+    await notifyNewInvoices(sdb, schoolId, since); // T14.4: the families' bell
   }
   return { ok: true, made, total, already: r.already };
 }
@@ -180,6 +183,7 @@ export async function runMonthlyInvoices(today: string) {
   for (const school of schools) {
     if (!(await schoolFeaturesAt(school.id, new Date())).has("fees")) continue; // fees not in the school's plan (T6.6)
     const sdb = forSchool(school.id);
+    const since = new Date();
     const [sessions, feeTypes, classes] = await Promise.all([
       sdb.academicSession.findMany({ where: { isCurrent: true }, select: { id: true, startDate: true, endDate: true } }),
       sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY" }, select: { id: true } }),
@@ -203,6 +207,7 @@ export async function runMonthlyInvoices(today: string) {
         made += n;
       }
     }
+    if (made > 0) await notifyNewInvoices(sdb, school.id, since); // T14.4: the families' bell
     report.push({ school: school.code, made });
   }
   return report;

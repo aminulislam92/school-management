@@ -6,9 +6,12 @@ import { forSchool } from "@/server/db/school-db";
 import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
+import { addClassSubject, ClassSubjectInput, saveElectiveRule } from "@/server/academic/class-subjects";
+import { createSubject, NewSubjectInput } from "@/server/academic/subjects";
 import { APPLY_PER_PHONE, parseApplicationForm, type ApplicationInput, type CircularInput, type RawExtras, type SeatInput } from "./admission-schema";
 import { getFileStore } from "@/server/storage";
 import { APPLICATION_FILLER } from "./application-fixture";
+import { changeApplicationSubjects, subjectCounts } from "./application-subjects";
 import { admissionOnline, applicationByToken, findApplication, listApplications, parseApplicationParams, submitApplication } from "./applications";
 import { deleteCircular, getCircular, listCirculars, publicCircular, publicCirculars, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
 
@@ -40,7 +43,7 @@ const circular = (o: Partial<CircularInput> = {}): CircularInput => ({
   seats: [seat(classes[0], 40, "300.00", "LOTTERY"), seat(classes[1], 30, "0.00", "EXAM")], ...o,
 });
 
-const NO_EXTRAS: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "" };
+const NO_EXTRAS: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "", electiveSubjectIds: "", optionalSubjectId: "" };
 const submit = (circularId: number, input: ApplicationInput, ip: string | null, now: Date, extras: Partial<RawExtras> = {}) =>
   submitApplication(sdb(), S, circularId, input, { ...NO_EXTRAS, ...extras }, ip, now);
 
@@ -84,6 +87,9 @@ afterAll(async () => {
     await db.smsTemplate.deleteMany({ where });
     await db.leaveType.deleteMany({ where });
     await db.feeType.deleteMany({ where });
+    await db.electiveRule.deleteMany({ where });
+    await db.classSubject.deleteMany({ where: { class: where } });
+    await db.subject.deleteMany({ where });
     await db.group.deleteMany({ where });
     await db.schoolClass.deleteMany({ where });
     await db.schoolSetting.deleteMany({ where });
@@ -273,6 +279,39 @@ describe("circulars", () => {
       expect(ok.ok).toBe(true);
       const copy = await applicationByToken(sdb(), ok.ok ? ok.token : "");
       expect(copy).toMatchObject({ groupId: science, sscRoll: null }); // what class 9 doesn't ask isn't kept
+    });
+
+    it("T10.9 class Nine Science: the elective and 4th subjects by the group's rule, kept as chosen", async () => {
+      const c9 = (await getCircular(sdb(), cid))!.seats.find((x) => x.id === nine)!.classId;
+      const subject = async (code: string, nameEn: string) => {
+        await createSubject(sdb(), S, NewSubjectInput.parse({ kind: "SINGLE", nameBn: nameEn, nameEn, code, religion: "" }), actor);
+        return (await db.subject.findFirstOrThrow({ where: { schoolId: S, code } })).id;
+      };
+      const [hm, bio, agri] = [await subject("126", "Higher Math"), await subject("138", "Biology"), await subject("134", "Agriculture")];
+      for (const [id, only] of [[hm, ""], [bio, ""], [agri, "on"]] as const) {
+        await addClassSubject(sdb(), S, ClassSubjectInput.parse({ classId: String(c9), subjectId: String(id), groupId: String(science), type: "OPTIONAL", fourthOnly: only, writtenFull: "100", writtenPass: "", mcqFull: "", mcqPass: "", practicalFull: "", practicalPass: "", sortOrder: "" }), actor);
+      }
+      await saveElectiveRule(sdb(), S, { classId: c9, groupId: science, pick: 2, fourthRequired: true }, actor);
+      const apply = (_try: number, electiveSubjectIds: string, optionalSubjectId: string) =>
+        submit(cid, child(nine, { dateOfBirth: "2012-01-01" }), null, NOW, { groupId: String(science), electiveSubjectIds, optionalSubjectId });
+      expect(await apply(1, "", "")).toMatchObject({ ok: false, errors: { electiveSubjectIds: "subjectsRequired" } });
+      expect(await apply(2, `${hm},${agri}`, String(agri))).toMatchObject({ ok: false, errors: { electiveSubjectIds: "fourthNeeds" } }); // the board's rule: Agriculture → Biology
+      expect(await apply(3, `${hm},${bio},${agri}`, String(agri))).toMatchObject({ ok: false, errors: { electiveSubjectIds: "electiveCount" } });
+      const ok = await apply(4, `${bio},${agri}`, String(agri));
+      expect(ok.ok).toBe(true);
+      const row = await db.admissionApplication.findUniqueOrThrow({ where: { token: ok.ok ? ok.token : "" }, select: { electiveSubjectIds: true, optionalSubjectId: true } });
+      expect(row).toEqual({ electiveSubjectIds: [bio, agri], optionalSubjectId: agri });
+
+      // T10.10: the office changes it by the same rules, logged with codes; counted on the dashboard; not after admission
+      const app = await db.admissionApplication.findUniqueOrThrow({ where: { token: ok.ok ? ok.token : "" }, select: { id: true } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${hm},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { electiveSubjectIds: "fourthNeeds" } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${hm},${bio}`, optionalSubjectId: String(hm) }, actor)).toEqual({ ok: true });
+      const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, entity: "AdmissionApplication", entityId: String(app.id), action: "UPDATE" }, orderBy: { id: "desc" } });
+      expect([log.before, log.after]).toEqual([{ subjects: "138, 134 (4th 134)" }, { subjects: "126, 138 (4th 126)" }]);
+      expect((await subjectCounts(sdb(), cid)).find((x) => x.seatId === nine)?.subjects.map((x) => [x.code, x.main, x.fourth])).toEqual([["126", 0, 1], ["138", 1, 0]]);
+      expect(await changeApplicationSubjects(forSchool(other), other, cid, app.id, { electiveSubjectIds: `${bio},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { form: "notFound" } });
+      await db.admissionApplication.update({ where: { id: app.id }, data: { status: "ADMITTED" } });
+      expect(await changeApplicationSubjects(sdb(), S, cid, app.id, { electiveSubjectIds: `${bio},${agri}`, optionalSubjectId: String(agri) }, actor)).toEqual({ ok: false, errors: { form: "admitted" } });
     });
 
     it("class Eleven: the SSC result, checked", async () => {

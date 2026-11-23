@@ -7,18 +7,20 @@
 // All steps stay in the one <form> (later ones only hidden), so the submit sends everything.
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Check, Pencil, RotateCcw, Send } from "lucide-react";
 import type { ApplyState } from "@/server/admission/apply-actions";
 import { applySteps, checkStep, HONEYPOT, SSC_BOARDS, STEP_FIELDS, stepOf, type ApplyStep, type FormNeeds } from "@/server/admission/admission-schema";
+import { type ClassRule, offerFor, type OfferedElective } from "@/server/services/electives";
 import { GENDERS, RELIGIONS } from "@/server/students/admission-schema";
 import { ParentsStep } from "./parents-step";
 import { PhotoPick } from "./photo-pick";
 import { PlacePick } from "./place-pick";
+import { SubjectPick } from "./subject-pick";
 import { field, label } from "./site-form";
 
 export type ApplySeat = {
-  id: number; className: string; seats: number; fee: string; selection: string; phase: string; needs: FormNeeds;
+  id: number; classId: number; className: string; seats: number; fee: string; selection: string; phase: string; needs: FormNeeds;
   ageHint: string | null; minAge: number | null; maxAge: number | null; ageDay: string;
 };
 export type ApplyGroup = { id: number; name: string };
@@ -43,10 +45,14 @@ const writeDraft = (circularId: number, d: Draft | null) => {
 };
 const noSubscribe = () => () => {};
 
-export function ApplyForm({ circularId, action, seats, groups }: { circularId: number; action: (prev: ApplyState, f: FormData) => Promise<ApplyState>; seats: ApplySeat[]; groups: ApplyGroup[] }) {
+/** T10.9: the classes' elective subjects and rules (public: names and codes). */
+export type ApplySubjects = { electives: OfferedElective[]; rules: ClassRule[] };
+
+export function ApplyForm({ circularId, action, seats, groups, subjects }: { circularId: number; action: (prev: ApplyState, f: FormData) => Promise<ApplyState>; seats: ApplySeat[]; groups: ApplyGroup[]; subjects: ApplySubjects }) {
   const t = useTranslations("apply");
   const tf = useTranslations("admissionForm");
   const format = useFormatter();
+  const bnLocale = useLocale() === "bn";
   const [state, formAction, pending] = useActionState(action, {});
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -69,6 +75,11 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
   const chosen = seats.find((s) => s.id === chosenId) ?? null;
   const needs = chosen?.needs ?? { prevSchool: false, group: false, ssc: false };
   const steps = applySteps(chosen?.needs ?? null);
+  // T10.9: the group as picked now (the subjects follow it), and what this class and group offer
+  const [pickedGroup, setPickedGroup] = useState<string | null>(null);
+  const groupNow = needs.group ? (pickedGroup ?? v.groupId ?? "") : "";
+  const subjectsFor = (g: number | null) => (chosen ? offerFor(subjects.electives, subjects.rules, chosen.classId, g) : null);
+  const offerNow = chosen && (!needs.group || groupNow) ? subjectsFor(groupNow ? Number(groupNow) : null) : null;
 
   const [step, setStep] = useState<ApplyStep>("class");
   const [review, setReview] = useState<Record<string, string>>({});
@@ -94,7 +105,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
 
   function next() {
     const f = new FormData(formRef.current!);
-    const rule = chosen ? { needs: chosen.needs, minAge: chosen.minAge, maxAge: chosen.maxAge, day: chosen.ageDay, groupIds: groups.map((g) => g.id) } : null;
+    const rule = chosen ? { needs: chosen.needs, minAge: chosen.minAge, maxAge: chosen.maxAge, day: chosen.ageDay, groupIds: groups.map((g) => g.id), subjectsFor } : null;
     const found = checkStep(f, step, rule, new Date());
     const keys = step === "review" ? [] : [...STEP_FIELDS[step]];
     const before = fresh ? checked : { errors: {}, keys: [] as string[] };
@@ -141,10 +152,10 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
       {err(k)}
     </div>
   );
-  const choice = (k: string, list: readonly (string | number)[], labelOf: (x: string) => string) => (
+  const choice = (k: string, list: readonly (string | number)[], labelOf: (x: string) => string, onChange?: (x: string) => void) => (
     <div>
       <label htmlFor={k} className={label}>{t(`fields.${k}`)}</label>
-      <select id={k} name={k} defaultValue={v[k] ?? ""} aria-invalid={bad(k)} className={field}>
+      <select id={k} name={k} defaultValue={v[k] ?? ""} aria-invalid={bad(k)} className={field} onChange={onChange && ((e) => onChange(e.target.value))}>
         <option value="">{t("pick")}</option>
         {list.map((x) => <option key={x} value={x}>{labelOf(String(x))}</option>)}
       </select>
@@ -154,6 +165,10 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
   const heading = "text-lg font-bold";
   const panel = (s: ApplyStep) => ({ hidden: step !== s, "data-step": s });
 
+  const subjectName = (id: number) => {
+    const e = subjects.electives.find((x) => x.id === id);
+    return e ? `${e.code} ${bnLocale ? e.nameBn : e.nameEn}` : String(id);
+  };
   // the review: what will be sent, in plain words
   const shown = (k: string, x: string | undefined) => {
     if (k.endsWith("Dead")) return x === "on" ? t("parent.dead") : t("parent.alive");
@@ -162,6 +177,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
     if (k === "religion") return tf(`religions.${x}`);
     if (k === "guardianRelation") return tf(`relations.${x}`);
     if (k === "groupId") return groups.find((g) => String(g.id) === x)?.name ?? x;
+    if (k === "electiveSubjectIds" || k === "optionalSubjectId") return x.split(",").map((id) => subjectName(Number(id))).join(", ");
     if (k === "sscBoard") return t(`boards.${x}`);
     return x;
   };
@@ -191,7 +207,7 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
         row(k, k === "guardianRelation" || k === "phone" || k === "guardianName" || k === "guardianLabel" ? t(`fields.${k}`) : t(`parent.review.${k}`), k === "guardianRelation" && g === "OTHER" ? t("parent.someoneElse") : shown(k, review[k])),
       );
     }
-    return STEP_FIELDS[s].filter((k) => (k !== "groupId" || needs.group) && k !== "photo").map((k) =>
+    return STEP_FIELDS[s].filter((k) => (k !== "groupId" || needs.group) && k !== "photo" && (!k.endsWith("SubjectIds") && k !== "optionalSubjectId" ? true : !!offerNow?.offered.length && (k !== "optionalSubjectId" || !!review[k]))).map((k) =>
       row(k, k === "prevSchool" && needs.prevSchool ? t("fields.prevSchoolRequired") : k === "prevClass" && needs.prevSchool ? t("fields.prevClassRequired") : t(`fields.${k}`), shown(k, review[k])),
     );
   };
@@ -279,7 +295,21 @@ export function ApplyForm({ circularId, action, seats, groups }: { circularId: n
             {choice("religion", RELIGIONS, (x) => tf(`religions.${x}`))}
             {text("prevSchool", { label: needs.prevSchool ? t("fields.prevSchoolRequired") : undefined })}
             {text("prevClass", { max: 50, label: needs.prevSchool ? t("fields.prevClassRequired") : undefined })}
-            {needs.group && choice("groupId", groups.map((g) => g.id), (id) => groups.find((g) => g.id === Number(id))?.name ?? id)}
+            {needs.group && choice("groupId", groups.map((g) => g.id), (id) => groups.find((g) => g.id === Number(id))?.name ?? id, setPickedGroup)}
+            {offerNow && offerNow.offered.length > 0 ? (
+              // a new class, group, draft or answer from the server starts the boxes again
+              <SubjectPick
+                key={`${chosenId}:${groupNow}:${loaded?.at ?? 0}:${state.at ?? 0}`}
+                offered={offerNow.offered} rule={offerNow.rule}
+                initialIds={v.groupId === groupNow || !needs.group ? (v.electiveSubjectIds ?? "") : ""} initialFourth={v.optionalSubjectId ?? ""}
+                error={err}
+              />
+            ) : (
+              <>
+                <input type="hidden" name="electiveSubjectIds" value="" />
+                <input type="hidden" name="optionalSubjectId" value="" />
+              </>
+            )}
           </div>
         </fieldset>
 

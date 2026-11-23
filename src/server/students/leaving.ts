@@ -9,15 +9,19 @@
 // seat / plan-limit checks as an admission.
 // Unpaid fees: a TC is refused ("dues") unless the admin ticked that they know about them
 // (`duesOk`); what was still owed is written into the TC's audit entry.
+// T13.3: leaving with a TC also writes the transfer certificate to the register (in the same
+// transaction: both or neither) — what it says is kept as it was, and its QR checks it.
+// Taking a TC back cancels that certificate.
 import "server-only";
 import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { studentDues } from "@/server/fees/student-fees";
 import { studentLimit } from "./admission";
+import { markCancelled, writeCertificate } from "@/server/certificates/register";
 import type { TcInput } from "./leaving-schema";
 
-export type LeavingResult = { ok: true } | { ok: false; errors: Record<string, string> };
+export type LeavingResult = { ok: true; certificateId?: number } | { ok: false; errors: Record<string, string> };
 const fail = (field: string, code: string): LeavingResult => ({ ok: false, errors: { [field]: code } });
 
 /** The enrollment that a TC closes: the current session's, else the newest. */
@@ -25,11 +29,17 @@ const latestEnrollment = (sdb: SchoolDb, studentId: number) =>
   sdb.enrollment.findFirst({
     where: { studentId },
     orderBy: [{ session: { isCurrent: "desc" } }, { session: { startDate: "desc" } }, { id: "desc" }],
-    select: { id: true, status: true, sessionId: true, sectionId: true, section: { select: { name: true, capacity: true } }, class: { select: { nameEn: true } } },
+    select: {
+      id: true, status: true, sessionId: true, sectionId: true, roll: true,
+      section: { select: { name: true, capacity: true } }, class: { select: { nameEn: true, nameBn: true } }, group: { select: { nameBn: true, nameEn: true } }, session: { select: { name: true } },
+    },
   });
 
 export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number, input: TcInput & { duesOk?: boolean }, actorId: number, now = new Date()): Promise<LeavingResult> {
-  const s = await sdb.student.findUnique({ where: { id: studentId }, select: { status: true, admissionDate: true, userId: true } });
+  const s = await sdb.student.findUnique({
+    where: { id: studentId },
+    select: { status: true, admissionDate: true, userId: true, studentCode: true, nameBn: true, nameEn: true, fatherName: true, motherName: true, fatherNameEn: true, motherNameEn: true, dateOfBirth: true },
+  });
   if (!s) return fail("form", "notFound");
   if (s.status !== "ACTIVE") return fail("form", "notActive");
   if (input.leftOn > toDhakaYmd(now)) return fail("leftOn", "future");
@@ -39,7 +49,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
   if (owes && !input.duesOk) return fail("dues", "dues");
   const e = await latestEnrollment(sdb, studentId);
 
-  await sdb.$transaction(async (tx) => {
+  return sdb.$transaction(async (tx) => {
     await tx.student.update({ where: { id: studentId }, data: { status: "LEFT", leftAt: dateOnly(input.leftOn), leftReason: input.reason, leftKind: input.kind } });
     if (e?.status === "ACTIVE") await tx.enrollment.update({ where: { id: e.id }, data: { status: "LEFT" } });
     // Logs out every device the student is logged in on.
@@ -52,8 +62,21 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
         ...(owes ? { duesAtTc: dues.due, duesMonths: dues.months.map((m) => m.title).join(", ") } : {}),
       },
     });
+    if (input.kind !== "TC") return { ok: true as const }; // a dropout or "other" gets no certificate
+    // T13.3: the transfer certificate, as it will be printed (kept even if the record changes)
+    const c = await writeCertificate(tx, schoolId, {
+      kind: "TC", studentId, name: s.nameBn,
+      data: {
+        studentCode: s.studentCode, nameBn: s.nameBn, nameEn: s.nameEn,
+        fatherName: s.fatherName, motherName: s.motherName, fatherNameEn: s.fatherNameEn, motherNameEn: s.motherNameEn,
+        dateOfBirth: ymdOf(s.dateOfBirth), admissionDate: ymdOf(s.admissionDate), leftOn: input.leftOn, reason: input.reason, conduct: input.conduct || null,
+        class: e ? { nameBn: e.class.nameBn, nameEn: e.class.nameEn } : null, section: e?.section.name ?? null, roll: e?.roll ?? null,
+        group: e?.group ? { nameBn: e.group.nameBn, nameEn: e.group.nameEn } : null, session: e?.session.name ?? null,
+        duesCleared: !owes,
+      },
+    }, actorId, now);
+    return { ok: true as const, certificateId: c.id };
   });
-  return { ok: true };
 }
 
 /** Takes back a TC given by mistake: the student studies again, in the same section and roll. */
@@ -72,9 +95,13 @@ export async function undoTc(sdb: SchoolDb, schoolId: number, studentId: number,
     if (seated >= e.section.capacity) return fail("form", `sectionFull:${e.section.capacity}`);
   }
 
+  // T13.3: the TC's certificate stops being valid (cancelled, never deleted)
+  const tc = await sdb.certificate.findFirst({ where: { studentId, kind: "TC", status: "ISSUED" }, orderBy: { id: "desc" }, select: { id: true, number: true } });
+
   await sdb.$transaction(async (tx) => {
     await tx.student.update({ where: { id: studentId }, data: { status: "ACTIVE", leftAt: null, leftReason: null, leftKind: null } });
     if (reopen) await tx.enrollment.update({ where: { id: e.id }, data: { status: "ACTIVE" } });
+    if (tc) await markCancelled(tx, schoolId, tc, "টিসি ফিরিয়ে নেওয়া হয়েছে (আবার পড়ছে)", actorId, now);
     await audit(tx, {
       schoolId, userId: actorId, action: "TC_UNDO", entity: "Student", entityId: studentId,
       before: { status: "LEFT", kind: s.leftKind, leftOn: s.leftAt ? ymdOf(s.leftAt) : null, reason: s.leftReason },

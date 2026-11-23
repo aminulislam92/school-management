@@ -99,7 +99,9 @@
       "superSettings": "Platform settings",
       "boardExams": "Board exams (irregular)",
       "leave": "Leave",
-      "studentLeave": "Student leave"
+      "studentLeave": "Student leave",
+      "certificates": "Certificate register",
+      "superUsers": "Find users"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -169,11 +171,11 @@
   },
   "forgotPassword": {
     "title": "Forgot your password?",
-    "description": "Enter your email, mobile number or Student ID. We'll send a 6-digit code.",
+    "description": "Enter your email, mobile number or Student ID. We'll send a 6-digit code to your email or mobile (SMS).",
     "identifier": "Email, mobile number or Student ID",
     "sendCode": "Send code",
     "sending": "Sending...",
-    "codeSent": "If this account exists, a code was sent for \"{identifier}\". It is valid for 10 minutes.",
+    "codeSent": "If this account exists, a code was sent for \"{identifier}\". It is valid for {minutes, plural, one {# minute} other {# minutes}}.",
     "code": "6-digit code",
     "setPassword": "Save new password",
     "startOver": "Start over",
@@ -386,7 +388,8 @@
       "CREATE": "School created",
       "OTHER": "Change"
     },
-    "noHistory": "No changes yet."
+    "noHistory": "No changes yet.",
+    "usersLink": "Users and admins"
   },
   "subs": {
     "plan": "Plan",
@@ -559,7 +562,9 @@
     "smsOnLeaveRequest": "Staff leave applications, and the answer",
     "smsOnLeaveRequestHint": "SMS to the admins when someone applies, and to that person when it is approved or declined (between 9 am and 9 pm; uses credits).",
     "smsOnStudentLeave": "Student leave applications, and the answer",
-    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits)."
+    "smsOnStudentLeaveHint": "SMS to the class teacher (no class teacher: the admins) when a guardian applies, and to the guardian when it is approved or declined (between 9 am and 9 pm; uses credits).",
+    "smsOnProfileChange": "SMS on profile change requests and bank account changes",
+    "smsOnProfileChangeHint": "To admins when a teacher/staff member asks to change their details, to them when it is decided. When the salary account changes: to them and every admin."
   },
   "settingsTabs": {
     "label": "Settings",
@@ -567,7 +572,8 @@
     "general": "General",
     "lateFees": "Late fees",
     "website": "Website",
-    "payments": "Online payments"
+    "payments": "Online payments",
+    "certificates": "Certificates"
   },
   "sessions": {
     "title": "Academic sessions",
@@ -1219,7 +1225,9 @@
     "guardianTitle": "Guardian",
     "extraGuardian": "Another guardian",
     "postOfficeShort": "Post office",
-    "printForm": "Print admission form (PDF)"
+    "printForm": "Print admission form (PDF)",
+    "electivesFull": "That's the number of subjects: untick one to take another.",
+    "electivesLocked": "The greyed subjects can't go with this choice (the 4th-subject rules)."
   },
   "studentsPage": {
     "title": "Students",
@@ -1358,7 +1366,13 @@
       "OPTIONAL": "elective",
       "FOURTH": "4th"
     },
-    "admissionForm": "Admission form"
+    "admissionForm": "Admission form",
+    "giveTestimonial": "Testimonial",
+    "certificates": "Certificates",
+    "certificatePrint": "Print",
+    "certificateCancelled": "Cancelled (printed with \"cancelled\")",
+    "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below.",
+    "giveAttestation": "Studying / character"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1496,7 +1510,10 @@
       "TC": "Gets a TC (transfer certificate).",
       "DROPOUT": "No TC; counted apart as a dropout in reports.",
       "OTHER": "No TC."
-    }
+    },
+    "conduct": "Conduct (printed on the certificate)",
+    "conductHint": "good",
+    "certificateNote": "Saving puts the transfer certificate in the register with a number; print it from the profile (it carries a QR to check it)."
   },
   "tcErrors": {
     "leftOn": "Enter a valid date.",
@@ -1509,7 +1526,8 @@
     "sectionFull": "The section is full now ({n, number} seats). Add seats or move them to another section first.",
     "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade.",
     "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway.",
-    "kind": "Choose how they leave."
+    "kind": "Choose how they leave.",
+    "conduct": "Keep the conduct under 60 characters."
   },
   "studentExport": {
     "sheet": "Students",
@@ -1614,7 +1632,9 @@
     "subjectsOf": "Subjects",
     "attendance": "Staff attendance",
     "importCsv": "Add from CSV",
-    "leaveRegister": "Leave register"
+    "leaveRegister": "Leave register",
+    "idCardsTeachers": "Teachers' ID cards",
+    "idCardsStaff": "Staff ID cards"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1706,6 +1726,7 @@
     "kind": "Kind",
     "kinds": {
       "all": "Everyone",
+      "admin": "Admins",
       "staff": "Staff",
       "student": "Students",
       "guardian": "Guardians"
@@ -1755,7 +1776,15 @@
     "notFound": "Not found.",
     "useOwnPage": "To change your own password, use “Change password” in the top menu.",
     "inactive": "A switched-off login can't get a new password. Switch it on first.",
-    "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password."
+    "otpOnly": "Guardians log in with a code sent to their phone (OTP); they have no password.",
+    "reauth": "First confirm with your password above (it lasts 10 minutes).",
+    "notStaff": "Only a staff login can be made an admin.",
+    "noRoleLeft": "That is their only role; without it the login could do nothing.",
+    "email": "Enter a valid email.",
+    "phone": "Enter a valid mobile number.",
+    "required": "An email or a mobile — at least one.",
+    "taken": "Another login of this school uses this email or mobile.",
+    "name": "Enter a name (up to 80 characters)."
   },
   "teachersPage": {
     "title": "Teacher assignments",
@@ -3661,7 +3690,11 @@
       "LEAVE_DECLINED": "Leave declined (to the staff member)",
       "STUDENT_LEAVE_REQUEST": "Student leave application (to the class teacher)",
       "STUDENT_LEAVE_APPROVED": "Student leave approved (to the guardian)",
-      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)"
+      "STUDENT_LEAVE_DECLINED": "Student leave declined (to the guardian)",
+      "PROFILE_REQUEST": "Profile change request (to admins)",
+      "PROFILE_APPROVED": "Profile change approved (to the staff member)",
+      "PROFILE_DECLINED": "Profile change declined (to the staff member)",
+      "BANK_CHANGED": "Salary bank account changed (to them and admins)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3677,7 +3710,11 @@
       "LEAVE_DECLINED": "To them, when the admin declines. The admin's reason goes in when there is one.",
       "STUDENT_LEAVE_REQUEST": "To the section's class teacher (or the admins when it has none), when a guardian applies in the portal.",
       "STUDENT_LEAVE_APPROVED": "To the guardian, when the leave is approved.",
-      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one."
+      "STUDENT_LEAVE_DECLINED": "To the guardian, when it is declined. The reason goes in when there is one.",
+      "PROFILE_REQUEST": "When a teacher or staff member asks to change their profile, to every admin.",
+      "PROFILE_APPROVED": "When the office approves, to the person who asked.",
+      "PROFILE_DECLINED": "When declined, to the person who asked, with the reason.",
+      "BANK_CHANGED": "When the account number is changed or removed, at once (even at night). Only its last 4 digits go."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3700,7 +3737,9 @@
       "leave_type": "Kind of leave",
       "from": "From",
       "to": "To",
-      "leave_days": "How many days (school days)"
+      "leave_days": "How many days (school days)",
+      "change": "What changes (address, training …)",
+      "account": "Last 4 digits of the account"
     },
     "errors": {
       "required": "Write the text.",
@@ -3718,8 +3757,8 @@
     "phoneHint": "The number you gave the school at admission.",
     "send": "Send code",
     "sending": "Sending…",
-    "sent": "If this number belongs to a guardian here, a 6-digit code was sent to {phone}. Valid for 5 minutes.",
-    "resent": "A new code was sent to {phone}. The old one no longer works.",
+    "sent": "If this number belongs to a guardian here, a 6-digit code was sent to {phone}. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
+    "resent": "A new code was sent to {phone}. The old one no longer works. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
     "code": "Code",
     "signIn": "Log in",
     "checking": "Checking…",
@@ -3739,7 +3778,8 @@
       "noSchool": "Log in from your school's address.",
       "schoolClosed": "This school's service is closed now.",
       "noPortal": "This school's plan has no parent and student portal. Please contact the school."
-    }
+    },
+    "resendIn": "Send again ({time})"
   },
   "notices": {
     "title": "Notices",
@@ -4041,7 +4081,10 @@
       "noLogin": "No login",
       "status": "Status",
       "active": "Active",
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "category": "Type",
+      "lastExam": "Latest degree",
+      "trainings": "Trainings"
     },
     "attendance": {
       "title": "Monthly attendance: {section}, {month}",
@@ -4424,7 +4467,7 @@
       "sms": "SMS to parents: absence, receipts, results, due reminders, notices.",
       "portal": "Parents' and students' own login: attendance, results, fees and notices on the phone.",
       "routine": "Class routines (stops a teacher being booked twice), the routine in the portal.",
-      "certificates": "Student ID card printing.",
+      "certificates": "ID cards for students, teachers and staff; transfer, testimonial and studying certificates — with a register and a QR check.",
       "admission": "Admission notices on the website, online applications, the application fee, lottery or test results."
     },
     "yourPlan": "Your plan: {plan}. It has:",
@@ -4573,10 +4616,20 @@
       "staff": "Staff",
       "all": "See all ({n, number})",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "subject": "Subject"
     },
     "committee": {
-      "title": "Managing committee"
+      "title": "Managing committee",
+      "window": {
+        "open": "Details of {name}",
+        "close": "Close",
+        "phone": "Mobile",
+        "presentAddress": "Present address",
+        "permanentAddress": "Permanent address",
+        "qualification": "Education",
+        "occupation": "Occupation"
+      }
     },
     "gallery": {
       "photos": "Photo gallery",
@@ -4596,6 +4649,17 @@
       "more": "See all",
       "prev": "Previous",
       "next": "Next"
+    },
+    "profile": {
+      "all": "All teachers and staff",
+      "mainSubject": "Main subject",
+      "since": "Joined here",
+      "teaching": "Teaching this year",
+      "education": "Education",
+      "training": "Training",
+      "experience": "Earlier work",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "now": "present"
     }
   },
   "websiteSettings": {
@@ -4635,7 +4699,8 @@
     "youtubeUrl": "YouTube channel link",
     "showStats": "Show the number of students, teachers and classes",
     "showTeachers": "Show teachers' and staff names and designations",
-    "showTeachersHint": "Phone numbers and photos are never shown.",
+    "showTeachersHint": "Choose for each person whether their photo and phone number are shown:",
+    "showTeachersLink": "teachers and staff page →",
     "save": "Save",
     "saving": "Saving...",
     "saved": "Saved.",
@@ -4689,13 +4754,16 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved ({n, number} changed).",
-      "empty": "No teachers or staff added yet."
+      "empty": "No teachers or staff added yet.",
+      "photosAll": "Show everyone's photo ({n, number})",
+      "photosNone": "None",
+      "photosHint": "Then press \"Save\". Someone without an uploaded photo shows \"—\"."
     },
     "committee": {
       "back": "Website settings",
       "title": "Managing committee on the website",
       "short": "Members' names, posts, photos, order",
-      "hint": "Shown on the home page and the \"Committee\" page, in this order. Photos are public (they are given for the website). Phone numbers show only when ticked.",
+      "hint": "Shown on the home page and the \"committee\" page, in this order. A card opens the member's details: photo, name, post, education, occupation; the phone number and addresses only when ticked. Photos are public (they are given for the website).",
       "heading": "Section heading",
       "headingPh": "Managing committee",
       "save": "Save",
@@ -4721,8 +4789,20 @@
         "name": "Enter the name (2–100 letters).",
         "post": "Enter the post, e.g. President.",
         "phone": "Enter a valid mobile number, e.g. 01712345678.",
-        "tooMany": "The list is full."
-      }
+        "tooMany": "The list is full.",
+        "qualification": "Keep the education under 120 characters",
+        "occupation": "Keep the occupation under 80 characters",
+        "address": "Keep the address under 300 characters"
+      },
+      "qualification": "Education",
+      "qualificationPh": "e.g. BA, MBA",
+      "occupation": "Occupation",
+      "occupationPh": "e.g. business",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "sameAddress": "Permanent address is the same",
+      "showAddress": "Show the addresses on the website",
+      "showAddressHint": "Addresses are personal: unticked, only the office sees them. Education and occupation are always shown."
     },
     "gallery": {
       "back": "Website settings",
@@ -5068,7 +5148,23 @@
     "docsNotSeen": "{n, number} required originals not seen yet — the child can't be admitted until they are.",
     "docSeenBy": "Original seen by {who}, {when}",
     "quotaTitle": "Quota and twin",
-    "selectedVia": "Got the seat: {how}"
+    "selectedVia": "Got the seat: {how}",
+    "subjects": {
+      "title": "Subjects (the parent's preference)",
+      "hint": "What the parent chose on the application; change it before admission if needed — the same rules, logged.",
+      "admitted": "Admitted: change the subjects on the student's profile or the section subject list now.",
+      "save": "Save subjects",
+      "saving": "Saving...",
+      "saved": "Subjects saved.",
+      "errors": {
+        "notFound": "Application not found.",
+        "admitted": "Already admitted; it can't be changed here any more.",
+        "noSubjects": "This class/group has no subjects to choose."
+      },
+      "dashTitle": "Subjects chosen (rejected not counted)",
+      "main": "Main",
+      "fourth": "4th"
+    }
   },
   "apply": {
     "backHome": "Home",
@@ -5155,7 +5251,9 @@
       "sscGpa": "GPA",
       "photo": "Student's photo",
       "guardianName": "Guardian's name",
-      "guardianLabel": "Relation to the child"
+      "guardianLabel": "Relation to the child",
+      "electiveSubjectIds": "Elective subjects",
+      "optionalSubjectId": "4th subject"
     },
     "errors": {
       "seatId": "Choose a class.",
@@ -5197,7 +5295,14 @@
       "postOffice": "Write the post office.",
       "postCode": "A post code has 4 digits.",
       "nidRequired": "Give the National ID number (10, 13 or 17 digits).",
-      "occupationRequired": "Choose the occupation."
+      "occupationRequired": "Choose the occupation.",
+      "subjectsRequired": "Choose the elective subjects.",
+      "subjectOffered": "That subject isn't offered to this class/group; choose from the list.",
+      "electiveCount": "Choose as many subjects as it says above.",
+      "fourthRequired": "Choose one of the subjects taken as the 4th subject.",
+      "fourthOnly": "A \"4th only\" subject (Agriculture, Home Science) must be the 4th subject.",
+      "fourthNotTaken": "The 4th subject must be one of those taken.",
+      "fourthNeeds": "With this 4th subject, the subject it needs as a main one (such as Biology) must be taken too."
     },
     "doneTitle": "Application submitted",
     "doneHint": "Write down the application number or print this page. Keep this page's link to check the status later.",
@@ -5465,6 +5570,18 @@
         "off": "This circular has no quotas.",
         "notFound": "Application not found."
       }
+    },
+    "subjects": {
+      "title": "Elective and 4th subjects",
+      "rule": "Choose {n, plural, one {# subject} other {# subjects}}.",
+      "ruleFourth": "Choose {n, plural, one {# subject} other {# subjects}}; one of them is the 4th subject.",
+      "free": "Tick the elective subjects the student will study.",
+      "fourthOnly": "4th only",
+      "full": "That's the number of subjects: untick one to take another.",
+      "locked": "The greyed subjects can't go with this choice (the 4th-subject rules).",
+      "fourth": "4th subject:",
+      "noFourth": "None",
+      "preference": "This is your preference; the school may change it before admission."
     }
   },
   "subjectImport": {
@@ -5626,7 +5743,7 @@
     "section": "Section",
     "admitting": "Admitting…",
     "admitAll": "Admit all into this section",
-    "admitAllHint": "In merit order, rolls after the section's last. Those who don't fit (another group's section, electives to pick, a guardian who isn't a parent) are listed: admit them with the form.",
+    "admitAllHint": "In merit order, rolls after the section's last; each in the subjects chosen on the application (or as the office changed them). Those who don't fit (another group's section, subjects that no longer fit the rules, a guardian who isn't a parent) are listed with the reason: admit them with the form.",
     "admittedN": "{n, number} admitted.",
     "useForm": "Admit with the form",
     "errors": {
@@ -5825,6 +5942,7 @@
     "hint": "Add teachers and staff from one file, with their logins if you like. You see what each line will do before adding.",
     "step1": "Download the sample and open it in Excel/Google Sheets; one person per line.",
     "step2": "name_en, designation and phone are needed; name_bn, email, joining_date (e.g. 2015-01-10 or 10/01/2015), qualification and index_no (MPO index) are optional.",
+    "stepProfile": "Profile columns can be added too (optional): father_name, mother_name, date_of_birth, gender (male/female), blood_group (e.g. B+), employment_type (permanent/temporary/part-time/guest), first_joining_date; for teachers mpo_date, ntrca_reg_no, ntrca_year. No NID, TIN or bank account from a file — type those on the profile.",
     "step3": "roles makes a login: teacher, class teacher, office staff, accountant (several: separate with ;). Empty = no login (give one later from the profile). The admin role can't come from a file.",
     "step4": "Save as \"CSV UTF-8\" (at most {max, number} lines at a time). A line whose mobile number is already a staff member is skipped; nothing is changed.",
     "save": "Add {n, number}",
@@ -5853,7 +5971,8 @@
       "adminRole": "The admin role can't come from a file — give it on the staff profile.",
       "dupPhone": "This mobile number is on line {line, number} too.",
       "dupEmail": "This e-mail is on line {line, number} too.",
-      "loginTaken": "Another login in the school uses this mobile/e-mail (e.g. a guardian): leave roles empty or use another number."
+      "loginTaken": "Another login in the school uses this mobile/e-mail (e.g. a guardian): leave roles empty or use another number.",
+      "profile": "{column}: {problem}"
     }
   },
   "superSettings": {
@@ -5889,6 +6008,81 @@
         "noteLong": "The text is longer than 200 characters.",
         "noteHtml": "The text can't contain < or >.",
         "until": "The time must be in the future, within 7 days."
+      }
+    },
+    "codes": {
+      "title": "Login and password codes",
+      "hint": "How many minutes a code sent by SMS or email stays valid. The same for every school.",
+      "minutes": "minutes",
+      "otp": {
+        "label": "Guardian login code (OTP)",
+        "hint": "{min, number} to {max, number} minutes (default {default, number})."
+      },
+      "reset": {
+        "label": "Password reset code",
+        "hint": "{min, number} to {max, number} minutes (default {default, number})."
+      },
+      "note": "A change applies to new codes only; codes already sent end at their own time. A long time gives more chances to guess a code; a very short one kills the code of an SMS that comes late.",
+      "error": "{what, select, otp {Login code} other {Reset code}}: enter whole minutes from {min, number} to {max, number}.",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "smtp": {
+      "title": "Email (SMTP)",
+      "hint": "The mail server password reset codes go through. Set here, it is used instead of .env's SMTP_*.",
+      "source": {
+        "db": "In use now: the server saved here.",
+        "env": "In use now: the server's .env ({host}). Save one here to use it instead.",
+        "off": "Email is off: no mail server is set, codes go by SMS only."
+      },
+      "lastTestOk": "Last test ({at}): the email went ✓",
+      "lastTestFailed": "Last test ({at}): the email didn't go",
+      "unreadable": "The saved password can't be read (did the server's SECRET_BOX_KEY change?). Type it again and save; until then email is off.",
+      "host": "Server (host)",
+      "port": "Port",
+      "security": "Connection",
+      "securities": {
+        "auto": "Auto (465 = TLS, else STARTTLS)",
+        "tls": "TLS (usually 465)",
+        "starttls": "STARTTLS (usually 587)"
+      },
+      "user": "Login (username)",
+      "password": "Password / SMTP key",
+      "passwordSaved": "Saved ✓ (never shown)",
+      "passwordNone": "Not given yet",
+      "passwordKeep": "Leave it empty to keep the saved one; type a new one to change it. Stored encrypted, never shown.",
+      "passwordHint": "Stored encrypted, never shown.",
+      "from": "Sender address",
+      "fromHint": "An address on a domain verified with the mail service, e.g. no-reply@your-domain.",
+      "fromName": "Sender name (main site)",
+      "fromNameHint": "A school's users see the school's name as the sender.",
+      "help": "Brevo: smtp-relay.brevo.com, 587, STARTTLS. Gmail: smtp.gmail.com, 587 (needs an App Password). cPanel: mail.your-domain, 465, TLS.",
+      "save": "Save",
+      "saved": "Saved",
+      "test": "Send a test email ({to})",
+      "testing": "Sending…",
+      "testSent": "A test email was sent to {to}. Check the inbox (and spam).",
+      "clear": "Remove the setting here",
+      "noEmail": "Your account has no email, so no test email can be sent.",
+      "errors": {
+        "host": "Enter the server's name (e.g. smtp-relay.brevo.com). This server or its private network won't do.",
+        "port": "A port from 1 to 65535.",
+        "security": "Choose the connection.",
+        "user": "The login is too long.",
+        "password": "The password is too long or has a line break.",
+        "from": "Enter a valid sender email address.",
+        "fromName": "A name up to 60 characters, without < > \".",
+        "key": "SECRET_BOX_KEY in the server's .env isn't right, so the password couldn't be encrypted. Fix it and try again."
+      },
+      "testErrors": {
+        "off": "No mail server is set.",
+        "auth": "Wrong login or password (the mail server refused it).",
+        "connect": "Couldn't reach the mail server: check the host, port and connection.",
+        "refused": "The mail server wouldn't send it (is the sender address verified?).",
+        "blocked": "This host points into the server's own network, so it was blocked.",
+        "other": "The email didn't go. See the [email] line in the server log.",
+        "noEmail": "Your account has no email.",
+        "tooMany": "No more than 5 test emails in 10 minutes. Try again a little later."
       }
     }
   },
@@ -6219,7 +6413,9 @@
     "feePaid": "{amount} · paid ({method})",
     "feeWaiting": "{amount} · waiting to be checked ({method})",
     "feeDue": "{amount} · not paid yet",
-    "noEngine": "The PDF can't be made right now."
+    "noEngine": "The PDF can't be made right now.",
+    "subjects": "Elective subjects",
+    "fourthSubject": "4th subject"
   },
   "boardExams": {
     "title": "Board exams: irregular candidates",
@@ -6978,5 +7174,877 @@
     "cancel": "Cancel",
     "over": "This payment is over.",
     "how": "A pretend Sonali Payment Gateway (development only). A button sends you back to our site as SPG would."
+  },
+  "staffProfile": {
+    "tabs": {
+      "label": "Profile parts",
+      "overview": "Overview",
+      "personal": "Personal",
+      "job": "Job",
+      "education": "Education",
+      "training": "Training",
+      "experience": "Experience",
+      "bank": "Bank",
+      "documents": "Papers"
+    },
+    "category": {
+      "TEACHER": "Teacher",
+      "STAFF": "Staff"
+    },
+    "pick": "— Pick —",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "unchanged": "Nothing changed.",
+    "add": "Add",
+    "change": "Change",
+    "remove": "Remove",
+    "removeSure": "Yes, remove",
+    "cancel": "No",
+    "f": {
+      "fatherName": "Father's name",
+      "motherName": "Mother's name",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "religion": "Religion",
+      "bloodGroup": "Blood group",
+      "maritalStatus": "Marital status",
+      "nid": "National ID (NID)",
+      "tin": "e-TIN",
+      "emergencyName": "Emergency contact: name",
+      "emergencyRelation": "Relation",
+      "emergencyPhone": "Mobile",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "employmentType": "Employment",
+      "firstJoiningDate": "First joined any job",
+      "retirementDate": "Retirement date (by hand)",
+      "mainSubjectId": "Main subject",
+      "mpo": "Under MPO",
+      "mpoDate": "MPO since",
+      "ntrcaRegNo": "NTRCA registration / roll no.",
+      "ntrcaYear": "NTRCA certificate year",
+      "ntrcaSubject": "NTRCA subject",
+      "bankName": "Bank",
+      "bankBranch": "Branch",
+      "bankRouting": "Routing number (9 digits)",
+      "bankAccountName": "Account name",
+      "bankAccountNo": "Account number",
+      "exam": "Exam / degree",
+      "institution": "Board / university / institution",
+      "subject": "Group / subject",
+      "year": "Year passed",
+      "resultKind": "Result type",
+      "result": "Result",
+      "outOf": "CGPA out of",
+      "title": "Training",
+      "organizer": "Organizer",
+      "days": "Days (when the dates aren't known)",
+      "fromDate": "From",
+      "toDate": "To",
+      "designation": "Designation",
+      "joiningDate": "Joining date",
+      "phone": "Mobile (also the login)",
+      "email": "E-mail"
+    },
+    "genders": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "religions": {
+      "ISLAM": "Islam",
+      "HINDU": "Hindu",
+      "BUDDHIST": "Buddhist",
+      "CHRISTIAN": "Christian",
+      "OTHER": "Other"
+    },
+    "marital": {
+      "SINGLE": "Single",
+      "MARRIED": "Married",
+      "WIDOWED": "Widowed",
+      "DIVORCED": "Divorced"
+    },
+    "employment": {
+      "PERMANENT": "Permanent",
+      "TEMPORARY": "Temporary",
+      "PART_TIME": "Part-time",
+      "GUEST": "Guest"
+    },
+    "resultKinds": {
+      "DIVISION": "Division",
+      "CLASS": "Class",
+      "GPA": "GPA (of 5)",
+      "CGPA": "CGPA",
+      "OTHER": "As written"
+    },
+    "nidHint": "10, 13 or 17 digits",
+    "tinHint": "12 digits",
+    "addressLineAuto": "The picked address is written as one line",
+    "addressByHand": "Not in the list? Write it",
+    "addressByHandHint": "Village, post office, upazila, district",
+    "sameAddress": "Permanent address is the present one",
+    "retirementHint": "Empty = 60 years after the date of birth.",
+    "teacherOnly": "Teachers only",
+    "ntrcaHint": "As on the certificate",
+    "accountKept": "Saved ({masked}); type a new number to change it",
+    "clearAccount": "Remove the account number",
+    "bankHint": "The account number is kept secret: pages show its last 4 digits, and the audit log never has the whole number.",
+    "reveal": "Show the whole number",
+    "revealHint": "Showing it is written in the audit log.",
+    "institutionHint": "e.g. Dhaka Board, University of Dhaka",
+    "organizerHint": "e.g. NAEM, a2i, DSHE",
+    "outOfN": "Out of {n, number}",
+    "none": {
+      "education": "No exams yet.",
+      "training": "No trainings yet.",
+      "experience": "No earlier jobs yet."
+    },
+    "addRow": {
+      "education": "Add an exam",
+      "training": "Add a training",
+      "experience": "Add an earlier job"
+    },
+    "personalTitle": "Personal",
+    "contactTitle": "Emergency contact",
+    "addressTitle": "Addresses",
+    "jobTitle": "Job",
+    "jobHint": "Designation, the day they joined this school, index number and grade are in \"Details\" on the overview.",
+    "bankTitle": "Salary bank account",
+    "bankOffice": "Only the office can change it; staff can't even ask to.",
+    "educationTitle": "Education",
+    "educationHint": "Every exam from SSC on, one per line; B.Ed / M.Ed too.",
+    "trainingTitle": "Training",
+    "trainingHint": "Subject-based, ICT, CPD… one per line.",
+    "experienceTitle": "Earlier jobs",
+    "experienceHint": "Jobs before this school.",
+    "divisionN": "Division {n, number}",
+    "classN": "Class {n, number}",
+    "tillNow": "till now",
+    "daysN": "{n, number} days",
+    "summaryTitle": "Summary",
+    "age": "Age",
+    "years": "{n, number} years",
+    "service": "Service",
+    "span": "{y, number} years {m, number} months",
+    "retirement": "Retirement",
+    "retired": "past the retirement date",
+    "left": "{y, number} years {m, number} months left",
+    "mpoSince": "Yes, since {date}",
+    "yes": "Yes",
+    "no": "No",
+    "fillPersonal": "Add the date of birth under \"Personal\" to see age and retirement.",
+    "errors": {
+      "name": "Keep the name within 100 letters.",
+      "date": "The date isn't right.",
+      "gender": "Pick the gender.",
+      "religion": "Pick the religion.",
+      "bloodGroup": "Pick the blood group.",
+      "maritalStatus": "Pick the marital status.",
+      "nid": "An NID has 10, 13 or 17 digits.",
+      "tin": "An e-TIN has 12 digits.",
+      "phone": "A mobile number (01XXXXXXXXX).",
+      "relation": "Keep the relation within 50 letters.",
+      "emergencyBoth": "Give both the emergency contact's name and mobile.",
+      "address": "Keep the address within 300 letters.",
+      "employmentType": "Pick the employment.",
+      "mainSubject": "Pick one of this school's subjects.",
+      "year": "The year isn't right.",
+      "ntrcaRegNo": "4–30 letters or digits.",
+      "subject": "Keep it within 80 letters.",
+      "tooYoung": "That date of birth makes them under 16.",
+      "future": "Can't be in the future.",
+      "beforeWorkAge": "Can't be before they were 16.",
+      "afterJoining": "First joining can't be after joining this school.",
+      "beforeFirstJob": "Can't be before their first job.",
+      "beforeJoining": "Can't be before joining this school.",
+      "notMpo": "Tick MPO, or leave its date empty.",
+      "bankName": "Keep the bank's name within 80 letters.",
+      "bankBranch": "Keep the branch within 80 letters.",
+      "routing": "A routing number has 9 digits.",
+      "accountNo": "8–20 digits.",
+      "required": "This is needed.",
+      "exam": "Write the exam or degree.",
+      "institution": "Write the institution.",
+      "resultKind": "Pick the result type.",
+      "result": "Write the result (within 20 letters).",
+      "division": "Write 1, 2 or 3.",
+      "gpa": "GPA is 1.00 to 5.00.",
+      "cgpa": "CGPA above 0, not above its full scale.",
+      "outOf": "Pick CGPA out of 4 or 5.",
+      "title": "Write the training's name.",
+      "organizer": "Keep it within 150 letters.",
+      "days": "1 to 3650 days.",
+      "beforeFrom": "The end can't be before the start.",
+      "designation": "Write the designation.",
+      "notFound": "Not found.",
+      "tooMany": "At most 30 lines here.",
+      "email": "Enter a valid e-mail",
+      "same": "Nothing has changed",
+      "rowGone": "This line no longer exists — decline the request",
+      "changed": "The details changed after the request; it no longer applies — decline it",
+      "phoneTaken": "Someone else logs in with this mobile number",
+      "emailTaken": "Someone else logs in with this e-mail",
+      "reason": "Write the reason for declining (at least 3 letters)",
+      "noStaff": "Your login has no staff profile",
+      "tooManyAsks": "At most 10 requests can wait at once — let the office decide the earlier ones."
+    },
+    "docs": {
+      "cardTitle": "Papers",
+      "cardHint": "Certificates, marksheets, NID, appointment letter, MPO papers, NTRCA certificate — a photo or scan, or a PDF. The files are private: only those allowed can open them, and a link stops working after a while.",
+      "none": "No papers yet.",
+      "full": "At most 30 papers; remove one to add another.",
+      "kind": "Kind of paper",
+      "pick": "— Pick —",
+      "title": "Name (optional)",
+      "titleHint": "e.g. SSC certificate",
+      "file": "File",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "added": "Added.",
+      "hint": "A photo (JPG, PNG, WebP) or a PDF, up to {mb, number} MB",
+      "image": "Image",
+      "kinds": {
+        "CERTIFICATE": "Certificate / marksheet",
+        "NID": "National ID",
+        "APPOINTMENT": "Appointment / joining letter",
+        "MPO": "MPO papers",
+        "NTRCA": "NTRCA certificate",
+        "OTHER": "Other"
+      },
+      "errors": {
+        "empty": "Pick a file.",
+        "tooBig": "The file is over 5 MB.",
+        "type": "Only a photo (JPG, PNG, WebP) or a PDF.",
+        "kind": "Pick the kind of paper.",
+        "title": "Keep the name within 120 letters.",
+        "tooMany": "At most 30 papers.",
+        "notFound": "Not found.",
+        "forbidden": "Not allowed.",
+        "login": "Log in again.",
+        "readOnly": "View only now (subscription): nothing is saved.",
+        "badRequest": "Bad request.",
+        "noFile": "Pick a file.",
+        "failed": "Not uploaded; try again."
+      }
+    },
+    "pdsPdf": "PDS (PDF)",
+    "requested": "Request sent to the office",
+    "ask": "Send to the office",
+    "askRemove": "Yes, ask to remove",
+    "idCard": "ID card",
+    "certificate": "Certificate"
+  },
+  "staffPds": {
+    "title": "Personal Data Sheet (PDS)",
+    "photo": "Photo",
+    "part": {
+      "personal": "1. Personal",
+      "job": "2. Job",
+      "education": "3. Education",
+      "training": "4. Training",
+      "experience": "5. Earlier jobs",
+      "bank": "6. Salary bank account"
+    },
+    "f": {
+      "name": "Name",
+      "designation": "Designation",
+      "phone": "Mobile",
+      "email": "E-mail",
+      "indexNo": "Index number",
+      "grade": "Grade",
+      "joiningDate": "Joined this institution"
+    },
+    "emergency": "Emergency contact",
+    "leftLabel": "Until retirement",
+    "ntrca": "NTRCA certificate (year, subject)",
+    "teaching": "This session",
+    "classTeacherOf": "Class teacher",
+    "period": "Period",
+    "declaration": "I declare that all the information above is true and correct.",
+    "staffSign": "Signature of the teacher / staff member, and date",
+    "headSign": "Signature and seal of the head of the institution",
+    "printed": "Printed",
+    "noEngine": "This server can't make PDFs yet."
+  },
+  "staffChanges": {
+    "what": {
+      "CONTACT": "Contact details",
+      "ADDRESS": "Address",
+      "EDUCATION": "Education",
+      "TRAINING": "Training"
+    },
+    "op": {
+      "set": "change",
+      "add": "new",
+      "edit": "change",
+      "remove": "remove"
+    },
+    "k": {
+      "phone": "Mobile",
+      "email": "E-mail",
+      "emergency": "Emergency contact",
+      "presentAddress": "Present address",
+      "permanentAddress": "Permanent address",
+      "exam": "Exam",
+      "institution": "Institution",
+      "subject": "Subject/group",
+      "year": "Year passed",
+      "result": "Result",
+      "title": "Training",
+      "organizer": "Organizer",
+      "fromDate": "From",
+      "toDate": "To",
+      "days": "Days"
+    },
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "before": "Now",
+    "after": "Asked for",
+    "removed": "To remove",
+    "approve": "Approve",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHint": "Reason for declining (goes in the SMS)",
+    "withdraw": "Withdraw",
+    "declinedBecause": "Declined: {note}",
+    "officeTitle": "Profile change requests",
+    "officeHint": "Teachers and staff asked to change their contact, addresses, education and training. Approving puts it in their profile.",
+    "noneWaiting": "No requests waiting.",
+    "decidedTitle": "Recently decided",
+    "link": "Change requests ({n, number})",
+    "dashboard": "{n, plural, one {# profile change request} other {# profile change requests}} waiting"
+  },
+  "myProfile": {
+    "title": "My profile",
+    "noStaff": "No teacher/staff profile is linked to your login. Please contact the office.",
+    "keptTitle": "Office record",
+    "keptHint": "The office changes these (the bank account too). Tell the office if something is wrong.",
+    "requestsTitle": "My requests",
+    "askHint": "Changes below are not saved directly: they go to the office as a request; you get an SMS when it is decided.",
+    "menuItem": "My profile"
+  },
+  "staffIdCard": {
+    "teacherTitle": "Teacher ID card",
+    "staffTitle": "Staff ID card",
+    "designation": "Designation",
+    "cardNo": "ID no.",
+    "indexNo": "Index no.",
+    "subject": "Subject",
+    "blood": "Blood group",
+    "joined": "Joined",
+    "headTeacher": "Head teacher",
+    "issued": "Issued",
+    "info": "Details",
+    "dateOfBirth": "Date of birth",
+    "mobile": "Mobile",
+    "emergency": "Emergency",
+    "address": "Address",
+    "ifFound": "If found, please return this card to the address below.",
+    "phone": "Phone",
+    "none": "No working teacher or staff member for this choice.",
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file."
+  },
+  "certificateCheck": {
+    "title": "Certificate check",
+    "validTitle": "The certificate is genuine",
+    "valid": "This certificate is in the school's register and valid.",
+    "cancelledTitle": "The certificate is cancelled",
+    "cancelled": "This certificate was cancelled on {date}. It is no longer valid.",
+    "unknownTitle": "No such certificate",
+    "unknown": "No certificate with this link is in this school's register. It may be forged — please contact the school office.",
+    "kind": "Kind",
+    "number": "Number",
+    "name": "Issued to",
+    "issued": "Issued on",
+    "note": "Compare with the paper: the number, name and date here must match it."
+  },
+  "certificates": {
+    "kinds": {
+      "TC": "Transfer certificate (TC)",
+      "TESTIMONIAL": "Testimonial",
+      "STUDYING": "Studying certificate",
+      "CHARACTER": "Character certificate",
+      "STAFF_EXPERIENCE": "Experience certificate",
+      "STAFF_SERVICE": "Service certificate"
+    }
+  },
+  "certificatePdf": {
+    "number": "Ref. no.",
+    "date": "Date",
+    "studentId": "ID",
+    "session": "Session",
+    "class": "Class",
+    "group": "Group",
+    "nameOther": "Name in Bangla",
+    "scan": "Scan to check",
+    "headTeacher": "Head teacher",
+    "duplicateMark": "DUPLICATE",
+    "cancelledMark": "CANCELLED",
+    "noEngine": "No Chrome/Edge/Chromium was found on this server to make PDFs. Install Chrome or Edge, or set CHROME_PATH in the .env file.",
+    "tc": {
+      "title": "Transfer Certificate",
+      "subtitle": "ছাড়পত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, studied in class {class}, section {section}, roll no. {roll}, session {session}, at this institution. They were admitted on {admitted} and left on {left}. Reason for leaving: {reason}. Their conduct while here was {conduct}.",
+      "conductDefault": "good",
+      "duesCleared": "Nothing is owed to the institution.",
+      "wish": "I wish them every success in life."
+    },
+    "exam": "Exam",
+    "board": "Board",
+    "roll": "Roll no.",
+    "regNo": "Registration no.",
+    "exams": {
+      "SSC": "Secondary School Certificate (SSC)",
+      "HSC": "Higher Secondary Certificate (HSC)",
+      "DAKHIL": "Dakhil",
+      "ALIM": "Alim"
+    },
+    "boards": {
+      "Dhaka": "Dhaka",
+      "Rajshahi": "Rajshahi",
+      "Cumilla": "Cumilla",
+      "Jashore": "Jashore",
+      "Chattogram": "Chattogram",
+      "Barishal": "Barishal",
+      "Sylhet": "Sylhet",
+      "Dinajpur": "Dinajpur",
+      "Mymensingh": "Mymensingh",
+      "Madrasah": "Madrasah",
+      "Technical": "Technical"
+    },
+    "testimonial": {
+      "title": "Testimonial",
+      "subtitle": "প্রশংসাপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, passed the {exam} examination of {year} from this institution under the {board} Board in the {group} group, with GPA {gpa}. Roll no. {roll}, registration no. {reg}, session {session}. To my knowledge they took no part in any activity against the state or society. Their conduct while here was {conduct}."
+    },
+    "studying": {
+      "title": "Studying Certificate",
+      "subtitle": "প্রত্যয়নপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a regular student of class {class}, section {section}, session {session}, at this institution. Roll no. {roll}, ID {code}. To my knowledge their conduct is {conduct}."
+    },
+    "character": {
+      "title": "Character Certificate",
+      "subtitle": "চারিত্রিক সনদপত্র",
+      "textNow": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a student of class {class} ({session}) at this institution, roll no. {roll}. To my knowledge they take no part in any activity against the state or society; their conduct is {conduct}.",
+      "textBefore": "This is to certify that {name}, father: {father}, mother: {mother}, date of birth: {dob}, is a former student of this institution, last in class {class} in session {session}. To my knowledge they took no part in any activity against the state or society; their conduct while here was {conduct}."
+    },
+    "purpose": "Purpose: {purpose}.",
+    "staffExperience": {
+      "title": "Experience Certificate",
+      "subtitle": "অভিজ্ঞতা সনদ",
+      "textNow": "This is to certify that {name}, father: {father}, mother: {mother}, has been working at this institution as {type} {designation} since {joined}. Up to today, their service here is {length}.",
+      "textBefore": "This is to certify that {name}, father: {father}, mother: {mother}, worked at this institution as {type} {designation} from {joined} to {until}. Their service here was {length}."
+    },
+    "staffService": {
+      "title": "Service Certificate",
+      "subtitle": "চাকরির প্রত্যয়নপত্র",
+      "text": "This is to certify that {name}, father: {father}, mother: {mother}, has been working at this institution as {type} {designation} since {joined}."
+    },
+    "staff": {
+      "length": "{years, plural, one {# year} other {# years}} {months, plural, one {# month} other {# months}}",
+      "subject": "They teach {subject}.",
+      "index": "Their MPO index number is {index}.",
+      "conduct": "Their conduct and work during service have been {conduct}.",
+      "conductDefault": "satisfactory",
+      "wish": "I wish them every success.",
+      "designation": "Designation",
+      "type": "Employment",
+      "joined": "Joined",
+      "until": "Last working day",
+      "lengthNow": "Length of service",
+      "dob": "Date of birth",
+      "indexNo": "Index no."
+    },
+    "employment": {
+      "PERMANENT": "permanent",
+      "TEMPORARY": "temporary",
+      "PART_TIME": "part-time",
+      "GUEST": "guest",
+      "none": "regular"
+    }
+  },
+  "testimonialPage": {
+    "back": "Back to the profile",
+    "title": "{name}: testimonial",
+    "note": "Saving puts the testimonial in the register with a number; print it from the profile's \"Certificates\" row (it carries a QR to check it). If it is wrong, an admin can cancel it and give a new one.",
+    "pick": "Choose",
+    "submit": "Save the testimonial",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "groupHint": "e.g. Science",
+    "conductHint": "good",
+    "f": {
+      "exam": "Exam",
+      "year": "Year passed",
+      "board": "Education board",
+      "session": "Session (registration)",
+      "roll": "Roll no.",
+      "regNo": "Registration no.",
+      "group": "Group",
+      "gpa": "GPA",
+      "conduct": "Conduct"
+    },
+    "exams": {
+      "SSC": "SSC",
+      "HSC": "HSC",
+      "DAKHIL": "Dakhil",
+      "ALIM": "Alim"
+    },
+    "errors": {
+      "exam": "Choose the exam.",
+      "year": "Enter the year passed (1980 to this year).",
+      "board": "Choose the board.",
+      "roll": "The roll is 4–10 digits.",
+      "regNo": "The registration is 4–12 digits.",
+      "session": "Write the session like 2022-23.",
+      "group": "Write the group.",
+      "gpa": "GPA is 1.00 to 5.00.",
+      "conduct": "Keep the conduct under 60 characters.",
+      "notFound": "Student not found.",
+      "wrongPerson": "This certificate isn't for this student."
+    }
+  },
+  "attestationPage": {
+    "back": "Back to the profile",
+    "title": "{name}: studying / character certificate",
+    "roll": "Roll",
+    "kind": "Which certificate",
+    "kinds": {
+      "STUDYING": "Studying certificate (studying now)",
+      "CHARACTER": "Character certificate"
+    },
+    "hints": {
+      "STUDYING": "Studying here now — class, section, roll and session come from the record.",
+      "CHARACTER": "The head's certificate of the student's conduct."
+    },
+    "notStudyingHint": "This student isn't studying now, so only a character certificate can be given (as a former student).",
+    "purpose": "What for (optional)",
+    "purposeHint": "e.g. opening a bank account",
+    "conduct": "Conduct",
+    "conductHint": "good",
+    "submit": "Save the certificate",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "note": "Everything comes from the student's record; correct the profile first if something is wrong. Saving puts it in the register with a number; print it from the profile's \"Certificates\" row.",
+    "errors": {
+      "kind": "Choose the kind.",
+      "purpose": "Keep it under 100 characters.",
+      "conduct": "Keep the conduct under 60 characters.",
+      "notFound": "Student not found.",
+      "notStudying": "This student isn't studying now: no studying certificate.",
+      "wrongPerson": "This certificate isn't for this student."
+    }
+  },
+  "staffCertificatePage": {
+    "back": "Back to the profile",
+    "title": "{name}: experience / service certificate",
+    "joined": "joined",
+    "inactive": "no longer working",
+    "saved": "The certificate is saved; print it from the list below.",
+    "given": "Certificates given",
+    "cancelled": "cancelled",
+    "kind": "Which certificate",
+    "kinds": {
+      "STAFF_EXPERIENCE": "Experience certificate",
+      "STAFF_SERVICE": "Service certificate"
+    },
+    "hints": {
+      "STAFF_EXPERIENCE": "With the length of service from the joining date to today.",
+      "STAFF_SERVICE": "Working at this institution now — for a bank, a visa and the like."
+    },
+    "inactiveHint": "They no longer work here, so only an experience certificate can be given: enter the last working day.",
+    "until": "Last working day",
+    "untilHint": "The day they last worked here; the length of service is counted to it.",
+    "conduct": "Conduct and work",
+    "conductHint": "satisfactory",
+    "purpose": "What it is for (optional)",
+    "purposeHint": "e.g. a new job application",
+    "submit": "Save the certificate",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "note": "Name, parents, designation, employment type, joining date, subject and index come from the profile; fix the profile first if something is wrong. Once saved, the certificate is in the register with its number.",
+    "errors": {
+      "kind": "Choose the kind of certificate.",
+      "until": "The last working day can't be before joining or in the future.",
+      "untilNeeded": "Enter the last working day.",
+      "purpose": "Keep it within 100 characters.",
+      "conduct": "Keep it within 60 characters.",
+      "notFound": "Staff member not found.",
+      "noJoining": "The profile has no joining date: add it on the \"Job\" tab first.",
+      "notWorking": "They no longer work here: a service certificate can't be given.",
+      "wrongPerson": "This certificate isn't for this person."
+    }
+  },
+  "certificateSettings": {
+    "title": "Certificate wording and numbers",
+    "hint": "Make each certificate's main sentence, the number's first part and the letterhead your own. Left empty, the default wording is used.",
+    "letterhead": "Letterhead and signature",
+    "letterheadHint": "Change the logo and the head teacher's signature image on the <link>school profile</link>. Here: a line under the name and who signs (designation).",
+    "fields": {
+      "noteBn": "Line under the name (Bangla)",
+      "noteEn": "Line under the name (English)",
+      "signerBn": "Signer's designation (Bangla)",
+      "signerEn": "Signer's designation (English)"
+    },
+    "placeholders": {
+      "noteBn": "যেমন: স্থাপিত: ১৯৬৮ খ্রি.",
+      "noteEn": "e.g. Estd. 1968",
+      "signerBn": "প্রধান শিক্ষক",
+      "signerEn": "Head teacher"
+    },
+    "prefix": "Number's first part",
+    "prefixHint": "Capital English letters, digits and \"-\" (up to 10). The next certificate's number will be like {sample}. The count goes on as before.",
+    "variants": {
+      "CHARACTER": {
+        "textNow": "For a student studying now",
+        "textBefore": "For a former student"
+      },
+      "STAFF_EXPERIENCE": {
+        "textNow": "Still working",
+        "textBefore": "Has left"
+      }
+    },
+    "placeholdersHint": "The {count} placeholders it may use (printed in bold):",
+    "lang": {
+      "bn": "বাংলা",
+      "en": "English"
+    },
+    "startFromDefault": "Start from the default",
+    "emptyIsDefault": "Empty = the default wording",
+    "default": "Default",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved. New certificates use it; ones already given stay as they were.",
+    "errors": {
+      "prefix": "Start with a capital English letter, then letters, digits or \"-\" (up to 10).",
+      "short": "Too short (at least 20 characters).",
+      "long": "Keep it within {max, number} characters.",
+      "braces": "\"'{'\" and \"'}'\" are only for placeholders, like '{'name'}'.",
+      "unknown": "'{'{name}'}' isn't one of this certificate's placeholders.",
+      "noName": "It must have '{'name'}' (whose certificate).",
+      "max150": "Keep it within 150 characters.",
+      "max60": "Keep it within 60 characters.",
+      "kind": "Unknown certificate kind."
+    }
+  },
+  "certificateRegister": {
+    "title": "Certificate register",
+    "hint": "Every certificate given, newest first. Click a number to print it again (from the second print it says \"duplicate\"). Cancel a wrong one with a reason — it can't be deleted.",
+    "kind": "Kind",
+    "year": "Year",
+    "status": "Status",
+    "all": "All",
+    "search": "Search",
+    "searchHint": "Number or name",
+    "settings": "Wording and numbers",
+    "count": "{n, plural, one {# certificate} other {# certificates}}",
+    "empty": "No certificates yet. Give one from a student's or staff member's profile.",
+    "noMatch": "No certificate matches.",
+    "cols": {
+      "number": "Number",
+      "kind": "Kind",
+      "name": "Name",
+      "issued": "Given",
+      "by": "Given by",
+      "prints": "Prints",
+      "status": "Status",
+      "cancelled": "Cancelled at",
+      "reason": "Reason"
+    },
+    "statuses": {
+      "ISSUED": "Valid",
+      "CANCELLED": "Cancelled"
+    },
+    "print": "Print",
+    "tcHint": "To cancel a TC, take the TC back from the profile",
+    "cancel": "Cancel",
+    "reasonHint": "Reason (e.g. the name is misspelt)",
+    "reasonFor": "Reason to cancel {number}",
+    "cancelConfirm": "Cancel it",
+    "cancelling": "Cancelling...",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "errors": {
+      "reason": "Give a reason (at least 3 letters, up to 300).",
+      "cancelled": "It was already cancelled.",
+      "notFound": "Certificate not found.",
+      "tc": "Take the TC back from the student's profile; that cancels its certificate."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications: {n, number} unread",
+    "readAll": "Mark all read",
+    "seeAll": "See all",
+    "empty": "No notifications yet.",
+    "noneUnread": "No unread notifications.",
+    "show": "Show",
+    "all": "All",
+    "unreadOnly": "Unread",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {pages, number}",
+    "fallback": "A notification",
+    "kinds": {
+      "leave.requested": "{name} applied for leave.",
+      "leave.decided": "{status, select, APPROVED {Your leave application was approved.} other {Your leave application was declined.}}",
+      "change.requested": "{name} asked to change their profile.",
+      "change.decided": "{status, select, APPROVED {Your profile change request was approved.} other {Your profile change request was declined.}}",
+      "marks.requested": "{name} asked for more time to enter marks ({exam}).",
+      "marks.decided": "{status, select, APPROVED {Your request for more time to enter marks was approved ({exam}).} other {Your request for more time to enter marks was declined ({exam}).}}",
+      "studentLeave.requested": "{name}'s guardian applied for leave.",
+      "admission.applied": "New online application: {name} ({appNo}).",
+      "fee.paidOnline": "{name} paid ৳{amount, number} online.",
+      "sms.lowCredit": "SMS credits low: {n, number} left.",
+      "subscription.ending": "{days, plural, =0 {The subscription has ended; please renew.} one {The subscription ends in # day.} other {The subscription ends in # days.}}",
+      "notice.published": "New notice: {title}",
+      "fee.due": "{name}: ৳{amount, number} in fees is due.",
+      "fee.receipt": "{name}: ৳{amount, number} received (receipt {receipt}).",
+      "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
+      "attendance.absent": "{name} is absent today.",
+      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
+      "platform.userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}."
+    },
+    "work": {
+      "leaveRequests": "{n, plural, one {# leave application waits} other {# leave applications wait}} for an answer",
+      "profileRequests": "{n, plural, one {# profile change request waits} other {# profile change requests wait}}",
+      "marksRequests": "{n, plural, one {# request} other {# requests}} for more time to enter marks",
+      "studentLeave": "{n, plural, one {# student leave application waits} other {# student leave applications wait}}",
+      "attendanceToday": "Today's attendance not taken in {n, plural, one {# section} other {# sections}}",
+      "applications": "{n, plural, one {# free online application waits} other {# free online applications wait}} to be accepted",
+      "onlineNoReceipt": "{n, plural, one {# fee paid online has} other {# fees paid online have}} no receipt",
+      "feesDue": "{name}: ৳{amount, number} due"
+    },
+    "workTitle": "Waiting for you",
+    "prefs": {
+      "title": "Which notifications you get",
+      "hintStaff": "Untick a kind and no new notifications of it will come; earlier ones stay.",
+      "hintPortal": "Untick a kind and no new notifications of it will come; earlier ones stay. This does not stop SMS.",
+      "groups": {
+        "work": "Requests that come to me",
+        "own": "Answers to my requests",
+        "money": "Fees and money",
+        "notice": "Notices",
+        "attendance": "Absence",
+        "result": "Results"
+      },
+      "groupHints": {
+        "work": "Leave, profile changes, time for marks, student leave, online applications",
+        "own": "Leave, profile change or student leave approved/declined",
+        "money": "Fees paid online, new fees, receipts",
+        "notice": "A new notice published",
+        "attendance": "When absent today",
+        "result": "When an exam's results are published"
+      },
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Could not save.",
+      "alwaysOn": "Low SMS credit and subscription notices can't be switched off. Pending work still shows in the bell."
+    }
+  },
+  "codeTimer": {
+    "left": "Code expires in {time}",
+    "expired": "The code has expired. Ask for a new one."
+  },
+  "superProfile": {
+    "menuItem": "My profile",
+    "title": "My profile",
+    "about": {
+      "title": "Name and mobile",
+      "name": "Name",
+      "phone": "Mobile",
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "displayName": "A name up to 80 characters, without < >.",
+        "phone": "Enter a valid mobile number (01XXXXXXXXX)."
+      }
+    },
+    "email": {
+      "title": "Email",
+      "current": "Current email: {email}",
+      "newEmail": "New email",
+      "password": "Current password",
+      "hint": "A code goes to the new address; the email changes only when the code comes back, and the old address is told. You'll log in with the new email.",
+      "send": "Send the code",
+      "sent": "A 6-digit code was sent to {email}. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
+      "code": "6-digit code",
+      "confirm": "Change the email",
+      "done": "The email is now {email}. Log in with it from now on.",
+      "errors": {
+        "password": "The current password isn't right.",
+        "email": "Enter a valid email address.",
+        "same": "That is the current email.",
+        "taken": "Another super admin account uses this email.",
+        "tooMany": "No more than 3 codes an hour. Try again a little later.",
+        "notSent": "The code couldn't be sent: check the email (SMTP) setting (Settings → Email).",
+        "invalid": "The code is wrong or has expired."
+      }
+    },
+    "security": {
+      "title": "Security",
+      "lastLogin": "Last login: {at}",
+      "changePassword": "Change password",
+      "logoutOthers": "Log out all other devices",
+      "loggedOut": "Logged out of all other devices."
+    },
+    "recent": {
+      "title": "Recent activity",
+      "none": "Nothing yet.",
+      "school": "School #{id}"
+    }
+  },
+  "superUsers": {
+    "title": "{school}: users",
+    "hint": "Every login of this school. What you do is in the school's audit log as \"platform\", and the school's admins hear about it in the bell.",
+    "reauth": {
+      "label": "Your password",
+      "submit": "Confirm",
+      "hint": "A temporary password, a new admin, the admin role and a login's email/phone need your password first, for safety; once given it lasts 10 minutes.",
+      "wrong": "The password isn't right.",
+      "open": "Confirmed — sensitive actions are open until {until}."
+    },
+    "addAdmin": {
+      "title": "Add an admin",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Mobile",
+      "hint": "They log in with the email or the mobile (at least one); the temporary password is shown once and must be changed at the first login.",
+      "submit": "Add the admin",
+      "created": "Admin added. Temporary password:",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "editLogin": {
+      "open": "Email/phone",
+      "email": "Email",
+      "phone": "Mobile",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved"
+    },
+    "logout": "Log out everywhere",
+    "logoutConfirm": "Yes, log out",
+    "makeAdmin": "Make admin",
+    "makeAdminConfirm": "Yes, make admin",
+    "unadmin": "Remove admin",
+    "unadminConfirm": "Yes, remove",
+    "everywhere": {
+      "title": "Find a user in every school",
+      "hint": "Search by email, mobile, login name or staff name: who is in which school, in which role.",
+      "placeholder": "Email, mobile or name (3 characters or more)",
+      "short": "Type at least 3 characters.",
+      "school": "School",
+      "first50": "The first 50 are shown; search more precisely."
+    }
   }
 }

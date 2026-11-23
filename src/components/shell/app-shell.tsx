@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser, upgradePath } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { schoolFeatures } from "@/server/school/plan-access";
 import { featureFor } from "@/server/services/plan-features";
 import { MobileNav, NavLinks, type NavLinkGroup } from "./nav-links";
@@ -126,6 +127,8 @@ async function HeaderUser() {
       roleLabels={user.roles.map((r) => t(`roles.${r}`))}
       signOutLabel={t("auth.signOut")}
       changePasswordLabel={t("changePassword.menuItem")}
+      myProfileLabel={can(user.roles, "super.manage") ? t("superProfile.menuItem") : can(user.roles, "profile.own") ? t("myProfile.menuItem") : undefined}
+      myProfileHref={can(user.roles, "super.manage") ? "/super/profile" : "/admin/my-profile"}
     />
   );
 }

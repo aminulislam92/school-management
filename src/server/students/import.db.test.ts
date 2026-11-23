@@ -114,7 +114,7 @@ describe("students from a list", () => {
     const bad = [
       "রাকিব,Rakib,অষ্টম,ক,1,,,,15/03/2011,ছেলে,ইসলাম,করিম,রহিমা,01712345678,পিতা,,,,,,,", // no such class in this file's school? (Class Eight exists: no such section)
       "Rakib,রাকিব,নবম শ্রেণি,গ,x,বিজ্ঞান,999,,31/02/2011,boy?,ইসলাম,করিম,রহিমা,12345,চাচা,,,2.01101E+16,C+,,,",
-      "সাকিব,Sakib,নবম শ্রেণি,ক,3,বিজ্ঞান,151,,01/01/2011,ছেলে,ইসলাম,করিম,রহিমা,01912345678,অন্য,,,,,,,", // Home Science 4th: which main? / no other guardian's name
+      "সাকিব,Sakib,নবম শ্রেণি,ক,3,বিজ্ঞান,151,,01/01/2011,ছেলে,ইসলাম,করিম,রহিমা,01912345678,অন্য,,,,,,,", // Home Science 4th: Biology is the main one (the board's rule) / no other guardian's name
       RAKIB,
       RAKIB.replace(",1,বিজ্ঞান", ",1,বিজ্ঞান").replace("20110000000000123", "20110000000000999"), // the same roll again in the file
     ];
@@ -122,7 +122,7 @@ describe("students from a list", () => {
     const by = (line: number) => Object.fromEntries(c.rows.find((r) => r.line === line)!.problems.map((p) => [p.column, p.code]));
     expect(by(2)).toEqual({ section: "sectionUnknown" });
     expect(by(3)).toMatchObject({ nameBn: "nameBnScript", nameEn: "nameEnScript", section: "sectionUnknown", fourth: "subjectUnknown", dateOfBirth: "date", gender: "gender", phone: "phone", phoneOf: "relation", birthRegNo: "excelNumber", bloodGroup: "bloodGroup" });
-    expect(by(4)).toEqual({ electives: "electivesNeeded", otherGuardian: "required", otherRelation: "required" });
+    expect(by(4)).toEqual({ otherGuardian: "required", otherRelation: "required" }); // electives worked out: Home Science + Biology
     expect(by(5)).toEqual({});
     expect(by(6)).toEqual({ roll: "rollTwice:5" });
     expect(c.ready.map((r) => r.line)).toEqual([5]);

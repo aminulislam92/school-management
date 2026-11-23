@@ -43,7 +43,7 @@ export async function applicationSheetResponse(sdb: SchoolDb, where: { id: numbe
         board: (b) => ta(`boards.${b}`),
         labels: {
           title: L("title"), session: L("session"), eiin: L("eiin"), phone: L("phone"), appNo: L("appNo"), class: L("class"), group: L("group"), appliedOn: L("appliedOn"),
-          examRoll: L("examRoll"), fee: L("fee"), photo: L("photo"), childPart: L("childPart"), nameBn: L("nameBn"), nameEn: L("nameEn"), dateOfBirth: L("dateOfBirth"),
+          examRoll: L("examRoll"), fee: L("fee"), photo: L("photo"), childPart: L("childPart"), subjects: L("subjects"), fourthSubject: L("fourthSubject"), nameBn: L("nameBn"), nameEn: L("nameEn"), dateOfBirth: L("dateOfBirth"),
           birthRegNo: L("birthRegNo"), gender: L("gender"), religion: L("religion"), prevSchool: L("prevSchool"), sscPart: L("sscPart"), sscBoardYear: L("sscBoardYear"),
           sscRollReg: L("sscRollReg"), sscGpa: L("sscGpa"), parentsPart: L("parentsPart"), father: L("father"), mother: L("mother"), name: L("name"),
           nameInEnglish: L("nameInEnglish"), mobile: L("mobile"), nid: L("nid"), occupation: L("occupation"), dead: L("dead"), guardianPart: L("guardianPart"),

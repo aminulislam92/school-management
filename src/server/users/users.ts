@@ -10,7 +10,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { leavesNoAdmin } from "@/server/services/admin-guard";
 import { generateTempPassword } from "@/server/super/schools";
 
-export const USER_KINDS = ["all", "staff", "student", "guardian"] as const;
+export const USER_KINDS = ["all", "admin", "staff", "student", "guardian"] as const;
 export const USER_STATUSES = ["active", "inactive", "all"] as const;
 export const USERS_PAGE_SIZE = 25;
 export type UserFilter = { q: string; kind: (typeof USER_KINDS)[number]; status: (typeof USER_STATUSES)[number]; page: number };
@@ -30,6 +30,7 @@ export function parseUserFilter(params: Record<string, string | string[] | undef
 
 const KIND_WHERE: Record<UserFilter["kind"], Prisma.UserWhereInput> = {
   all: {},
+  admin: { roles: { some: { role: "ADMIN" } } },
   staff: { roles: { some: { role: { in: ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"] } } } },
   student: { roles: { some: { role: "STUDENT" } } },
   guardian: { roles: { some: { role: "GUARDIAN" } } },
@@ -62,7 +63,7 @@ export async function listUsers(sdb: SchoolDb, f: UserFilter) {
     skip: (page - 1) * USERS_PAGE_SIZE,
     take: USERS_PAGE_SIZE,
     select: {
-      id: true, email: true, phone: true, username: true, isActive: true, lastLoginAt: true, mustChangePassword: true, lockedUntil: true,
+      id: true, email: true, phone: true, username: true, displayName: true, isActive: true, lastLoginAt: true, mustChangePassword: true, lockedUntil: true,
       passwordHash: true,
       roles: { select: { role: true } },
       staff: { select: { id: true, nameBn: true, nameEn: true } },
@@ -77,7 +78,7 @@ export async function listUsers(sdb: SchoolDb, f: UserFilter) {
 export type UsersResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const fail = (error: string) => ({ ok: false as const, error });
 
-const activeAdminIds = async (sdb: SchoolDb) =>
+export const activeAdminIds = async (sdb: SchoolDb) =>
   (await sdb.user.findMany({ where: { isActive: true, roles: { some: { role: "ADMIN" } } }, select: { id: true } })).map((u) => u.id);
 
 /** Switches a login off (logged out everywhere at once) or back on. The person's records stay. */

@@ -190,21 +190,35 @@ describe("each class's form", () => {
   });
 
   const input = { dateOfBirth: "2010-03-01", prevSchool: "আলো স্কুল", prevClass: "দশম" } as Parameters<typeof classRules>[1];
-  const none: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "" };
+  const none: RawExtras = { groupId: "", sscRoll: "", sscRegNo: "", sscBoard: "", sscYear: "", sscGpa: "", electiveSubjectIds: "", optionalSubjectId: "" };
   const eleven = { needs: { prevSchool: true, group: true, ssc: true }, minAge: null, maxAge: null, day: "2027-01-01", groupIds: [3, 4], thisYear: 2026 };
   it("class 11: group of the school and a sane SSC result, Bangla digits fine", () => {
-    expect(classRules({ groupId: "3", sscRoll: "১২৩৪৫৬", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: "২০২৬", sscGpa: "4.5" }, input, eleven)).toEqual({
-      ok: true, extras: { groupId: 3, sscRoll: "123456", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: 2026, sscGpa: "4.50" },
+    expect(classRules({ ...none, groupId: "3", sscRoll: "১২৩৪৫৬", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: "২০২৬", sscGpa: "4.5" }, input, eleven)).toEqual({
+      ok: true, extras: { groupId: 3, sscRoll: "123456", sscRegNo: "2015123456", sscBoard: "DHAKA", sscYear: 2026, sscGpa: "4.50", electiveSubjectIds: null, optionalSubjectId: null },
     });
-    expect(classRules({ groupId: "9", sscRoll: "12", sscRegNo: "x", sscBoard: "", sscYear: "2022", sscGpa: "0.5" }, input, eleven)).toEqual({
+    expect(classRules({ ...none, groupId: "9", sscRoll: "12", sscRegNo: "x", sscBoard: "", sscYear: "2022", sscGpa: "0.5" }, input, eleven)).toEqual({
       ok: false, errors: { groupId: "groupId", sscRoll: "sscRoll", sscRegNo: "sscRegNo", sscBoard: "sscBoard", sscYear: "sscYear", sscGpa: "sscGpa" },
     });
   });
   it("a class that doesn't ask keeps nothing extra; age limits checked", () => {
     const play = { needs: { prevSchool: false, group: false, ssc: false }, minAge: 3, maxAge: 4, day: "2027-01-01", groupIds: [], thisYear: 2026 };
-    expect(classRules({ ...none, sscRoll: "123456" }, { ...input, dateOfBirth: "2023-01-01" }, play)).toEqual({ ok: true, extras: { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null } });
+    expect(classRules({ ...none, sscRoll: "123456" }, { ...input, dateOfBirth: "2023-01-01" }, play)).toEqual({ ok: true, extras: { groupId: null, sscRoll: null, sscRegNo: null, sscBoard: null, sscYear: null, sscGpa: null, electiveSubjectIds: null, optionalSubjectId: null } });
     expect(classRules(none, { ...input, dateOfBirth: "2024-01-02" }, play)).toEqual({ ok: false, errors: { dateOfBirth: "ageLimit" } });
     expect(classRules(none, { ...input, prevSchool: null, prevClass: null }, { ...play, minAge: null, maxAge: null, needs: { prevSchool: true, group: false, ssc: false } })).toEqual({ ok: false, errors: { prevSchool: "required", prevClass: "required" } });
+  });
+  it("T10.9 class 9 Science: the subjects by the group's rule; required where offered; nothing for a group without", () => {
+    // Higher Math 126, Biology 138, Agriculture 134 (4th only, Biology stays)
+    const science = { offered: [{ id: 126, fourthOnly: false }, { id: 138, fourthOnly: false }, { id: 134, fourthOnly: true, needs: 138 }], rule: { pick: 2, fourthRequired: true } };
+    const nine = { needs: { prevSchool: false, group: true, ssc: false }, minAge: null, maxAge: null, day: "2027-01-01", groupIds: [3, 4], thisYear: 2026, subjectsFor: (g: number | null) => (g === 3 ? science : null) };
+    const pick = (electiveSubjectIds: string, optionalSubjectId: string, groupId = "3") => classRules({ ...none, groupId, electiveSubjectIds, optionalSubjectId }, input, nine);
+    expect(pick("138,134", "134")).toMatchObject({ ok: true, extras: { groupId: 3, electiveSubjectIds: [138, 134], optionalSubjectId: 134 } });
+    expect(pick("", "")).toEqual({ ok: false, errors: { electiveSubjectIds: "subjectsRequired" } });
+    expect(pick("126,134", "134")).toEqual({ ok: false, errors: { electiveSubjectIds: "fourthNeeds" } });
+    expect(pick("126,138,134", "134")).toEqual({ ok: false, errors: { electiveSubjectIds: "electiveCount" } });
+    expect(pick("126,999", "126")).toEqual({ ok: false, errors: { electiveSubjectIds: "subjectOffered" } });
+    expect(pick("126,138", "")).toEqual({ ok: false, errors: { optionalSubjectId: "fourthRequired" } });
+    expect(pick("", "", "4")).toMatchObject({ ok: true, extras: { groupId: 4, electiveSubjectIds: null } }); // Business here: nothing to choose
+    expect(pick("138,134", "134", "9")).toEqual({ ok: false, errors: { groupId: "groupId" } }); // a wrong group: subjects not judged yet
   });
 });
 

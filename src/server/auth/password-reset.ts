@@ -6,9 +6,9 @@ import { db } from "@/lib/db";
 import { parseIdentifier } from "./authenticate";
 import { hashPassword } from "./password";
 import { checkNewPassword, type PasswordProblem } from "./password-policy";
+import { codeMinutes } from "./code-minutes";
 import { deliverResetCode, type DeliverResetCode } from "./reset-delivery";
 
-export const RESET_CODE_MINUTES = 10;
 export const RESET_MAX_ATTEMPTS = 5;
 export const RESET_MAX_PER_HOUR = 3;
 
@@ -51,20 +51,23 @@ async function findResettableUser(identifier: string, schoolId: number | null) {
 
 /**
  * Step 1. Always "succeeds" from the caller's point of view, so the form can't
- * be used to find out which emails/phones exist.
+ * be used to find out which emails/phones exist. Returns how long a code is valid (T14.7) —
+ * the same for everyone, sent or not.
  */
 export async function requestPasswordReset(
   input: { identifier: string; schoolId: number | null },
   deps: { deliver?: DeliverResetCode; now?: Date } = {},
-): Promise<void> {
+): Promise<{ minutes: number }> {
   const now = deps.now ?? new Date();
+  const minutes = (await codeMinutes()).reset;
+  const answer = { minutes };
   const user = await findResettableUser(input.identifier, input.schoolId);
-  if (!user) return;
+  if (!user) return answer;
 
   const lastHour = await db.passwordReset.count({
     where: { userId: user.id, createdAt: { gt: new Date(now.getTime() - 60 * 60_000) } },
   });
-  if (lastHour >= RESET_MAX_PER_HOUR) return;
+  if (lastHour >= RESET_MAX_PER_HOUR) return answer;
 
   const code = generateResetCode();
   // A new code replaces any older unused one.
@@ -73,15 +76,17 @@ export async function requestPasswordReset(
     data: {
       userId: user.id,
       codeHash: hashResetCode(user.id, code),
-      expiresAt: new Date(now.getTime() + RESET_CODE_MINUTES * 60_000),
+      expiresAt: new Date(now.getTime() + minutes * 60_000),
       createdAt: now,
     },
   });
 
   await (deps.deliver ?? deliverResetCode)(
-    { userId: user.id, schoolId: input.schoolId, email: user.email, phone: user.phone, username: user.username },
+    { userId: user.id, schoolId: input.schoolId, email: user.email, phone: user.phone, username: user.username, via: parseIdentifier(input.identifier)?.field ?? "username" },
     code,
+    minutes,
   );
+  return answer;
 }
 
 export type ResetResult = { ok: true } | { ok: false; problem: "invalidCode" | PasswordProblem };

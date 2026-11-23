@@ -28,6 +28,7 @@ import { startSession, validatePayment, type Fetcher } from "@/server/admission/
 import type { SchoolDb } from "@/server/db/school-db";
 import { fromPaisa, toPaisa } from "@/server/services/fees";
 import { collectPayment, openInvoices } from "./payments";
+import { notify } from "@/server/notifications/notify";
 
 /** Tries one enrollment may start in a day (a guardian pressing again and again, a script). */
 export const FEE_TRIES_PER_DAY = 10;
@@ -122,6 +123,9 @@ async function markPaid(sdb: SchoolDb, schoolId: number, p: Try, ref: { gatewayR
     const again = await sdb.feeOnlinePayment.findUnique({ where: { id: p.id }, select: { paymentId: true } });
     return { paid: true, paymentId: again?.paymentId ?? null, enrollmentId: p.enrollmentId };
   }
+  // T14.3: the accounts (once: only the call that turned it VERIFIED gets here)
+  const e = await sdb.enrollment.findUnique({ where: { id: p.enrollmentId }, select: { student: { select: { nameBn: true } } } });
+  await sdb.$transaction((tx) => notify(tx, { schoolId, to: { permission: "report.finance" }, kind: "fee.paidOnline", params: { name: e?.student.nameBn ?? "", amount: Number(amountText(p.amount)) }, link: "/admin/fees/online", refKey: `feeonline:${p.id}` }));
   const { open } = await enrollmentDue(sdb, p.enrollmentId);
   const r = await collectPayment(
     sdb, schoolId,

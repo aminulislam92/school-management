@@ -22,6 +22,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { offDays } from "@/server/school/off-days";
 import { canCancel, daysWithin, effectiveQuota, leaveBalances, leaveDays, leaveRegister, overQuota, yearsOf, type LeaveInput, type LeaveTypeInput } from "./leave-schema";
+import { notify } from "@/server/notifications/notify";
 
 export * from "./leave-schema";
 
@@ -192,6 +193,12 @@ export async function applyLeave(
       after: { staff: staff.nameEn, type: typeLabel(type), from: input.from, to: input.to, days, reason: input.reason, status: approve ? "APPROVED" : "PENDING" },
     });
     if (approve) await markLeave(tx, schoolId, actorId, { id: r.id, staffId, staffName: staff.nameEn, from: input.from, to: input.to }, opts.today);
+    // T14.3: a request waits → those who approve; entered as approved by the office → the person
+    if (approve) {
+      if (staff.userId) await notify(tx, { schoolId, to: { userIds: [staff.userId], except: actorId }, kind: "leave.decided", params: { status: "APPROVED" }, link: "/admin/leave", refKey: `leave-decided:${r.id}` });
+    } else {
+      await notify(tx, { schoolId, to: { permission: "leave.approve", except: actorId }, kind: "leave.requested", params: { name: staff.nameBn ?? staff.nameEn }, link: "/admin/leave/requests", refKey: `leave:${r.id}` });
+    }
     return r.id;
   });
   return { ok: true, id, days, over, approved: approve };
@@ -238,6 +245,8 @@ export async function decideLeave(
       before: { status: "PENDING", days: r.days }, after: { status, days, type: typeLabel(r.type), from, to, ...(d.note ? { note: d.note } : {}) },
     });
     if (d.approve) await markLeave(tx, schoolId, actorId, { id: r.id, staffId: r.staffId, staffName: r.staff.nameEn, from, to }, today);
+    // T14.3: the answer → the person
+    if (r.staff.userId) await notify(tx, { schoolId, to: { userIds: [r.staff.userId], except: actorId }, kind: "leave.decided", params: { status }, link: "/admin/leave", refKey: `leave-decided:${r.id}` });
     return true;
   });
   return moved ? { ok: true, over } : { ok: false, error: "notPending" };

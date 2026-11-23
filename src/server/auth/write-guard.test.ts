@@ -3,7 +3,7 @@
 // This test reads the source of every "use server" file: each exported action must call
 // assertPermission itself, or call a helper in the same file that does. The few actions that
 // must keep working in view-only mode (logging in and out, one's own password, the language,
-// a parent picking which child to view) are listed below by name — adding one is a decision.
+// a parent picking which child to view, one's own notifications read) are listed below by name — adding one is a decision.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ const OPEN: Record<string, string[]> = {
   "src/server/auth/otp-actions.ts": ["otpAction"],
   "src/server/portal/portal-actions.ts": ["switchChildAction"], // a cookie: which child to show
   "src/i18n/actions.ts": ["setLocale"], // a cookie: the language
+  "src/server/notifications/notification-actions.ts": ["markNotificationsReadAction", "saveNotificationPrefsAction"], // one's own bell (T14.2) and its switches (T14.6)
   // parents on the school's website (T6.9): no login; the service refuses when the school
   // doesn't take applications (plan, view-only, suspended) or the circular isn't open
   "src/server/admission/apply-actions.ts": ["applyAction", "findApplicationAction"],

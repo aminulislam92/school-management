@@ -23,6 +23,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { lapsed } from "@/server/services/admission-deadline";
 import { docsNotSeen } from "./admission-docs";
 import { settleAdmissionFee } from "./admission-fee";
+import { readSubjectIds } from "./application-subjects";
 import { quotaSeats, quotasOn, readQuotas } from "./quota-schema";
 import { choose, WAITLIST_MAX } from "@/server/services/admission-selection";
 import { hundredths, readExamSubjects, subjectTotal } from "@/server/services/admission-exam-plan";
@@ -328,7 +329,7 @@ export async function lapseAndCall(sdb: SchoolDb, schoolId: number, seatId: numb
 const admitSelect = {
   id: true, appNo: true, circularId: true, seatId: true, status: true, studentId: true, nameBn: true, nameEn: true, dateOfBirth: true, gender: true, religion: true, birthRegNo: true,
   prevSchool: true, fatherName: true, motherName: true, guardianRelation: true, phone: true, address: true, permanentAddress: true, groupId: true,
-  presentPlace: true, permanentPlace: true,
+  presentPlace: true, permanentPlace: true, electiveSubjectIds: true, optionalSubjectId: true,
   fatherNameEn: true, fatherPhone: true, fatherNid: true, fatherOccupation: true, fatherDead: true,
   motherNameEn: true, motherPhone: true, motherNid: true, motherOccupation: true, motherDead: true, guardianName: true, guardianLabel: true, guardianNid: true, guardianOccupation: true,
   seat: { select: { classId: true, resultAt: true, circular: { select: { sessionId: true } } } },
@@ -380,11 +381,11 @@ const asForm = (v: unknown) =>
   v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, x === null || x === undefined ? "" : String(x)])) : null;
 
 /** The admission form's starting values from an application (the office form's own field names). */
-export function admitFormValues(a: ForAdmit, sectionId: number | null, today: string): Record<string, string> {
+export function admitFormValues(a: ForAdmit, sectionId: number | null, today: string): Record<string, string | string[]> {
   const p = studentParents(a);
   const place = (side: "present" | "permanent", v: unknown) =>
     v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [`student.${side}.${k}`, x === null || x === undefined ? "" : String(x)])) : {};
-  const values: Record<string, string> = {
+  const values: Record<string, string | string[]> = {
     "student.nameBn": a.nameBn, "student.nameEn": a.nameEn, "student.dateOfBirth": a.dateOfBirth.toISOString().slice(0, 10),
     "student.gender": a.gender, "student.religion": a.religion, "student.birthRegNo": a.birthRegNo,
     "student.presentAddress": a.address, "student.permanentAddress": a.permanentAddress ?? "", "student.sameAddress": a.permanentAddress ? "" : "on",
@@ -394,6 +395,9 @@ export function admitFormValues(a: ForAdmit, sectionId: number | null, today: st
     "student.fatherNid": p.fatherNid, "student.motherNid": p.motherNid, "student.fatherOccupation": p.fatherOccupation, "student.motherOccupation": p.motherOccupation,
     "student.fatherDead": p.fatherDead ? "on" : "", "student.motherDead": p.motherDead ? "on" : "",
     "enrollment.sessionId": String(a.seat.circular.sessionId), "enrollment.sectionId": sectionId ? String(sectionId) : "", "enrollment.groupId": a.groupId ? String(a.groupId) : "",
+    // T10.11: the subjects chosen on the application (or as the office changed them), ticked already
+    "enrollment.electiveSubjectIds": readSubjectIds(a.electiveSubjectIds).map(String),
+    "enrollment.optionalSubjectId": a.optionalSubjectId ? String(a.optionalSubjectId) : "",
     // who the guardian is: the parent's own mobile is the guardian's; someone else gets their boxes
     guardianWho: a.guardianRelation,
     "student.fatherPhone": a.guardianRelation === "FATHER" ? a.phone : (a.fatherPhone ?? ""),
@@ -408,7 +412,8 @@ export type AdmitOutcome = { applicationId: number; appNo: string; ok: true; stu
 
 /**
  * Admit the chosen children of a class into one section, in merit order, rolls after the
- * section's last. A child who doesn't fit (another group's section, electives to pick, a guardian
+ * section's last, each in the subjects chosen on the application (T10.11). A child who doesn't fit
+ * (another group's section, subjects that no longer fit the rules, a guardian
  * other than a parent, the plan's limit …) is left for the admission form, with the reason.
  */
 export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: number, sectionId: number, actorId: number, now = new Date()): Promise<Result & { outcomes?: AdmitOutcome[] }> {
@@ -436,7 +441,12 @@ export async function admitSelected(sdb: SchoolDb, schoolId: number, seatId: num
         ...studentParents(a),
       },
       guardians,
-      enrollment: { sessionId: seat.circular.sessionId, sectionId, roll: (last._max.roll ?? 0) + 1, groupId: a.groupId ?? "", electiveSubjectIds: [], optionalSubjectId: "" },
+      // T10.11: in the subjects chosen on the application; if they no longer fit the class's rules (the
+      // setup changed, or none were asked), the admission check says why and the child is left for the form
+      enrollment: {
+        sessionId: seat.circular.sessionId, sectionId, roll: (last._max.roll ?? 0) + 1, groupId: a.groupId ?? "",
+        electiveSubjectIds: readSubjectIds(a.electiveSubjectIds).map(String), optionalSubjectId: a.optionalSubjectId ? String(a.optionalSubjectId) : "",
+      },
     });
     if (!input.success) {
       outcomes.push({ applicationId: a.id, appNo: a.appNo, ok: false, error: input.error.issues[0]?.message ?? "form" });

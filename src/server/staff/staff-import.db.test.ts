@@ -96,4 +96,17 @@ describe("staff from a CSV", () => {
     const again = await importStaff(sdb(), S, lines(CSV), superUser);
     expect([again.added, again.plan.map((l) => l.status)]).toEqual([0, ["exists", "exists", "exists", "error", "error"]]);
   });
+
+  it("T11.6: the profile's columns are saved; a guard keeps no MPO/NTRCA", async () => {
+    const r = await importStaff(sdb(), S, lines(
+      "name_en,designation,phone,date_of_birth,gender,blood_group,employment_type,first_joining_date,mpo_date,ntrca_reg_no,ntrca_year\n" +
+        "Nasrin Sultana,সহকারী শিক্ষক,01711000071,1988-02-01,মহিলা,O+,স্থায়ী,2012-01-01,2014-07-01,100299999,2010\n" +
+        "Abdul Malek,নৈশ প্রহরী,01711000072,1980-02-01,পুরুষ,A+,স্থায়ী,2005-01-01,2008-01-01,100288888,2010\n",
+    ), superUser);
+    expect(r.added).toBe(2);
+    const t = await db.staff.findFirstOrThrow({ where: { schoolId: S, phone: "01711000071" } });
+    expect([t.category, t.gender, t.bloodGroup, t.employmentType, t.mpo, t.mpoDate?.toISOString().slice(0, 10), t.ntrcaRegNo, t.ntrcaYear]).toEqual(["TEACHER", "FEMALE", "O_POS", "PERMANENT", true, "2014-07-01", "100299999", 2010]);
+    const g = await db.staff.findFirstOrThrow({ where: { schoolId: S, phone: "01711000072" } });
+    expect([g.category, g.dateOfBirth?.toISOString().slice(0, 10), g.mpo, g.mpoDate, g.ntrcaRegNo]).toEqual(["STAFF", "1980-02-01", false, null, null]);
+  });
 });

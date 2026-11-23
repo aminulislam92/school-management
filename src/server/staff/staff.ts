@@ -10,7 +10,7 @@ import { hashPassword } from "@/server/auth/password";
 import type { SchoolDb } from "@/server/db/school-db";
 import { leavesNoAdmin } from "@/server/services/admin-guard";
 import { generateTempPassword } from "@/server/super/schools";
-import type { StaffLine } from "./staff-import-schema";
+import type { StaffCsvProfile, StaffLine } from "./staff-import-schema";
 import { categoryFor, type StaffInput, type StaffRole } from "./staff-schema";
 
 export type StaffResult<T = object> = ({ ok: true } & T) | { ok: false; errors: Record<string, string> };
@@ -194,6 +194,17 @@ export async function planStaffImport(sdb: SchoolDb, lines: StaffLine[]) {
 export type PlannedStaffLine = Awaited<ReturnType<typeof planStaffImport>>[number];
 export type ImportedLogin = { line: number; nameEn: string; phone: string; email: string | null; roles: StaffRole[]; tempPassword: string };
 
+/** A CSV line's profile (T11.6) as columns; teachers' fields dropped for other staff (as the profile's own save does). */
+function csvProfile(p: StaffCsvProfile, category: "TEACHER" | "STAFF") {
+  const day = (x: string | null) => (x ? dateOnly(x) : null);
+  const teacher = category === "TEACHER";
+  return {
+    fatherName: p.fatherName, motherName: p.motherName, dateOfBirth: day(p.dateOfBirth), gender: p.gender, bloodGroup: p.bloodGroup,
+    employmentType: p.employmentType, firstJoiningDate: day(p.firstJoiningDate),
+    ...(teacher ? { mpo: p.mpo, mpoDate: day(p.mpoDate), ntrcaRegNo: p.ntrcaRegNo, ntrcaYear: p.ntrcaYear } : {}),
+  };
+}
+
 /** Add the new people (and their logins) in one go. The temporary passwords come back once, never logged. */
 export async function importStaff(sdb: SchoolDb, schoolId: number, lines: StaffLine[], actorId: number) {
   const plan = await planStaffImport(sdb, lines);
@@ -215,7 +226,8 @@ export async function importStaff(sdb: SchoolDb, schoolId: number, lines: StaffL
       const user = hash
         ? await tx.user.create({ data: { schoolId, phone: i.phone, email: i.email, passwordHash: hash, mustChangePassword: true, roles: { create: l.loginRoles.map((role) => ({ role })) } } })
         : null;
-      await tx.staff.create({ data: { schoolId, ...data(i), category: categoryFor(i.designation), userId: user?.id ?? null } });
+      const category = categoryFor(i.designation);
+      await tx.staff.create({ data: { schoolId, ...data(i), ...(l.profile ? csvProfile(l.profile, category) : {}), category, userId: user?.id ?? null } });
     }
     await tx.auditLog.create({
       data: {
