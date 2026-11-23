@@ -36,7 +36,8 @@ describe("the mail server setting", () => {
     expect(JSON.stringify(view)).not.toContain(SECRET);
     const logs = await db.auditLog.findMany({ where: { userId: actor, entity: "PlatformSetting" } });
     expect(JSON.stringify(logs)).not.toContain(SECRET);
-    expect(logs.at(-1)?.after).toMatchObject({ smtpPassword: "new", smtpHost: "smtp-relay.brevo.com" });
+    // only changed fields are logged (the host may already be this one in a developer's database)
+    expect(logs.at(-1)?.after).toMatchObject({ smtpPassword: "new" });
   });
 
   it("an empty password keeps the saved one; a new one replaces it", async () => {

@@ -20,6 +20,7 @@ export function UserMenu({
   signOutLabel,
   changePasswordLabel,
   myProfileLabel,
+  myProfileHref = "/admin/my-profile",
 }: {
   name: string;
   roleLabels: string[];
@@ -28,6 +29,8 @@ export function UserMenu({
   changePasswordLabel?: string;
   /** Teachers and staff: their own profile (T11.5). */
   myProfileLabel?: string;
+  /** The super admin's is /super/profile (T6.14). */
+  myProfileHref?: string;
 }) {
   return (
     <DropdownMenu>
@@ -44,7 +47,7 @@ export function UserMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {myProfileLabel && (
-          <DropdownMenuItem render={<Link href="/admin/my-profile" />}>
+          <DropdownMenuItem render={<Link href={myProfileHref} />}>
             <IdCard className="size-4" />
             {myProfileLabel}
           </DropdownMenuItem>

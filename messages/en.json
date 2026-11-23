@@ -7942,5 +7942,53 @@
   "codeTimer": {
     "left": "Code expires in {time}",
     "expired": "The code has expired. Ask for a new one."
+  },
+  "superProfile": {
+    "menuItem": "My profile",
+    "title": "My profile",
+    "about": {
+      "title": "Name and mobile",
+      "name": "Name",
+      "phone": "Mobile",
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "displayName": "A name up to 80 characters, without < >.",
+        "phone": "Enter a valid mobile number (01XXXXXXXXX)."
+      }
+    },
+    "email": {
+      "title": "Email",
+      "current": "Current email: {email}",
+      "newEmail": "New email",
+      "password": "Current password",
+      "hint": "A code goes to the new address; the email changes only when the code comes back, and the old address is told. You'll log in with the new email.",
+      "send": "Send the code",
+      "sent": "A 6-digit code was sent to {email}. Valid for {minutes, plural, one {# minute} other {# minutes}}.",
+      "code": "6-digit code",
+      "confirm": "Change the email",
+      "done": "The email is now {email}. Log in with it from now on.",
+      "errors": {
+        "password": "The current password isn't right.",
+        "email": "Enter a valid email address.",
+        "same": "That is the current email.",
+        "taken": "Another super admin account uses this email.",
+        "tooMany": "No more than 3 codes an hour. Try again a little later.",
+        "notSent": "The code couldn't be sent: check the email (SMTP) setting (Settings → Email).",
+        "invalid": "The code is wrong or has expired."
+      }
+    },
+    "security": {
+      "title": "Security",
+      "lastLogin": "Last login: {at}",
+      "changePassword": "Change password",
+      "logoutOthers": "Log out all other devices",
+      "loggedOut": "Logged out of all other devices."
+    },
+    "recent": {
+      "title": "Recent activity",
+      "none": "Nothing yet.",
+      "school": "School #{id}"
+    }
   }
 }

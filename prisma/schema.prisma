@@ -896,6 +896,7 @@ model User {
   failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   locale             String?
+  displayName        String?   @db.VarChar(80) // T6.14: a name for someone with no staff/student/guardian record (the super admin)
   notificationsOff   Json? // T14.6: the notification groups this person switched off (["money", ...])
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())
@@ -904,6 +905,7 @@ model User {
   school         School?         @relation(fields: [schoolId], references: [id])
   roles          UserRole[]
   passwordResets PasswordReset[]
+  emailChanges   EmailChangeCode[]
   staff          Staff?
   student        Student?
   guardian       Guardian?
@@ -942,6 +944,23 @@ model User {
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
+// A code sent to a new email address before it replaces the old one (T6.14, the super admin's
+// own profile). Only an HMAC of the code is kept, like PasswordReset.
+model EmailChangeCode {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  newEmail  String    @db.VarChar(255)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model PasswordReset {
   id        Int       @id @default(autoincrement())
   userId    Int

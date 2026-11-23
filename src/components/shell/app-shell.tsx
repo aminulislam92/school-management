@@ -127,7 +127,8 @@ async function HeaderUser() {
       roleLabels={user.roles.map((r) => t(`roles.${r}`))}
       signOutLabel={t("auth.signOut")}
       changePasswordLabel={t("changePassword.menuItem")}
-      myProfileLabel={can(user.roles, "profile.own") ? t("myProfile.menuItem") : undefined}
+      myProfileLabel={can(user.roles, "super.manage") ? t("superProfile.menuItem") : can(user.roles, "profile.own") ? t("myProfile.menuItem") : undefined}
+      myProfileHref={can(user.roles, "super.manage") ? "/super/profile" : "/admin/my-profile"}
     />
   );
 }

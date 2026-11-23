@@ -84,6 +84,7 @@ export const getCurrentUser = cache(async () => {
       email: true,
       phone: true,
       username: true,
+      displayName: true,
       mustChangePassword: true,
       sessionVersion: true,
       roles: { select: { role: true } },
@@ -98,8 +99,8 @@ export const getCurrentUser = cache(async () => {
   return {
     ...rest,
     roles: user.roles.map((r) => r.role),
-    nameBn: staff?.nameBn ?? student?.nameBn ?? guardian?.name ?? null,
-    nameEn: staff?.nameEn ?? student?.nameEn ?? guardian?.name ?? user.email ?? user.username ?? "",
+    nameBn: staff?.nameBn ?? student?.nameBn ?? guardian?.name ?? user.displayName ?? null,
+    nameEn: staff?.nameEn ?? student?.nameEn ?? guardian?.name ?? user.displayName ?? user.email ?? user.username ?? "",
   };
 });
 
