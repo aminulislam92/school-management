@@ -407,6 +407,7 @@ model School {
   staffExperiences       StaffExperience[]
   staffDocuments         StaffDocument[]
   staffChangeRequests    StaffChangeRequest[]
+  helpRequests HelpRequest[]
 }
 
 model SchoolSetting {
@@ -941,6 +942,8 @@ model User {
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
   @@unique([schoolId, username])
+  helpRequests   HelpRequest[]
+  helpReplies    HelpReply[]
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -2217,6 +2220,44 @@ model SmsMessage {
 }
 
 // ─────────────────────────────── Audit ───────────────────────────────
+
+// A school admin asks the platform for help (T6.16), on /admin/help; the super admin answers on
+// /super/help. Kept as a record (a PDF with a check code proves what was asked and answered).
+model HelpRequest {
+  id            Int       @id @default(autoincrement())
+  schoolId      Int
+  number        String    @db.VarChar(20) // HR-2026-0001, per school
+  requestedById Int
+  category      String    @db.VarChar(20) // LOGIN | FEES | RESULTS | SMS | ADMISSION | OTHER
+  subject       String    @db.VarChar(150)
+  body          String    @db.Text
+  contactPhone  String?   @db.VarChar(20)
+  status        String    @default("OPEN") @db.VarChar(12) // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  closedAt      DateTime?
+
+  school      School      @relation(fields: [schoolId], references: [id])
+  requestedBy User        @relation(fields: [requestedById], references: [id])
+  replies     HelpReply[]
+
+  @@unique([schoolId, number])
+  @@index([status, updatedAt])
+}
+
+model HelpReply {
+  id           Int      @id @default(autoincrement())
+  requestId    Int
+  authorId     Int
+  fromPlatform Boolean  @default(false) // the super admin's answer
+  body         String   @db.Text
+  createdAt    DateTime @default(now())
+
+  request HelpRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author  User        @relation(fields: [authorId], references: [id])
+
+  @@index([requestId, createdAt])
+}
 
 model AuditLog {
   id        Int      @id @default(autoincrement())
