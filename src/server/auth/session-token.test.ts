@@ -16,6 +16,18 @@ describe("session token", () => {
     expect((await verifySession(token, key))?.sch).toBeNull();
   });
 
+  it("T6.17 the super admin inside a school: who and until when, the cookie ends then", async () => {
+    const until = Math.floor(Date.now() / 1000) + 3600;
+    const token = await signSession({ uid: 5, sch: 2, roles: ["ADMIN"], ver: 3, imp: { by: 1, log: 9, until } }, key);
+    expect(await verifySession(token, key)).toEqual({ uid: 5, sch: 2, roles: ["ADMIN"], ver: 3, imp: { by: 1, log: 9, until } });
+    const late = await signSession({ uid: 5, sch: 2, roles: ["ADMIN"], ver: 3, imp: { by: 1, log: 9, until: Math.floor(Date.now() / 1000) - 5 } }, key);
+    expect(await verifySession(late, key)).toBeNull();
+    const bad = await new SignJWT({ uid: 5, sch: 2, roles: ["ADMIN"], ver: 0, imp: { by: "1" } }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("1h").sign(key);
+    expect(await verifySession(bad, key)).toBeNull();
+    const noSchool = await new SignJWT({ uid: 5, sch: null, roles: ["ADMIN"], ver: 0, imp: { by: 1, log: 2, until } }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("1h").sign(key);
+    expect(await verifySession(noSchool, key)).toBeNull();
+  });
+
   it("rejects a token signed with another secret", async () => {
     const token = await signSession({ uid: 5, sch: 2, roles: ["ADMIN"], ver: 0 }, otherKey);
     expect(await verifySession(token, key)).toBeNull();

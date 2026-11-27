@@ -18,6 +18,7 @@ export const CHILD_MODELS: Partial<
   UserRole: { relation: "user", fk: "userId", parent: "User" },
   PasswordReset: { relation: "user", fk: "userId", parent: "User" },
   EmailChangeCode: { relation: "user", fk: "userId", parent: "User" },
+  HelpReply: { relation: "request", fk: "requestId", parent: "HelpRequest" },
   ClassSubject: { relation: "class", fk: "classId", parent: "SchoolClass" },
   StudentGuardian: { relation: "student", fk: "studentId", parent: "Student" },
   ClassTeacherAssignment: { relation: "section", fk: "sectionId", parent: "Section" },

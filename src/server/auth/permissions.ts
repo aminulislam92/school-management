@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   "settings.manage": ["ADMIN"],
   "academic.manage": ["ADMIN"],
   "user.manage": ["ADMIN"],
+  // T6.16: ask the platform for help (open even in view-only: a suspended school may need it most)
+  "help.request": ["ADMIN"],
   "staff.manage": ["ADMIN"],
   // T11.5: every staff member sees their own profile (PDS) and asks the office to change parts of it
   "profile.own": [...STAFF_ROLES],

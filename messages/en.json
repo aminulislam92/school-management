@@ -101,7 +101,9 @@
       "leave": "Leave",
       "studentLeave": "Student leave",
       "certificates": "Certificate register",
-      "superUsers": "Find users"
+      "superUsers": "Find users",
+      "help": "Help",
+      "superHelp": "Help requests"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -7912,7 +7914,8 @@
       "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
       "attendance.absent": "{name} is absent today.",
       "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
-      "platform.userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}."
+      "platform.userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}.",
+      "help.replied": "{answered, select, 1 {The platform answered help request {number}} other {Help request {number} changed}} — {status, select, OPEN {open} IN_PROGRESS {in progress} RESOLVED {resolved} CLOSED {closed} other {}}."
     },
     "work": {
       "leaveRequests": "{n, plural, one {# leave application waits} other {# leave applications wait}} for an answer",
@@ -8045,6 +8048,95 @@
       "short": "Type at least 3 characters.",
       "school": "School",
       "first50": "The first 50 are shown; search more precisely."
+    }
+  },
+  "help": {
+    "title": "Help requests",
+    "hint": "Ask the platform's support for help with a problem here. Answers come here and in the bell; each request can be kept as a PDF.",
+    "superTitle": "Help requests (all schools)",
+    "newTitle": "New request",
+    "mine": "This school's requests",
+    "none": "No requests.",
+    "category": "Kind",
+    "subject": "Subject",
+    "body": "Details",
+    "bodyHint": "What happens, on which page, since when — the clearer, the faster it's solved.",
+    "phone": "Contact mobile (optional)",
+    "send": "Send the request",
+    "created": "Request {number} was sent.",
+    "open": "Open",
+    "answers": "{n, plural, =0 {no answers} one {# answer} other {# answers}}",
+    "openCount": "Open or in progress: {n, number}",
+    "all": "All",
+    "status": "Status",
+    "reply": "Reply",
+    "replyHint": "Write your answer or more details…",
+    "replySend": "Send the reply",
+    "answerSave": "Save",
+    "saved": "Saved",
+    "closedNote": "This request is closed. For a new problem, send a new request.",
+    "asked": "Sent by {name}, {at}",
+    "pdfLink": "PDF (record)",
+    "codeHint": "The PDF carries the same code; if its words were changed, the code won't match.",
+    "schoolUsers": "This school's users",
+    "prev": "Previous",
+    "next": "Next",
+    "categories": {
+      "LOGIN": "Login / password",
+      "FEES": "Fees and money",
+      "RESULTS": "Exams and results",
+      "SMS": "SMS",
+      "ADMISSION": "Admission",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In progress",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "errors": {
+      "category": "Choose a kind.",
+      "subject": "Enter a subject (3–150 characters).",
+      "body": "Enter the details (at least 10 characters).",
+      "contactPhone": "The mobile number is too long.",
+      "forbidden": "Only the school's admins can send a request.",
+      "empty": "Write an answer.",
+      "closed": "The request is closed.",
+      "notFound": "The request wasn't found.",
+      "status": "Choose a status."
+    },
+    "pdf": {
+      "title": "Help request",
+      "number": "Request number",
+      "school": "School",
+      "requestedBy": "Asked by",
+      "createdAt": "Sent at",
+      "category": "Kind",
+      "subject": "Subject",
+      "phone": "Contact",
+      "status": "Current status",
+      "request": "Request",
+      "answers": "Answers",
+      "none": "No answers yet.",
+      "platform": "Platform support",
+      "schoolSide": "School",
+      "checkCode": "Check code",
+      "checkHint": "Made from the request's and every answer's words (SHA-256). If it doesn't match the code shown in the panel, this copy's words were changed.",
+      "printedAt": "PDF made at"
+    }
+  },
+  "impersonation": {
+    "title": "Enter as the school",
+    "hint": "Opens the panel in a new tab with one of this school's admin accounts (an hour at most). What you change is in the school's audit log under that admin; the visit itself is only here (the platform log), the school doesn't see it.",
+    "enter": "Enter as the school",
+    "banner": "You are in this school as platform support (on {name}'s account) until {until}. What is saved here goes in under this admin.",
+    "leave": "Leave",
+    "logLine": "{by} → as {as}: {from} to {to} {ended, select, yes {(left)} other {(time up / still on)}}",
+    "errors": {
+      "notFound": "The school wasn't found.",
+      "notActive": "The school isn't active (suspended or closed).",
+      "noAdmin": "This school has no active admin who has set their own password. Fix one first in \"Users and admins\"."
     }
   }
 }

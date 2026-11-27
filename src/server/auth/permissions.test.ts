@@ -7,6 +7,7 @@ import { ALL_PERMISSIONS, can, isStaff, PERMISSIONS, permissionsFor } from "./pe
 const EXPECTED: Record<string, Role[]> = {
   "settings.manage": ["ADMIN"],
   "academic.manage": ["ADMIN"],
+  "help.request": ["ADMIN"],
   "student.read": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"],
   "student.write": ["ADMIN", "OFFICE_STAFF"],
   "student.promote": ["ADMIN"],

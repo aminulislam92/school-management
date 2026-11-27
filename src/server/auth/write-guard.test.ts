@@ -13,6 +13,10 @@ const OPEN: Record<string, string[]> = {
   "src/server/auth/otp-actions.ts": ["otpAction"],
   "src/server/portal/portal-actions.ts": ["switchChildAction"], // a cookie: which child to show
   "src/i18n/actions.ts": ["setLocale"], // a cookie: the language
+  // T6.16: asking the platform for help works even in view-only (own checks: help.request, own school)
+  "src/server/help/help-actions.ts": ["createHelpRequestAction", "replyHelpAction"],
+  // T6.17: leaving a school the super admin entered — like logging out (only the caller's own visit)
+  "src/server/super/impersonate-actions.ts": ["leaveImpersonationAction"],
   "src/server/notifications/notification-actions.ts": ["markNotificationsReadAction", "saveNotificationPrefsAction"], // one's own bell (T14.2) and its switches (T14.6)
   // parents on the school's website (T6.9): no login; the service refuses when the school
   // doesn't take applications (plan, view-only, suspended) or the circular isn't open

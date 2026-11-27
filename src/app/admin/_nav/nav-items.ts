@@ -45,6 +45,7 @@ export const NAV: NavGroup[] = [
       { key: "users", href: "/admin/users", icon: "users", permission: "user.manage", ready: true },
       { key: "settings", href: "/admin/settings", icon: "settings", permission: "settings.manage", ready: true },
       { key: "auditLog", href: "/admin/audit-logs", icon: "audit", permission: "audit.read", ready: true },
+      { key: "help", href: "/admin/help", icon: "help", permission: "help.request", ready: true },
     ],
   },
 ];

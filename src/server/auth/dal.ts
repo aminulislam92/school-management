@@ -20,6 +20,7 @@ import {
   verifySession,
   type SessionPayload,
 } from "./session-token";
+import { impersonationOpen } from "./impersonation-check";
 import { can, ForbiddenError, isStaff, type Permission } from "./permissions";
 import { sessionFitsSite } from "./session-site";
 
@@ -36,7 +37,8 @@ export async function createSession(payload: SessionPayload) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
+    // T6.17: entering a school as the super admin lasts until `imp.until` (at most an hour)
+    maxAge: payload.imp ? Math.max(1, payload.imp.until - Math.floor(Date.now() / 1000)) : SESSION_DAYS * 24 * 60 * 60,
     // No `domain`: the cookie stays on this exact host, so a login on one
     // school's site is never sent to another school's site.
   });
@@ -60,7 +62,10 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const tenant = await getTenantHost();
   if (tenant.kind === "root") return sessionFitsSite(session.sch, { kind: "root" }) ? session : null;
   const school = await getCurrentSchool();
-  return sessionFitsSite(session.sch, { kind: "school", school: school ?? null }) ? session : null;
+  if (!sessionFitsSite(session.sch, { kind: "school", school: school ?? null })) return null;
+  // T6.17: the super admin inside this school — only while their entry is open (ended = out at once)
+  if (session.imp && !(await impersonationOpen(session.imp.log, session.imp.by, session.sch))) return null;
+  return session;
 });
 
 /**
