@@ -7897,25 +7897,51 @@
     "page": "Page {page, number} of {pages, number}",
     "fallback": "A notification",
     "kinds": {
-      "leave.requested": "{name} applied for leave.",
-      "leave.decided": "{status, select, APPROVED {Your leave application was approved.} other {Your leave application was declined.}}",
-      "change.requested": "{name} asked to change their profile.",
-      "change.decided": "{status, select, APPROVED {Your profile change request was approved.} other {Your profile change request was declined.}}",
-      "marks.requested": "{name} asked for more time to enter marks ({exam}).",
-      "marks.decided": "{status, select, APPROVED {Your request for more time to enter marks was approved ({exam}).} other {Your request for more time to enter marks was declined ({exam}).}}",
-      "studentLeave.requested": "{name}'s guardian applied for leave.",
-      "admission.applied": "New online application: {name} ({appNo}).",
-      "fee.paidOnline": "{name} paid ৳{amount, number} online.",
-      "sms.lowCredit": "SMS credits low: {n, number} left.",
-      "subscription.ending": "{days, plural, =0 {The subscription has ended; please renew.} one {The subscription ends in # day.} other {The subscription ends in # days.}}",
-      "notice.published": "New notice: {title}",
-      "fee.due": "{name}: ৳{amount, number} in fees is due.",
-      "fee.receipt": "{name}: ৳{amount, number} received (receipt {receipt}).",
-      "result.published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out.",
-      "attendance.absent": "{name} is absent today.",
-      "studentLeave.decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}",
-      "platform.userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}.",
-      "help.replied": "{answered, select, 1 {The platform answered help request {number}} other {Help request {number} changed}} — {status, select, OPEN {open} IN_PROGRESS {in progress} RESOLVED {resolved} CLOSED {closed} other {}}."
+      "leave": {
+        "requested": "{name} applied for leave.",
+        "decided": "{status, select, APPROVED {Your leave application was approved.} other {Your leave application was declined.}}"
+      },
+      "change": {
+        "requested": "{name} asked to change their profile.",
+        "decided": "{status, select, APPROVED {Your profile change request was approved.} other {Your profile change request was declined.}}"
+      },
+      "marks": {
+        "requested": "{name} asked for more time to enter marks ({exam}).",
+        "decided": "{status, select, APPROVED {Your request for more time to enter marks was approved ({exam}).} other {Your request for more time to enter marks was declined ({exam}).}}"
+      },
+      "studentLeave": {
+        "requested": "{name}'s guardian applied for leave.",
+        "decided": "{status, select, APPROVED {{name}'s leave application was approved.} other {{name}'s leave application was declined.}}"
+      },
+      "admission": {
+        "applied": "New online application: {name} ({appNo})."
+      },
+      "fee": {
+        "paidOnline": "{name} paid ৳{amount, number} online.",
+        "due": "{name}: ৳{amount, number} in fees is due.",
+        "receipt": "{name}: ৳{amount, number} received (receipt {receipt})."
+      },
+      "sms": {
+        "lowCredit": "SMS credits low: {n, number} left."
+      },
+      "subscription": {
+        "ending": "{days, plural, =0 {The subscription has ended; please renew.} one {The subscription ends in # day.} other {The subscription ends in # days.}}"
+      },
+      "notice": {
+        "published": "New notice: {title}"
+      },
+      "result": {
+        "published": "{name}'s {exam, select, FINAL {annual result} other {{exam} result}} is out."
+      },
+      "attendance": {
+        "absent": "{name} is absent today."
+      },
+      "platform": {
+        "userChanged": "From the platform: {name} — {what, select, reset {password reset} off {login switched off} on {login switched on} logout {logged out everywhere} admin {made an admin} unadmin {admin role removed} login {login email/phone changed} added {new admin login created} other {login changed}}."
+      },
+      "help": {
+        "replied": "{answered, select, 1 {The platform answered help request {number}} other {Help request {number} changed}} — {status, select, OPEN {open} IN_PROGRESS {in progress} RESOLVED {resolved} CLOSED {closed} other {}}."
+      }
     },
     "work": {
       "leaveRequests": "{n, plural, one {# leave application waits} other {# leave applications wait}} for an answer",

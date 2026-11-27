@@ -4,10 +4,21 @@ import en from "../../../messages/en.json";
 import { NOTIFICATION_KINDS, nextOff, offGroups, PORTAL_GROUPS, STAFF_GROUPS, wants } from "./notification-kinds";
 
 describe("notification kinds (T14.2)", () => {
+  // "leave.requested" is kept nested ({ leave: { requested } }): next-intl reads a "." as nesting
+  // and refuses keys that contain one.
+  const flat = (o: Record<string, Record<string, string>>) => Object.entries(o).flatMap(([a, inner]) => Object.keys(inner).map((b) => `${a}.${b}`)).sort();
+
   it("every kind has its words in Bangla and English, and no message is left without a kind", () => {
     const kinds = Object.keys(NOTIFICATION_KINDS).sort();
-    expect(Object.keys(bn.notifications.kinds).sort()).toEqual(kinds);
-    expect(Object.keys(en.notifications.kinds).sort()).toEqual(kinds);
+    expect(flat(bn.notifications.kinds)).toEqual(kinds);
+    expect(flat(en.notifications.kinds)).toEqual(kinds);
+  });
+
+  it("no message key anywhere has a \".\" in it (next-intl refuses those)", () => {
+    const dotted = (o: unknown, path: string): string[] =>
+      o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => [...(k.includes(".") ? [`${path}/${k}`] : []), ...dotted(v, `${path}/${k}`)]) : [];
+    expect(dotted(bn, "bn")).toEqual([]);
+    expect(dotted(en, "en")).toEqual([]);
   });
 });
 
