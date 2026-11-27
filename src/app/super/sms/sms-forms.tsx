@@ -95,12 +95,14 @@ export function ProviderForm({ action, saved }: { action: Action; saved: { provi
 export function RoutingForm({ action, routing }: { action: Action; routing: { primary: string; otp: string; fallback: boolean } }) {
   const t = useTranslations("superSms");
   const [state, formAction, pending] = useActionState(action, {});
+  // after a save: what was chosen (the form is reset, and remounted by `key`)
+  const v = state.values ? { primary: state.values.primary, otp: state.values.otp, fallback: state.values.fallback === "on" } : routing;
   return (
     <form action={formAction} className="space-y-4" id="routing-form">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div key={state.at ?? 0} className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="primary">{t("primary")}</Label>
-          <select id="primary" name="primary" defaultValue={routing.primary} className={select}>
+          <select id="primary" name="primary" defaultValue={v.primary} className={select}>
             {DRIVERS.map((d) => (
               <option key={d} value={d}>{t(`drivers.${d}`)}</option>
             ))}
@@ -108,15 +110,15 @@ export function RoutingForm({ action, routing }: { action: Action; routing: { pr
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="otp">{t("otp")}</Label>
-          <select id="otp" name="otp" defaultValue={routing.otp} className={select}>
+          <select id="otp" name="otp" defaultValue={v.otp} className={select}>
             {DRIVERS.map((d) => (
               <option key={d} value={d}>{t(`drivers.${d}`)}</option>
             ))}
           </select>
         </div>
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="fallback" defaultChecked={routing.fallback} className="mt-0.5 size-4 accent-primary" id="fallback" />
+      <label key={`fb-${state.at ?? 0}`} className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="fallback" defaultChecked={v.fallback} className="mt-0.5 size-4 accent-primary" id="fallback" />
         <span>{t("fallback")}</span>
       </label>
       <div className="flex flex-wrap items-center gap-3">

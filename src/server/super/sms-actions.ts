@@ -24,10 +24,13 @@ export async function saveProviderAction(_prev: SmsFormState, formData: FormData
 export async function saveRoutingAction(_prev: SmsFormState, formData: FormData): Promise<SmsFormState> {
   const user = await assertPermission("super.manage");
   const input = parseRoutingForm(formData);
-  if (!input) return { errors: { form: "routing" }, at: Date.now() };
+  // What was chosen comes back either way: React resets the form after the action, and the
+  // dropdowns must show these, not the values the page first opened with.
+  const chosen = { primary: String(formData.get("primary") ?? ""), otp: String(formData.get("otp") ?? ""), fallback: formData.get("fallback") === "on" ? "on" : "" };
+  if (!input) return { errors: { form: "routing" }, values: chosen, at: Date.now() };
   await saveRouting(input, user.id);
   revalidatePath("/super/sms");
-  return { done: true, at: Date.now() };
+  return { done: true, values: chosen, at: Date.now() };
 }
 
 export async function sendTestSmsAction(_prev: SmsFormState, formData: FormData): Promise<SmsFormState> {
