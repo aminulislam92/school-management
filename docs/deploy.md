@@ -87,7 +87,15 @@ cd /opt/school-management
 git pull
 docker compose up -d --build       # নতুন মাইগ্রেশন নিজে থেকেই চলে
 docker image prune -f              # পুরনো ইমেজ মুছে জায়গা খালি
+docker builder prune -f --reserved-space 5GB  # পুরনো build cache মুছে, শেষ ৫ GB রেখে (পরের build দ্রুত থাকে; পুরনো Docker-এ নাম ছিল --keep-storage)
 ```
+
+- **build cache কেন মুছতে হয়:** প্রতিটা `--build` npm install, Next.js build আর Chromium-এর ধাপ cache-এ রাখে, পুরনোগুলো নিজে
+  থেকে মোছে না। না মুছলে কয়েক মাসে ২০ GB-র বেশি জমে (একবার ২৬ GB হয়েছিল)। কতটা জমেছে দেখতে: `docker system df`
+  (Build Cache-এর RECLAIMABLE)। একবারে সবটা খালি করতে: `docker builder prune -a -f` — চলতি অ্যাপ বা ডেটায় হাত দেয় না,
+  শুধু পরের build প্রথমবার একটু ধীর হয়।
+- **কখনো চালাবেন না:** `docker volume prune` বা `docker system prune --volumes` — এগুলো ডেটাবেস (`db-data`) আর আপলোড
+  করা ফাইল (`app-storage`) মুছে দেয়। ফেরত আনা যাবে শুধু ব্যাকআপ থেকে।
 
 ## ব্যাকআপ (T7.11, T7.6)
 
@@ -138,6 +146,7 @@ Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` 
 ## কী কোথায়
 
 - **ডেটা:** Docker volume `db-data` (MySQL) আর `app-storage` (আপলোড করা ফাইল)। কনটেইনার মুছলেও থাকে; `docker compose down -v` দিলে মুছে যায় — কখনো `-v` দেবেন না। ব্যাকআপ: উপরে।
+- **ডিস্ক:** বেশি জায়গা নেয় build cache (উপরে, "নতুন ভার্সন"); ইমেজ ~৫–৬ GB, ডেটাবেস আর ফাইল সাধারণত কয়েকশো MB। দেখতে: `docker system df`, `sudo du -sh /var/lib/docker/volumes/* /opt/backups`।
 - **শিডিউল:** `cron` সার্ভিস (`scripts/cron.mjs`): SMS কিউ প্রতি মিনিটে, গেটওয়ে ফোন প্রতি ৫ মিনিটে, সাবস্ক্রিপশন ০০:১৫, লেট ফি ০০:৩০, মাসিক বিল মাসের ১–৩ তারিখ ০১:০০ (ঢাকার সময়)।
 - **SSL:** Caddy, Let's Encrypt থেকে। কোন নামের সার্টিফিকেট নেবে তা আগে অ্যাপকে জিজ্ঞেস করে (`/api/tls/ask`): আমাদের ডোমেইন, চালু স্কুলের সাবডোমেইন আর স্কুলের নিজস্ব ডোমেইন — আর কিছু না। তাই স্কুলের নিজস্ব ডোমেইনে Cloudflare for SaaS লাগে না: স্কুল CNAME দিলেই হলো।
 - **PDF:** অ্যাপ ইমেজে Chromium আছে।
