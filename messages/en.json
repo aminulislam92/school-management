@@ -105,7 +105,8 @@
       "help": "Help",
       "superHelp": "Help requests"
     },
-    "upgradeBadge": "Upgrade"
+    "upgradeBadge": "Upgrade",
+    "website": "Website"
   },
   "dashboard": {
     "longAbsentTitle": "Absent {days, number} days or more in a row",

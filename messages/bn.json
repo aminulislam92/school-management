@@ -105,7 +105,8 @@
       "help": "সাহায্য",
       "superHelp": "সাহায্যের অনুরোধ"
     },
-    "upgradeBadge": "আপগ্রেড"
+    "upgradeBadge": "আপগ্রেড",
+    "website": "ওয়েবসাইট"
   },
   "dashboard": {
     "longAbsentTitle": "টানা {days, number} দিন বা বেশি অনুপস্থিত",
