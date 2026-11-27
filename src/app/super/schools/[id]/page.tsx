@@ -28,6 +28,9 @@ import { PaymentForm } from "./payment-form";
 import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
 import { StatusForm } from "./status-form";
+import { EnterSchoolButton } from "./enter-school-button";
+import { recentImpersonations } from "@/server/super/impersonate";
+import { startImpersonationAction } from "@/server/super/impersonate-actions";
 
 type Params = Promise<{ id: string }>;
 
@@ -111,6 +114,10 @@ async function SchoolDetail({ params }: { params: Params }) {
           </a>
         </div>
       </div>
+
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <EnterSchool schoolId={school.id} />
+      </Suspense>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map(([label, n]) => (
@@ -347,5 +354,33 @@ async function SchoolDetail({ params }: { params: Params }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** T6.17: enter the school as one of its admins, and the platform's own log of the visits. */
+async function EnterSchool({ schoolId }: { schoolId: number }) {
+  const t = await getTranslations("impersonation");
+  const format = await getFormatter();
+  const visits = await recentImpersonations(schoolId);
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  return (
+    <Card id="impersonation">
+      <CardHeader>
+        <CardTitle className="text-base">{t("title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <EnterSchoolButton action={startImpersonationAction} schoolId={schoolId} />
+        {visits.length > 0 && (
+          <ul className="divide-y text-sm" id="impersonation-log">
+            {visits.map((v) => (
+              <li key={v.id} className="py-1.5">
+                {t("logLine", { by: v.by, as: v.as, from: when(v.startedAt), to: v.endedAt ? when(v.endedAt) : v.until ? when(v.until) : "—", ended: v.endedAt ? "yes" : "no" })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

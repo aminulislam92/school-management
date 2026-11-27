@@ -408,6 +408,7 @@ model School {
   staffDocuments         StaffDocument[]
   staffChangeRequests    StaffChangeRequest[]
   helpRequests HelpRequest[]
+  impersonations Impersonation[]
 }
 
 model SchoolSetting {
@@ -2257,6 +2258,26 @@ model HelpReply {
   author  User        @relation(fields: [authorId], references: [id])
 
   @@index([requestId, createdAt])
+}
+
+// The super admin entering a school as one of its admins (T6.17). The platform's own log: never in
+// the school's audit log or pages. A row is made with a one-time token (60 seconds); using it on
+// the school's site starts the visit (startedAt, until = an hour at most); "leave" ends it.
+model Impersonation {
+  id          Int       @id @default(autoincrement())
+  superUserId Int
+  schoolId    Int
+  asUserId    Int // the school's admin whose account is used
+  tokenId     String    @unique @db.VarChar(64)
+  expiresAt   DateTime // the token's end
+  startedAt   DateTime?
+  until       DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime  @default(now())
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, createdAt])
 }
 
 model AuditLog {

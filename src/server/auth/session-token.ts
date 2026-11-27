@@ -16,6 +16,11 @@ export type SessionPayload = {
   sch: number | null;
   roles: Role[];
   ver: number;
+  /**
+   * T6.17: the super admin entered this school as one of its admins. by = the super admin's id,
+   * log = their Impersonation row (ended → the cookie stops working), until = epoch seconds.
+   */
+  imp?: { by: number; log: number; until: number };
 };
 
 export function secretKey(secret = process.env.AUTH_SECRET): Uint8Array {
@@ -29,7 +34,7 @@ export async function signSession(payload: SessionPayload, key = secretKey()): P
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_DAYS}d`)
+    .setExpirationTime(payload.imp ? payload.imp.until : `${SESSION_DAYS}d`)
     .sign(key);
 }
 
@@ -41,11 +46,14 @@ export async function verifySession(
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
-    const { uid, sch, roles, ver } = payload as Record<string, unknown>;
+    const { uid, sch, roles, ver, imp } = payload as Record<string, unknown>;
     if (typeof uid !== "number" || typeof ver !== "number") return null;
     if (sch !== null && typeof sch !== "number") return null;
     if (!Array.isArray(roles) || !roles.every((r) => typeof r === "string")) return null;
-    return { uid, sch, roles: roles as Role[], ver };
+    if (imp === undefined) return { uid, sch, roles: roles as Role[], ver };
+    const i = imp as Record<string, unknown> | null;
+    if (!i || typeof i.by !== "number" || typeof i.log !== "number" || typeof i.until !== "number" || sch === null) return null;
+    return { uid, sch, roles: roles as Role[], ver, imp: { by: i.by, log: i.log, until: i.until } };
   } catch {
     return null;
   }

@@ -8125,5 +8125,18 @@
       "checkHint": "Made from the request's and every answer's words (SHA-256). If it doesn't match the code shown in the panel, this copy's words were changed.",
       "printedAt": "PDF made at"
     }
+  },
+  "impersonation": {
+    "title": "Enter as the school",
+    "hint": "Opens the panel in a new tab with one of this school's admin accounts (an hour at most). What you change is in the school's audit log under that admin; the visit itself is only here (the platform log), the school doesn't see it.",
+    "enter": "Enter as the school",
+    "banner": "You are in this school as platform support (on {name}'s account) until {until}. What is saved here goes in under this admin.",
+    "leave": "Leave",
+    "logLine": "{by} → as {as}: {from} to {to} {ended, select, yes {(left)} other {(time up / still on)}}",
+    "errors": {
+      "notFound": "The school wasn't found.",
+      "notActive": "The school isn't active (suspended or closed).",
+      "noAdmin": "This school has no active admin who has set their own password. Fix one first in \"Users and admins\"."
+    }
   }
 }
