@@ -242,7 +242,8 @@
       "portal": "Student and guardian portal",
       "routine": "Class routine",
       "certificates": "Certificates and ID cards",
-      "admission": "Online admission"
+      "admission": "Online admission",
+      "lessonplan": "Class plans and homework"
     }
   },
   "schools": {

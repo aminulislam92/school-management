@@ -62,6 +62,10 @@ export const PERMISSIONS = {
   // Exams and results
   "exam.manage": ["ADMIN"],
   "marks.enter": ["ADMIN", ...TEACHERS], // teachers: only assigned subjects (row check)
+
+  // T15 class plans: teachers write their own sections' subjects (row check), admins approve
+  "lessonPlan.write": ["ADMIN", ...TEACHERS],
+  "lessonPlan.approve": ["ADMIN"],
   "result.process": ["ADMIN"],
   "result.review": ["ADMIN", "CLASS_TEACHER"], // class teacher: own section (row check)
   "result.publish": ["ADMIN"],

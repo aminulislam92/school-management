@@ -434,6 +434,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | payment.void | ✔ | | | | | | |
 | lateFee.waive | ✔ | | | | | | |
 | marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
+| lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
+| lessonPlan.approve | ✔ | | | | | | |
 | result.process | ✔ | | | | | | |
 | result.review | ✔ | | | | নিজের সেকশন | | |
 | result.publish | ✔ | | | | | | |

@@ -409,6 +409,7 @@ model School {
   staffChangeRequests    StaffChangeRequest[]
   helpRequests HelpRequest[]
   impersonations Impersonation[]
+  lessonPlans LessonPlan[]
 }
 
 model SchoolSetting {
@@ -427,6 +428,12 @@ model SchoolSetting {
   smsOnProfileChange Boolean @default(true) // T11.5: a staff member's profile change request to the admins, the answer to them; a changed salary account to them and the admins
   smsOnMarksRequest     Boolean  @default(true) // a teacher's marks request → admins; the answer → the teacher (T4.19)
   marksRounding         MarksRounding @default(NONE) // fractional marks in results: kept, .5 and up, or any fraction up (T4.20)
+  // T15.1 lesson plans: DAILY (one per class) or WEEKLY (one per week, from Saturday); the head
+  // teacher's approval before parents see it (off = published when handed in); parents see only the
+  // topic and the learning outcomes unless `lessonPlanShowFull`
+  lessonPlanMode        String   @default("WEEKLY") @db.VarChar(8)
+  lessonPlanApproval    Boolean  @default(true)
+  lessonPlanShowFull    Boolean  @default(false)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt
@@ -945,6 +952,8 @@ model User {
   @@unique([schoolId, username])
   helpRequests   HelpRequest[]
   helpReplies    HelpReply[]
+  lessonPlansWritten  LessonPlan[] @relation("LessonPlanAuthor")
+  lessonPlansReviewed LessonPlan[] @relation("LessonPlanReviewer")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1030,6 +1039,7 @@ model AcademicSession {
   resultAdjustments  ResultAdjustment[]
 
   @@unique([schoolId, type, name])
+  lessonPlans LessonPlan[]
 }
 
 model SchoolClass {
@@ -1102,6 +1112,7 @@ model Section {
 
   @@unique([classId, name, version, shift])
   @@index([schoolId])
+  lessonPlans LessonPlan[]
 }
 
 model Subject {
@@ -1134,6 +1145,7 @@ model Subject {
   mainSubjectOf     Staff[]                    @relation("StaffMainSubject")
 
   @@unique([schoolId, stage, code])
+  lessonPlans LessonPlan[]
 }
 
 // Which subject is taught in which class (and group), with default marks split
@@ -2278,6 +2290,46 @@ model Impersonation {
   school School @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId, createdAt])
+}
+
+// A class plan (T15.1): what one section is taught in one subject on a day (DAILY) or in a week
+// (WEEKLY, `date` = the Saturday it starts). Written by the subject's teacher (or an admin);
+// DRAFT → SUBMITTED → PUBLISHED (approved) or RETURNED (with the reviewer's note); without
+// approval, handing in publishes it. After the class: taught DONE / PARTIAL / NOT_DONE (T15.5).
+model LessonPlan {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  sessionId    Int
+  sectionId    Int
+  subjectId    Int
+  kind         String    @db.VarChar(8) // DAILY | WEEKLY
+  date         DateTime  @db.Date
+  topic        String    @db.VarChar(300)
+  outcomes     String?   @db.Text
+  method       String?   @db.Text
+  materials    String?   @db.Text
+  assessment   String?   @db.Text
+  status       String    @default("DRAFT") @db.VarChar(10) // DRAFT | SUBMITTED | RETURNED | PUBLISHED
+  authorId     Int
+  reviewedById Int?
+  reviewNote   String?   @db.VarChar(500)
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  publishedAt  DateTime?
+  taught       String?   @db.VarChar(10) // DONE | PARTIAL | NOT_DONE (T15.5)
+  taughtNote   String?   @db.VarChar(300)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  school     School          @relation(fields: [schoolId], references: [id])
+  session    AcademicSession @relation(fields: [sessionId], references: [id])
+  section    Section         @relation(fields: [sectionId], references: [id])
+  subject    Subject         @relation(fields: [subjectId], references: [id])
+  author     User            @relation("LessonPlanAuthor", fields: [authorId], references: [id])
+  reviewedBy User?           @relation("LessonPlanReviewer", fields: [reviewedById], references: [id])
+
+  @@unique([sectionId, subjectId, kind, date])
+  @@index([schoolId, status, date])
 }
 
 model AuditLog {
