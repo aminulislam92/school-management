@@ -134,3 +134,36 @@ export function withCarried(method: string | null, carried: string): string {
   if (now.includes(carried)) return now;
   return (carried + (now ? `\n\n${now}` : "")).slice(0, FIELD_MAX);
 }
+
+// ── T15.6 the head teacher's report ─────────────────────────────────────
+
+export type ReportSlot = { staffId: number; due: number; plans: readonly { status: string; taught: string | null }[] };
+export type TeacherTally = { due: number; written: number; handedIn: number; published: number; done: number; partial: number; notDone: number; unmarked: number };
+
+/**
+ * Per teacher, one week: plans due (weekly: one per section-subject; daily: one per class day),
+ * written (any state), handed in (waiting or published), published, and of the handed-in ones how
+ * the class went (not yet said = unmarked).
+ */
+export function teacherReport(slots: readonly ReportSlot[]): Map<number, TeacherTally> {
+  const out = new Map<number, TeacherTally>();
+  for (const s of slots) {
+    const t = out.get(s.staffId) ?? { due: 0, written: 0, handedIn: 0, published: 0, done: 0, partial: 0, notDone: 0, unmarked: 0 };
+    t.due += s.due;
+    for (const p of s.plans) {
+      t.written++;
+      if (p.status !== "SUBMITTED" && p.status !== "PUBLISHED") continue;
+      t.handedIn++;
+      if (p.status === "PUBLISHED") t.published++;
+      if (p.taught === "DONE") t.done++;
+      else if (p.taught === "PARTIAL") t.partial++;
+      else if (p.taught === "NOT_DONE") t.notDone++;
+      else t.unmarked++;
+    }
+    out.set(s.staffId, t);
+  }
+  return out;
+}
+
+/** Handed in out of due, as a whole percent (nothing due → null). */
+export const handedInRate = (t: Pick<TeacherTally, "due" | "handedIn">) => (t.due > 0 ? Math.min(100, Math.round((t.handedIn * 100) / t.due)) : null);

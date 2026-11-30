@@ -1,13 +1,14 @@
 // /admin/lesson-plans?week=YYYY-MM-DD — class plans for one week (T15.2). A teacher sees their own
 // section-subject pairs; an admin sees every pair that has a teacher this year. Each cell opens the
 // editor. Weekly mode: one plan per pair per week; daily mode: one per school day the routine has
-// that class. Approvers also get the school's choices and a link to the plans waiting (T15.3).
+// that class. Approvers also get the school's choices, the plans waiting (T15.3) and the report
+// (T15.6); a teacher gets the week's PDF of each of their sections (T15.6).
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, ClipboardCheck, Plus } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, ClipboardCheck, FileDown, Plus } from "lucide-react";
 import { cn } from "cn";
 import { LessonSettingsForm } from "@/components/lessons/lesson-plan-forms";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +57,7 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
   const weekHref = (ymd: string) => `/admin/lesson-plans?week=${ymd}`;
   const editHref = (sectionId: number, subjectId: number, kind: string, date: string) => `/admin/lesson-plans/edit?section=${sectionId}&subject=${subjectId}&kind=${kind}&date=${date}`;
   const weekly = board.settings.mode === "WEEKLY";
+  const sections = [...new Map(board.rows.map((r) => [r.sectionId, { sectionId: r.sectionId, section: r.section }])).values()];
 
   const cell = (href: string, plan: { status: string; topic: string; taught: string | null } | null, label?: string) => (
     <Link href={href} className="block rounded-md border border-dashed p-2 text-xs hover:bg-muted/50" data-plan-cell>
@@ -84,10 +86,16 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
           <p className="text-sm text-muted-foreground">{weekly ? t("hintWeekly") : t("hintDaily")}{board.settings.approval ? ` ${t("hintApproval")}` : ""}</p>
         </div>
         {approver && (
-          <Link href="/admin/lesson-plans/review" className={buttonVariants({ variant: waiting ? "default" : "outline", size: "sm" })} id="lesson-review-link">
-            <ClipboardCheck className="size-4" />
-            {t("review.link", { n: waiting })}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/lesson-plans/review" className={buttonVariants({ variant: waiting ? "default" : "outline", size: "sm" })} id="lesson-review-link">
+              <ClipboardCheck className="size-4" />
+              {t("review.link", { n: waiting })}
+            </Link>
+            <Link href={`/admin/lesson-plans/report?week=${saturday}`} className={buttonVariants({ variant: "outline", size: "sm" })} id="lesson-report-link">
+              <BarChart3 className="size-4" />
+              {t("report.link")}
+            </Link>
+          </div>
         )}
       </div>
 
@@ -105,6 +113,18 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
           <Link href={weekHref(thisWeek)} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>{t("thisWeek")}</Link>
         )}
       </div>
+
+      {!approver && sections.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm" id="lesson-week-pdfs">
+          <span className="text-muted-foreground">{t("weekPdf")}:</span>
+          {sections.map((s) => (
+            <a key={s.sectionId} href={`/api/pdf/lesson-plans?section=${s.sectionId}&week=${saturday}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <FileDown className="size-3.5" />
+              {name(s.section.class)} — {s.section.name}
+            </a>
+          ))}
+        </div>
+      )}
 
       {board.rows.length === 0 ? (
         <p className="rounded-md border p-6 text-center text-sm text-muted-foreground" id="lesson-plans-empty">{t("noSubjects")}</p>

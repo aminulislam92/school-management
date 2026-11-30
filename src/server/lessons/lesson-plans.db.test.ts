@@ -11,12 +11,13 @@
 // school decides; the evening job tells each studying child's logins once per week.
 // T15.5: after the class (a writer, a handed-in plan whose day began); the rest into the next
 // class: a new draft, or added on top while it can be changed, never into a handed-in one.
+// T15.6: the head teacher's report per teacher; who may print a section's week; what is printed.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
 import { runLessonPlanNotices } from "./lesson-plan-job";
-import { copyToSections, familyWeekPlans, markTaught, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
+import { copyToSections, familyWeekPlans, lessonPlanReport, markTaught, mayPrintSection, sectionWeekForPrint, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -279,5 +280,33 @@ describe("after the class (T15.5)", () => {
     const r = await markTaught(sdb(), S, admin(), p.id, { taught: "NOT_DONE", note: "ঝড়ে ছুটি", carry: true }, "2026-12-01", line);
     expect(r).toEqual({ ok: true, carried: { date: "2026-12-01", how: "created" } }); // Tuesday → the next Tuesday
     expect((await week(id.secB, "2026-12-01", "DAILY"))?.method).toBe(line(p.topic, "ঝড়ে ছুটি"));
+  });
+});
+
+describe("the head teacher's report and the week's PDF (T15.6)", () => {
+  it("per teacher: due, written, handed in, how it went; lowest hand-in first", async () => {
+    const r = await lessonPlanReport(sdb(), admin(), "2026-11-21");
+    expect(r.mode).toBe("WEEKLY");
+    expect(r.teachers.map((t) => [t.staffId, t.due, t.written, t.handedIn, t.published, t.partial, t.unmarked])).toEqual([
+      [id.otherTeacherStaff, 2, 0, 0, 0, 0, 0], // bangla in ক, math in খ: nothing this week
+      [id.teacherStaff, 1, 1, 1, 1, 1, 0],
+    ]);
+    expect(r.sections.map((s) => s.sectionId).sort()).toEqual([id.secA, id.secB].sort());
+  });
+
+  it("who may print: an approver any section here; a teacher only where they teach", async () => {
+    expect(await mayPrintSection(sdb(), { ...teacher(), canApprove: false }, id.secA)).toBe(true);
+    expect(await mayPrintSection(sdb(), { ...teacher(), canApprove: false }, id.secB)).toBe(false);
+    expect(await mayPrintSection(sdb(), { ...admin(), canApprove: true }, id.secB)).toBe(true);
+    expect(await mayPrintSection(sdb(), { ...admin(), canApprove: true }, 999_999)).toBe(false);
+    expect(await mayPrintSection(forSchool(other), { ...admin(), canApprove: true }, id.secA)).toBe(false);
+  });
+
+  it("the printed week: published plans only, whole, with the subject's teacher", async () => {
+    const a = await sectionWeekForPrint(sdb(), id.secA, "2026-11-21");
+    expect(a?.plans.map((p) => [p.kind, p.date, p.topic, p.method, p.teacher?.nameEn])).toEqual([["WEEKLY", "2026-11-21", "ভগ্নাংশ", "দলগত কাজ", "teacher"]]);
+    const b = await sectionWeekForPrint(sdb(), id.secB, "2026-11-28");
+    expect(b?.plans).toEqual([]); // returned, not published
+    expect(await sectionWeekForPrint(forSchool(other), id.secA, "2026-11-21")).toBeNull();
   });
 });

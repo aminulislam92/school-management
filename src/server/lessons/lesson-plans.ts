@@ -1,4 +1,4 @@
-// Class plans (T15.1–T15.5), always through `sdb`. Who writes what: a teacher only their own subjects in
+// Class plans (T15.1–T15.6), always through `sdb`. Who writes what: a teacher only their own subjects in
 // their sections this year (TeacherSubjectAssignment, current session); an admin any subject that
 // has a teacher this year. A plan is kept per section, subject, kind and date (a week's Saturday);
 // saving again changes the same one while the writer may still edit it (services/lesson-plan.ts).
@@ -8,7 +8,7 @@ import { dateOnly } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { notify } from "@/server/notifications/notify";
 import type { SchoolDb } from "@/server/db/school-db";
-import { canEdit, canMarkTaught, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, nextClassDate, review, statusOnSubmit, type TaughtInput, withCarried } from "@/server/services/lesson-plan";
+import { canEdit, canMarkTaught, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, nextClassDate, review, statusOnSubmit, type TaughtInput, teacherReport, withCarried } from "@/server/services/lesson-plan";
 
 type Writer = { id: number; roles: readonly Role[] };
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -28,7 +28,7 @@ export async function writableSlots(sdb: SchoolDb, user: Writer) {
   const rows = await sdb.teacherSubjectAssignment.findMany({
     where: { session: { isCurrent: true }, ...(own ? { staffId: own.id } : {}) },
     select: {
-      sessionId: true, sectionId: true, subjectId: true,
+      sessionId: true, sectionId: true, subjectId: true, staffId: true,
       section: { select: { name: true, class: { select: { order: true, nameBn: true, nameEn: true } } } },
       subject: { select: { code: true, nameBn: true, nameEn: true } },
       staff: { select: { nameBn: true, nameEn: true } },
@@ -306,4 +306,48 @@ export async function markTaught(
   if (!canEdit(there.status as LessonPlanStatus)) return { ok: true, carried: { date: next, how: "locked" } };
   await sdb.lessonPlan.update({ where: { id: there.id }, data: { method: withCarried(there.method, line) } });
   return { ok: true, carried: { date: next, how: "added" } };
+}
+
+// ── T15.6 the head teacher's report, the week's PDF ─────────────────────
+
+/** Every teacher this year with their tally for the week (an approver; the same board an admin sees), lowest hand-in first. */
+export async function lessonPlanReport(sdb: SchoolDb, user: Writer, saturday: string) {
+  const board = await weekBoard(sdb, user, saturday);
+  const tally = teacherReport(board.rows.map((r) => ({
+    staffId: r.staffId,
+    due: board.settings.mode === "WEEKLY" ? 1 : r.daily.filter((d) => d.hasClass).length,
+    plans: board.settings.mode === "WEEKLY" ? (r.week ? [r.week] : []) : r.daily.flatMap((d) => (d.plan ? [d.plan] : [])),
+  })));
+  const staff = new Map(board.rows.map((r) => [r.staffId, r.staff]));
+  const sections = new Map(board.rows.map((r) => [r.sectionId, r.section]));
+  return {
+    mode: board.settings.mode,
+    teachers: [...tally].map(([staffId, t]) => ({ staffId, staff: staff.get(staffId)!, ...t })).sort((a, b) => a.handedIn / (a.due || 1) - b.handedIn / (b.due || 1) || a.staff.nameEn.localeCompare(b.staff.nameEn)),
+    sections: [...sections].map(([sectionId, section]) => ({ sectionId, section })),
+  };
+}
+
+/** May this person print the section's week: an approver, or a teacher of some subject there this year. */
+export async function mayPrintSection(sdb: SchoolDb, user: Writer & { canApprove: boolean }, sectionId: number) {
+  if (user.canApprove) return (await sdb.section.count({ where: { id: sectionId } })) === 1;
+  return (await writableSlots(sdb, user)).some((s) => s.sectionId === sectionId);
+}
+
+/** A section's published plans for one week, whole, with each subject's teacher: for the signed PDF. */
+export async function sectionWeekForPrint(sdb: SchoolDb, sectionId: number, saturday: string) {
+  const section = await sdb.section.findFirst({ where: { id: sectionId }, select: { name: true, class: { select: { nameBn: true, nameEn: true } } } });
+  if (!section) return null;
+  const [rows, teachers] = await Promise.all([
+    sdb.lessonPlan.findMany({
+      where: { sectionId, status: "PUBLISHED", date: { gte: dateOnly(saturday), lte: dateOnly(weekDaysOf(saturday)[6]) } },
+      select: { id: true, kind: true, date: true, topic: true, outcomes: true, method: true, materials: true, assessment: true, taught: true, subjectId: true, subject: { select: { code: true, nameBn: true, nameEn: true } } },
+    }),
+    sdb.teacherSubjectAssignment.findMany({ where: { sectionId, session: { isCurrent: true } }, select: { subjectId: true, staff: { select: { nameBn: true, nameEn: true } } } }),
+  ]);
+  rows.sort((a, b) => a.subject.code.localeCompare(b.subject.code) || a.date.getTime() - b.date.getTime());
+  const teacherOf = new Map(teachers.map((t) => [t.subjectId, t.staff]));
+  return {
+    section,
+    plans: rows.map((r) => ({ ...r, kind: r.kind as LessonPlanKind, date: r.date.toISOString().slice(0, 10), teacher: teacherOf.get(r.subjectId) ?? null })),
+  };
 }
