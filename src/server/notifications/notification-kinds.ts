@@ -26,6 +26,9 @@ export const NOTIFICATION_KINDS = {
   "platform.userChanged": "school",
   // T6.16: the platform answered a help request
   "help.replied": "school",
+  // T15.3: class plans
+  "lessonPlan.submitted": "work",
+  "lessonPlan.reviewed": "own",
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

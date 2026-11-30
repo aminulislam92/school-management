@@ -1,16 +1,16 @@
 "use client";
 
 // Class plan forms (T15.2): the plan (save as a draft, or hand in; the same plan for other
-// sections), and the school's choices. Uncontrolled fields keyed by the save; what was typed comes back.
+// sections), the reviewer's answer (T15.3), and the school's choices. Uncontrolled fields keyed by the save; what was typed comes back.
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Save, Send } from "lucide-react";
+import { CheckCircle2, CornerUpLeft, Save, Send, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { LessonPlanFormState, LessonSettingsState } from "@/server/lessons/lesson-plan-actions";
-import { FIELD_MAX, TOPIC_MAX } from "@/server/services/lesson-plan";
+import type { LessonPlanFormState, LessonReviewState, LessonSettingsState } from "@/server/lessons/lesson-plan-actions";
+import { FIELD_MAX, NOTE_MAX, TOPIC_MAX } from "@/server/services/lesson-plan";
 
 type Fields = { topic: string; outcomes: string; method: string; materials: string; assessment: string };
 
@@ -115,6 +115,35 @@ export function LessonSettingsForm({ action, saved }: { action: (p: LessonSettin
           {t("save")}
         </Button>
         {state.done && <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("saved")}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** The reviewer's answer: approve, or return with a note (a note is needed to return). */
+export function LessonReviewForm({ action, id }: { action: (p: LessonReviewState, f: FormData) => Promise<LessonReviewState>; id: number }) {
+  const t = useTranslations("lessonPlans.review");
+  const [state, formAction, pending] = useActionState(action, {});
+  if (state.done) {
+    return <p role="status" id="lesson-review-done" className="inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />{t(`done.${state.done}`)}</p>;
+  }
+  return (
+    <form action={formAction} className="space-y-3" id="lesson-review-form">
+      <input type="hidden" name="id" value={id} />
+      <div className="space-y-1.5">
+        <Label htmlFor="lp-review-note">{t("note")}</Label>
+        <Textarea key={state.at ?? 0} id="lp-review-note" name="note" rows={3} maxLength={NOTE_MAX} defaultValue={state.note ?? ""} placeholder={t("noteHint")} aria-invalid={state.error === "note"} />
+      </div>
+      {state.error && <p role="alert" className="text-sm text-destructive">{t(`errors.${state.error}`)}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" name="decision" value="approve" disabled={pending} id="lesson-review-approve">
+          <ThumbsUp className="size-4" />
+          {t("approve")}
+        </Button>
+        <Button type="submit" name="decision" value="return" variant="outline" disabled={pending} id="lesson-review-return">
+          <CornerUpLeft className="size-4" />
+          {t("return")}
+        </Button>
       </div>
     </form>
   );

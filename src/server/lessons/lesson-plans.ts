@@ -1,4 +1,4 @@
-// Class plans (T15.1), always through `sdb`. Who writes what: a teacher only their own subjects in
+// Class plans (T15.1–T15.3), always through `sdb`. Who writes what: a teacher only their own subjects in
 // their sections this year (TeacherSubjectAssignment, current session); an admin any subject that
 // has a teacher this year. A plan is kept per section, subject, kind and date (a week's Saturday);
 // saving again changes the same one while the writer may still edit it (services/lesson-plan.ts).
@@ -6,6 +6,7 @@ import "server-only";
 import type { Role } from "@prisma/client";
 import { dateOnly } from "@/lib/dates";
 import { audit } from "@/server/audit";
+import { notify } from "@/server/notifications/notify";
 import type { SchoolDb } from "@/server/db/school-db";
 import { canEdit, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, review, statusOnSubmit } from "@/server/services/lesson-plan";
 
@@ -67,24 +68,104 @@ async function ownPlan(sdb: SchoolDb, user: Writer, id: number) {
   return (await slotFor(sdb, user, p.sectionId, p.subjectId)) ? p : null;
 }
 
-/** Hand it in: to the reviewer, or straight to the families when the school needs no approval. */
+/** Hand it in: to the reviewer, or straight to the families when the school needs no approval. Reviewers are told (T15.3). */
 export async function submitLessonPlan(sdb: SchoolDb, user: Writer, id: number, now = new Date()): Promise<Result<{ status: LessonPlanStatus }>> {
   const p = await ownPlan(sdb, user, id);
   if (!p) return fail("notFound");
   if (!canEdit(p.status as LessonPlanStatus)) return fail("locked");
   const status = statusOnSubmit((await lessonPlanSettings(sdb)).approval);
-  await sdb.lessonPlan.update({ where: { id }, data: { status, submittedAt: now, reviewNote: null, ...(status === "PUBLISHED" ? { publishedAt: now } : {}) } });
+  const label = await planLabel(sdb, id);
+  const name = await personName(sdb, user.id);
+  const changed = await sdb.$transaction(async (tx) => {
+    const r = await tx.lessonPlan.updateMany({ where: { id, status: { in: ["DRAFT", "RETURNED"] } }, data: { status, submittedAt: now, reviewNote: null, ...(status === "PUBLISHED" ? { publishedAt: now } : {}) } });
+    if (r.count === 1 && status === "SUBMITTED" && label) {
+      await notify(tx, { schoolId: label.schoolId, to: { permission: "lessonPlan.approve", except: user.id }, kind: "lessonPlan.submitted", params: { name, subject: label.subject, section: label.section }, link: `/admin/lesson-plans/review/${id}`, refKey: `lesson-plan:${id}:${now.getTime()}`, at: now });
+    }
+    return r.count;
+  });
+  if (changed !== 1) return fail("locked"); // someone else handed it in a moment ago
   return { ok: true, status };
 }
 
-/** The reviewer (lessonPlan.approve, checked by the caller): approve → published; return → with a note. */
+/**
+ * The reviewer (lessonPlan.approve, checked by the caller): approve → published; return → with a
+ * note. Only a plan still waiting (two reviewers at once: the second gets "notWaiting"). The plan's
+ * writer and the section's teacher of that subject are told (T15.3).
+ */
 export async function reviewLessonPlan(sdb: SchoolDb, reviewerId: number, id: number, decision: "approve" | "return", note: string, now = new Date()): Promise<Result<{ status: LessonPlanStatus }>> {
   const p = await sdb.lessonPlan.findFirst({ where: { id }, select: { id: true, status: true } });
   if (!p) return fail("notFound");
   const r = review(p.status as LessonPlanStatus, decision, note);
   if (!r.ok) return fail(r.error);
-  await sdb.lessonPlan.update({ where: { id }, data: { status: r.status, reviewedById: reviewerId, reviewedAt: now, reviewNote: note.trim().slice(0, 500) || null, ...(r.status === "PUBLISHED" ? { publishedAt: now } : {}) } });
+  const label = await planLabel(sdb, id);
+  const changed = await sdb.$transaction(async (tx) => {
+    const u = await tx.lessonPlan.updateMany({ where: { id, status: "SUBMITTED" }, data: { status: r.status, reviewedById: reviewerId, reviewedAt: now, reviewNote: note.trim().slice(0, 500) || null, ...(r.status === "PUBLISHED" ? { publishedAt: now } : {}) } });
+    if (u.count === 1 && label) {
+      await notify(tx, { schoolId: label.schoolId, to: { userIds: label.writers, except: reviewerId }, kind: "lessonPlan.reviewed", params: { status: r.status, subject: label.subject, section: label.section }, link: label.editLink, refKey: `lesson-plan-reviewed:${id}:${now.getTime()}`, at: now });
+    }
+    return u.count;
+  });
+  if (changed !== 1) return fail("notWaiting");
   return { ok: true, status: r.status };
+}
+
+// ── T15.3 review ────────────────────────────────────────────────────────
+
+const labelSelect = {
+  id: true, schoolId: true, sessionId: true, kind: true, date: true, sectionId: true, subjectId: true, authorId: true,
+  section: { select: { name: true, class: { select: { nameBn: true, nameEn: true } } } },
+  subject: { select: { code: true, nameBn: true, nameEn: true } },
+} as const;
+
+/** A plan's names for a notification (Bangla, as the bell shows them), who writes it, and its editor link. */
+async function planLabel(sdb: SchoolDb, id: number) {
+  const p = await sdb.lessonPlan.findFirst({ where: { id }, select: labelSelect });
+  if (!p) return null;
+  const teachers = await sdb.teacherSubjectAssignment.findMany({ where: { sessionId: p.sessionId, sectionId: p.sectionId, subjectId: p.subjectId }, select: { staff: { select: { userId: true } } } });
+  const ymd = p.date.toISOString().slice(0, 10);
+  return {
+    schoolId: p.schoolId,
+    subject: p.subject.nameBn || p.subject.nameEn,
+    section: `${p.section.class.nameBn || p.section.class.nameEn} ${p.section.name}`,
+    writers: [...new Set([p.authorId, ...teachers.flatMap((t) => (t.staff.userId ? [t.staff.userId] : []))])],
+    editLink: `/admin/lesson-plans/edit?section=${p.sectionId}&subject=${p.subjectId}&kind=${p.kind}&date=${ymd}`,
+  };
+}
+
+/** A person's name for others to read: their staff record, else the login's own name or address. */
+async function personName(sdb: SchoolDb, userId: number) {
+  const u = await sdb.user.findFirst({ where: { id: userId }, select: { displayName: true, email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } });
+  return u?.staff?.nameBn || u?.staff?.nameEn || u?.displayName || u?.email || u?.phone || "—";
+}
+
+const authorSelect = { displayName: true, email: true, staff: { select: { nameBn: true, nameEn: true } } } as const;
+
+/** How many plans wait for a reviewer (the dashboard). */
+export const waitingCount = (sdb: SchoolDb) => sdb.lessonPlan.count({ where: { status: "SUBMITTED" } });
+
+/** The plans waiting for a reviewer, oldest hand-in first. */
+export async function waitingPlans(sdb: SchoolDb, take = 200) {
+  return sdb.lessonPlan.findMany({
+    where: { status: "SUBMITTED" },
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    take,
+    select: { ...labelSelect, topic: true, submittedAt: true, author: { select: authorSelect } },
+  });
+}
+
+/** One plan for the reviewer, with the next one waiting after it. */
+export async function planForReview(sdb: SchoolDb, id: number) {
+  const plan = await sdb.lessonPlan.findFirst({
+    where: { id },
+    select: {
+      ...labelSelect, topic: true, outcomes: true, method: true, materials: true, assessment: true, status: true,
+      reviewNote: true, submittedAt: true, reviewedAt: true, publishedAt: true,
+      author: { select: authorSelect }, reviewedBy: { select: authorSelect },
+    },
+  });
+  if (!plan) return null;
+  const next = await sdb.lessonPlan.findFirst({ where: { status: "SUBMITTED", id: { not: id } }, orderBy: [{ submittedAt: "asc" }, { id: "asc" }], select: { id: true } });
+  return { plan, nextId: next?.id ?? null };
 }
 
 // ── T15.2 the teacher's page ────────────────────────────────────────────

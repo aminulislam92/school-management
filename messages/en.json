@@ -147,7 +147,8 @@
     "leavePending": "{n, number} waiting for an answer — see them",
     "leaveToday": "On leave today: {n, number}",
     "leaveUntil": "{type}, until {date}",
-    "studentLeavePending": "{n, number} student leave applications waiting — see them"
+    "studentLeavePending": "{n, number} student leave applications waiting — see them",
+    "lessonPlansPending": "{n, number} lesson {n, plural, one {plan} other {plans}} waiting for approval — see them"
   },
   "changePassword": {
     "title": "Change password",
@@ -7943,6 +7944,10 @@
       },
       "help": {
         "replied": "{answered, select, 1 {The platform answered help request {number}} other {Help request {number} changed}} — {status, select, OPEN {open} IN_PROGRESS {in progress} RESOLVED {resolved} CLOSED {closed} other {}}."
+      },
+      "lessonPlan": {
+        "submitted": "{name} handed in the lesson plan for {subject} ({section}) for approval.",
+        "reviewed": "The lesson plan for {subject} ({section}) {status, select, PUBLISHED {was approved and published.} other {was returned — read the note, change it and hand it in again.}}"
       }
     },
     "work": {
@@ -8247,6 +8252,32 @@
       "showFull": "Guardians and students see the whole plan (otherwise only the topic and homework)",
       "save": "Save",
       "saved": "Saved."
+    },
+    "review": {
+      "link": "Waiting for approval ({n, number})",
+      "title": "Lesson plans waiting for approval",
+      "hint": "Oldest hand-ins first. Open one to read the whole plan, then approve it or return it with a note.",
+      "none": "No plan is waiting now.",
+      "backToList": "Back to the waiting list",
+      "next": "Next",
+      "by": "Written by {name}",
+      "handedIn": "handed in {at}",
+      "decide": "Decision",
+      "note": "Note",
+      "noteHint": "Needed to return it; optional when approving",
+      "approve": "Approve and publish",
+      "return": "Return",
+      "done": {
+        "PUBLISHED": "Approved and published; the teacher was told.",
+        "RETURNED": "Returned; the teacher was told."
+      },
+      "errors": {
+        "note": "Write in the note why it goes back.",
+        "notWaiting": "The plan isn't waiting any more (someone else may have decided).",
+        "notFound": "Plan not found."
+      },
+      "decidedBy": "Decided by {name}, {at}.",
+      "notWaiting": "This plan isn't waiting for approval."
     }
   }
 }
