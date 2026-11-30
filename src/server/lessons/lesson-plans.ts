@@ -5,6 +5,7 @@
 import "server-only";
 import type { Role } from "@prisma/client";
 import { dateOnly } from "@/lib/dates";
+import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { canEdit, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, review, statusOnSubmit } from "@/server/services/lesson-plan";
 
@@ -84,4 +85,77 @@ export async function reviewLessonPlan(sdb: SchoolDb, reviewerId: number, id: nu
   if (!r.ok) return fail(r.error);
   await sdb.lessonPlan.update({ where: { id }, data: { status: r.status, reviewedById: reviewerId, reviewedAt: now, reviewNote: note.trim().slice(0, 500) || null, ...(r.status === "PUBLISHED" ? { publishedAt: now } : {}) } });
   return { ok: true, status: r.status };
+}
+
+// ── T15.2 the teacher's page ────────────────────────────────────────────
+
+const DAY_OF_INDEX = ["SAT", "SUN", "MON", "TUE", "WED", "THU", "FRI"] as const;
+type DayCode = (typeof DAY_OF_INDEX)[number];
+const planFields = { id: true, status: true, topic: true, reviewNote: true, kind: true, date: true, sectionId: true, subjectId: true } as const;
+
+/**
+ * One week for this person: their section-subject pairs, and per pair either the week's plan
+ * (WEEKLY) or each school day with whether the routine has that class then and its plan (DAILY).
+ * A section without any routine yet: every school day can take a plan.
+ */
+export async function weekBoard(sdb: SchoolDb, user: Writer, saturday: string) {
+  const settings = await lessonPlanSettings(sdb);
+  const slots = await writableSlots(sdb, user);
+  const setting = await sdb.schoolSetting.findFirst({ select: { weeklyHolidays: true } });
+  const off = new Set((setting?.weeklyHolidays as string[] | undefined) ?? []);
+  const days = weekDaysOf(saturday).map((date, i) => ({ date, day: DAY_OF_INDEX[i] as DayCode })).filter((d) => !off.has(d.day));
+  const sectionIds = [...new Set(slots.map((s) => s.sectionId))];
+  const [periods, plans] = await Promise.all([
+    sdb.routinePeriod.findMany({ where: { sectionId: { in: sectionIds }, sessionId: { in: [...new Set(slots.map((s) => s.sessionId))] } }, select: { sectionId: true, subjectId: true, day: true } }),
+    sdb.lessonPlan.findMany({ where: { sectionId: { in: sectionIds }, kind: settings.mode, date: { gte: dateOnly(saturday), lte: dateOnly(weekDaysOf(saturday)[6]) } }, select: planFields }),
+  ]);
+  const hasRoutine = new Set(periods.map((p) => p.sectionId));
+  const classOn = new Set(periods.map((p) => `${p.sectionId}:${p.subjectId}:${p.day}`));
+  const planAt = (sectionId: number, subjectId: number, ymd: string) => plans.find((p) => p.sectionId === sectionId && p.subjectId === subjectId && p.date.toISOString().slice(0, 10) === ymd) ?? null;
+  return {
+    settings,
+    days,
+    rows: slots.map((s) => ({
+      ...s,
+      week: settings.mode === "WEEKLY" ? planAt(s.sectionId, s.subjectId, saturday) : null,
+      daily: settings.mode === "DAILY" ? days.map((d) => ({ ...d, hasClass: !hasRoutine.has(s.sectionId) || classOn.has(`${s.sectionId}:${s.subjectId}:${d.day}`), plan: planAt(s.sectionId, s.subjectId, d.date) })) : [],
+    })),
+  };
+}
+
+const weekDaysOf = (saturday: string) => Array.from({ length: 7 }, (_, i) => new Date(dateOnly(saturday).getTime() + i * 86_400_000).toISOString().slice(0, 10));
+
+/** What the editor needs: the pair (if theirs), its plan for that date, the one before, the other sections they teach it in. */
+export async function planEditor(sdb: SchoolDb, user: Writer, input: { sectionId: number; subjectId: number; kind: LessonPlanKind; date: string }) {
+  const slots = await writableSlots(sdb, user);
+  const slot = slots.find((s) => s.sectionId === input.sectionId && s.subjectId === input.subjectId);
+  if (!slot) return null;
+  const full = { ...planFields, outcomes: true, method: true, materials: true, assessment: true, taught: true, submittedAt: true, reviewedAt: true, publishedAt: true } as const;
+  const [plan, previous] = await Promise.all([
+    sdb.lessonPlan.findFirst({ where: { sectionId: input.sectionId, subjectId: input.subjectId, kind: input.kind, date: dateOnly(input.date) }, select: full }),
+    sdb.lessonPlan.findFirst({ where: { sectionId: input.sectionId, subjectId: input.subjectId, kind: input.kind, date: { lt: dateOnly(input.date) } }, orderBy: { date: "desc" }, select: { date: true, topic: true, outcomes: true, method: true, materials: true, assessment: true } }),
+  ]);
+  return { slot, plan, previous, otherSections: slots.filter((s) => s.subjectId === input.subjectId && s.sectionId !== input.sectionId) };
+}
+
+/** The same plan for other sections of the same subject (each must be theirs and still editable there). */
+export async function copyToSections(sdb: SchoolDb, schoolId: number, user: Writer, input: LessonPlanInput, sectionIds: number[]) {
+  let copied = 0;
+  let skipped = 0;
+  for (const sectionId of [...new Set(sectionIds)].filter((id) => id !== input.sectionId).slice(0, 20)) {
+    const r = await saveLessonPlan(sdb, schoolId, user, { ...input, sectionId });
+    if (r.ok) copied++;
+    else skipped++;
+  }
+  return { copied, skipped };
+}
+
+/** The school's choices (an approver, checked by the caller). Logged. */
+export async function saveLessonPlanSettings(sdb: SchoolDb, schoolId: number, actorId: number, input: { mode: LessonPlanKind; approval: boolean; showFull: boolean }) {
+  const before = await lessonPlanSettings(sdb);
+  const data = { lessonPlanMode: input.mode, lessonPlanApproval: input.approval, lessonPlanShowFull: input.showFull };
+  await sdb.$transaction(async (tx) => {
+    await tx.schoolSetting.updateMany({ data });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SchoolSetting", entityId: schoolId, before: { lessonPlanMode: before.mode, lessonPlanApproval: before.approval, lessonPlanShowFull: before.showFull }, after: data });
+  });
 }

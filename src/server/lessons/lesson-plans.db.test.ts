@@ -2,11 +2,14 @@
 // sections this year, an admin any taught one; a weekly plan is kept under its Saturday, one per
 // section-subject-week; handed in → waits for approval (or is published at once when the school
 // needs none); approved → published and fixed; returned → editable again; another school's not found.
+// T15.2: the school's choices (logged once per change); the week board (weekly: one cell per pair;
+// daily: school days only, and only the routine's days for a section that has a routine); the
+// editor (theirs only, the plan before, the other sections); the same plan for other sections.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
-import { lessonPlanSettings, reviewLessonPlan, saveLessonPlan, submitLessonPlan, writableSlots } from "./lesson-plans";
+import { copyToSections, lessonPlanSettings, planEditor, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, weekBoard, writableSlots } from "./lesson-plans";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -50,6 +53,8 @@ beforeAll(async () => {
 afterAll(async () => {
   const where = { schoolId: S };
   await db.lessonPlan.deleteMany({ where });
+  await db.routinePeriod.deleteMany({ where });
+  await db.auditLog.deleteMany({ where });
   await db.teacherSubjectAssignment.deleteMany({ where: { sessionId: id.session } });
   await db.staff.deleteMany({ where });
   await db.userRole.deleteMany({ where: { user: where } });
@@ -101,5 +106,57 @@ describe("class plans (T15.1)", () => {
     const d = await saveLessonPlan(sdb(), S, admin(), plan({ kind: "DAILY", date: "2026-11-24", sectionId: String(id.secB) }));
     expect(d.ok).toBe(true);
     if (d.ok) expect(await submitLessonPlan(sdb(), admin(), d.id)).toEqual({ ok: true, status: "PUBLISHED" });
+  });
+});
+
+describe("the teacher's page (T15.2)", () => {
+  const ymd = (d: Date | undefined) => d?.toISOString().slice(0, 10);
+
+  it("the school's choices are saved and logged, once per change", async () => {
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: true });
+    expect(await lessonPlanSettings(sdb())).toEqual({ mode: "WEEKLY", approval: true, showFull: true });
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: true });
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: "SchoolSetting" } });
+    expect(logs).toHaveLength(1);
+    expect(logs[0].after).toEqual({ lessonPlanMode: "WEEKLY", lessonPlanApproval: true, lessonPlanShowFull: true });
+  });
+
+  it("weekly board: the school days, one cell per pair with that week's plan", async () => {
+    const t = await weekBoard(sdb(), teacher(), "2026-11-21");
+    expect(t.days.map((d) => d.day)).toEqual(["SAT", "SUN", "MON", "TUE", "WED", "THU"]); // Friday is off
+    expect(t.rows.map((r) => [r.sectionId, r.subject.code, r.week?.status])).toEqual([[id.secA, "109", "PUBLISHED"]]);
+    expect((await weekBoard(sdb(), teacher(), "2026-11-28")).rows[0].week).toBeNull();
+    expect((await weekBoard(sdb(), admin(), "2026-11-21")).rows).toHaveLength(3);
+  });
+
+  it("daily board: a section with a routine only on its days; one without, every school day", async () => {
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "DAILY", approval: true, showFull: true });
+    await db.routinePeriod.create({ data: { schoolId: S, sessionId: id.session, sectionId: id.secB, day: "TUE", periodNo: 1, startTime: "08:00", endTime: "08:40", subjectId: id.math } });
+    const b = await weekBoard(sdb(), admin(), "2026-11-21");
+    const row = (sec: number, sub: number) => b.rows.find((r) => r.sectionId === sec && r.subjectId === sub)!;
+    expect(row(id.secB, id.math).daily.filter((d) => d.hasClass).map((d) => d.date)).toEqual(["2026-11-24"]);
+    expect(row(id.secB, id.math).daily.find((d) => d.date === "2026-11-24")?.plan?.status).toBe("PUBLISHED");
+    expect(row(id.secA, id.math).daily.every((d) => d.hasClass)).toBe(true);
+    expect(row(id.secA, id.math).week).toBeNull();
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: false });
+  });
+
+  it("editor: only a pair of theirs; the plan before it; the other sections with that subject", async () => {
+    expect(await planEditor(sdb(), teacher(), { sectionId: id.secB, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" })).toBeNull();
+    const t = await planEditor(sdb(), teacher(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" });
+    expect([t?.plan, ymd(t?.previous?.date), t?.previous?.topic, t?.otherSections.length]).toEqual([null, "2026-11-21", "ভগ্নাংশের যোগ", 0]);
+    const a = await planEditor(sdb(), admin(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-21" });
+    expect([a?.plan?.status, a?.previous, a?.otherSections.map((s) => s.sectionId)]).toEqual(["PUBLISHED", null, [id.secB]]);
+  });
+
+  it("the same plan for other sections: only theirs, only while still editable, never the same section twice", async () => {
+    const next = plan({ date: "2026-11-28", topic: "দশমিক" });
+    expect(await copyToSections(sdb(), S, teacher(), next, [id.secB])).toEqual({ copied: 0, skipped: 1 }); // not theirs
+    expect(await copyToSections(sdb(), S, admin(), next, [id.secB, id.secB, id.secA, 999999])).toEqual({ copied: 1, skipped: 1 });
+    const copy = await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secB, kind: "WEEKLY", date: new Date("2026-11-28") } });
+    expect([copy.topic, copy.status]).toEqual(["দশমিক", "DRAFT"]);
+    await submitLessonPlan(sdb(), admin(), copy.id);
+    expect(await copyToSections(sdb(), S, admin(), { ...next, topic: "বদল" }, [id.secB])).toEqual({ copied: 0, skipped: 1 }); // locked there
+    expect((await db.lessonPlan.findUniqueOrThrow({ where: { id: copy.id } })).topic).toBe("দশমিক");
   });
 });
