@@ -1,4 +1,4 @@
-// Class plans (T15.1–T15.3), always through `sdb`. Who writes what: a teacher only their own subjects in
+// Class plans (T15.1–T15.4), always through `sdb`. Who writes what: a teacher only their own subjects in
 // their sections this year (TeacherSubjectAssignment, current session); an admin any subject that
 // has a teacher this year. A plan is kept per section, subject, kind and date (a week's Saturday);
 // saving again changes the same one while the writer may still edit it (services/lesson-plan.ts).
@@ -8,7 +8,7 @@ import { dateOnly } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { notify } from "@/server/notifications/notify";
 import type { SchoolDb } from "@/server/db/school-db";
-import { canEdit, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, review, statusOnSubmit } from "@/server/services/lesson-plan";
+import { canEdit, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, review, statusOnSubmit } from "@/server/services/lesson-plan";
 
 type Writer = { id: number; roles: readonly Role[] };
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -239,4 +239,32 @@ export async function saveLessonPlanSettings(sdb: SchoolDb, schoolId: number, ac
     await tx.schoolSetting.updateMany({ data });
     await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SchoolSetting", entityId: schoolId, before: { lessonPlanMode: before.mode, lessonPlanApproval: before.approval, lessonPlanShowFull: before.showFull }, after: data });
   });
+}
+
+// ── T15.4 families ──────────────────────────────────────────────────────
+
+/**
+ * A section's published plans for one week, as families may see them (the school decides whether
+ * they see the whole plan or only the topic and outcomes). Both kinds: the week's own plan and
+ * each day's. By subject, then date.
+ */
+export async function familyWeekPlans(sdb: SchoolDb, sectionId: number, saturday: string) {
+  const { showFull } = await lessonPlanSettings(sdb);
+  const rows = await sdb.lessonPlan.findMany({
+    where: { sectionId, status: "PUBLISHED", date: { gte: dateOnly(saturday), lte: dateOnly(weekDaysOf(saturday)[6]) } },
+    select: { id: true, kind: true, date: true, topic: true, outcomes: true, method: true, materials: true, assessment: true, subject: { select: { code: true, nameBn: true, nameEn: true } } },
+  });
+  rows.sort((a, b) => a.subject.code.localeCompare(b.subject.code) || a.date.getTime() - b.date.getTime());
+  return { showFull, plans: rows.map((r) => ({ id: r.id, kind: r.kind as LessonPlanKind, date: r.date.toISOString().slice(0, 10), subject: r.subject, ...forFamilies(r, showFull) })) };
+}
+
+/** The sections with published plans in that week, and how many subjects each has. */
+export async function sectionsWithPlans(sdb: SchoolDb, saturday: string) {
+  const rows = await sdb.lessonPlan.findMany({
+    where: { status: "PUBLISHED", date: { gte: dateOnly(saturday), lte: dateOnly(weekDaysOf(saturday)[6]) } },
+    select: { sectionId: true, subjectId: true },
+  });
+  const per = new Map<number, Set<number>>();
+  for (const r of rows) per.set(r.sectionId, (per.get(r.sectionId) ?? new Set()).add(r.subjectId));
+  return [...per].map(([sectionId, subjects]) => ({ sectionId, subjects: subjects.size }));
 }

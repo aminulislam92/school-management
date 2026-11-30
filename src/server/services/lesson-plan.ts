@@ -32,6 +32,12 @@ export function weekDays(saturday: string): string[] {
   return Array.from({ length: 7 }, (_, i) => ymdOf(new Date(d.getTime() + i * 86_400_000)));
 }
 
+/**
+ * The week families are told about (T15.4) by the evening job: from Friday evening the coming
+ * week; on any other day the week already running (a plan published late is still announced).
+ */
+export const weekToTell = (today: string) => weekStartOf(ymdOf(new Date(toDate(today).getTime() + 86_400_000)));
+
 /** The date a plan is kept under: the day itself (DAILY), or its week's Saturday (WEEKLY). */
 export const planDate = (kind: LessonPlanKind, ymd: string) => (kind === "WEEKLY" ? weekStartOf(ymd) : ymd);
 
