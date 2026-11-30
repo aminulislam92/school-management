@@ -5,6 +5,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { cn } from "cn";
@@ -50,7 +51,7 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
   const board = await weekBoard(sdb, user, saturday);
   const approver = can(user.roles, "lessonPlan.approve");
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
-  const day = (ymd: string, opts: Intl.DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
+  const day = (ymd: string, opts: DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
   const weekHref = (ymd: string) => `/admin/lesson-plans?week=${ymd}`;
   const editHref = (sectionId: number, subjectId: number, kind: string, date: string) => `/admin/lesson-plans/edit?section=${sectionId}&subject=${subjectId}&kind=${kind}&date=${date}`;
   const weekly = board.settings.mode === "WEEKLY";

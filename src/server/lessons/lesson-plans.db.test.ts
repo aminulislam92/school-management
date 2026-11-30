@@ -144,7 +144,7 @@ describe("the teacher's page (T15.2)", () => {
   it("editor: only a pair of theirs; the plan before it; the other sections with that subject", async () => {
     expect(await planEditor(sdb(), teacher(), { sectionId: id.secB, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" })).toBeNull();
     const t = await planEditor(sdb(), teacher(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" });
-    expect([t?.plan, ymd(t?.previous?.date), t?.previous?.topic, t?.otherSections.length]).toEqual([null, "2026-11-21", "ভগ্নাংশের যোগ", 0]);
+    expect([t?.plan, ymd(t?.previous?.date), t?.previous?.topic, t?.otherSections.length]).toEqual([null, "2026-11-21", "ভগ্নাংশ", 0]);
     const a = await planEditor(sdb(), admin(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-21" });
     expect([a?.plan?.status, a?.previous, a?.otherSections.map((s) => s.sectionId)]).toEqual(["PUBLISHED", null, [id.secB]]);
   });

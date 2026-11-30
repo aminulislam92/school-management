@@ -5,6 +5,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, Copy } from "lucide-react";
 import { LessonPlanForm } from "@/components/lessons/lesson-plan-forms";
@@ -47,7 +48,7 @@ async function Editor({ searchParams }: { searchParams: SearchParams }) {
   const [ed, settings] = await Promise.all([planEditor(sdb, user, { sectionId, subjectId, kind, date }), lessonPlanSettings(sdb)]);
   if (!ed) notFound();
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
-  const day = (ymd: string, opts: Intl.DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
+  const day = (ymd: string, opts: DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
   const when = kind === "WEEKLY"
     ? t("weekOf", { from: day(date, { day: "numeric", month: "short" }), to: day(addDays(date, 6), { day: "numeric", month: "short", year: "numeric" }) })
     : day(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
