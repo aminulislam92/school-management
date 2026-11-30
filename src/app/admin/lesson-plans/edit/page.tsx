@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, Copy } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Copy } from "lucide-react";
 import { LessonPlanForm, TaughtForm } from "@/components/lessons/lesson-plan-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -67,10 +67,18 @@ async function Editor({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <Link href={back} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-        <ArrowLeft className="size-4" />
-        {t("back")}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href={back} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <ArrowLeft className="size-4" />
+          {t("back")}
+        </Link>
+        {plan && (
+          <Link href={`/admin/homework/new?plan=${plan.id}`} className={buttonVariants({ variant: "outline", size: "sm" })} id="lesson-plan-homework">
+            <BookOpenCheck className="size-4" />
+            {t("giveHomework")}
+          </Link>
+        )}
+      </div>
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">{name(ed.slot.subject)} — {name(ed.slot.section.class)} {ed.slot.section.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

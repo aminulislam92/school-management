@@ -30,7 +30,8 @@ export type NavIcon =
   | "plans"
   | "subscriptions"
   | "help"
-  | "lessonPlans";
+  | "lessonPlans"
+  | "homework";
 
 export type NavItem = {
   key: string; // translation key under "nav.items"

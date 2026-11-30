@@ -410,6 +410,7 @@ model School {
   helpRequests HelpRequest[]
   impersonations Impersonation[]
   lessonPlans LessonPlan[]
+  homework    Homework[]
 }
 
 model SchoolSetting {
@@ -954,6 +955,7 @@ model User {
   helpReplies    HelpReply[]
   lessonPlansWritten  LessonPlan[] @relation("LessonPlanAuthor")
   lessonPlansReviewed LessonPlan[] @relation("LessonPlanReviewer")
+  homeworkSet         Homework[]   @relation("HomeworkCreatedBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1040,6 +1042,7 @@ model AcademicSession {
 
   @@unique([schoolId, type, name])
   lessonPlans LessonPlan[]
+  homework    Homework[]
 }
 
 model SchoolClass {
@@ -1113,6 +1116,7 @@ model Section {
   @@unique([classId, name, version, shift])
   @@index([schoolId])
   lessonPlans LessonPlan[]
+  homework    Homework[]
 }
 
 model Subject {
@@ -1146,6 +1150,7 @@ model Subject {
 
   @@unique([schoolId, stage, code])
   lessonPlans LessonPlan[]
+  homework    Homework[]
 }
 
 // Which subject is taught in which class (and group), with default marks split
@@ -2327,9 +2332,38 @@ model LessonPlan {
   subject    Subject         @relation(fields: [subjectId], references: [id])
   author     User            @relation("LessonPlanAuthor", fields: [authorId], references: [id])
   reviewedBy User?           @relation("LessonPlanReviewer", fields: [reviewedById], references: [id])
+  homework   Homework[]
 
   @@unique([sectionId, subjectId, kind, date])
   @@index([schoolId, status, date])
+}
+
+// T15.7: homework for a section and subject (from a class plan or on its own), with a due date and
+// one file (a PDF or a picture, private). Never deleted: CANCELLED takes it off the portal.
+model Homework {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  sessionId    Int
+  sectionId    Int
+  subjectId    Int
+  lessonPlanId Int?
+  title        String    @db.VarChar(200)
+  details      String?   @db.Text
+  dueDate      DateTime  @db.Date
+  fileKey      String?   @db.VarChar(255)
+  status       String    @default("ACTIVE") @db.VarChar(10) // ACTIVE | CANCELLED
+  createdById  Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  school     School          @relation(fields: [schoolId], references: [id])
+  session    AcademicSession @relation(fields: [sessionId], references: [id])
+  section    Section         @relation(fields: [sectionId], references: [id])
+  subject    Subject         @relation(fields: [subjectId], references: [id])
+  lessonPlan LessonPlan?     @relation(fields: [lessonPlanId], references: [id], onDelete: SetNull)
+  createdBy  User            @relation("HomeworkCreatedBy", fields: [createdById], references: [id])
+
+  @@index([schoolId, sectionId, dueDate])
 }
 
 model AuditLog {

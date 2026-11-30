@@ -10,7 +10,7 @@ import { notify } from "@/server/notifications/notify";
 import type { SchoolDb } from "@/server/db/school-db";
 import { canEdit, canMarkTaught, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, nextClassDate, review, statusOnSubmit, type TaughtInput, teacherReport, withCarried } from "@/server/services/lesson-plan";
 
-type Writer = { id: number; roles: readonly Role[] };
+export type Writer = { id: number; roles: readonly Role[] };
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const fail = (error: string) => ({ ok: false as const, error });
 const isAdmin = (u: Writer) => u.roles.includes("ADMIN");
@@ -38,7 +38,7 @@ export async function writableSlots(sdb: SchoolDb, user: Writer) {
 }
 
 /** This year's session for the pair, if this person may plan it; null otherwise. */
-async function slotFor(sdb: SchoolDb, user: Writer, sectionId: number, subjectId: number): Promise<number | null> {
+export async function slotFor(sdb: SchoolDb, user: Writer, sectionId: number, subjectId: number): Promise<number | null> {
   const own = isAdmin(user) ? null : await sdb.staff.findFirst({ where: { userId: user.id, isActive: true }, select: { id: true } });
   if (!isAdmin(user) && !own) return null;
   const a = await sdb.teacherSubjectAssignment.findFirst({ where: { sectionId, subjectId, session: { isCurrent: true }, ...(own ? { staffId: own.id } : {}) }, select: { sessionId: true } });
