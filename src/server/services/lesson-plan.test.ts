@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEdit, forFamilies, parseLessonPlanForm, planDate, review, statusOnSubmit, weekDays, weekStartOf } from "./lesson-plan";
+import { canEdit, forFamilies, parseLessonPlanForm, planDate, review, statusOnSubmit, weekDays, weekStartOf, weekToTell } from "./lesson-plan";
 
 describe("class plans (T15.1)", () => {
   it("the week starts on Saturday", () => {
@@ -35,5 +35,14 @@ describe("class plans (T15.1)", () => {
     expect(form({ topic: "  " })).toEqual({ ok: false, error: "topic" });
     expect(form({ method: "x".repeat(4001) })).toEqual({ ok: false, error: "method" });
     expect(form({ sectionId: "abc" })).toEqual({ ok: false, error: "sectionId" });
+  });
+});
+
+describe("telling families (T15.4)", () => {
+  it("Friday evening: the coming week; any other day: the week running", () => {
+    expect(weekToTell("2026-12-04")).toBe("2026-12-05"); // Friday → the Saturday after
+    expect(weekToTell("2026-12-05")).toBe("2026-12-05"); // Saturday
+    expect(weekToTell("2026-12-01")).toBe("2026-11-28"); // Tuesday
+    expect(weekToTell("2026-12-31")).toBe("2026-12-26"); // Thursday, over the year's end next day
   });
 });

@@ -7,11 +7,14 @@
 // editor (theirs only, the plan before, the other sections); the same plan for other sections.
 // T15.3: the waiting list (oldest hand-in first, "next"); handing in tells the approvers, a decision
 // tells the plan's writer and the section's teacher (never the one who did it); decided once only.
+// T15.4: families see only published plans of their section, whole or topic + outcomes as the
+// school decides; the evening job tells each studying child's logins once per week.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
-import { copyToSections, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
+import { runLessonPlanNotices } from "./lesson-plan-job";
+import { copyToSections, familyWeekPlans, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -58,6 +61,10 @@ afterAll(async () => {
   await db.lessonPlan.deleteMany({ where });
   await db.routinePeriod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
+  await db.enrollment.deleteMany({ where });
+  await db.studentGuardian.deleteMany({ where: { student: where } });
+  await db.student.deleteMany({ where });
+  await db.guardian.deleteMany({ where });
   await db.teacherSubjectAssignment.deleteMany({ where: { sessionId: id.session } });
   await db.staff.deleteMany({ where });
   await db.userRole.deleteMany({ where: { user: where } });
@@ -202,5 +209,37 @@ describe("review (T15.3)", () => {
     expect(n.map((x) => [x.userId, (x.params as { status: string }).status])).toEqual([[id.otherTeacherUser, "RETURNED"]]);
     expect(await waitingCount(sdb())).toBe(0);
     expect((await planForReview(sdb(), copyId))?.plan.reviewNote).toBe("উদাহরণ বাড়ান");
+  });
+});
+
+describe("families (T15.4)", () => {
+  it("only published plans of the section; the whole plan or only topic and outcomes", async () => {
+    const p = await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secA, kind: "WEEKLY", date: new Date("2026-11-21") } });
+    await db.lessonPlan.update({ where: { id: p.id }, data: { method: "দলগত কাজ" } });
+    const part = await familyWeekPlans(sdb(), id.secA, "2026-11-21");
+    expect(part.plans.map((x) => [x.kind, x.date, x.topic, x.outcomes, x.method])).toEqual([["WEEKLY", "2026-11-21", "ভগ্নাংশ", "দুটি ভগ্নাংশ যোগ করতে পারবে", null]]);
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { lessonPlanShowFull: true } });
+    expect((await familyWeekPlans(sdb(), id.secA, "2026-11-21")).plans[0].method).toBe("দলগত কাজ");
+    expect((await familyWeekPlans(sdb(), id.secB, "2026-11-21")).plans.map((x) => [x.kind, x.date])).toEqual([["DAILY", "2026-11-24"]]);
+    expect((await familyWeekPlans(sdb(), id.secB, "2026-11-28")).plans).toEqual([]); // returned, not published
+    expect((await familyWeekPlans(forSchool(other), id.secA, "2026-11-21")).plans).toEqual([]);
+    expect((await sectionsWithPlans(sdb(), "2026-11-21")).sort((a, b) => a.sectionId - b.sectionId)).toEqual([{ sectionId: id.secA, subjects: 1 }, { sectionId: id.secB, subjects: 1 }]);
+  });
+
+  it("the evening job: each studying child's logins, once per week", async () => {
+    const studentUser = (await db.user.create({ data: { schoolId: S, username: `lp-${run}-s1`, roles: { create: [{ role: "STUDENT" }] } } })).id;
+    const guardianUser = (await db.user.create({ data: { schoolId: S, phone: "01711888101", roles: { create: [{ role: "GUARDIAN" }] } } })).id;
+    const g = (await db.guardian.create({ data: { schoolId: S, name: "অভিভাবক", phone: "01711888101", userId: guardianUser } })).id;
+    const kid = await db.student.create({ data: { schoolId: S, studentCode: `lp-${run}-1`, nameBn: "রাফি", nameEn: "Rafi", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2026-01-01"), userId: studentUser } });
+    await db.studentGuardian.create({ data: { studentId: kid.id, guardianId: g, relation: "FATHER", isPrimary: true } });
+    const e = await db.enrollment.create({ data: { schoolId: S, studentId: kid.id, sessionId: id.session, classId: id.cls, sectionId: id.secA, roll: 1 } });
+    const now = new Date("2026-11-20T12:00:00Z"); // Friday 18:00 in Dhaka
+    const r = await runLessonPlanNotices("2026-11-20", now, [S, other]);
+    expect(r.week).toBe("2026-11-21");
+    expect(r.schools.map((x) => [x.sections, x.told])).toEqual([[2, 2]]); // ক: the child and the guardian; খ: nobody studies there
+    const n = await db.notification.findMany({ where: { schoolId: S, kind: "lessonPlan.week" }, select: { userId: true, params: true, link: true, refKey: true }, orderBy: { userId: "asc" } });
+    expect(n.map((x) => x.userId)).toEqual([studentUser, guardianUser].sort((a, b) => a - b));
+    expect(n[0]).toMatchObject({ params: { name: "রাফি", count: 1 }, link: "/portal/lesson-plans?week=2026-11-21", refKey: `lesson-week:${e.id}:2026-11-21` });
+    expect((await runLessonPlanNotices("2026-11-22", now, [S])).schools.map((x) => x.told)).toEqual([0]); // the same week again: nothing new
   });
 });

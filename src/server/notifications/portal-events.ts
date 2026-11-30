@@ -1,5 +1,5 @@
 // The bell for guardians and students (T14.4): a child's absence, a receipt, a result (at its
-// publish time), a leave answer, new fees, a notice. Each goes to the child's own login (a
+// publish time), a leave answer, new fees, a notice, the week's class plans (T15.4). Each goes to the child's own login (a
 // student who logs in) and every guardian of the child who has a login — only a studying child.
 // Called next to the automatic SMS (sms/auto.ts), before its SMS settings: the bell doesn't
 // need the SMS module or credits. Always `sdb`.
@@ -96,4 +96,15 @@ export async function notifyNoticeFamilies(tx: Tx & { enrollment: SchoolDb["enro
   const ids = [...new Set([...users.values()].flat())];
   if (ids.length === 0) return 0;
   return notify(tx, { schoolId, to: { userIds: ids, except: actorId }, kind: "notice.published", params: { title: notice.title }, link: "/portal/notices", refKey: `notice:${notice.id}` });
+}
+
+export const weekPlansRef = (enrollmentId: number, saturday: string) => `lesson-week:${enrollmentId}:${saturday}`;
+
+/** A section's class plans for a week are out (T15.4): each studying child's logins, once per child and week. */
+export async function notifyWeekPlans(sdb: SchoolDb, schoolId: number, input: { sectionId: number; saturday: string; subjects: number; at?: Date }) {
+  const enrolled = await sdb.enrollment.findMany({ where: { sectionId: input.sectionId, status: "ACTIVE", session: { isCurrent: true } }, select: { id: true, student: { select: { id: true, nameBn: true } } } });
+  return tellEach(sdb, schoolId, enrolled.map((e) => ({
+    studentId: e.student.id, kind: "lessonPlan.week" as const, params: { name: e.student.nameBn, count: input.subjects },
+    link: `/portal/lesson-plans?week=${input.saturday}`, refKey: weekPlansRef(e.id, input.saturday), at: input.at,
+  })));
 }

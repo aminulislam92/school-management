@@ -3927,7 +3927,18 @@
     "examRoutineTitle": "Exam routine",
     "examRoutineLink": "Exam routine",
     "noExamRoutine": "No exam routine coming up.",
-    "examUndated": "Date to be announced"
+    "examUndated": "Date to be announced",
+    "lessonPlansLink": "Lesson plans",
+    "lessonPlans": {
+      "title": "Lesson plans",
+      "weekOf": "{from} – {to}",
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
+      "thisWeek": "This week",
+      "none": "No lesson plan is published for this week yet.",
+      "noClass": "No class or section this year yet.",
+      "wholeWeek": "The whole week"
+    }
   },
   "portalResults": {
     "title": "Results",
@@ -7947,7 +7958,8 @@
       },
       "lessonPlan": {
         "submitted": "{name} handed in the lesson plan for {subject} ({section}) for approval.",
-        "reviewed": "The lesson plan for {subject} ({section}) {status, select, PUBLISHED {was approved and published.} other {was returned — read the note, change it and hand it in again.}}"
+        "reviewed": "The lesson plan for {subject} ({section}) {status, select, PUBLISHED {was approved and published.} other {was returned — read the note, change it and hand it in again.}}",
+        "week": "This week's lesson plans for {name}'s section are out ({count, number} {count, plural, one {subject} other {subjects}})."
       }
     },
     "work": {
@@ -8249,7 +8261,7 @@
       "weekly": "Weekly",
       "daily": "Daily",
       "approval": "Head teacher / admin approval before publishing",
-      "showFull": "Guardians and students see the whole plan (otherwise only the topic and homework)",
+      "showFull": "Guardians and students see the whole plan (otherwise only the topic and learning outcomes)",
       "save": "Save",
       "saved": "Saved."
     },
