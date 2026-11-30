@@ -1,16 +1,16 @@
 "use client";
 
 // Class plan forms (T15.2): the plan (save as a draft, or hand in; the same plan for other
-// sections), the reviewer's answer (T15.3), and the school's choices. Uncontrolled fields keyed by the save; what was typed comes back.
-import { useActionState } from "react";
-import { useTranslations } from "next-intl";
+// sections), the reviewer's answer (T15.3), how the class went (T15.5), and the school's choices. Uncontrolled fields keyed by the save; what was typed comes back.
+import { useActionState, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { CheckCircle2, CornerUpLeft, Save, Send, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { LessonPlanFormState, LessonReviewState, LessonSettingsState } from "@/server/lessons/lesson-plan-actions";
-import { FIELD_MAX, NOTE_MAX, TOPIC_MAX } from "@/server/services/lesson-plan";
+import type { LessonPlanFormState, LessonReviewState, LessonSettingsState, TaughtState } from "@/server/lessons/lesson-plan-actions";
+import { FIELD_MAX, NOTE_MAX, TAUGHT, TAUGHT_NOTE_MAX, TOPIC_MAX } from "@/server/services/lesson-plan";
 
 type Fields = { topic: string; outcomes: string; method: string; materials: string; assessment: string };
 
@@ -145,6 +145,53 @@ export function LessonReviewForm({ action, id }: { action: (p: LessonReviewState
           {t("return")}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** After the class (T15.5): taught, partly, or not (why / what is left), and the rest into the next class. */
+export function TaughtForm({ action, id, saved }: { action: (p: TaughtState, f: FormData) => Promise<TaughtState>; id: number; saved: { taught: string | null; note: string | null } }) {
+  const t = useTranslations("lessonPlans.taught");
+  const format = useFormatter();
+  const [state, formAction, pending] = useActionState(action, {});
+  const v = state.values ?? { taught: saved.taught ?? "", note: saved.note ?? "", carry: false };
+  const [choice, setChoice] = useState(v.taught);
+  const k = state.at ?? 0;
+  const c = state.done ? state.carried : null;
+  return (
+    <form action={formAction} className="space-y-3" id="lesson-taught-form">
+      <input type="hidden" name="id" value={id} />
+      <div key={`t-${k}`} className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("title")}>
+        {TAUGHT.map((x) => (
+          <label key={x} className="inline-flex items-center gap-2 text-sm">
+            <input type="radio" name="taught" value={x} defaultChecked={v.taught === x} onChange={() => setChoice(x)} className="size-4" />
+            {t(`options.${x}`)}
+          </label>
+        ))}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="lp-taught-note">{choice === "NOT_DONE" ? t("noteWhy") : t("noteLeft")}</Label>
+        <Textarea key={`n-${k}`} id="lp-taught-note" name="note" rows={2} maxLength={TAUGHT_NOTE_MAX} defaultValue={v.note} placeholder={t("noteHint")} aria-invalid={state.error === "note"} />
+      </div>
+      {choice !== "DONE" && choice !== "" && (
+        <label key={`c-${k}`} className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="carry" defaultChecked={v.carry} className="mt-0.5 size-4" />
+          <span>{t("carry")}</span>
+        </label>
+      )}
+      {state.error && <p role="alert" className="text-sm text-destructive">{t(`errors.${state.error}`)}</p>}
+      {state.done && (
+        <p role="status" id="lesson-taught-done" className="inline-flex flex-wrap items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="size-4" />
+          {t("saved")}
+          {c && c.how !== "none" && ` ${t(`carried.${c.how}`, { date: format.dateTime(new Date(`${c.date}T00:00:00Z`), { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }) })}`}
+          {c && c.how === "none" && ` ${t("carried.none")}`}
+        </p>
+      )}
+      <Button type="submit" size="sm" disabled={pending} id="lesson-taught-save">
+        <Save className="size-3.5" />
+        {t("save")}
+      </Button>
     </form>
   );
 }

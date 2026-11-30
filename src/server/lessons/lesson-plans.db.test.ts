@@ -9,12 +9,14 @@
 // tells the plan's writer and the section's teacher (never the one who did it); decided once only.
 // T15.4: families see only published plans of their section, whole or topic + outcomes as the
 // school decides; the evening job tells each studying child's logins once per week.
+// T15.5: after the class (a writer, a handed-in plan whose day began); the rest into the next
+// class: a new draft, or added on top while it can be changed, never into a handed-in one.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
 import { runLessonPlanNotices } from "./lesson-plan-job";
-import { copyToSections, familyWeekPlans, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
+import { copyToSections, familyWeekPlans, markTaught, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -241,5 +243,41 @@ describe("families (T15.4)", () => {
     expect(n.map((x) => x.userId)).toEqual([studentUser, guardianUser].sort((a, b) => a - b));
     expect(n[0]).toMatchObject({ params: { name: "রাফি", count: 1 }, link: "/portal/lesson-plans?week=2026-11-21", refKey: `lesson-week:${e.id}:2026-11-21` });
     expect((await runLessonPlanNotices("2026-11-22", now, [S])).schools.map((x) => x.told)).toEqual([0]); // the same week again: nothing new
+  });
+});
+
+describe("after the class (T15.5)", () => {
+  const line = (topic: string, note: string) => `বাকি (${topic}): ${note}`;
+  const week = (sec: number, date: string, kind = "WEEKLY") => db.lessonPlan.findFirst({ where: { schoolId: S, sectionId: sec, subjectId: id.math, kind, date: new Date(date) } });
+
+  it("only a writer, only once the plan is handed in and its week has begun", async () => {
+    const p = (await week(id.secA, "2026-11-21"))!;
+    const done = { taught: "DONE" as const, note: null, carry: false };
+    expect(await markTaught(sdb(), S, teacher(), p.id, done, "2026-11-20", line)).toEqual({ ok: false, error: "notYet" });
+    expect(await markTaught(sdb(), S, other_teacher(), p.id, done, "2026-12-01", line)).toEqual({ ok: false, error: "notFound" });
+    expect(await markTaught(forSchool(other), other, teacher(), p.id, done, "2026-12-01", line)).toEqual({ ok: false, error: "notFound" });
+    expect(await markTaught(sdb(), S, teacher(), p.id, done, "2026-12-01", line)).toEqual({ ok: true, carried: null });
+    expect([(await week(id.secA, "2026-11-21"))?.taught, (await week(id.secA, "2026-11-21"))?.taughtNote]).toEqual(["DONE", null]);
+  });
+
+  it("partly, the rest carried: a new draft next week; again → added once; into a handed-in plan → not", async () => {
+    const p = (await week(id.secA, "2026-11-21"))!;
+    const partly = { taught: "PARTIAL" as const, note: "অনুশীলনী ৩.২", carry: true };
+    expect(await markTaught(sdb(), S, teacher(), p.id, partly, "2026-12-01", line)).toEqual({ ok: true, carried: { date: "2026-11-28", how: "created" } });
+    const next = (await week(id.secA, "2026-11-28"))!;
+    expect([next.status, next.topic, next.method, next.authorId]).toEqual(["DRAFT", "ভগ্নাংশ", "বাকি (ভগ্নাংশ): অনুশীলনী ৩.২", id.teacherUser]);
+    expect(await markTaught(sdb(), S, teacher(), p.id, partly, "2026-12-01", line)).toEqual({ ok: true, carried: { date: "2026-11-28", how: "added" } });
+    expect((await week(id.secA, "2026-11-28"))?.method).toBe("বাকি (ভগ্নাংশ): অনুশীলনী ৩.২"); // not twice
+    expect(await submitLessonPlan(sdb(), teacher(), next.id)).toEqual({ ok: true, status: "SUBMITTED" });
+    expect(await markTaught(sdb(), S, teacher(), p.id, { ...partly, note: "৩.৩ও" }, "2026-12-01", line)).toEqual({ ok: true, carried: { date: "2026-11-28", how: "locked" } });
+    expect((await week(id.secA, "2026-11-28"))?.method).toBe("বাকি (ভগ্নাংশ): অনুশীলনী ৩.২");
+    expect((await week(id.secA, "2026-11-21"))?.taughtNote).toBe("৩.৩ও");
+  });
+
+  it("a daily plan: to the next day the routine has the subject", async () => {
+    const p = (await week(id.secB, "2026-11-24", "DAILY"))!;
+    const r = await markTaught(sdb(), S, admin(), p.id, { taught: "NOT_DONE", note: "ঝড়ে ছুটি", carry: true }, "2026-12-01", line);
+    expect(r).toEqual({ ok: true, carried: { date: "2026-12-01", how: "created" } }); // Tuesday → the next Tuesday
+    expect((await week(id.secB, "2026-12-01", "DAILY"))?.method).toBe(line(p.topic, "ঝড়ে ছুটি"));
   });
 });
