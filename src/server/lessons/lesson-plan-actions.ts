@@ -1,12 +1,12 @@
 "use server";
 
 // Class plans (T15.2). Writing: lessonPlan.write (a teacher: their own subjects, checked again in
-// lesson-plans.ts); the school's choices: lessonPlan.approve. Both through `sdb`.
+// lesson-plans.ts); the school's choices and reviewing (T15.3): lessonPlan.approve. All through `sdb`.
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { type LessonPlanField, LESSON_PLAN_KINDS, type LessonPlanKind, parseLessonPlanForm } from "@/server/services/lesson-plan";
-import { copyToSections, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan } from "./lesson-plans";
+import { type LessonPlanField, LESSON_PLAN_KINDS, type LessonPlanKind, NOTE_MAX, parseLessonPlanForm } from "@/server/services/lesson-plan";
+import { copyToSections, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan } from "./lesson-plans";
 
 const FIELDS = ["kind", "date", "sectionId", "subjectId", "topic", "outcomes", "method", "materials", "assessment"] as const;
 
@@ -51,4 +51,21 @@ export async function saveLessonPlanSettingsAction(_prev: LessonSettingsState, f
   await saveLessonPlanSettings(sdb, school.id, user.id, { mode, approval: formData.get("approval") === "on", showFull: formData.get("showFull") === "on" });
   revalidatePath("/admin/lesson-plans", "layout");
   return { done: true, at: Date.now() };
+}
+
+export type LessonReviewState = { done?: "PUBLISHED" | "RETURNED"; error?: "note" | "notWaiting" | "notFound"; note?: string; at?: number };
+
+/** Approve (→ published) or return with a note (T15.3). */
+export async function reviewLessonPlanAction(_prev: LessonReviewState, formData: FormData): Promise<LessonReviewState> {
+  const user = await assertPermission("lessonPlan.approve");
+  const id = Number(formData.get("id"));
+  const decision = formData.get("decision") === "approve" ? "approve" : "return";
+  const note = String(formData.get("note") ?? "").slice(0, NOTE_MAX);
+  if (!Number.isInteger(id) || id <= 0) return { error: "notFound", note, at: Date.now() };
+  const { sdb } = await getSchoolDb();
+  const r = await reviewLessonPlan(sdb, user.id, id, decision, note);
+  if (!r.ok) return { error: r.error as LessonReviewState["error"], note, at: Date.now() };
+  revalidatePath("/admin/lesson-plans", "layout");
+  revalidatePath("/admin");
+  return { done: r.status as "PUBLISHED" | "RETURNED", at: Date.now() };
 }

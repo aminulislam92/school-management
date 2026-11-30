@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, Megaphone, MessageSquare, UserX, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { moneyOverview, pendingAttendance, schoolOverview } from "@/server/dashb
 import { waitingRequests } from "@/server/exams/marks-time";
 import { leaveToday } from "@/server/staff/leave";
 import { pendingChanges } from "@/server/staff/change-requests";
+import { waitingCount } from "@/server/lessons/lesson-plans";
 import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
@@ -83,6 +84,11 @@ async function Welcome() {
           <StudentLeaveWaiting user={{ id: user.id, roles: user.roles }} />
         </Suspense>
       )}
+      {can(user.roles, "lessonPlan.approve") && on("lessonplan") && (
+        <Suspense fallback={null}>
+          <LessonPlansWaiting />
+        </Suspense>
+      )}
       {can(user.roles, "report.finance") && on("fees") && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <Money />
@@ -122,6 +128,20 @@ async function ProfileChanges() {
     <Link id="profile-changes-card" href="/admin/staff/requests" className="flex items-center gap-2 rounded-lg border border-amber-300 p-4 text-sm hover:bg-muted/50 dark:border-amber-800">
       <IdCard className="size-4" />
       <span className="font-medium">{t("dashboard", { n })}</span>
+    </Link>
+  );
+}
+
+/** Class plans waiting for approval (T15.3). None → no card. */
+async function LessonPlansWaiting() {
+  const t = await getTranslations("dashboard");
+  const { sdb } = await getSchoolDb();
+  const n = await waitingCount(sdb);
+  if (n === 0) return null;
+  return (
+    <Link id="lesson-plans-card" href="/admin/lesson-plans/review" className="flex items-center gap-2 rounded-lg border border-amber-300 p-4 text-sm hover:bg-muted/50 dark:border-amber-800">
+      <NotebookPen className="size-4" />
+      <span className="font-medium">{t("lessonPlansPending", { n })}</span>
     </Link>
   );
 }

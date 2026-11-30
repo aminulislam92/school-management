@@ -5,11 +5,13 @@
 // T15.2: the school's choices (logged once per change); the week board (weekly: one cell per pair;
 // daily: school days only, and only the routine's days for a section that has a routine); the
 // editor (theirs only, the plan before, the other sections); the same plan for other sections.
+// T15.3: the waiting list (oldest hand-in first, "next"); handing in tells the approvers, a decision
+// tells the plan's writer and the section's teacher (never the one who did it); decided once only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
-import { copyToSections, lessonPlanSettings, planEditor, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, weekBoard, writableSlots } from "./lesson-plans";
+import { copyToSections, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -52,6 +54,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const where = { schoolId: S };
+  await db.notification.deleteMany({ where });
   await db.lessonPlan.deleteMany({ where });
   await db.routinePeriod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
@@ -158,5 +161,46 @@ describe("the teacher's page (T15.2)", () => {
     await submitLessonPlan(sdb(), admin(), copy.id);
     expect(await copyToSections(sdb(), S, admin(), { ...next, topic: "বদল" }, [id.secB])).toEqual({ copied: 0, skipped: 1 }); // locked there
     expect((await db.lessonPlan.findUniqueOrThrow({ where: { id: copy.id } })).topic).toBe("দশমিক");
+  });
+});
+
+describe("review (T15.3)", () => {
+  const later = new Date(Date.now() + 60_000); // after the copy handed in above
+  let mine = 0;
+  let copyId = 0;
+  const told = async (kind: string, refKey: string) =>
+    (await db.notification.findMany({ where: { schoolId: S, kind, refKey: { startsWith: refKey } }, select: { userId: true, params: true, link: true } }));
+
+  it("handing in: the waiting list, oldest first, with the next one; the approvers are told", async () => {
+    const r = await saveLessonPlan(sdb(), S, teacher(), plan({ date: "2026-12-05", topic: "শতকরা" }));
+    if (!r.ok) throw new Error(r.error);
+    mine = r.id;
+    expect(await submitLessonPlan(sdb(), teacher(), mine, later)).toEqual({ ok: true, status: "SUBMITTED" });
+    copyId = (await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secB, kind: "WEEKLY", date: new Date("2026-11-28") } })).id;
+    expect(await waitingCount(sdb())).toBe(2);
+    expect((await waitingPlans(sdb())).map((p) => p.id)).toEqual([copyId, mine]);
+    expect((await planForReview(sdb(), copyId))?.nextId).toBe(mine);
+    expect((await planForReview(sdb(), mine))?.nextId).toBe(copyId);
+    expect(await planForReview(forSchool(other), mine)).toBeNull();
+    const n = await told("lessonPlan.submitted", `lesson-plan:${mine}:`);
+    expect(n.map((x) => [x.userId, x.link])).toEqual([[id.adminUser, `/admin/lesson-plans/review/${mine}`]]);
+    expect(n[0].params).toEqual({ name: "teacher", subject: "গণিত", section: "ষষ্ঠ ক" });
+    expect(await told("lessonPlan.submitted", `lesson-plan:${copyId}:`)).toEqual([]); // the admin handed it in: not told of their own
+  });
+
+  it("approve → the writer is told, with the link to the plan; a second decision is refused", async () => {
+    expect(await reviewLessonPlan(sdb(), id.adminUser, mine, "approve", "")).toEqual({ ok: true, status: "PUBLISHED" });
+    const n = await told("lessonPlan.reviewed", `lesson-plan-reviewed:${mine}:`);
+    expect(n.map((x) => [x.userId, x.link])).toEqual([[id.teacherUser, `/admin/lesson-plans/edit?section=${id.secA}&subject=${id.math}&kind=WEEKLY&date=2026-12-05`]]);
+    expect(n[0].params).toEqual({ status: "PUBLISHED", subject: "গণিত", section: "ষষ্ঠ ক" });
+    expect(await reviewLessonPlan(sdb(), id.adminUser, mine, "return", "আবার")).toEqual({ ok: false, error: "notWaiting" });
+  });
+
+  it("return with a note → the section's teacher is told (the writer was the reviewer)", async () => {
+    expect(await reviewLessonPlan(sdb(), id.adminUser, copyId, "return", "উদাহরণ বাড়ান")).toEqual({ ok: true, status: "RETURNED" });
+    const n = await told("lessonPlan.reviewed", `lesson-plan-reviewed:${copyId}:`);
+    expect(n.map((x) => [x.userId, (x.params as { status: string }).status])).toEqual([[id.otherTeacherUser, "RETURNED"]]);
+    expect(await waitingCount(sdb())).toBe(0);
+    expect((await planForReview(sdb(), copyId))?.plan.reviewNote).toBe("উদাহরণ বাড়ান");
   });
 });

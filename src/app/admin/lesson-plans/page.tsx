@@ -1,13 +1,13 @@
 // /admin/lesson-plans?week=YYYY-MM-DD — class plans for one week (T15.2). A teacher sees their own
 // section-subject pairs; an admin sees every pair that has a teacher this year. Each cell opens the
 // editor. Weekly mode: one plan per pair per week; daily mode: one per school day the routine has
-// that class. Approvers also get the school's choices.
+// that class. Approvers also get the school's choices and a link to the plans waiting (T15.3).
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardCheck, Plus } from "lucide-react";
 import { cn } from "cn";
 import { LessonSettingsForm } from "@/components/lessons/lesson-plan-forms";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { saveLessonPlanSettingsAction } from "@/server/lessons/lesson-plan-actions";
-import { weekBoard } from "@/server/lessons/lesson-plans";
+import { waitingCount, weekBoard } from "@/server/lessons/lesson-plans";
 import { type LessonPlanStatus, weekStartOf } from "@/server/services/lesson-plan";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -50,6 +50,7 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
   const { sdb } = await getSchoolDb();
   const board = await weekBoard(sdb, user, saturday);
   const approver = can(user.roles, "lessonPlan.approve");
+  const waiting = approver ? await waitingCount(sdb) : 0;
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
   const day = (ymd: string, opts: DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
   const weekHref = (ymd: string) => `/admin/lesson-plans?week=${ymd}`;
@@ -74,9 +75,17 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{weekly ? t("hintWeekly") : t("hintDaily")}{board.settings.approval ? ` ${t("hintApproval")}` : ""}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{weekly ? t("hintWeekly") : t("hintDaily")}{board.settings.approval ? ` ${t("hintApproval")}` : ""}</p>
+        </div>
+        {approver && (
+          <Link href="/admin/lesson-plans/review" className={buttonVariants({ variant: waiting ? "default" : "outline", size: "sm" })} id="lesson-review-link">
+            <ClipboardCheck className="size-4" />
+            {t("review.link", { n: waiting })}
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
