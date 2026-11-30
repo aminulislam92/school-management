@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEdit, canMarkTaught, dayCodeOf, forFamilies, nextClassDate, parseLessonPlanForm, parseTaught, planDate, review, statusOnSubmit, weekDays, weekStartOf, weekToTell, withCarried } from "./lesson-plan";
+import { canEdit, canMarkTaught, handedInRate, teacherReport, dayCodeOf, forFamilies, nextClassDate, parseLessonPlanForm, parseTaught, planDate, review, statusOnSubmit, weekDays, weekStartOf, weekToTell, withCarried } from "./lesson-plan";
 
 describe("class plans (T15.1)", () => {
   it("the week starts on Saturday", () => {
@@ -78,5 +78,20 @@ describe("after the class (T15.5)", () => {
     expect(withCarried(null, "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ");
     expect(withCarried("দলগত কাজ", "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ\n\nদলগত কাজ");
     expect(withCarried("বাকি: ভগ্নাংশ\n\nদলগত কাজ", "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ\n\nদলগত কাজ");
+  });
+});
+
+describe("the head teacher's report (T15.6)", () => {
+  it("per teacher: due, written, handed in, published, and how the classes went", () => {
+    const r = teacherReport([
+      { staffId: 1, due: 1, plans: [{ status: "PUBLISHED", taught: "DONE" }] },
+      { staffId: 1, due: 3, plans: [{ status: "SUBMITTED", taught: null }, { status: "PUBLISHED", taught: "PARTIAL" }, { status: "DRAFT", taught: null }] },
+      { staffId: 2, due: 2, plans: [{ status: "RETURNED", taught: null }, { status: "PUBLISHED", taught: "NOT_DONE" }] },
+      { staffId: 3, due: 1, plans: [] },
+    ]);
+    expect(r.get(1)).toEqual({ due: 4, written: 4, handedIn: 3, published: 2, done: 1, partial: 1, notDone: 0, unmarked: 1 });
+    expect(r.get(2)).toEqual({ due: 2, written: 2, handedIn: 1, published: 1, done: 0, partial: 0, notDone: 1, unmarked: 0 });
+    expect(r.get(3)).toEqual({ due: 1, written: 0, handedIn: 0, published: 0, done: 0, partial: 0, notDone: 0, unmarked: 0 });
+    expect([handedInRate(r.get(1)!), handedInRate(r.get(2)!), handedInRate({ due: 0, handedIn: 0 }), handedInRate({ due: 1, handedIn: 2 })]).toEqual([75, 50, null, 100]);
   });
 });

@@ -8323,6 +8323,45 @@
         "notFound": "Plan not found.",
         "notYet": "Only once the plan is handed in and its day has begun."
       }
+    },
+    "weekPdf": "The week's PDF",
+    "report": {
+      "link": "Report",
+      "title": "Lesson plan report",
+      "hintWeekly": "Per teacher, this week: one plan due per section and subject. Lowest hand-in first.",
+      "hintDaily": "Per teacher, this week: one plan due per class day in the routine. Lowest hand-in first.",
+      "none": "No teacher has subjects this year.",
+      "teacher": "Teacher",
+      "cols": {
+        "due": "Due",
+        "written": "Written",
+        "handedIn": "Handed in",
+        "published": "Published",
+        "done": "Taught",
+        "partial": "Partly",
+        "notDone": "Not taught",
+        "unmarked": "Not said",
+        "rate": "Hand-in rate"
+      },
+      "pdfTitle": "The week's plans as PDF",
+      "pdfHint": "Each section's published plans this week, with the head teacher's signature (when the school settings have the signature image)."
+    },
+    "pdf": {
+      "title": "Weekly lesson plan",
+      "week": "Week",
+      "subject": "Subject",
+      "day": "Day",
+      "wholeWeek": "Whole week",
+      "topic": "Topic / chapter",
+      "outcomes": "Learning outcomes",
+      "method": "Method and activities",
+      "materials": "Materials",
+      "assessment": "Assessment / homework",
+      "teacher": "Teacher",
+      "head": "Head teacher",
+      "printed": "Printed",
+      "none": "No published plan for this section this week.",
+      "noEngine": "This server can't make PDFs right now."
     }
   }
 }
