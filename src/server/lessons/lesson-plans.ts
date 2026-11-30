@@ -1,4 +1,4 @@
-// Class plans (T15.1–T15.4), always through `sdb`. Who writes what: a teacher only their own subjects in
+// Class plans (T15.1–T15.5), always through `sdb`. Who writes what: a teacher only their own subjects in
 // their sections this year (TeacherSubjectAssignment, current session); an admin any subject that
 // has a teacher this year. A plan is kept per section, subject, kind and date (a week's Saturday);
 // saving again changes the same one while the writer may still edit it (services/lesson-plan.ts).
@@ -8,7 +8,7 @@ import { dateOnly } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { notify } from "@/server/notifications/notify";
 import type { SchoolDb } from "@/server/db/school-db";
-import { canEdit, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, review, statusOnSubmit } from "@/server/services/lesson-plan";
+import { canEdit, canMarkTaught, forFamilies, type LessonPlanInput, type LessonPlanKind, type LessonPlanStatus, nextClassDate, review, statusOnSubmit, type TaughtInput, withCarried } from "@/server/services/lesson-plan";
 
 type Writer = { id: number; roles: readonly Role[] };
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -172,7 +172,7 @@ export async function planForReview(sdb: SchoolDb, id: number) {
 
 const DAY_OF_INDEX = ["SAT", "SUN", "MON", "TUE", "WED", "THU", "FRI"] as const;
 type DayCode = (typeof DAY_OF_INDEX)[number];
-const planFields = { id: true, status: true, topic: true, reviewNote: true, kind: true, date: true, sectionId: true, subjectId: true } as const;
+const planFields = { id: true, status: true, topic: true, reviewNote: true, kind: true, date: true, sectionId: true, subjectId: true, taught: true } as const;
 
 /**
  * One week for this person: their section-subject pairs, and per pair either the week's plan
@@ -211,7 +211,7 @@ export async function planEditor(sdb: SchoolDb, user: Writer, input: { sectionId
   const slots = await writableSlots(sdb, user);
   const slot = slots.find((s) => s.sectionId === input.sectionId && s.subjectId === input.subjectId);
   if (!slot) return null;
-  const full = { ...planFields, outcomes: true, method: true, materials: true, assessment: true, taught: true, submittedAt: true, reviewedAt: true, publishedAt: true } as const;
+  const full = { ...planFields, outcomes: true, method: true, materials: true, assessment: true, taughtNote: true, submittedAt: true, reviewedAt: true, publishedAt: true } as const;
   const [plan, previous] = await Promise.all([
     sdb.lessonPlan.findFirst({ where: { sectionId: input.sectionId, subjectId: input.subjectId, kind: input.kind, date: dateOnly(input.date) }, select: full }),
     sdb.lessonPlan.findFirst({ where: { sectionId: input.sectionId, subjectId: input.subjectId, kind: input.kind, date: { lt: dateOnly(input.date) } }, orderBy: { date: "desc" }, select: { date: true, topic: true, outcomes: true, method: true, materials: true, assessment: true } }),
@@ -267,4 +267,43 @@ export async function sectionsWithPlans(sdb: SchoolDb, saturday: string) {
   const per = new Map<number, Set<number>>();
   for (const r of rows) per.set(r.sectionId, (per.get(r.sectionId) ?? new Set()).add(r.subjectId));
   return [...per].map(([sectionId, subjects]) => ({ sectionId, subjects: subjects.size }));
+}
+
+// ── T15.5 after the class ───────────────────────────────────────────────
+
+export type Carried = { date: string; how: "created" | "added" | "locked" | "none" };
+
+/**
+ * How the class went (a writer of the pair, a handed-in plan whose day has begun; it can be
+ * changed later). Partly or not done can carry the rest into the next class's plan: a new draft
+ * there, or on top of its method while that plan can still be changed (a handed-in one is left
+ * alone: "locked"). `carriedText` is the line written there, in the school's words.
+ */
+export async function markTaught(
+  sdb: SchoolDb, schoolId: number, user: Writer, id: number, input: TaughtInput, today: string,
+  carriedText: (topic: string, note: string) => string,
+): Promise<Result<{ carried: Carried | null }>> {
+  const p = await sdb.lessonPlan.findFirst({ where: { id }, select: { id: true, status: true, kind: true, date: true, sessionId: true, sectionId: true, subjectId: true, topic: true } });
+  if (!p || !(await slotFor(sdb, user, p.sectionId, p.subjectId))) return fail("notFound");
+  const ymd = p.date.toISOString().slice(0, 10);
+  if (!canMarkTaught(p.status as LessonPlanStatus, ymd, today)) return fail("notYet");
+  await sdb.lessonPlan.update({ where: { id }, data: { taught: input.taught, taughtNote: input.note } });
+  if (!input.carry || !input.note) return { ok: true, carried: null };
+
+  const kind = p.kind as LessonPlanKind;
+  const setting = await sdb.schoolSetting.findFirst({ select: { weeklyHolidays: true } });
+  const off = new Set((setting?.weeklyHolidays as string[] | undefined) ?? []);
+  const periods = await sdb.routinePeriod.findMany({ where: { sessionId: p.sessionId, sectionId: p.sectionId }, select: { day: true, subjectId: true } });
+  const classDays = periods.length ? new Set(periods.filter((x) => x.subjectId === p.subjectId).map((x) => x.day as string)) : null;
+  const next = nextClassDate(kind, ymd, off, classDays);
+  if (!next) return { ok: true, carried: { date: "", how: "none" } };
+  const line = carriedText(p.topic, input.note);
+  const there = await sdb.lessonPlan.findFirst({ where: { sectionId: p.sectionId, subjectId: p.subjectId, kind, date: dateOnly(next) }, select: { id: true, status: true, method: true } });
+  if (!there) {
+    await sdb.lessonPlan.create({ data: { schoolId, sessionId: p.sessionId, sectionId: p.sectionId, subjectId: p.subjectId, kind, date: dateOnly(next), authorId: user.id, topic: p.topic, method: line } });
+    return { ok: true, carried: { date: next, how: "created" } };
+  }
+  if (!canEdit(there.status as LessonPlanStatus)) return { ok: true, carried: { date: next, how: "locked" } };
+  await sdb.lessonPlan.update({ where: { id: there.id }, data: { method: withCarried(there.method, line) } });
+  return { ok: true, carried: { date: next, how: "added" } };
 }

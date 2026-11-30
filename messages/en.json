@@ -8290,6 +8290,39 @@
       },
       "decidedBy": "Decided by {name}, {at}.",
       "notWaiting": "This plan isn't waiting for approval."
+    },
+    "taught": {
+      "title": "After the class",
+      "hint": "Say whether it was taught as planned. If partly or not, write why or what is left; the rest can go into the next class's plan.",
+      "options": {
+        "DONE": "Taught",
+        "PARTIAL": "Partly",
+        "NOT_DONE": "Not taught"
+      },
+      "short": {
+        "DONE": "Taught ✓",
+        "PARTIAL": "Partly",
+        "NOT_DONE": "Not taught"
+      },
+      "noteLeft": "Note / what is left",
+      "noteWhy": "Why not",
+      "noteHint": "e.g. exercise 3.2 left",
+      "carry": "Add what is left to the next class's plan",
+      "carriedText": "Left from the last class ({topic}): {note}",
+      "save": "Save",
+      "saved": "Saved.",
+      "carried": {
+        "created": "What is left went into a new draft plan for {date}.",
+        "added": "What is left was added to the plan for {date}.",
+        "locked": "The plan for {date} was already handed in, so nothing was added.",
+        "none": "No class of this subject in the routine within two weeks, so nothing was moved."
+      },
+      "errors": {
+        "taught": "Choose one.",
+        "note": "If partly or not taught, write why or what is left (up to 300 characters).",
+        "notFound": "Plan not found.",
+        "notYet": "Only once the plan is handed in and its day has begun."
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEdit, forFamilies, parseLessonPlanForm, planDate, review, statusOnSubmit, weekDays, weekStartOf, weekToTell } from "./lesson-plan";
+import { canEdit, canMarkTaught, dayCodeOf, forFamilies, nextClassDate, parseLessonPlanForm, parseTaught, planDate, review, statusOnSubmit, weekDays, weekStartOf, weekToTell, withCarried } from "./lesson-plan";
 
 describe("class plans (T15.1)", () => {
   it("the week starts on Saturday", () => {
@@ -44,5 +44,39 @@ describe("telling families (T15.4)", () => {
     expect(weekToTell("2026-12-05")).toBe("2026-12-05"); // Saturday
     expect(weekToTell("2026-12-01")).toBe("2026-11-28"); // Tuesday
     expect(weekToTell("2026-12-31")).toBe("2026-12-26"); // Thursday, over the year's end next day
+  });
+});
+
+describe("after the class (T15.5)", () => {
+  it("only a handed-in plan, once its day or week has begun", () => {
+    expect(canMarkTaught("PUBLISHED", "2026-12-01", "2026-12-01")).toBe(true);
+    expect(canMarkTaught("SUBMITTED", "2026-11-28", "2026-12-01")).toBe(true);
+    expect(canMarkTaught("PUBLISHED", "2026-12-02", "2026-12-01")).toBe(false); // not yet
+    expect(canMarkTaught("DRAFT", "2026-11-28", "2026-12-01")).toBe(false);
+    expect(canMarkTaught("RETURNED", "2026-11-28", "2026-12-01")).toBe(false);
+  });
+
+  it("the form: done as it is; partly or not done needs a note; carrying over only then", () => {
+    const f = (o: Record<string, string>) => parseTaught((k) => o[k] ?? null);
+    expect(f({ taught: "DONE", carry: "on" })).toEqual({ ok: true, value: { taught: "DONE", note: null, carry: false } });
+    expect(f({ taught: "PARTIAL", note: " " })).toEqual({ ok: false, error: "note" });
+    expect(f({ taught: "NOT_DONE", note: "ঝড়ে স্কুল বন্ধ", carry: "on" })).toEqual({ ok: true, value: { taught: "NOT_DONE", note: "ঝড়ে স্কুল বন্ধ", carry: true } });
+    expect(f({ taught: "MAYBE" })).toEqual({ ok: false, error: "taught" });
+    expect(f({ taught: "PARTIAL", note: "x".repeat(301) })).toEqual({ ok: false, error: "note" });
+  });
+
+  it("the next class: next week; or the next school day with this subject in the routine", () => {
+    const fri = new Set(["FRI"]);
+    expect(dayCodeOf("2026-12-01")).toBe("TUE");
+    expect(nextClassDate("WEEKLY", "2026-11-28", fri, null)).toBe("2026-12-05");
+    expect(nextClassDate("DAILY", "2026-12-03", fri, null)).toBe("2026-12-05"); // Thursday → Saturday (Friday off)
+    expect(nextClassDate("DAILY", "2026-12-01", fri, new Set(["SUN", "TUE"]))).toBe("2026-12-06"); // Tuesday → Sunday
+    expect(nextClassDate("DAILY", "2026-12-01", fri, new Set())).toBeNull(); // the routine never has it
+  });
+
+  it("the rest goes on top of the next plan's method, once", () => {
+    expect(withCarried(null, "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ");
+    expect(withCarried("দলগত কাজ", "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ\n\nদলগত কাজ");
+    expect(withCarried("বাকি: ভগ্নাংশ\n\nদলগত কাজ", "বাকি: ভগ্নাংশ")).toBe("বাকি: ভগ্নাংশ\n\nদলগত কাজ");
   });
 });

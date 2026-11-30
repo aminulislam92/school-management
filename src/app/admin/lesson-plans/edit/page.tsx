@@ -2,23 +2,25 @@
 // Only for a pair this person may plan (a teacher: their own). A handed-in or published plan is
 // shown read-only; a returned one shows the reviewer's note and can be changed again.
 // `&copy=1` fills the form from the last plan before this one (copy from last week/day).
+// Once a handed-in plan's day (or week) has begun: how the class went (T15.5).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, Copy } from "lucide-react";
-import { LessonPlanForm } from "@/components/lessons/lesson-plan-forms";
+import { LessonPlanForm, TaughtForm } from "@/components/lessons/lesson-plan-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { addDays, isYmd } from "@/lib/dates";
+import { addDays, isYmd, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { saveLessonPlanAction } from "@/server/lessons/lesson-plan-actions";
+import { markTaughtAction, saveLessonPlanAction } from "@/server/lessons/lesson-plan-actions";
 import { lessonPlanSettings, planEditor } from "@/server/lessons/lesson-plans";
-import { canEdit, LESSON_PLAN_KINDS, type LessonPlanKind, type LessonPlanStatus, planDate } from "@/server/services/lesson-plan";
+import { canEdit, canMarkTaught, LESSON_PLAN_KINDS, type LessonPlanKind, type LessonPlanStatus, planDate } from "@/server/services/lesson-plan";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -47,6 +49,8 @@ async function Editor({ searchParams }: { searchParams: SearchParams }) {
   const { sdb } = await getSchoolDb();
   const [ed, settings] = await Promise.all([planEditor(sdb, user, { sectionId, subjectId, kind, date }), lessonPlanSettings(sdb)]);
   if (!ed) notFound();
+  await connection(); // "today"
+  const today = toDhakaYmd(new Date());
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
   const day = (ymd: string, opts: DateTimeFormatOptions) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { ...opts, timeZone: "UTC" });
   const when = kind === "WEEKLY"
@@ -117,6 +121,18 @@ async function Editor({ searchParams }: { searchParams: SearchParams }) {
                 <p className="whitespace-pre-line text-muted-foreground">{plan![f]}</p>
               </div>
             ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {plan && canMarkTaught(status, date, today) && (
+        <Card id="lesson-taught">
+          <CardHeader>
+            <CardTitle className="text-base">{t("taught.title")}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("taught.hint")}</p>
+          </CardHeader>
+          <CardContent>
+            <TaughtForm action={markTaughtAction} id={plan.id} saved={{ taught: plan.taught, note: plan.taughtNote }} />
           </CardContent>
         </Card>
       )}

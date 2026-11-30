@@ -87,3 +87,50 @@ export function parseLessonPlanForm(get: (k: LessonPlanField) => string | null):
   }
   return { ok: true, value: { kind, date: planDate(kind, date), sectionId, subjectId, topic, outcomes: out.outcomes ?? null, method: out.method ?? null, materials: out.materials ?? null, assessment: out.assessment ?? null } };
 }
+
+// ── T15.5 after the class ───────────────────────────────────────────────
+
+export const TAUGHT_NOTE_MAX = 300;
+
+/** Can the teacher say how the class went? A handed-in plan whose day (or week) has begun. */
+export const canMarkTaught = (status: LessonPlanStatus, planYmd: string, today: string) => (status === "SUBMITTED" || status === "PUBLISHED") && planYmd <= today;
+
+export type TaughtInput = { taught: Taught; note: string | null; carry: boolean };
+
+/** The after-class form: done needs nothing; partly / not done needs what is left or why. Carrying over only then. */
+export function parseTaught(get: (k: "taught" | "note" | "carry") => string | null): { ok: true; value: TaughtInput } | { ok: false; error: "taught" | "note" } {
+  const taught = get("taught") as Taught;
+  if (!TAUGHT.includes(taught)) return { ok: false, error: "taught" };
+  const note = text(get("note"), TAUGHT_NOTE_MAX);
+  if (note === undefined) return { ok: false, error: "note" };
+  if (taught === "DONE") return { ok: true, value: { taught, note, carry: false } };
+  if (!note) return { ok: false, error: "note" };
+  return { ok: true, value: { taught, note, carry: get("carry") === "on" } };
+}
+
+const DAY_CODES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
+/** "2026-12-01" → "TUE". */
+export const dayCodeOf = (ymd: string) => DAY_CODES[toDate(ymd).getUTCDay()];
+
+/**
+ * Where the rest goes: a weekly plan → the next week; a daily one → the next school day that has
+ * this subject in the routine (`classDays`; null = the section has no routine: any school day).
+ * Within two weeks, else null.
+ */
+export function nextClassDate(kind: LessonPlanKind, ymd: string, off: ReadonlySet<string>, classDays: ReadonlySet<string> | null): string | null {
+  const day = (i: number) => ymdOf(new Date(toDate(ymd).getTime() + i * 86_400_000));
+  if (kind === "WEEKLY") return day(7);
+  for (let i = 1; i <= 14; i++) {
+    const code = dayCodeOf(day(i));
+    if (off.has(code) || (classDays && !classDays.has(code))) continue;
+    return day(i);
+  }
+  return null;
+}
+
+/** The rest of a class, written into the next plan's method once (it may already be there). */
+export function withCarried(method: string | null, carried: string): string {
+  const now = method ?? "";
+  if (now.includes(carried)) return now;
+  return (carried + (now ? `\n\n${now}` : "")).slice(0, FIELD_MAX);
+}

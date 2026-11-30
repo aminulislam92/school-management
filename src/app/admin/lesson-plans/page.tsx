@@ -57,11 +57,14 @@ async function LessonPlans({ searchParams }: { searchParams: SearchParams }) {
   const editHref = (sectionId: number, subjectId: number, kind: string, date: string) => `/admin/lesson-plans/edit?section=${sectionId}&subject=${subjectId}&kind=${kind}&date=${date}`;
   const weekly = board.settings.mode === "WEEKLY";
 
-  const cell = (href: string, plan: { status: string; topic: string } | null, label?: string) => (
+  const cell = (href: string, plan: { status: string; topic: string; taught: string | null } | null, label?: string) => (
     <Link href={href} className="block rounded-md border border-dashed p-2 text-xs hover:bg-muted/50" data-plan-cell>
       {plan ? (
         <span className="flex flex-col gap-1">
-          <Badge variant={STATUS_VARIANT[plan.status as LessonPlanStatus]} className="w-fit">{t(`statuses.${plan.status}`)}</Badge>
+          <span className="flex flex-wrap gap-1">
+            <Badge variant={STATUS_VARIANT[plan.status as LessonPlanStatus]} className="w-fit">{t(`statuses.${plan.status}`)}</Badge>
+            {plan.taught && <Badge variant={plan.taught === "DONE" ? "secondary" : "outline"} className="w-fit" data-taught={plan.taught}>{t(`taught.short.${plan.taught}`)}</Badge>}
+          </span>
           <span className="line-clamp-2 text-foreground">{plan.topic}</span>
         </span>
       ) : (
