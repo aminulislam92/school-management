@@ -103,7 +103,8 @@
       "certificates": "Certificate register",
       "superUsers": "Find users",
       "help": "Help",
-      "superHelp": "Help requests"
+      "superHelp": "Help requests",
+      "lessonPlans": "Lesson plans"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -242,7 +243,8 @@
       "portal": "Student and guardian portal",
       "routine": "Class routine",
       "certificates": "Certificates and ID cards",
-      "admission": "Online admission"
+      "admission": "Online admission",
+      "lessonplan": "Class plans and homework"
     }
   },
   "schools": {
@@ -8163,6 +8165,88 @@
       "notFound": "The school wasn't found.",
       "notActive": "The school isn't active (suspended or closed).",
       "noAdmin": "This school has no active admin who has set their own password. Fix one first in \"Users and admins\"."
+    }
+  },
+  "lessonPlans": {
+    "title": "Lesson plans",
+    "hintWeekly": "One plan per subject per week. Click a cell to write or change it.",
+    "hintDaily": "A plan for each day the routine has the class. Click a cell to write or change it.",
+    "hintApproval": "After you hand it in, it is published once approved.",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "weekOf": "{from} – {to}",
+    "classSubject": "Class and subject",
+    "thisWeeksPlan": "This week's plan",
+    "write": "Write",
+    "noSubjects": "No subjects are assigned to you this year. Set teachers' subjects in academic setup.",
+    "back": "Back to the week",
+    "kinds": {
+      "WEEKLY": "Weekly",
+      "DAILY": "Daily"
+    },
+    "statuses": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Waiting for approval",
+      "RETURNED": "Returned",
+      "PUBLISHED": "Published"
+    },
+    "newTitle": "New plan",
+    "editTitle": "Change the plan",
+    "copyPrevious": "Copy from {date}",
+    "copiedIn": "The previous plan is in the form. Change what you need and save.",
+    "returnedNote": "Reviewer's note",
+    "lockedWaiting": "Handed in; it can't be changed until it is approved or returned.",
+    "lockedPublished": "Published; it can't be changed any more.",
+    "fields": {
+      "topic": "Topic / chapter",
+      "outcomes": "Learning outcomes",
+      "method": "Teaching method and activities",
+      "materials": "Materials",
+      "assessment": "Assessment / homework"
+    },
+    "hints": {
+      "topic": "e.g. Chapter 3 — adding fractions",
+      "outcomes": "What students can do after this lesson",
+      "method": "Discussion, group work, examples …",
+      "materials": "Book, chart, model …",
+      "assessment": "Questions, a short test, homework …"
+    },
+    "alsoFor": "The same plan for other sections",
+    "alsoHint": "It is saved as a draft in the chosen sections; hand it in there separately. Sections where it was already handed in or published are not changed.",
+    "saveDraft": "Save draft",
+    "submit": "Hand in",
+    "publish": "Publish",
+    "done": {
+      "saved": "Draft saved.",
+      "submitted": "Handed in for approval.",
+      "published": "Published."
+    },
+    "copied": "Saved in {n, number} {n, plural, one {section} other {sections}}.",
+    "skipped": "{n, number} {n, plural, one {section was} other {sections were}} skipped (not yours, or already handed in).",
+    "errors": {
+      "kind": "Invalid kind.",
+      "date": "Invalid date.",
+      "sectionId": "Invalid section.",
+      "subjectId": "Invalid subject.",
+      "topic": "Write the topic (up to 300 characters).",
+      "outcomes": "Outcomes are too long.",
+      "method": "Method is too long.",
+      "materials": "Materials are too long.",
+      "assessment": "Assessment is too long.",
+      "notYours": "You can't write plans for this section and subject.",
+      "locked": "The plan was handed in or published; it can't be changed.",
+      "notFound": "Plan not found."
+    },
+    "settings": {
+      "title": "School rules",
+      "mode": "Plan type",
+      "weekly": "Weekly",
+      "daily": "Daily",
+      "approval": "Head teacher / admin approval before publishing",
+      "showFull": "Guardians and students see the whole plan (otherwise only the topic and homework)",
+      "save": "Save",
+      "saved": "Saved."
     }
   }
 }

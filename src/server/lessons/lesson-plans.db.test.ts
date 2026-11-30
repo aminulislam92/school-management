@@ -1,0 +1,162 @@
+// npm run test:db — class plans (T15.1): a teacher plans only their own subjects in their
+// sections this year, an admin any taught one; a weekly plan is kept under its Saturday, one per
+// section-subject-week; handed in → waits for approval (or is published at once when the school
+// needs none); approved → published and fixed; returned → editable again; another school's not found.
+// T15.2: the school's choices (logged once per change); the week board (weekly: one cell per pair;
+// daily: school days only, and only the routine's days for a section that has a routine); the
+// editor (theirs only, the plan before, the other sections); the same plan for other sections.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { forSchool } from "@/server/db/school-db";
+import { parseLessonPlanForm } from "@/server/services/lesson-plan";
+import { copyToSections, lessonPlanSettings, planEditor, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, weekBoard, writableSlots } from "./lesson-plans";
+
+const run = Date.now().toString(36);
+let S: number;
+let other: number;
+const id: Record<string, number> = {};
+const sdb = () => forSchool(S);
+const teacher = () => ({ id: id.teacherUser, roles: ["TEACHER" as const] });
+const other_teacher = () => ({ id: id.otherTeacherUser, roles: ["TEACHER" as const] });
+const admin = () => ({ id: id.adminUser, roles: ["ADMIN" as const] });
+const plan = (o: Record<string, string> = {}) => {
+  const r = parseLessonPlanForm((k) => ({ kind: "WEEKLY", date: "2026-11-25", sectionId: String(id.secA), subjectId: String(id.math), topic: "ভগ্নাংশ", outcomes: "যোগ করতে পারবে", method: "", materials: "", assessment: "", ...o })[k] ?? null);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+
+beforeAll(async () => {
+  S = (await db.school.create({ data: { code: `lp-${run}`, nameBn: "পাঠ স্কুল", nameEn: "Plan School", levels: [] } })).id;
+  other = (await db.school.create({ data: { code: `lp2-${run}`, nameBn: "অন্য", nameEn: "Other", levels: [] } })).id;
+  await db.schoolSetting.create({ data: { schoolId: S, weeklyHolidays: ["FRI"] } });
+  id.session = (await db.academicSession.create({ data: { schoolId: S, name: "2026", isCurrent: true, startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } })).id;
+  id.cls = (await db.schoolClass.create({ data: { schoolId: S, nameBn: "ষষ্ঠ", nameEn: "Six", level: "SECONDARY", order: 9 } })).id;
+  id.secA = (await db.section.create({ data: { schoolId: S, classId: id.cls, name: "ক" } })).id;
+  id.secB = (await db.section.create({ data: { schoolId: S, classId: id.cls, name: "খ" } })).id;
+  id.math = (await db.subject.create({ data: { schoolId: S, nameBn: "গণিত", nameEn: "Math", code: "109" } })).id;
+  id.bangla = (await db.subject.create({ data: { schoolId: S, nameBn: "বাংলা", nameEn: "Bangla", code: "101" } })).id;
+  const person = async (key: string, roles: ("ADMIN" | "TEACHER")[], phone: string) => {
+    id[`${key}User`] = (await db.user.create({ data: { schoolId: S, email: `${key}-${run}@x.test`, roles: { create: roles.map((role) => ({ role })) } } })).id;
+    if (roles.includes("TEACHER")) id[`${key}Staff`] = (await db.staff.create({ data: { schoolId: S, nameEn: key, designation: "Teacher", phone, userId: id[`${key}User`] } })).id;
+  };
+  await person("teacher", ["TEACHER"], "01711888001");
+  await person("otherTeacher", ["TEACHER"], "01711888002");
+  await person("admin", ["ADMIN"], "");
+  // the teacher: math in ক; the other teacher: bangla in ক and math in খ
+  await db.teacherSubjectAssignment.createMany({ data: [
+    { sessionId: id.session, sectionId: id.secA, subjectId: id.math, staffId: id.teacherStaff },
+    { sessionId: id.session, sectionId: id.secA, subjectId: id.bangla, staffId: id.otherTeacherStaff },
+    { sessionId: id.session, sectionId: id.secB, subjectId: id.math, staffId: id.otherTeacherStaff },
+  ] });
+});
+
+afterAll(async () => {
+  const where = { schoolId: S };
+  await db.lessonPlan.deleteMany({ where });
+  await db.routinePeriod.deleteMany({ where });
+  await db.auditLog.deleteMany({ where });
+  await db.teacherSubjectAssignment.deleteMany({ where: { sessionId: id.session } });
+  await db.staff.deleteMany({ where });
+  await db.userRole.deleteMany({ where: { user: where } });
+  await db.user.deleteMany({ where });
+  await db.subject.deleteMany({ where });
+  await db.section.deleteMany({ where });
+  await db.schoolClass.deleteMany({ where });
+  await db.academicSession.deleteMany({ where });
+  await db.schoolSetting.deleteMany({ where });
+  for (const s of [S, other]) await db.school.delete({ where: { id: s } });
+});
+
+describe("class plans (T15.1)", () => {
+  it("what each one may plan: a teacher their own subjects, an admin every taught one", async () => {
+    expect((await writableSlots(sdb(), teacher())).map((s) => s.subject.code)).toEqual(["109"]);
+    expect((await writableSlots(sdb(), admin())).length).toBe(3);
+    expect(await saveLessonPlan(sdb(), S, teacher(), plan({ subjectId: String(id.bangla) }))).toEqual({ ok: false, error: "notYours" });
+    expect(await saveLessonPlan(sdb(), S, teacher(), plan({ sectionId: String(id.secB) }))).toEqual({ ok: false, error: "notYours" });
+    expect(await saveLessonPlan(forSchool(other), other, teacher(), plan())).toEqual({ ok: false, error: "notYours" }); // through another school
+  });
+
+  it("a weekly plan is kept under its Saturday; saving again in the same week changes the same one", async () => {
+    const a = await saveLessonPlan(sdb(), S, teacher(), plan());
+    const b = await saveLessonPlan(sdb(), S, teacher(), plan({ date: "2026-11-27", topic: "ভগ্নাংশের যোগ" }));
+    expect(a.ok && b.ok && a.id === b.id).toBe(true);
+    const row = await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S } });
+    expect([row.date.toISOString().slice(0, 10), row.topic, row.status, row.authorId]).toEqual(["2026-11-21", "ভগ্নাংশের যোগ", "DRAFT", id.teacherUser]);
+  });
+
+  it("handed in → waits; returned with a note → editable again; approved → published and fixed", async () => {
+    const p = await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S } });
+    expect(await submitLessonPlan(sdb(), other_teacher(), p.id)).toEqual({ ok: false, error: "notFound" }); // not theirs
+    expect(await submitLessonPlan(sdb(), teacher(), p.id)).toEqual({ ok: true, status: "SUBMITTED" });
+    expect(await saveLessonPlan(sdb(), S, teacher(), plan())).toEqual({ ok: false, error: "locked" });
+    expect(await reviewLessonPlan(sdb(), id.adminUser, p.id, "return", "")).toEqual({ ok: false, error: "note" });
+    expect(await reviewLessonPlan(sdb(), id.adminUser, p.id, "return", "শিখনফল স্পষ্ট করুন")).toEqual({ ok: true, status: "RETURNED" });
+    expect((await saveLessonPlan(sdb(), S, teacher(), plan({ outcomes: "দুটি ভগ্নাংশ যোগ করতে পারবে" }))).ok).toBe(true);
+    expect(await submitLessonPlan(sdb(), teacher(), p.id)).toEqual({ ok: true, status: "SUBMITTED" });
+    expect(await reviewLessonPlan(sdb(), id.adminUser, p.id, "approve", "")).toEqual({ ok: true, status: "PUBLISHED" });
+    const done = await db.lessonPlan.findUniqueOrThrow({ where: { id: p.id } });
+    expect([done.status, done.reviewedById, done.publishedAt !== null, done.reviewNote]).toEqual(["PUBLISHED", id.adminUser, true, null]);
+    expect(await saveLessonPlan(sdb(), S, teacher(), plan())).toEqual({ ok: false, error: "locked" });
+    expect(await reviewLessonPlan(forSchool(other), id.adminUser, p.id, "approve", "")).toEqual({ ok: false, error: "notFound" });
+  });
+
+  it("a school without approval: handing in publishes at once", async () => {
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { lessonPlanApproval: false, lessonPlanMode: "DAILY" } });
+    expect(await lessonPlanSettings(sdb())).toEqual({ mode: "DAILY", approval: false, showFull: false });
+    const d = await saveLessonPlan(sdb(), S, admin(), plan({ kind: "DAILY", date: "2026-11-24", sectionId: String(id.secB) }));
+    expect(d.ok).toBe(true);
+    if (d.ok) expect(await submitLessonPlan(sdb(), admin(), d.id)).toEqual({ ok: true, status: "PUBLISHED" });
+  });
+});
+
+describe("the teacher's page (T15.2)", () => {
+  const ymd = (d: Date | undefined) => d?.toISOString().slice(0, 10);
+
+  it("the school's choices are saved and logged, once per change", async () => {
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: true });
+    expect(await lessonPlanSettings(sdb())).toEqual({ mode: "WEEKLY", approval: true, showFull: true });
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: true });
+    const logs = await db.auditLog.findMany({ where: { schoolId: S, entity: "SchoolSetting" } });
+    expect(logs).toHaveLength(1);
+    expect(logs[0].after).toEqual({ lessonPlanMode: "WEEKLY", lessonPlanApproval: true, lessonPlanShowFull: true });
+  });
+
+  it("weekly board: the school days, one cell per pair with that week's plan", async () => {
+    const t = await weekBoard(sdb(), teacher(), "2026-11-21");
+    expect(t.days.map((d) => d.day)).toEqual(["SAT", "SUN", "MON", "TUE", "WED", "THU"]); // Friday is off
+    expect(t.rows.map((r) => [r.sectionId, r.subject.code, r.week?.status])).toEqual([[id.secA, "109", "PUBLISHED"]]);
+    expect((await weekBoard(sdb(), teacher(), "2026-11-28")).rows[0].week).toBeNull();
+    expect((await weekBoard(sdb(), admin(), "2026-11-21")).rows).toHaveLength(3);
+  });
+
+  it("daily board: a section with a routine only on its days; one without, every school day", async () => {
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "DAILY", approval: true, showFull: true });
+    await db.routinePeriod.create({ data: { schoolId: S, sessionId: id.session, sectionId: id.secB, day: "TUE", periodNo: 1, startTime: "08:00", endTime: "08:40", subjectId: id.math } });
+    const b = await weekBoard(sdb(), admin(), "2026-11-21");
+    const row = (sec: number, sub: number) => b.rows.find((r) => r.sectionId === sec && r.subjectId === sub)!;
+    expect(row(id.secB, id.math).daily.filter((d) => d.hasClass).map((d) => d.date)).toEqual(["2026-11-24"]);
+    expect(row(id.secB, id.math).daily.find((d) => d.date === "2026-11-24")?.plan?.status).toBe("PUBLISHED");
+    expect(row(id.secA, id.math).daily.every((d) => d.hasClass)).toBe(true);
+    expect(row(id.secA, id.math).week).toBeNull();
+    await saveLessonPlanSettings(sdb(), S, id.adminUser, { mode: "WEEKLY", approval: true, showFull: false });
+  });
+
+  it("editor: only a pair of theirs; the plan before it; the other sections with that subject", async () => {
+    expect(await planEditor(sdb(), teacher(), { sectionId: id.secB, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" })).toBeNull();
+    const t = await planEditor(sdb(), teacher(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-28" });
+    expect([t?.plan, ymd(t?.previous?.date), t?.previous?.topic, t?.otherSections.length]).toEqual([null, "2026-11-21", "ভগ্নাংশ", 0]);
+    const a = await planEditor(sdb(), admin(), { sectionId: id.secA, subjectId: id.math, kind: "WEEKLY", date: "2026-11-21" });
+    expect([a?.plan?.status, a?.previous, a?.otherSections.map((s) => s.sectionId)]).toEqual(["PUBLISHED", null, [id.secB]]);
+  });
+
+  it("the same plan for other sections: only theirs, only while still editable, never the same section twice", async () => {
+    const next = plan({ date: "2026-11-28", topic: "দশমিক" });
+    expect(await copyToSections(sdb(), S, teacher(), next, [id.secB])).toEqual({ copied: 0, skipped: 1 }); // not theirs
+    expect(await copyToSections(sdb(), S, admin(), next, [id.secB, id.secB, id.secA, 999999])).toEqual({ copied: 1, skipped: 1 });
+    const copy = await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secB, kind: "WEEKLY", date: new Date("2026-11-28") } });
+    expect([copy.topic, copy.status]).toEqual(["দশমিক", "DRAFT"]);
+    await submitLessonPlan(sdb(), admin(), copy.id);
+    expect(await copyToSections(sdb(), S, admin(), { ...next, topic: "বদল" }, [id.secB])).toEqual({ copied: 0, skipped: 1 }); // locked there
+    expect((await db.lessonPlan.findUniqueOrThrow({ where: { id: copy.id } })).topic).toBe("দশমিক");
+  });
+});

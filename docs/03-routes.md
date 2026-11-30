@@ -388,6 +388,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/admin/certificates?kind=&year=&status=&q=&page=` | পাতা | ব্রাউজার | certificate.print, প্ল্যানে certificates | T13.8 সনদ রেজিস্টার: দেওয়া সব সনদ, নতুনগুলো আগে, ৫০টি করে পাতা; নম্বর বা নামে খোঁজ, ধরন / সাল / বৈধ-বাতিল ছাঁকনি; নম্বরে ক্লিক = আবার প্রিন্ট ("অনুলিপি"); নামে ক্লিক = শিক্ষার্থী বা স্টাফের পাতা; কারণসহ বাতিল (`cancelCertificateAction`, `certificate.cancel` — টিসি নয়: টিসি ফিরিয়ে নিলে নিজেই বাতিল হয়); Excel / PDF (`/api/export/certificates`, ৫০০০টি পর্যন্ত); "লেখা ও নম্বর" → `/admin/settings/certificates` |
 | `/admin/help` | পাতা | ব্রাউজার | ADMIN (`help.request`, শুধু-দেখার মোডেও) | T6.16 প্ল্যাটফর্মের কাছে সাহায্যের অনুরোধ (`createHelpRequestAction`) ও এই স্কুলের অনুরোধের তালিকা |
 | `/admin/help/[id]` | পাতা | ব্রাউজার | ADMIN | T6.16 অনুরোধ, উত্তরের ধারা, উত্তর (`replyHelpAction`), PDF `/api/pdf/help/[id]` (যাচাই-কোডসহ) |
+| `/admin/lesson-plans` | পাতা | ব্রাউজার | ADMIN, শিক্ষক (`lessonPlan.write`; শিক্ষক শুধু নিজের বরাদ্দ সেকশন-বিষয়) | T15.2 সপ্তাহের ছক `?week=YYYY-MM-DD` (সাপ্তাহিক: প্রতি জোড়ায় এক ঘর; দৈনিক: স্কুলের দিন, রুটিন থাকলে শুধু সেই বিষয়ের দিন); অনুমোদনকারীর জন্য স্কুলের নিয়ম (`saveLessonPlanSettingsAction`, `lessonPlan.approve`) |
+| `/admin/lesson-plans/edit` | পাতা | ব্রাউজার | ঐ | T15.2 `?section=&subject=&kind=&date=` প্ল্যান লেখা/বদল/জমা (`saveLessonPlanAction`, `intent=save|submit`), `&copy=1` আগের প্ল্যান থেকে কপি, অন্য সেকশনে একই প্ল্যান (খসড়া হিসেবে); জমা/প্রকাশিত হলে শুধু দেখা, ফেরত এলে মন্তব্যসহ আবার বদল |
 | `/admin/notifications?unread=1&page=` | পাতা | ব্রাউজার | যেকোনো স্টাফ (নিজের) | T14.2 নিজের সব নোটিফিকেশন: সব / না-পড়া, ৩০টি করে পাতা, ক্লিকে পড়া ও সংশ্লিষ্ট পাতা, সব পড়া (`markNotificationsReadAction` — শুধু নিজের, শুধু-দেখার মোডেও খোলা); হেডারের বেলে না-পড়ার সংখ্যা ও শেষ ১০টি, ওপরে অপেক্ষমাণ কাজ (T14.5); নিচে কোন গ্রুপ পাবেন (T14.6 `saveNotificationPrefsAction` — শুধু নিজের, শুধু-দেখার মোডেও খোলা) |
 | `/portal/notifications` | পাতা | ব্রাউজার | অভিভাবক, শিক্ষার্থী (নিজের) | T14.2 একই, পোর্টালে; পোর্টালের গ্রুপ (অনুপস্থিতি, ফল, ফি, উত্তর, নোটিশ) T14.6 |
 | `/api/notifications` | GET | বেল (প্রতি মিনিটে, পাতা সামনে থাকলে) | লগইন করা যে কেউ | T14.2 নিজের না-পড়ার সংখ্যা ও শেষ ১০টি, লেখাসহ; ক্যাশ নয় |
@@ -434,6 +436,8 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | payment.void | ✔ | | | | | | |
 | lateFee.waive | ✔ | | | | | | |
 | marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
+| lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
+| lessonPlan.approve | ✔ | | | | | | |
 | result.process | ✔ | | | | | | |
 | result.review | ✔ | | | | নিজের সেকশন | | |
 | result.publish | ✔ | | | | | | |
