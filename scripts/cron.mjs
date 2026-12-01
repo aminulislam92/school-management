@@ -19,6 +19,7 @@ export const JOBS = [
   { path: "/api/cron/late-fees", at: [0, 30] },
   { path: "/api/cron/admission-reminders", at: [10, 0] }, // the chosen's last day to get admitted (T10.2): a daytime SMS
   { path: "/api/cron/lesson-plans", at: [18, 0] }, // families: the week's class plans are out (T15.4; Friday: the coming week)
+  { path: "/api/cron/library", at: [8, 0] }, // the library's bell: books due soon / late, cards ending (T16.6)
   // the 1st, and the 2nd and 3rd in case the server was down: a month is never billed twice
   { path: "/api/cron/monthly-invoices", at: [1, 0], days: [1, 2, 3] },
 ];

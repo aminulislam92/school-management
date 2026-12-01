@@ -66,6 +66,10 @@ export function LibrarySettingsForm({ action, saved, classes }: { action: (p: Li
           <input type="checkbox" name="overdueBlocks" defaultChecked={v.overdueBlocks === "on"} className="mt-0.5 size-4" />
           <span>{t("fields.overdueBlocks")}</span>
         </label>
+        <label key={`tc-${k}`} className="flex items-start gap-2 text-sm md:col-span-2">
+          <input type="checkbox" name="tcBlocks" defaultChecked={v.tcBlocks === "on"} className="mt-0.5 size-4" />
+          <span>{t("fields.tcBlocks")}</span>
+        </label>
       </section>
       {classes.length > 0 && (
         <section className="space-y-2">

@@ -2474,6 +2474,7 @@ model LibrarySetting {
   finePerDay      Decimal  @default(0) @db.Decimal(10, 2) // a student's late return, per day
   staffFinePerDay Decimal  @default(0) @db.Decimal(10, 2)
   overdueBlocks   Boolean  @default(true) // a book still late: no new loan (false: only a warning)
+  tcBlocks        Boolean  @default(false) // T16.6: a book still out stops the student's TC (false: only a warning)
   updatedAt       DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
