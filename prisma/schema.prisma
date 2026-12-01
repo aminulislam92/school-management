@@ -417,6 +417,7 @@ model School {
   bookCopies     BookCopy[]
   librarySetting LibrarySetting?
   libraryCards   LibraryCard[]
+  libraryDues    LibraryDue[]
 }
 
 model SchoolSetting {
@@ -964,6 +965,8 @@ model User {
   homeworkSet         Homework[]   @relation("HomeworkCreatedBy")
   homeworkChecked     HomeworkCheck[] @relation("HomeworkCheckedBy")
   libraryCardsIssued  LibraryCard[] @relation("LibraryCardIssuedBy")
+  libraryDuesMade     LibraryDue[]  @relation("LibraryDueCreatedBy")
+  libraryDuesSettled  LibraryDue[]  @relation("LibraryDueSettledBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1350,6 +1353,7 @@ model EnrollmentSubject {
 
 model Staff {
   id            Int       @id @default(autoincrement())
+  libraryDues   LibraryDue[] // T16.3
   libraryCards  LibraryCard[] // T16.2
   certificates  Certificate[]
   schoolId      Int
@@ -2482,6 +2486,7 @@ model LibraryCard {
   expiresOn    DateTime  @db.Date
   status       String    @default("ACTIVE") @db.VarChar(10) // ACTIVE | LOST | CANCELLED | REPLACED
   replacedById Int?      @unique
+  renewedOn    DateTime? @db.Date // T16.3: the last renewal (the end moved on, the number kept)
   note         String?   @db.VarChar(200)
   issuedById   Int
   createdAt    DateTime  @default(now())
@@ -2493,10 +2498,41 @@ model LibraryCard {
   issuedBy   User         @relation("LibraryCardIssuedBy", fields: [issuedById], references: [id])
   replacedBy LibraryCard? @relation("LibraryCardReplaced", fields: [replacedById], references: [id])
   replaces   LibraryCard? @relation("LibraryCardReplaced")
+  dues       LibraryDue[]
 
   @@unique([schoolId, number])
   @@index([schoolId, studentId, status])
   @@index([schoolId, staffId, status])
+}
+
+// T16.3: what a staff member owes the library (a card fee, a lost card, a late fine — T16.5). A
+// student's charges go on their fee bill instead. Accounts takes the money and marks it PAID with
+// the receipt number; WAIVED with a reason. Never deleted; changes are logged.
+model LibraryDue {
+  id          Int       @id @default(autoincrement())
+  schoolId    Int
+  staffId     Int
+  kind        String    @db.VarChar(10) // CARD_FEE | LOST_CARD | FINE
+  description String    @db.VarChar(200)
+  amount      Decimal   @db.Decimal(10, 2)
+  status      String    @default("DUE") @db.VarChar(8) // DUE | PAID | WAIVED
+  cardId      Int?
+  receiptNo   String?   @db.VarChar(40)
+  reason      String?   @db.VarChar(200)
+  settledAt   DateTime?
+  settledById Int?
+  createdById Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  school    School       @relation(fields: [schoolId], references: [id])
+  staff     Staff        @relation(fields: [staffId], references: [id])
+  card      LibraryCard? @relation(fields: [cardId], references: [id])
+  createdBy User         @relation("LibraryDueCreatedBy", fields: [createdById], references: [id])
+  settledBy User?        @relation("LibraryDueSettledBy", fields: [settledById], references: [id])
+
+  @@index([schoolId, status])
+  @@index([staffId, status])
 }
 
 model AuditLog {

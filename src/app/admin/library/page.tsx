@@ -4,6 +4,7 @@
 // number and state. library.manage (admin, librarian)
 // and the plan's library module; no student profile links (the librarian has none).
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Search } from "lucide-react";
@@ -86,7 +87,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                   <li key={s.id} className="flex items-center gap-3 py-2">
                     <Photo url={s.photoUrl ? signedFileUrl(s.photoUrl) : null} name={name(s)} />
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium">{name(s)}</div>
+                      <Link href={`/admin/library/member?student=${s.id}`} className="font-medium hover:underline">{name(s)}</Link>
                       <div className="text-xs text-muted-foreground">
                         <span className="font-mono">{s.studentCode}</span>
                         {s.enrollment ? ` · ${t("lookup.classLine", { cls: name(s.enrollment.section.class), section: s.enrollment.section.name, roll: s.enrollment.roll })}` : ` · ${t("lookup.noClass")}`}
@@ -106,7 +107,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                   <li key={s.id} className="flex items-center gap-3 py-2">
                     <Photo url={s.photoUrl ? signedFileUrl(s.photoUrl) : null} name={name(s)} />
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium">{name(s)}</div>
+                      <Link href={`/admin/library/member?staff=${s.id}`} className="font-medium hover:underline">{name(s)}</Link>
                       <div className="text-xs text-muted-foreground">{s.designation}</div>
                     </div>
                     <CardBadge card={cards.staff.get(s.id)} label={cardLabel(cards.staff.get(s.id))} />

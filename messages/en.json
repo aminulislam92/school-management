@@ -8488,7 +8488,8 @@
       "label": "Library",
       "members": "Find a member",
       "books": "Books",
-      "settings": "Rules"
+      "settings": "Rules",
+      "cards": "Cards"
     },
     "card": {
       "none": "No card",
@@ -8689,6 +8690,61 @@
       "studentLoanDays": "A loan period is 1 to 365 days.",
       "staffLoanDays": "A loan period is 1 to 365 days.",
       "classLimit": "A class limit is 0 to 50, or empty."
+    }
+  },
+  "libraryCards": {
+    "title": "Library cards — many at once",
+    "hint": "A section, a whole class or all staff: give cards to those without one, or renew everyone's (after promotion: to the new session's end). One person's card: find them, then their page.",
+    "back": "Back to finding a member",
+    "cardNow": "Library card",
+    "history": "Card history",
+    "dues": "Library dues",
+    "left": "Not studying now",
+    "inactiveStaff": "Not working here now",
+    "issuedOn": "given {date}",
+    "renewedOn": "renewed {date}",
+    "replacedBy": "replaced by {number}",
+    "actions": {
+      "issue": "Give a card",
+      "renew": "Renew",
+      "lost": "Lost — give a new card"
+    },
+    "withFee": "Charge the fee ({amount})",
+    "noFee": "No fee",
+    "done": {
+      "issue": "Card {number} given, valid until {date}.",
+      "renew": "Card {number} renewed, valid until {date}.",
+      "lost": "Card {old} stopped; new card {number}, valid until {date}."
+    },
+    "fee": {
+      "billed": "The fee is on the student's bill.",
+      "due": "The fee is in the library dues.",
+      "noBill": "Not in a class this year, so the fee couldn't go on a bill."
+    },
+    "dueStatus": {
+      "DUE": "Due",
+      "PAID": "Paid",
+      "WAIVED": "Waived"
+    },
+    "bulk": {
+      "scope": "Who",
+      "wholeClass": "{cls} — whole class",
+      "allStaff": "All staff",
+      "staffGroup": "Staff",
+      "withFee": "Charge the card fee (students: on the bill; staff: in the dues)",
+      "issue": "Give cards to those without",
+      "renew": "Renew everyone's card",
+      "hint": "Renewing keeps the number and moves the end on — those already valid to the new session's end are left as they are.",
+      "issued": "{given, number} given a card; {had, number} had one already.",
+      "noBill": "{n, number} fees couldn't go on a bill (not in a class this year).",
+      "renewed": "{renewed, number} cards renewed; {skipped, number} didn't need it or have no card."
+    },
+    "errors": {
+      "notMember": "Not someone studying or working here now.",
+      "hasCard": "Already has an active card — renew it, or give a new one if it's lost.",
+      "noCard": "No active card.",
+      "notDue": "Renewing now wouldn't move the end on.",
+      "scope": "Choose who."
     }
   }
 }
