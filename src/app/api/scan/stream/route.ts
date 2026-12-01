@@ -17,7 +17,7 @@ const LIFE_MS = 10 * 60_000;
 export async function GET(request: Request) {
   const school = await getCurrentSchool();
   const user = await getCurrentUser();
-  if (!school || !user || user.mustChangePassword || !can(user.roles, "student.read")) return new Response("Forbidden", { status: 403 });
+  if (!school || !user || user.mustChangePassword || !(can(user.roles, "student.read") || can(user.roles, "library.manage"))) return new Response("Forbidden", { status: 403 }); // T16.5: the library desk too
   const pairingId = Number(new URL(request.url).searchParams.get("pairing"));
   if (!Number.isInteger(pairingId) || pairingId <= 0) return new Response("Bad request", { status: 400 });
   const sdb = forSchool(school.id);

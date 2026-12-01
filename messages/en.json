@@ -2261,7 +2261,8 @@
   "feeDeskTabs": {
     "label": "Fee desk",
     "collect": "Collect",
-    "payments": "Receipts"
+    "payments": "Receipts",
+    "libraryDues": "Library dues"
   },
   "receipt": {
     "title": "Money Receipt",
@@ -8489,7 +8490,8 @@
       "members": "Find a member",
       "books": "Books",
       "settings": "Rules",
-      "cards": "Cards"
+      "cards": "Cards",
+      "desk": "Lending"
     },
     "card": {
       "none": "No card",
@@ -8498,7 +8500,8 @@
       "LOST": "Lost",
       "CANCELLED": "Cancelled",
       "REPLACED": "Replaced"
-    }
+    },
+    "dashboardLoans": "{out, number} books out, {late, number} late"
   },
   "libraryBooks": {
     "title": "Books",
@@ -8764,5 +8767,83 @@
     "none": "No active card to print.",
     "noneNew": "No new or renewed card waiting to be printed.",
     "noEngine": "This server can't make PDFs right now."
+  },
+  "libraryDesk": {
+    "title": "Lending and returns",
+    "hint": "Scan a library card or ID card (or type the number), then a book's accession number — it is lent. Scanning a book that is out opens its return.",
+    "scanLabel": "Scan or type",
+    "scanMember": "Library card or Student ID",
+    "scanBook": "Book's accession number (or another member's card)",
+    "go": "Go",
+    "scanHint": "The mobile scanner or a USB scanner types into this box.",
+    "clear": "Change member",
+    "lent": "{accession} lent — due back {date}.",
+    "warnOverdue": "Note: this member has a late book.",
+    "refused": "{accession} couldn't be lent:",
+    "reasons": {
+      "notMember": "Not studying or working here now.",
+      "noCard": "No active library card — give a card first.",
+      "expired": "The card has expired — renew it.",
+      "lost": "This card is marked lost.",
+      "notAvailable": "This copy isn't on the shelf (on loan, lost or withdrawn).",
+      "limit": "Already has as many books as allowed.",
+      "overdue": "The late book must come back first."
+    },
+    "errors": {
+      "notFound": "\"{code}\" — no card, student or book found.",
+      "pickMember": "Scan the member's card or Student ID first.",
+      "returned": "The book was already returned.",
+      "reason": "Write why the fine is waived."
+    },
+    "scannedDead": "The scanned card {number} doesn't work any more (lost / cancelled / replaced).",
+    "renewHere": "Renew / card",
+    "giveCardHere": "Give a card",
+    "notMember": "Not studying or working here now — only returns.",
+    "outOf": "Has {out, number} of {limit, number} books · loan period {days, number} days",
+    "dueOn": "due {date}",
+    "lateDays": "{days, number} days late",
+    "returnIt": "Return",
+    "returnTitle": "Return: {accession} — {title}",
+    "withWhom": "With: {name} (card {card})",
+    "since": "since {from}, due {due}",
+    "lateFine": "{days, number} days late — fine {fine}",
+    "onTime": "Back on time.",
+    "waive": "Waive the fine (admin)",
+    "waiveReason": "Why it is waived",
+    "takeBack": "Take it back",
+    "returned": "{accession} — {title} returned.",
+    "returnedLate": "{days, number} days late, fine {fine}.",
+    "fineWaived": "Waived.",
+    "fineBilled": "Added to the student's fee bill.",
+    "fineDue": "Added to the library dues.",
+    "fineNoBill": "Not in a class this year, so it couldn't go on a bill."
+  },
+  "libraryDues": {
+    "title": "Library dues (staff)",
+    "hint": "Card fees and late fines. Take the money, write the receipt number and mark it paid; an admin may waive one with a reason. A student's library charges are on their fee bill.",
+    "none": "No dues.",
+    "total": "{n, number} dues, {amount} in all",
+    "receiptNo": "Receipt no.",
+    "paid": "Paid",
+    "waiveOpen": "Waive",
+    "waive": "Waive it",
+    "reason": "Why it is waived",
+    "done": {
+      "PAID": "Paid.",
+      "WAIVED": "Waived."
+    },
+    "errors": {
+      "receiptNo": "Write the receipt number.",
+      "reason": "Write why it is waived.",
+      "settled": "Already settled.",
+      "notFound": "Not found."
+    },
+    "settledTitle": "Settled lately",
+    "status": {
+      "PAID": "Paid",
+      "WAIVED": "Waived",
+      "DUE": "Due"
+    },
+    "receipt": "receipt {no}"
   }
 }

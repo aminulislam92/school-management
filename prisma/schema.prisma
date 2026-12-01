@@ -418,6 +418,7 @@ model School {
   librarySetting LibrarySetting?
   libraryCards   LibraryCard[]
   libraryDues    LibraryDue[]
+  bookLoans      BookLoan[]
 }
 
 model SchoolSetting {
@@ -967,6 +968,8 @@ model User {
   libraryCardsIssued  LibraryCard[] @relation("LibraryCardIssuedBy")
   libraryDuesMade     LibraryDue[]  @relation("LibraryDueCreatedBy")
   libraryDuesSettled  LibraryDue[]  @relation("LibraryDueSettledBy")
+  bookLoansGiven      BookLoan[]    @relation("BookLoanIssuedBy")
+  bookLoansTaken      BookLoan[]    @relation("BookLoanReturnedBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1208,6 +1211,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  bookLoans         BookLoan[] // T16.5
   libraryCards      LibraryCard[] // T16.2
   certificates     Certificate[]
   schoolId         Int
@@ -1353,6 +1357,7 @@ model EnrollmentSubject {
 
 model Staff {
   id            Int       @id @default(autoincrement())
+  bookLoans     BookLoan[] // T16.5
   libraryDues   LibraryDue[] // T16.3
   libraryCards  LibraryCard[] // T16.2
   certificates  Certificate[]
@@ -2445,6 +2450,7 @@ model BookCopy {
 
   school School @relation(fields: [schoolId], references: [id])
   book   Book   @relation(fields: [bookId], references: [id])
+  loans  BookLoan[]
 
   @@unique([schoolId, accessionNo])
   @@index([bookId, status])
@@ -2500,6 +2506,7 @@ model LibraryCard {
   replacedBy LibraryCard? @relation("LibraryCardReplaced", fields: [replacedById], references: [id])
   replaces   LibraryCard? @relation("LibraryCardReplaced")
   dues       LibraryDue[]
+  loans      BookLoan[]
 
   @@unique([schoolId, number])
   @@index([schoolId, studentId, status])
@@ -2518,6 +2525,7 @@ model LibraryDue {
   amount      Decimal   @db.Decimal(10, 2)
   status      String    @default("DUE") @db.VarChar(8) // DUE | PAID | WAIVED
   cardId      Int?
+  loanId      Int? // T16.5: a late fine's loan
   receiptNo   String?   @db.VarChar(40)
   reason      String?   @db.VarChar(200)
   settledAt   DateTime?
@@ -2529,11 +2537,51 @@ model LibraryDue {
   school    School       @relation(fields: [schoolId], references: [id])
   staff     Staff        @relation(fields: [staffId], references: [id])
   card      LibraryCard? @relation(fields: [cardId], references: [id])
+  loan      BookLoan?    @relation(fields: [loanId], references: [id])
   createdBy User         @relation("LibraryDueCreatedBy", fields: [createdById], references: [id])
   settledBy User?        @relation("LibraryDueSettledBy", fields: [settledById], references: [id])
 
   @@index([schoolId, status])
   @@index([staffId, status])
+}
+
+// T16.5: a book lent on a library card. Out until returnedOn; late after dueOn. At return a late
+// book's fine (Decimal, the school's rate then) goes on the student's bill or into the staff
+// member's dues — or is waived by an admin with a reason (logged). Never deleted.
+model BookLoan {
+  id            Int       @id @default(autoincrement())
+  schoolId      Int
+  copyId        Int
+  cardId        Int
+  studentId     Int?
+  staffId       Int?
+  issuedOn      DateTime  @db.Date
+  dueOn         DateTime  @db.Date
+  returnedOn    DateTime? @db.Date
+  lateDays      Int?
+  fineAmount    Decimal?  @db.Decimal(10, 2)
+  fineWaived    Boolean   @default(false)
+  waiveReason   String?   @db.VarChar(200)
+  fineInvoiceId Int?
+  issuedById    Int
+  returnedById  Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  school     School      @relation(fields: [schoolId], references: [id])
+  copy       BookCopy    @relation(fields: [copyId], references: [id])
+  card       LibraryCard @relation(fields: [cardId], references: [id])
+  student    Student?    @relation(fields: [studentId], references: [id])
+  staff      Staff?      @relation(fields: [staffId], references: [id])
+  issuedBy   User        @relation("BookLoanIssuedBy", fields: [issuedById], references: [id])
+  returnedBy User?       @relation("BookLoanReturnedBy", fields: [returnedById], references: [id])
+  dues       LibraryDue[]
+
+  @@index([schoolId, returnedOn, dueOn])
+  @@index([copyId, returnedOn])
+  @@index([cardId, returnedOn])
+  @@index([studentId, returnedOn])
+  @@index([staffId, returnedOn])
 }
 
 model AuditLog {

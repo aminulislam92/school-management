@@ -48,4 +48,11 @@ describe("mobile scanner rules", () => {
     expect(scanHref("/admin/attendance", s, { fees: true })).toBe("/admin/students/9");
     expect(scanHref("/admin", { ...s, student: null }, { fees: true })).toBeNull();
   });
+
+  it("in the library every scan belongs at the lending desk (T16.5)", () => {
+    const card: ScanMessage = { id: 2, code: "LIB-2026-0001", phone: "p", at: "", student: null };
+    expect(scanHref("/admin/library/books", card, { fees: false })).toBe("/admin/library/desk");
+    expect(scanHref("/admin/library", { ...card, student: { id: 9, code: "2026-0001", name: "রহিম" } }, { fees: false })).toBe("/admin/library/desk");
+    expect(scanHref("/admin/libraryx", card, { fees: false })).toBeNull();
+  });
 });

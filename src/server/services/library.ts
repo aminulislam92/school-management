@@ -120,3 +120,48 @@ export function renewDue(currentEnd: string, newEnd: string, today: string, vali
   if (newEnd <= currentEnd) return false;
   return validity === "SESSION" || addDays(today, RENEW_WINDOW_DAYS) >= currentEnd;
 }
+
+// ── T16.5 lending ───────────────────────────────────────────────────────
+
+/** The day a book lent today is due back. */
+export const dueDateFor = (issuedOn: string, loanDays: number) => addDays(issuedOn, loanDays);
+
+/** Days late on `day` (0 if not late). */
+export function lateDaysOn(dueOn: string, day: string): number {
+  const ms = new Date(`${day}T00:00:00Z`).getTime() - new Date(`${dueOn}T00:00:00Z`).getTime();
+  return Math.max(0, Math.round(ms / 86_400_000));
+}
+
+/** The fine: days × the rate, in paisa then back to "12.50" (no floats). */
+export function fineFor(lateDays: number, perDay: string): string {
+  const [w, f = ""] = perDay.split(".");
+  const paisa = Number(w) * 100 + Number((f + "00").slice(0, 2));
+  const total = paisa * Math.max(0, lateDays);
+  return `${Math.floor(total / 100)}.${String(total % 100).padStart(2, "0")}`;
+}
+
+export type LendCheck = {
+  cardState: CardStatus | "EXPIRED" | "NONE";
+  member: boolean; // studying / working here now
+  copyStatus: string; // the copy's status
+  bookActive: boolean;
+  out: number; // books with them now
+  limit: number;
+  late: number; // of those, past due
+  overdueBlocks: boolean;
+};
+export type LendRefusal = "notMember" | "noCard" | "expired" | "lost" | "notAvailable" | "limit" | "overdue";
+
+/** May this book go out on this card now? Refusals in the order to fix them; a late book only warns when the school says so. */
+export function lendCheck(c: LendCheck): { ok: true; warnings: "overdue"[] } | { ok: false; reasons: LendRefusal[] } {
+  const reasons: LendRefusal[] = [];
+  if (!c.member) reasons.push("notMember");
+  if (c.cardState === "NONE" || c.cardState === "CANCELLED" || c.cardState === "REPLACED") reasons.push("noCard");
+  else if (c.cardState === "LOST") reasons.push("lost");
+  else if (c.cardState === "EXPIRED") reasons.push("expired");
+  if (c.copyStatus !== "AVAILABLE" || !c.bookActive) reasons.push("notAvailable");
+  if (c.out >= c.limit) reasons.push("limit");
+  if (c.late > 0 && c.overdueBlocks) reasons.push("overdue");
+  if (reasons.length) return { ok: false, reasons };
+  return { ok: true, warnings: c.late > 0 ? ["overdue"] : [] };
+}

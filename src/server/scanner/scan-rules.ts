@@ -84,6 +84,7 @@ export type ScanMessage = {
 /** Where the computer goes for a scan, by the page it is on; null = stay (type it into the focused box). */
 export function scanHref(pathname: string, s: ScanMessage, can: { fees: boolean }): string | null {
   if (s.receipt && can.fees) return `/admin/fees/payments/${s.receipt.id}`; // a receipt opens itself, on any page
+  if (pathname === "/admin/library" || pathname.startsWith("/admin/library/")) return "/admin/library/desk"; // T16.5: in the library, a scan belongs at the desk
   if (!s.student) return null;
   if (can.fees && (pathname === "/admin/fees/collect" || pathname.startsWith("/admin/fees/collect/"))) {
     return `/admin/fees/collect?q=${encodeURIComponent(s.student.code)}`;
