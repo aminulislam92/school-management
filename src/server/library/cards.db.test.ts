@@ -2,11 +2,14 @@
 // (class limits by name), one ACTIVE card per person, LIB-<year>-NNNN numbered by the year it is
 // given, the end from the session or months, only studying students and active staff, expired
 // worked out from the date.
+// T16.3: renew (the number kept, the end moved on), a lost card replaced (a new number, the same
+// end), fees on a student's bill (fee type "Library Fee") or in a staff member's dues, logged;
+// a section or all staff at once.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { LIBRARY_DEFAULTS } from "@/server/services/library";
-import { issueCard, latestCards } from "./cards";
+import { issueCard, issueToAll, latestCards, renewAll, renewCard, replaceLostCard } from "./cards";
 import { getLibrarySettings, saveLibrarySettings } from "./settings";
 
 const run = Date.now().toString(36);
@@ -36,7 +39,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const where = { schoolId: S };
+  await db.libraryDue.deleteMany({ where });
+  await db.libraryCard.updateMany({ where, data: { replacedById: null } });
   await db.libraryCard.deleteMany({ where });
+  await db.invoiceLine.deleteMany({ where: { invoice: where } });
+  await db.invoice.deleteMany({ where });
+  await db.feeType.deleteMany({ where });
   await db.librarySetting.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.schoolCounter.deleteMany({ where });
@@ -65,7 +73,7 @@ describe("library rules and cards (T16.2)", () => {
   });
 
   it("a card: numbered by its year, to the session's end; one active card each", async () => {
-    expect(await issueCard(sdb(), S, id.admin, { studentId: id.a }, "2026-03-10")).toEqual({ ok: true, id: expect.any(Number), number: "LIB-2026-0001", expiresOn: "2026-12-31" });
+    expect(await issueCard(sdb(), S, id.admin, { studentId: id.a }, "2026-03-10")).toEqual({ ok: true, id: expect.any(Number), number: "LIB-2026-0001", expiresOn: "2026-12-31", fee: "none" });
     expect(await issueCard(sdb(), S, id.admin, { studentId: id.a }, "2026-03-11")).toEqual({ ok: false, error: "hasCard" });
     expect(await issueCard(sdb(), S, id.admin, { staffId: id.staff }, "2026-03-10")).toMatchObject({ ok: true, number: "LIB-2026-0002", expiresOn: "2026-12-31" }); // staff: this year's school session
   });
@@ -87,5 +95,46 @@ describe("library rules and cards (T16.2)", () => {
     expect(await on("2026-09-10")).toEqual(["ACTIVE", "EXPIRED", undefined, "ACTIVE"]);
     await db.libraryCard.updateMany({ where: { schoolId: S, studentId: id.b }, data: { status: "REPLACED" } }); // as T16.3 will on renewal
     expect(await issueCard(sdb(), S, id.admin, { studentId: id.b }, "2027-01-02")).toMatchObject({ ok: true, number: "LIB-2027-0001" });
+  });
+});
+
+describe("giving, renewing, replacing; fees (T16.3)", () => {
+  const bills = () => db.invoice.findMany({ where: { schoolId: S }, orderBy: { id: "asc" }, select: { title: true, totalAmount: true, enrollment: { select: { studentId: true } }, feeType: { select: { nameEn: true } } } });
+
+  it("renew: the number kept, the end moved on; the card fee on the student's bill; not again the same day", async () => {
+    await saveLibrarySettings(sdb(), S, id.admin, { ...(await getLibrarySettings(sdb())), lostCardFee: "50.00" });
+    expect(await renewCard(sdb(), S, id.admin, { studentId: id.a }, "2027-01-10", { withFee: true })).toEqual({ ok: true, id: expect.any(Number), number: "LIB-2026-0001", expiresOn: "2027-07-09", fee: "billed" });
+    expect(await renewCard(sdb(), S, id.admin, { studentId: id.a }, "2027-01-10", { withFee: true })).toEqual({ ok: false, error: "notDue" });
+    expect((await bills()).map((b) => [b.title, b.totalAmount.toFixed(2), b.enrollment.studentId, b.feeType.nameEn])).toEqual([["লাইব্রেরি কার্ড ফি — LIB-2026-0001", "20.00", id.a, "Library Fee"]]);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "Invoice" } })).toBe(1);
+  });
+
+  it("lost: the old card stops, a new number to the same end; the lost-card fee", async () => {
+    const r = await replaceLostCard(sdb(), S, id.admin, { studentId: id.a }, "2027-01-11", { withFee: true });
+    expect(r).toEqual({ ok: true, id: expect.any(Number), number: "LIB-2027-0002", expiresOn: "2027-07-09", fee: "billed", old: "LIB-2026-0001" });
+    const old = await db.libraryCard.findFirstOrThrow({ where: { schoolId: S, number: "LIB-2026-0001" } });
+    expect([old.status, old.replacedById]).toEqual(["LOST", r.ok ? r.id : 0]);
+    expect((await bills()).at(-1)?.title).toBe("হারানো লাইব্রেরি কার্ডের ফি — LIB-2027-0002");
+    expect(await replaceLostCard(sdb(), S, id.admin, { studentId: id.left }, "2027-01-11")).toEqual({ ok: false, error: "notMember" });
+  });
+
+  it("staff: the fee in the library dues (logged); a student with no class this year: no bill, the card still renewed", async () => {
+    expect(await replaceLostCard(sdb(), S, id.admin, { staffId: id.staff }, "2027-01-11", { withFee: true })).toMatchObject({ ok: true, fee: "due" });
+    const dues = await db.libraryDue.findMany({ where: { schoolId: S }, select: { kind: true, amount: true, status: true, description: true } });
+    expect(dues.map((d) => [d.kind, d.amount.toFixed(2), d.status])).toEqual([["LOST_CARD", "50.00", "DUE"]]);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "LibraryDue" } })).toBe(1);
+    expect(await renewCard(sdb(), S, id.admin, { studentId: id.b }, "2027-01-10", { withFee: true })).toEqual({ ok: false, error: "notDue" }); // half a year left
+    const d = await db.student.create({ data: { schoolId: S, studentCode: `lc-${run}-8`, nameBn: "ভর্তি বাকি", nameEn: "Not enrolled", dateOfBirth: new Date("2014-01-01"), gender: "MALE", religion: "ISLAM", admissionDate: new Date("2027-01-02") } });
+    expect(await issueCard(sdb(), S, id.admin, { studentId: d.id }, "2027-01-10", { withFee: true })).toMatchObject({ ok: true, fee: "noBill" });
+  });
+
+  it("a section at once: cards to those without (the left one never), then everyone renewed later", async () => {
+    const c = await db.student.create({ data: { schoolId: S, studentCode: `lc-${run}-9`, nameBn: "নতুন", nameEn: "New", dateOfBirth: new Date("2014-01-01"), gender: "FEMALE", religion: "ISLAM", admissionDate: new Date("2027-01-02") } });
+    await db.enrollment.create({ data: { schoolId: S, studentId: c.id, sessionId: id.session, classId: id.cls, sectionId: id.sec, roll: 9 } });
+    expect(await issueToAll(sdb(), S, id.admin, { sectionId: id.sec }, "2027-01-12", { withFee: true })).toEqual({ given: 1, had: 1, noBill: 0 });
+    expect((await bills()).at(-1)).toMatchObject({ enrollment: { studentId: c.id } });
+    expect(await renewAll(sdb(), S, id.admin, { sectionId: id.sec }, "2027-01-12")).toEqual({ renewed: 0, skipped: 2 }); // half a year left on both
+    expect(await renewAll(sdb(), S, id.admin, { sectionId: id.sec }, "2027-06-20")).toEqual({ renewed: 2, skipped: 0 }); // within 30 days of the end
+    expect(await issueToAll(sdb(), S, id.admin, { staff: true }, "2027-02-01")).toEqual({ given: 0, had: 1, noBill: 0 }); // the inactive one is left out
   });
 });

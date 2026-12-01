@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { borrowLimit, cardExpiry, cardState, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
+import { borrowLimit, cardExpiry, cardState, renewDue, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
 
 const form = (o: Record<string, string> = {}) => (k: string) =>
   ({ cardMode: "SEPARATE", validity: "SESSION", validityMonths: "12", cardFee: "২০", lostCardFee: "50", studentLimit: "2", staffLimit: "5", studentLoanDays: "14", staffLoanDays: "30", finePerDay: "1", staffFinePerDay: "0", overdueBlocks: "on", ...o })[k] ?? null;
@@ -37,5 +37,15 @@ describe("library rules (T16.2)", () => {
     expect(cardExpiry("2027-01-05", { validity: "SESSION", validityMonths: 12 }, "2026-12-31")).toBe("2028-01-04"); // the session is over
     expect(cardExpiry("2026-01-31", { validity: "MONTHS", validityMonths: 1 }, "2026-12-31")).toBe("2026-02-27");
     expect([cardState({ status: "ACTIVE", expiresOn: "2026-12-31" }, "2026-12-31"), cardState({ status: "ACTIVE", expiresOn: "2026-12-31" }, "2027-01-01"), cardState({ status: "LOST", expiresOn: "2026-01-01" }, "2027-01-01")]).toEqual(["ACTIVE", "EXPIRED", "LOST"]);
+  });
+});
+
+describe("renewing (T16.3)", () => {
+  it("months: only once ended or within 30 days of the end; session: whenever the end moves to a later session", () => {
+    expect(renewDue("2026-12-31", "2027-07-09", "2027-01-10", "MONTHS")).toBe(true); // ended
+    expect(renewDue("2027-07-09", "2027-07-11", "2027-01-12", "MONTHS")).toBe(false); // half a year left
+    expect(renewDue("2027-07-09", "2027-12-19", "2027-06-20", "MONTHS")).toBe(true); // 19 days left
+    expect(renewDue("2026-12-31", "2027-12-31", "2026-11-01", "SESSION")).toBe(true); // promoted early
+    expect(renewDue("2026-12-31", "2026-12-31", "2026-11-01", "SESSION")).toBe(false); // the same end
   });
 });

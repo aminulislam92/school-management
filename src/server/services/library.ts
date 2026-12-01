@@ -107,3 +107,16 @@ export function cardExpiry(issuedOn: string, s: Pick<LibrarySettings, "validity"
 /** What a card is today: its status, or EXPIRED for an active card past its end. */
 export const cardState = (c: { status: string; expiresOn: string }, today: string): CardStatus | "EXPIRED" =>
   c.status === "ACTIVE" && c.expiresOn < today ? "EXPIRED" : (c.status as CardStatus);
+
+/** A card may be renewed this many days before its end (months validity). */
+export const RENEW_WINDOW_DAYS = 30;
+
+/**
+ * May a card be renewed today? The new end must be later; with months validity only once it has
+ * ended or is within RENEW_WINDOW_DAYS of ending (else every renewal would just add a few days).
+ * With session validity, whenever it reaches a later session's end (after promotion).
+ */
+export function renewDue(currentEnd: string, newEnd: string, today: string, validity: CardValidity): boolean {
+  if (newEnd <= currentEnd) return false;
+  return validity === "SESSION" || addDays(today, RENEW_WINDOW_DAYS) >= currentEnd;
+}

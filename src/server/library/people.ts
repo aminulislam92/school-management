@@ -35,3 +35,19 @@ export async function findBorrowers(sdb: SchoolDb, raw: string) {
     staff,
   };
 }
+
+/** One member, with only what the library may see (as in the lookup). Any status: the history stays readable. */
+export async function getMember(sdb: SchoolDb, h: { studentId: number } | { staffId: number }) {
+  if ("studentId" in h) {
+    const s = await sdb.student.findFirst({
+      where: { id: h.studentId },
+      select: {
+        id: true, studentCode: true, nameBn: true, nameEn: true, photoUrl: true, status: true,
+        enrollments: { where: { status: "ACTIVE", session: { isCurrent: true } }, take: 1, select: { roll: true, section: { select: { name: true, class: { select: { nameBn: true, nameEn: true } } } } } },
+      },
+    });
+    return s ? { kind: "student" as const, id: s.id, code: s.studentCode, nameBn: s.nameBn, nameEn: s.nameEn, photoUrl: s.photoUrl, member: s.status === "ACTIVE", enrollment: s.enrollments[0] ?? null, designation: null } : null;
+  }
+  const st = await sdb.staff.findFirst({ where: { id: h.staffId }, select: { id: true, nameBn: true, nameEn: true, designation: true, photoUrl: true, isActive: true } });
+  return st ? { kind: "staff" as const, id: st.id, code: null, nameBn: st.nameBn, nameEn: st.nameEn, photoUrl: st.photoUrl, member: st.isActive, enrollment: null, designation: st.designation } : null;
+}
