@@ -1,17 +1,21 @@
 // /admin/library — the library (T16.0; books, cards and lending come in T16.1–T16.5). For now the
 // narrow lookup of who may borrow: a studying student (Student ID, name, class-section, roll,
-// photo) or an active staff member (name, designation, photo). library.manage (admin, librarian)
+// photo) or an active staff member (name, designation, photo), with their library card (T16.2):
+// number and state. library.manage (admin, librarian)
 // and the plan's library module; no student profile links (the librarian has none).
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { type CardView, latestCards } from "@/server/library/cards";
 import { findBorrowers, LOOKUP_MIN } from "@/server/library/people";
 import { signedFileUrl } from "@/server/storage/signed-url";
 
@@ -23,6 +27,14 @@ export default function LibraryPage({ searchParams }: { searchParams: SearchPara
     <Suspense fallback={<Skeleton className="h-96 w-full max-w-4xl" />}>
       <Library searchParams={searchParams} />
     </Suspense>
+  );
+}
+
+function CardBadge({ card, label }: { card: CardView | undefined; label: string }) {
+  return (
+    <Badge variant={card?.state === "ACTIVE" ? "secondary" : "outline"} className={card && card.state !== "ACTIVE" ? "text-destructive" : ""} data-card={card?.state ?? "none"}>
+      {label}
+    </Badge>
   );
 }
 
@@ -42,9 +54,13 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
   const raw = one((await searchParams).q).slice(0, 60);
   const { sdb } = await getSchoolDb();
   const r = await findBorrowers(sdb, raw);
-  await connection(); // photos' signed links use the current time
+  await connection(); // photos' signed links and "today" (a card's end) use the current time
+  const cards = await latestCards(sdb, { studentIds: r.students.map((s) => s.id), staffIds: r.staff.map((s) => s.id) }, toDhakaYmd(new Date()));
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
   const searched = [...r.q].length >= LOOKUP_MIN;
+  const format = await getFormatter();
+  const cardLabel = (c: CardView | undefined) =>
+    c ? `${c.number} · ${t(`card.${c.state}`, { date: format.dateTime(new Date(`${c.expiresOn}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) })}` : t("card.none");
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -69,13 +85,14 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                 {r.students.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 py-2">
                     <Photo url={s.photoUrl ? signedFileUrl(s.photoUrl) : null} name={name(s)} />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium">{name(s)}</div>
                       <div className="text-xs text-muted-foreground">
                         <span className="font-mono">{s.studentCode}</span>
                         {s.enrollment ? ` · ${t("lookup.classLine", { cls: name(s.enrollment.section.class), section: s.enrollment.section.name, roll: s.enrollment.roll })}` : ` · ${t("lookup.noClass")}`}
                       </div>
                     </div>
+                    <CardBadge card={cards.student.get(s.id)} label={cardLabel(cards.student.get(s.id))} />
                   </li>
                 ))}
               </ul>
@@ -88,10 +105,11 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                 {r.staff.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 py-2">
                     <Photo url={s.photoUrl ? signedFileUrl(s.photoUrl) : null} name={name(s)} />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium">{name(s)}</div>
                       <div className="text-xs text-muted-foreground">{s.designation}</div>
                     </div>
+                    <CardBadge card={cards.staff.get(s.id)} label={cardLabel(cards.staff.get(s.id))} />
                   </li>
                 ))}
               </ul>

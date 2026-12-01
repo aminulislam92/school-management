@@ -415,6 +415,8 @@ model School {
   homeworkChecks HomeworkCheck[]
   books          Book[]
   bookCopies     BookCopy[]
+  librarySetting LibrarySetting?
+  libraryCards   LibraryCard[]
 }
 
 model SchoolSetting {
@@ -961,6 +963,7 @@ model User {
   lessonPlansReviewed LessonPlan[] @relation("LessonPlanReviewer")
   homeworkSet         Homework[]   @relation("HomeworkCreatedBy")
   homeworkChecked     HomeworkCheck[] @relation("HomeworkCheckedBy")
+  libraryCardsIssued  LibraryCard[] @relation("LibraryCardIssuedBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1202,6 +1205,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  libraryCards      LibraryCard[] // T16.2
   certificates     Certificate[]
   schoolId         Int
   userId           Int?          @unique
@@ -1346,6 +1350,7 @@ model EnrollmentSubject {
 
 model Staff {
   id            Int       @id @default(autoincrement())
+  libraryCards  LibraryCard[] // T16.2
   certificates  Certificate[]
   schoolId      Int
   userId        Int?      @unique
@@ -2439,6 +2444,59 @@ model BookCopy {
 
   @@unique([schoolId, accessionNo])
   @@index([bookId, status])
+}
+
+// T16.2: the school's library rules (one row; defaults until saved). Money is Decimal; changing a
+// fee or a fine is logged. Card validity: to the end of the holder's session, or a number of months.
+model LibrarySetting {
+  id              Int      @id @default(autoincrement())
+  schoolId        Int      @unique
+  cardMode        String   @default("SEPARATE") @db.VarChar(10) // SEPARATE | ID_CARD (the ID card serves; membership still recorded)
+  validity        String   @default("SESSION") @db.VarChar(10) // SESSION | MONTHS
+  validityMonths  Int      @default(12)
+  cardFee         Decimal  @default(0) @db.Decimal(10, 2)
+  lostCardFee     Decimal  @default(0) @db.Decimal(10, 2)
+  studentLimit    Int      @default(2) // books at a time, unless the class has its own
+  classLimits     Json? // { "<classId>": n }
+  staffLimit      Int      @default(5)
+  studentLoanDays Int      @default(14)
+  staffLoanDays   Int      @default(30)
+  finePerDay      Decimal  @default(0) @db.Decimal(10, 2) // a student's late return, per day
+  staffFinePerDay Decimal  @default(0) @db.Decimal(10, 2)
+  overdueBlocks   Boolean  @default(true) // a book still late: no new loan (false: only a warning)
+  updatedAt       DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
+}
+
+// T16.2: a library card (LIB-YYYY-NNNN), for a student or a staff member. One ACTIVE card each
+// (checked when issuing); expired is worked out from expiresOn, not stored. A lost card is LOST and
+// points to the one that replaced it; CANCELLED when the holder leaves; REPLACED when renewed as a new card.
+model LibraryCard {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  number       String    @db.VarChar(20)
+  studentId    Int?
+  staffId      Int?
+  issuedOn     DateTime  @db.Date
+  expiresOn    DateTime  @db.Date
+  status       String    @default("ACTIVE") @db.VarChar(10) // ACTIVE | LOST | CANCELLED | REPLACED
+  replacedById Int?      @unique
+  note         String?   @db.VarChar(200)
+  issuedById   Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  school     School       @relation(fields: [schoolId], references: [id])
+  student    Student?     @relation(fields: [studentId], references: [id])
+  staff      Staff?       @relation(fields: [staffId], references: [id])
+  issuedBy   User         @relation("LibraryCardIssuedBy", fields: [issuedById], references: [id])
+  replacedBy LibraryCard? @relation("LibraryCardReplaced", fields: [replacedById], references: [id])
+  replaces   LibraryCard? @relation("LibraryCardReplaced")
+
+  @@unique([schoolId, number])
+  @@index([schoolId, studentId, status])
+  @@index([schoolId, staffId, status])
 }
 
 model AuditLog {

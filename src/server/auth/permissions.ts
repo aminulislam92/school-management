@@ -74,6 +74,7 @@ export const PERMISSIONS = {
   // T16 library: books, cards, lending; a narrow lookup of students (ID, name, class, roll, photo)
   // and staff (name, designation) — no profiles, fees or marks. Money stays with accounts.
   "library.manage": ["ADMIN", "LIBRARIAN"],
+  "library.settings": ["ADMIN"], // T16.2: card kind and validity, fees, fines, limits (fees are money: the admin's)
 
   // Communication
   "notice.manage": ["ADMIN"],
