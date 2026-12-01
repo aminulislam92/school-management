@@ -13,10 +13,10 @@ const EXPECTED: Record<string, Role[]> = {
   "student.promote": ["ADMIN"],
   "certificate.cancel": ["ADMIN"],
   "staff.manage": ["ADMIN"],
-  "profile.own": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"],
+  "profile.own": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER", "LIBRARIAN"],
   "attendance.take": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "attendance.editPast": ["ADMIN"],
-  "leave.apply": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"],
+  "leave.apply": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER", "LIBRARIAN"],
   "leave.approve": ["ADMIN"],
   "studentLeave.decide": ["ADMIN", "CLASS_TEACHER"],
   "portal.leave": ["GUARDIAN"],
@@ -27,6 +27,7 @@ const EXPECTED: Record<string, Role[]> = {
   "marks.enter": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "lessonPlan.write": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "lessonPlan.approve": ["ADMIN"],
+  "library.manage": ["ADMIN", "LIBRARIAN"],
   "result.process": ["ADMIN"],
   "result.review": ["ADMIN", "CLASS_TEACHER"],
   "result.publish": ["ADMIN"],
@@ -61,6 +62,14 @@ describe("permissions", () => {
     expect(can(["ACCOUNTANT"], "fee.collect")).toBe(true);
     expect(can(["ACCOUNTANT"], "marks.enter")).toBe(false);
     expect(can(["ACCOUNTANT"], "payment.void")).toBe(false);
+  });
+
+  it("a librarian runs the library but sees no student profiles, fees, marks or attendance (T16.0)", () => {
+    expect(permissionsFor(["LIBRARIAN"]).sort()).toEqual(["leave.apply", "library.manage", "profile.own"]);
+    expect(isStaff(["LIBRARIAN"])).toBe(true);
+    // office staff given the extra role: both add up
+    expect(can(["OFFICE_STAFF", "LIBRARIAN"], "library.manage")).toBe(true);
+    expect(can(["OFFICE_STAFF", "LIBRARIAN"], "student.write")).toBe(true);
   });
 
   it("several roles add up", () => {

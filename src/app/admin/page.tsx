@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,6 +84,11 @@ async function Welcome() {
           <StudentLeaveWaiting user={{ id: user.id, roles: user.roles }} />
         </Suspense>
       )}
+      {can(user.roles, "library.manage") && on("library") && (
+        <Suspense fallback={null}>
+          <LibrarySummary />
+        </Suspense>
+      )}
       {can(user.roles, "lessonPlan.approve") && on("lessonplan") && (
         <Suspense fallback={null}>
           <LessonPlansWaiting />
@@ -128,6 +133,22 @@ async function ProfileChanges() {
     <Link id="profile-changes-card" href="/admin/staff/requests" className="flex items-center gap-2 rounded-lg border border-amber-300 p-4 text-sm hover:bg-muted/50 dark:border-amber-800">
       <IdCard className="size-4" />
       <span className="font-medium">{t("dashboard", { n })}</span>
+    </Link>
+  );
+}
+
+/** The library at a glance (T16.0): who may borrow; books, cards and lending join it in T16.1–T16.5. */
+async function LibrarySummary() {
+  const t = await getTranslations("library");
+  const { sdb } = await getSchoolDb();
+  const [students, staff] = await Promise.all([
+    sdb.enrollment.count({ where: { status: "ACTIVE", session: { isCurrent: true }, student: { status: "ACTIVE" } } }),
+    sdb.staff.count({ where: { isActive: true } }),
+  ]);
+  return (
+    <Link id="library-card" href="/admin/library" className="flex items-center gap-2 rounded-lg border p-4 text-sm hover:bg-muted/50">
+      <LibraryBig className="size-4" />
+      <span className="font-medium">{t("dashboard", { students, staff })}</span>
     </Link>
   );
 }

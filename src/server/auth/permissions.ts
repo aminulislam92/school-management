@@ -11,6 +11,7 @@ export const STAFF_ROLES = [
   "ACCOUNTANT",
   "TEACHER",
   "CLASS_TEACHER",
+  "LIBRARIAN", // T16.0: staff, but sees no student profiles (library.manage gives a narrow lookup)
 ] as const satisfies readonly Role[];
 
 export const PORTAL_ROLES = ["STUDENT", "GUARDIAN"] as const satisfies readonly Role[];
@@ -32,7 +33,7 @@ export const PERMISSIONS = {
   "profile.own": [...STAFF_ROLES],
 
   // Students
-  "student.read": [...STAFF_ROLES], // teachers: only their classes (row check)
+  "student.read": ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", ...TEACHERS], // teachers: only their classes (row check); not the librarian
   "student.write": ["ADMIN", "OFFICE_STAFF"],
   "certificate.print": ["ADMIN", "OFFICE_STAFF"],
   "certificate.cancel": ["ADMIN"], // T13.1: a wrong certificate is cancelled with a reason, never deleted
@@ -69,6 +70,10 @@ export const PERMISSIONS = {
   "result.process": ["ADMIN"],
   "result.review": ["ADMIN", "CLASS_TEACHER"], // class teacher: own section (row check)
   "result.publish": ["ADMIN"],
+
+  // T16 library: books, cards, lending; a narrow lookup of students (ID, name, class, roll, photo)
+  // and staff (name, designation) — no profiles, fees or marks. Money stays with accounts.
+  "library.manage": ["ADMIN", "LIBRARIAN"],
 
   // Communication
   "notice.manage": ["ADMIN"],

@@ -5,12 +5,13 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { audit } from "@/server/audit";
+import { STAFF_ROLES } from "@/server/auth/permissions";
 import { hashPassword } from "@/server/auth/password";
 import type { SchoolDb } from "@/server/db/school-db";
 import { leavesNoAdmin } from "@/server/services/admin-guard";
 import { generateTempPassword } from "@/server/super/schools";
 
-export const USER_KINDS = ["all", "admin", "staff", "student", "guardian"] as const;
+export const USER_KINDS = ["all", "admin", "staff", "librarian", "student", "guardian"] as const;
 export const USER_STATUSES = ["active", "inactive", "all"] as const;
 export const USERS_PAGE_SIZE = 25;
 export type UserFilter = { q: string; kind: (typeof USER_KINDS)[number]; status: (typeof USER_STATUSES)[number]; page: number };
@@ -31,7 +32,8 @@ export function parseUserFilter(params: Record<string, string | string[] | undef
 const KIND_WHERE: Record<UserFilter["kind"], Prisma.UserWhereInput> = {
   all: {},
   admin: { roles: { some: { role: "ADMIN" } } },
-  staff: { roles: { some: { role: { in: ["ADMIN", "OFFICE_STAFF", "ACCOUNTANT", "TEACHER", "CLASS_TEACHER"] } } } },
+  staff: { roles: { some: { role: { in: [...STAFF_ROLES] } } } },
+  librarian: { roles: { some: { role: "LIBRARIAN" } } }, // T16.0
   student: { roles: { some: { role: "STUDENT" } } },
   guardian: { roles: { some: { role: "GUARDIAN" } } },
 };

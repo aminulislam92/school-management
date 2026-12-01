@@ -64,6 +64,7 @@ const ROLE_WORDS: Record<string, Exclude<StaffRole, "ADMIN">> = {
   classteacher: "CLASS_TEACHER", "class_teacher": "CLASS_TEACHER", "শ্রেণিশিক্ষক": "CLASS_TEACHER", "শ্রেণীশিক্ষক": "CLASS_TEACHER",
   officestaff: "OFFICE_STAFF", "office_staff": "OFFICE_STAFF", office: "OFFICE_STAFF", "অফিসস্টাফ": "OFFICE_STAFF", "অফিস": "OFFICE_STAFF",
   accountant: "ACCOUNTANT", "হিসাবরক্ষক": "ACCOUNTANT",
+  librarian: "LIBRARIAN", "লাইব্রেরিয়ান": "LIBRARIAN", "গ্রন্থাগারিক": "LIBRARIAN", // T16.0
 };
 const ADMIN_WORDS = new Set(["admin", "অ্যাডমিন", "এডমিন"]);
 

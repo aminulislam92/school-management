@@ -26,6 +26,12 @@ describe("navFor", () => {
     expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "leave", "marks", "lessonPlans", "homework", "reports"]);
   });
 
+  it("a librarian sees the dashboard, their own leave and the library — no students (T16.0)", () => {
+    expect(keys(["LIBRARIAN"])).toEqual(["dashboard", "leave", "library"]);
+    expect(keys(["OFFICE_STAFF", "LIBRARIAN"])).toContain("students");
+    expect(keys(["OFFICE_STAFF", "LIBRARIAN"])).toContain("library");
+  });
+
   it("class teacher also sees results", () => {
     expect(keys(["TEACHER", "CLASS_TEACHER"])).toContain("results");
   });
