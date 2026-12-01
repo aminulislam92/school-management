@@ -36,3 +36,14 @@ export const studentCounterKey = (year: number) => `student:${year}`;
 
 /** 2026, 7 → "2026-0007"; after 9999 it simply grows: "2026-10000". */
 export const formatStudentCode = (year: number, n: number) => `${year}-${String(n).padStart(4, "0")}`;
+
+/** Move a counter up to at least `n` (a school's own numbers already in use): the next number follows them. */
+export async function raiseCounter(tx: CounterClient, schoolId: number, key: string, n: number): Promise<void> {
+  if (!KEY.test(key)) throw new Error(`Bad counter key: ${key}`);
+  if (n <= 0) return;
+  await tx.schoolCounter.createMany({ data: [{ schoolId, key, value: 0 }], skipDuplicates: true });
+  await tx.schoolCounter.updateMany({ where: { schoolId, key, value: { lt: n } }, data: { value: n } });
+}
+
+/** The library's running accession number (T16.1). */
+export const ACCESSION_KEY = "accession";

@@ -413,6 +413,8 @@ model School {
   lessonPlans LessonPlan[]
   homework    Homework[]
   homeworkChecks HomeworkCheck[]
+  books          Book[]
+  bookCopies     BookCopy[]
 }
 
 model SchoolSetting {
@@ -2389,6 +2391,54 @@ model HomeworkCheck {
 
   @@unique([homeworkId, enrollmentId])
   @@index([schoolId, enrollmentId])
+}
+
+// T16.1: the library's books (one row per title/edition) and their copies (one per physical book,
+// with the school's accession number). Never deleted: a book is set inactive, a copy WITHDRAWN or
+// LOST. A copy ON_LOAN is set by lending (T16.5), never by hand.
+model Book {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  title     String   @db.VarChar(300)
+  author    String?  @db.VarChar(200)
+  publisher String?  @db.VarChar(200)
+  edition   String?  @db.VarChar(40)
+  year      Int?
+  isbn      String?  @db.VarChar(13) // digits (and X), no dashes
+  language  String?  @db.VarChar(5) // bn | en | other
+  category  String?  @db.VarChar(80)
+  price     Decimal? @db.Decimal(10, 2) // for a lost book later
+  notes     String?  @db.VarChar(500)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School     @relation(fields: [schoolId], references: [id])
+  copies BookCopy[]
+
+  @@index([schoolId, title])
+  @@index([schoolId, isbn])
+}
+
+model BookCopy {
+  id          Int       @id @default(autoincrement())
+  schoolId    Int
+  bookId      Int
+  accessionNo String    @db.VarChar(30)
+  shelf       String?   @db.VarChar(40)
+  condition   String    @default("GOOD") @db.VarChar(10) // NEW | GOOD | WORN | DAMAGED
+  status      String    @default("AVAILABLE") @db.VarChar(12) // AVAILABLE | ON_LOAN | LOST | WITHDRAWN
+  source      String?   @db.VarChar(10) // PURCHASE | DONATION | OTHER
+  acquiredOn  DateTime? @db.Date
+  notes       String?   @db.VarChar(300)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
+  book   Book   @relation(fields: [bookId], references: [id])
+
+  @@unique([schoolId, accessionNo])
+  @@index([bookId, status])
 }
 
 model AuditLog {
