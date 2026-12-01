@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { borrowLimit, cardExpiry, cardState, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
+
+const form = (o: Record<string, string> = {}) => (k: string) =>
+  ({ cardMode: "SEPARATE", validity: "SESSION", validityMonths: "12", cardFee: "২০", lostCardFee: "50", studentLimit: "2", staffLimit: "5", studentLoanDays: "14", staffLoanDays: "30", finePerDay: "1", staffFinePerDay: "0", overdueBlocks: "on", ...o })[k] ?? null;
+
+describe("library rules (T16.2)", () => {
+  it("the settings form: money as Decimal text, Bangla digits, class limits only where written", () => {
+    expect(parseLibrarySettings(form({ "class:9": "৩", "class:10": "" }), [9, 10])).toEqual({
+      ok: true,
+      value: { cardMode: "SEPARATE", validity: "SESSION", validityMonths: 12, cardFee: "20.00", lostCardFee: "50.00", studentLimit: 2, classLimits: { "9": 3 }, staffLimit: 5, studentLoanDays: 14, staffLoanDays: 30, finePerDay: "1.00", staffFinePerDay: "0.00", overdueBlocks: true },
+    });
+    expect(parseLibrarySettings(form({ overdueBlocks: "" }), [])).toMatchObject({ ok: true, value: { overdueBlocks: false } });
+    expect(parseLibrarySettings(form({ cardFee: "" }), [])).toMatchObject({ ok: true, value: { cardFee: "0.00" } });
+    expect(parseLibrarySettings(form({ cardMode: "X" }), [])).toEqual({ ok: false, error: "cardMode" });
+    expect(parseLibrarySettings(form({ validityMonths: "0" }), [])).toEqual({ ok: false, error: "validityMonths" });
+    expect(parseLibrarySettings(form({ finePerDay: "-1" }), [])).toEqual({ ok: false, error: "finePerDay" });
+    expect(parseLibrarySettings(form({ studentLoanDays: "0" }), [])).toEqual({ ok: false, error: "studentLoanDays" });
+    expect(parseLibrarySettings(form({ "class:9": "x" }), [9])).toEqual({ ok: false, error: "class:9" });
+  });
+
+  it("the stored row: defaults when none; unknown class keys dropped", () => {
+    expect(settingsFromRow(null)).toEqual(LIBRARY_DEFAULTS);
+    const d = (s: string) => ({ toFixed: () => s });
+    expect(settingsFromRow({ ...LIBRARY_DEFAULTS, cardFee: d("20.00"), lostCardFee: d("0.00"), finePerDay: d("1.00"), staffFinePerDay: d("0.00"), classLimits: { "9": 3, x: 1, "10": -1 } })).toMatchObject({ cardFee: "20.00", classLimits: { "9": 3 } });
+  });
+
+  it("limits: the class's own, else the school's; staff their own", () => {
+    const s = { studentLimit: 2, classLimits: { "9": 3, "11": 0 }, staffLimit: 5 };
+    expect([borrowLimit(s, { kind: "student", classId: 9 }), borrowLimit(s, { kind: "student", classId: 10 }), borrowLimit(s, { kind: "student", classId: 11 }), borrowLimit(s, { kind: "student", classId: null }), borrowLimit(s, { kind: "staff" })]).toEqual([3, 2, 0, 2, 5]);
+  });
+
+  it("cards: the number; to the session's end, or months (the day before); expired from the date", () => {
+    expect([formatCardNumber(2026, 7), formatCardNumber(2026, 12345)]).toEqual(["LIB-2026-0007", "LIB-2026-12345"]);
+    expect(cardExpiry("2026-03-10", { validity: "SESSION", validityMonths: 12 }, "2026-12-31")).toBe("2026-12-31");
+    expect(cardExpiry("2026-03-10", { validity: "SESSION", validityMonths: 6 }, null)).toBe("2026-09-09");
+    expect(cardExpiry("2027-01-05", { validity: "SESSION", validityMonths: 12 }, "2026-12-31")).toBe("2028-01-04"); // the session is over
+    expect(cardExpiry("2026-01-31", { validity: "MONTHS", validityMonths: 1 }, "2026-12-31")).toBe("2026-02-27");
+    expect([cardState({ status: "ACTIVE", expiresOn: "2026-12-31" }, "2026-12-31"), cardState({ status: "ACTIVE", expiresOn: "2026-12-31" }, "2027-01-01"), cardState({ status: "LOST", expiresOn: "2026-01-01" }, "2027-01-01")]).toEqual(["ACTIVE", "EXPIRED", "LOST"]);
+  });
+});

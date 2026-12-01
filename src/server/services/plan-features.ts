@@ -35,6 +35,7 @@ export const FEATURE_OF: Partial<Record<Permission, PlanFeature>> = {
   "lessonPlan.write": "lessonplan",
   "lessonPlan.approve": "lessonplan",
   "library.manage": "library",
+  "library.settings": "library",
 };
 
 /** The module a permission needs, or null for core. */

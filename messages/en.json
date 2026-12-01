@@ -8487,7 +8487,16 @@
     "tabs": {
       "label": "Library",
       "members": "Find a member",
-      "books": "Books"
+      "books": "Books",
+      "settings": "Rules"
+    },
+    "card": {
+      "none": "No card",
+      "ACTIVE": "until {date}",
+      "EXPIRED": "expired {date}",
+      "LOST": "Lost",
+      "CANCELLED": "Cancelled",
+      "REPLACED": "Replaced"
     }
   },
   "libraryBooks": {
@@ -8618,6 +8627,68 @@
         "tooMany": "Up to {max, number} lines at once.",
         "tooBig": "The file is too big."
       }
+    }
+  },
+  "librarySettings": {
+    "title": "Library rules",
+    "hint": "Cards, fees, how many books for how long, late fines. Changes to fees and fines are kept in the audit log.",
+    "hintReadOnly": "The admin sets these rules; you can see them.",
+    "fields": {
+      "cardMode": "Library card",
+      "validity": "Card validity",
+      "validityMonths": "Validity (months)",
+      "cardFee": "Card fee",
+      "lostCardFee": "Lost card fee",
+      "finePerDay": "Late fine — students",
+      "staffFinePerDay": "Late fine — staff",
+      "studentLimit": "Books at a time — students",
+      "staffLimit": "Books at a time — staff",
+      "studentLoanDays": "Loan period — students",
+      "staffLoanDays": "Loan period — staff",
+      "overdueBlocks": "Someone with a late book gets no new book (unticked: only a warning)"
+    },
+    "cardModes": {
+      "SEPARATE": "A separate library card",
+      "ID_CARD": "The ID card is the library card"
+    },
+    "validities": {
+      "SESSION": "To the end of the session",
+      "MONTHS": "A number of months"
+    },
+    "hints": {
+      "cardMode": "With the ID card, membership, validity and limits are still kept here; no separate card is printed.",
+      "session": "A student's card lasts to the end of their session; without one, the months below.",
+      "months": "This many months from the day it is given.",
+      "money": "Accounts takes the money: on a student's fee bill, in a staff member's library dues. 0 means none.",
+      "classLimits": "Empty: the student limit above holds for that class."
+    },
+    "feesTitle": "Fees and fines",
+    "loansTitle": "Borrowing",
+    "classLimitsTitle": "Book limits by class",
+    "months": "months",
+    "taka": "Tk",
+    "takaPerDay": "Tk / day",
+    "books": "books",
+    "days": "days",
+    "monthsN": "{n, number} months",
+    "classLimit": "Books at a time — {cls}",
+    "yes": "Yes",
+    "no": "No",
+    "save": "Save",
+    "saved": "Saved.",
+    "errors": {
+      "cardMode": "Choose the card kind.",
+      "validity": "Choose the validity.",
+      "validityMonths": "Validity is 1 to 60 months.",
+      "cardFee": "The card fee is not valid.",
+      "lostCardFee": "The lost card fee is not valid.",
+      "finePerDay": "The fine is not valid.",
+      "staffFinePerDay": "The fine is not valid.",
+      "studentLimit": "A limit is 0 to 50.",
+      "staffLimit": "A limit is 0 to 50.",
+      "studentLoanDays": "A loan period is 1 to 365 days.",
+      "staffLoanDays": "A loan period is 1 to 365 days.",
+      "classLimit": "A class limit is 0 to 50, or empty."
     }
   }
 }
