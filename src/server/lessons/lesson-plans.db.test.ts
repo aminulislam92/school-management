@@ -12,10 +12,16 @@
 // T15.5: after the class (a writer, a handed-in plan whose day began); the rest into the next
 // class: a new draft, or added on top while it can be changed, never into a handed-in one.
 // T15.6: the head teacher's report per teacher; who may print a section's week; what is printed.
+// T15.7: homework — given only for one's own pair (the families told once), changed by them only,
+// its file (a PDF or picture, replaced), taken back (off the portal, the bell's note gone).
+// T15.8: the teacher's ticks (every studying student gets a row), the child's own in the portal; the demo.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { parseLessonPlanForm } from "@/server/services/lesson-plan";
+import { getFileStore } from "@/server/storage";
+import { fillLessonPlansDemo } from "@/server/demo/lesson-plans-demo";
+import { cancelHomework, createHomework, familyHomework, homeworkList, homeworkRoster, saveHomeworkChecks, setHomeworkFile, updateHomework } from "./homework";
 import { runLessonPlanNotices } from "./lesson-plan-job";
 import { copyToSections, familyWeekPlans, lessonPlanReport, markTaught, mayPrintSection, sectionWeekForPrint, sectionsWithPlans, lessonPlanSettings, planEditor, planForReview, reviewLessonPlan, saveLessonPlan, saveLessonPlanSettings, submitLessonPlan, waitingCount, waitingPlans, weekBoard, writableSlots } from "./lesson-plans";
 
@@ -61,6 +67,9 @@ beforeAll(async () => {
 afterAll(async () => {
   const where = { schoolId: S };
   await db.notification.deleteMany({ where });
+  await db.homeworkCheck.deleteMany({ where });
+  for (const h of await db.homework.findMany({ where, select: { fileKey: true } })) if (h.fileKey) await getFileStore().delete(h.fileKey).catch(() => {});
+  await db.homework.deleteMany({ where });
   await db.lessonPlan.deleteMany({ where });
   await db.routinePeriod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
@@ -308,5 +317,88 @@ describe("the head teacher's report and the week's PDF (T15.6)", () => {
     const b = await sectionWeekForPrint(sdb(), id.secB, "2026-11-28");
     expect(b?.plans).toEqual([]); // returned, not published
     expect(await sectionWeekForPrint(forSchool(other), id.secA, "2026-11-21")).toBeNull();
+  });
+});
+
+describe("homework (T15.7)", () => {
+  let hw = 0;
+  const input = (o: Partial<{ sectionId: number; subjectId: number; title: string; details: string | null; dueDate: string }> = {}) => ({ sectionId: id.secA, subjectId: id.math, title: "অনুশীলনী ৩.২", details: "১–৫ নম্বর", dueDate: "2026-12-03", ...o });
+
+  it("given for one's own pair only; the section's families told once; a plan of the same pair kept as its source", async () => {
+    expect(await createHomework(sdb(), S, teacher(), input({ sectionId: id.secB }))).toEqual({ ok: false, error: "notYours" });
+    expect(await createHomework(forSchool(other), other, teacher(), input())).toEqual({ ok: false, error: "notYours" });
+    const plan = (await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secA, subjectId: id.math, date: new Date("2026-11-21") } })).id;
+    const elsewhere = (await db.lessonPlan.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secB } })).id;
+    const r = await createHomework(sdb(), S, teacher(), input(), plan);
+    if (!r.ok) throw new Error(r.error);
+    hw = r.id;
+    const b = await createHomework(sdb(), S, teacher(), input({ title: "পুরনো", dueDate: "2026-11-10" }), elsewhere);
+    if (!b.ok) throw new Error(b.error);
+    expect((await db.homework.findMany({ where: { schoolId: S }, orderBy: { id: "asc" }, select: { lessonPlanId: true, sessionId: true, createdById: true } }))).toEqual([
+      { lessonPlanId: plan, sessionId: id.session, createdById: id.teacherUser },
+      { lessonPlanId: null, sessionId: id.session, createdById: id.teacherUser }, // another pair's plan is not its source
+    ]);
+    const told = await db.notification.findMany({ where: { schoolId: S, kind: "homework.assigned", refKey: `homework:${hw}` }, select: { params: true, link: true } });
+    expect(told).toHaveLength(2); // the child and the guardian (from T15.4)
+    expect(told[0]).toMatchObject({ params: { subject: "গণিত", title: "অনুশীলনী ৩.২" }, link: "/portal/homework" });
+  });
+
+  it("listed for its teacher (not for another's); changed by them only", async () => {
+    expect((await homeworkList(sdb(), teacher())).map((h) => h.title)).toEqual(["অনুশীলনী ৩.২", "পুরনো"]);
+    expect(await homeworkList(sdb(), other_teacher())).toEqual([]);
+    expect((await homeworkList(sdb(), admin())).length).toBe(2);
+    expect(await updateHomework(sdb(), other_teacher(), hw, { title: "x", details: null, dueDate: "2026-12-04" })).toEqual({ ok: false, error: "notFound" });
+    expect(await updateHomework(sdb(), teacher(), hw, { title: "অনুশীলনী ৩.২ ও ৩.৩", details: null, dueDate: "2026-12-04" })).toEqual({ ok: true });
+    expect((await db.homework.findUniqueOrThrow({ where: { id: hw } })).title).toBe("অনুশীলনী ৩.২ ও ৩.৩");
+  });
+
+  it("the file: a PDF or a picture only, private, replaced", async () => {
+    expect(await setHomeworkFile(sdb(), S, teacher(), hw, Buffer.from("<html>"))).toEqual({ ok: false, error: "type" });
+    expect(await setHomeworkFile(sdb(), S, other_teacher(), hw, Buffer.from("%PDF-1.4\n"))).toEqual({ ok: false, error: "notFound" });
+    const a = await setHomeworkFile(sdb(), S, teacher(), hw, Buffer.from("%PDF-1.4\n% a\n"));
+    if (!a.ok) throw new Error(a.error);
+    expect(a.key).toMatch(new RegExp(`^schools/${S}/homework/${hw}-[a-f0-9]{12}\\.pdf$`));
+    const b = await setHomeworkFile(sdb(), S, teacher(), hw, Buffer.from("%PDF-1.4\n% b\n"));
+    if (!b.ok) throw new Error(b.error);
+    expect(await getFileStore().get(a.key).catch(() => null)).toBeNull(); // the old one is gone
+  });
+
+  it("families: their section's, due from two weeks ago on, soonest first; taken back → gone, and the bell's note too", async () => {
+    expect((await familyHomework(sdb(), id.secA, "2026-12-01")).map((h) => h.title)).toEqual(["অনুশীলনী ৩.২ ও ৩.৩"]); // the one due 10 Nov is too old
+    expect(await familyHomework(sdb(), id.secB, "2026-12-01")).toEqual([]);
+    expect(await cancelHomework(sdb(), other_teacher(), hw)).toEqual({ ok: false, error: "notFound" });
+    expect(await cancelHomework(sdb(), teacher(), hw)).toEqual({ ok: true });
+    expect(await familyHomework(sdb(), id.secA, "2026-12-01")).toEqual([]);
+    expect(await db.notification.count({ where: { refKey: `homework:${hw}` } })).toBe(0);
+    expect(await updateHomework(sdb(), teacher(), hw, { title: "x", details: null, dueDate: "2026-12-04" })).toEqual({ ok: false, error: "cancelled" });
+  });
+});
+
+describe("who handed it in, and the demo (T15.8)", () => {
+  it("the teacher's ticks: every studying student a row; the child's own shows in the portal", async () => {
+    const r = await createHomework(sdb(), S, teacher(), { sectionId: id.secA, subjectId: id.math, title: "দশমিকের যোগ", details: null, dueDate: "2026-12-05" });
+    if (!r.ok) throw new Error(r.error);
+    const e = (await db.enrollment.findFirstOrThrow({ where: { schoolId: S, sectionId: id.secA } })).id;
+    const h = await db.homework.findUniqueOrThrow({ where: { id: r.id }, select: { id: true, sectionId: true, sessionId: true } });
+    expect((await homeworkRoster(sdb(), h)).map((x) => [x.enrollmentId, x.roll, x.done])).toEqual([[e, 1, null]]);
+    const seen = async () => (await familyHomework(sdb(), id.secA, "2026-12-01", e)).find((x) => x.id === r.id)?.handedIn;
+    expect(await seen()).toBeNull(); // not checked yet
+    expect(await saveHomeworkChecks(sdb(), S, other_teacher(), r.id, [e])).toEqual({ ok: false, error: "notFound" });
+    expect(await saveHomeworkChecks(sdb(), S, teacher(), r.id, [])).toEqual({ ok: true, done: 0, of: 1 });
+    expect(await seen()).toBe(false);
+    expect(await saveHomeworkChecks(sdb(), S, teacher(), r.id, [e, 999_999])).toEqual({ ok: true, done: 1, of: 1 }); // a stranger's id is ignored
+    expect(await seen()).toBe(true);
+    expect(await db.homeworkCheck.count({ where: { homeworkId: r.id } })).toBe(1);
+    expect((await familyHomework(sdb(), id.secA, "2026-12-01")).find((x) => x.id === r.id)?.handedIn).toBeNull(); // no child given: nobody's tick
+    await cancelHomework(sdb(), teacher(), r.id);
+    expect(await saveHomeworkChecks(sdb(), S, teacher(), r.id, [e])).toEqual({ ok: false, error: "cancelled" });
+  });
+
+  it("the demo: last week published and taught, this week a mix, next week a few drafts; homework with ticks; once only", async () => {
+    // pairs by class, section, subject code: ক বাংলা (no plans yet), ক গণিত (all its weeks already), খ গণিত (this week returned)
+    expect(await fillLessonPlansDemo(S, "2026-12-01")).toEqual({ mode: "WEEKLY", plans: 4, homework: 4, checks: 1 });
+    const bangla = await db.lessonPlan.findMany({ where: { schoolId: S, sectionId: id.secA, subjectId: id.bangla }, orderBy: { date: "asc" }, select: { date: true, status: true, taught: true } });
+    expect(bangla.map((p) => [p.date.toISOString().slice(0, 10), p.status, p.taught])).toEqual([["2026-11-21", "PUBLISHED", "DONE"], ["2026-11-28", "DRAFT", null], ["2026-12-05", "DRAFT", null]]);
+    expect(await fillLessonPlansDemo(S, "2026-12-01")).toEqual({ mode: "WEEKLY", plans: 0, homework: 0, checks: 0 });
   });
 });

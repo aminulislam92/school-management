@@ -2,8 +2,9 @@
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 // staffDocument (T11.3): a staff member's paper (+ staffId, docKind, title): staff.manage; a photo or a PDF, private.
+// homeworkFile (T15.7): a homework's PDF or picture (+ homeworkId): lessonPlan.write, the teacher's own; private.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
-import { getCurrentUser, isReadOnly } from "@/server/auth/dal";
+import { featureRefusal, getCurrentUser, isReadOnly } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
@@ -16,6 +17,7 @@ import { addPhoto } from "@/server/school/gallery";
 import { setFacilityImage } from "@/server/school/facilities";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 import { uploadStaffDocument } from "@/server/staff/documents";
+import { setHomeworkFile } from "@/server/lessons/homework";
 
 const KINDS = {
   logo: "settings.manage",
@@ -30,6 +32,7 @@ const KINDS = {
   sitePhoto: "settings.manage", // a gallery photo (+ album, caption, takenOn)
   siteFacility: "settings.manage", // a facility's picture (+ facilityId)
   staffDocument: "staff.manage", // a staff member's paper (+ staffId, docKind, title): private
+  homeworkFile: "lessonPlan.write", // T15.7: homework's PDF or picture (+ homeworkId): private; a teacher only their own
 } satisfies Record<string, Permission>;
 type Kind = keyof typeof KINDS;
 
@@ -66,7 +69,14 @@ export async function POST(request: Request) {
   const upload = Buffer.from(await file.arrayBuffer());
 
   let result;
-  if (kind === "noticePdf") {
+  if (kind === "homeworkFile") {
+    const off = await featureRefusal(user, "lessonplan"); // the school's plan (T6.6)
+    if (off) return off;
+    const id = Number(form.get("homeworkId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setHomeworkFile(sdb, school.id, user, id, upload);
+  } else if (kind === "noticePdf") {
     const id = Number(form.get("noticeId"));
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();

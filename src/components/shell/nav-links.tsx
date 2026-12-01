@@ -11,6 +11,7 @@ import {
   ChartColumn,
   CreditCard,
   LifeBuoy,
+  BookOpenCheck,
   NotebookPen,
   ClipboardList,
   Coins,
@@ -67,6 +68,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   subscriptions: CreditCard,
   help: LifeBuoy,
   lessonPlans: NotebookPen,
+  homework: BookOpenCheck,
 };
 
 // Labels are translated on the server and passed in as plain strings.

@@ -104,7 +104,8 @@
       "superUsers": "Find users",
       "help": "Help",
       "superHelp": "Help requests",
-      "lessonPlans": "Lesson plans"
+      "lessonPlans": "Lesson plans",
+      "homework": "Homework"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -3938,6 +3939,18 @@
       "none": "No lesson plan is published for this week yet.",
       "noClass": "No class or section this year yet.",
       "wholeWeek": "The whole week"
+    },
+    "homeworkLink": "Homework",
+    "homework": {
+      "title": "Homework",
+      "none": "No homework now.",
+      "noClass": "No class or section this year yet.",
+      "due": "Due {date}",
+      "file": "Open the file",
+      "dueIn": "{n, plural, =0 {due today} =1 {due tomorrow} other {{n, number} days left}}",
+      "past": "Past due",
+      "handedIn": "Handed in ✓",
+      "notHandedIn": "Not handed in"
     }
   },
   "portalResults": {
@@ -4505,7 +4518,8 @@
       "portal": "Student and guardian portal",
       "routine": "Class routine",
       "certificates": "Certificates and ID cards",
-      "admission": "Online admission"
+      "admission": "Online admission",
+      "lessonplan": "Class plans and homework"
     },
     "portalOffTitle": "The portal isn't on",
     "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
@@ -7960,6 +7974,9 @@
         "submitted": "{name} handed in the lesson plan for {subject} ({section}) for approval.",
         "reviewed": "The lesson plan for {subject} ({section}) {status, select, PUBLISHED {was approved and published.} other {was returned — read the note, change it and hand it in again.}}",
         "week": "This week's lesson plans for {name}'s section are out ({count, number} {count, plural, one {subject} other {subjects}})."
+      },
+      "homework": {
+        "assigned": "New homework ({subject}): {title}"
       }
     },
     "work": {
@@ -8362,6 +8379,87 @@
       "printed": "Printed",
       "none": "No published plan for this section this week.",
       "noEngine": "This server can't make PDFs right now."
+    },
+    "giveHomework": "Give homework"
+  },
+  "homework": {
+    "title": "Homework",
+    "hint": "Homework given for your subjects, latest due date first. Guardians and students are told when you give it.",
+    "new": "New homework",
+    "newTitle": "Give homework",
+    "none": "No homework given yet.",
+    "back": "Back to the homework list",
+    "noSubjects": "No subjects are assigned to you this year.",
+    "fromPlan": "From the lesson plan: {pair}",
+    "pair": "Subject and section",
+    "fields": {
+      "title": "Title",
+      "details": "Details",
+      "dueDate": "Due date"
+    },
+    "hints": {
+      "title": "e.g. Exercise 3.2, questions 1–5",
+      "details": "What to do, where to write it …"
+    },
+    "give": "Give homework",
+    "save": "Save",
+    "saved": "Saved.",
+    "given": "Homework given; guardians and students were told. Add a file below if you like.",
+    "givenOn": "given {date}",
+    "cancelled": "Cancelled",
+    "hasFile": "Has a file",
+    "dueIn": "{n, plural, =0 {due today} =1 {due tomorrow} other {{n, number} days left}}",
+    "fileTitle": "File (optional)",
+    "openFile": "Open the file",
+    "noFile": "No file.",
+    "addFile": "Add a file",
+    "replaceFile": "Replace the file",
+    "removeFile": "Remove the file",
+    "uploading": "Uploading …",
+    "fileHint": "A PDF or a picture (JPG, PNG), up to 5 MB. Only this section's guardians and students can see it.",
+    "uploadErrors": {
+      "tooBig": "The file is over 5 MB.",
+      "type": "Only a PDF or a picture (JPG, PNG, WebP).",
+      "empty": "The file is empty.",
+      "failed": "Upload failed, try again.",
+      "notFound": "Homework not found.",
+      "cancelled": "A cancelled homework can't take a file.",
+      "forbidden": "Not allowed.",
+      "login": "Please log in again.",
+      "badRequest": "Upload failed, try again.",
+      "noFile": "Choose a file.",
+      "readOnly": "View-only mode: nothing new is saved until the subscription is renewed."
+    },
+    "cancel": "Cancel the homework",
+    "cancelSure": "Cancelling takes it off the portal. Sure?",
+    "cancelYes": "Yes, cancel",
+    "cancelNo": "No",
+    "errors": {
+      "sectionId": "Choose the subject and section.",
+      "subjectId": "Choose the subject and section.",
+      "title": "Write a title (up to 200 characters).",
+      "details": "The details are too long.",
+      "dueDate": "Give a due date from today up to 120 days ahead.",
+      "notYours": "You can't give homework for this section and subject.",
+      "notFound": "Homework not found.",
+      "cancelled": "A cancelled homework can't be changed."
+    },
+    "past": "Past due",
+    "checks": {
+      "title": "Who handed it in",
+      "hint": "Tick those who handed it in; the rest count as not handed in. Guardians see their own child's in the portal.",
+      "summary": "{done, number} of {of, number} handed it in.",
+      "short": "handed in {done, number}/{of, number}",
+      "noStudents": "No students in this section now.",
+      "all": "Everyone handed it in",
+      "none": "Clear all ticks",
+      "notHanded": "not handed in",
+      "save": "Save",
+      "saved": "Saved: {done, number} of {of, number} handed it in.",
+      "errors": {
+        "notFound": "Homework not found.",
+        "cancelled": "A cancelled homework has no tally."
+      }
     }
   }
 }

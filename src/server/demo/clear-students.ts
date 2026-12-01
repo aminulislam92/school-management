@@ -59,6 +59,7 @@ export async function clearStudents(db: PrismaClient, schoolId: number): Promise
       await tx.result.deleteMany({ where: w });
       await tx.resultBatch.deleteMany({ where: w });
       await tx.resultAdjustment.deleteMany({ where: w });
+      await tx.homeworkCheck.deleteMany({ where: w }); // T15.8: the teacher's ticks (the homework itself stays)
       // enrollments, guardians, students
       await tx.enrollmentSubject.deleteMany({ where: w });
       await tx.enrollment.deleteMany({ where: w });

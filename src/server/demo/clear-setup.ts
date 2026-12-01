@@ -85,6 +85,8 @@ export async function clearSetup(db: PrismaClient, schoolId: number, what: Setup
         // the subjects and what points at them
         await tx.boardCandidateSubject.deleteMany({ where: { subject: w } });
         await tx.teacherSubjectAssignment.deleteMany({ where: { subject: w } });
+        await tx.homeworkCheck.deleteMany({ where: { homework: { subject: w } } }); // T15.8
+        await tx.homework.deleteMany({ where: { subject: w } }); // T15.7: a subject's homework goes with it (before its plans)
         await tx.lessonPlan.deleteMany({ where: { subject: w } }); // T15: a subject's class plans go with it
         await tx.routinePeriod.deleteMany({ where: { subject: w } });
         await tx.enrollment.updateMany({ where: { ...w, optionalSubjectId: { not: null } }, data: { optionalSubjectId: null } });

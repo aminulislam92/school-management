@@ -22,8 +22,8 @@ describe("navFor", () => {
     ]);
   });
 
-  it("teacher sees students, attendance, their own leave, marks, class plans and the reports page only", () => {
-    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "leave", "marks", "lessonPlans", "reports"]);
+  it("teacher sees students, attendance, their own leave, marks, class plans, homework and the reports page only", () => {
+    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "leave", "marks", "lessonPlans", "homework", "reports"]);
   });
 
   it("class teacher also sees results", () => {
