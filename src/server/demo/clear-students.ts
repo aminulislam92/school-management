@@ -60,7 +60,12 @@ export async function clearStudents(db: PrismaClient, schoolId: number): Promise
       await tx.resultBatch.deleteMany({ where: w });
       await tx.resultAdjustment.deleteMany({ where: w });
       await tx.homeworkCheck.deleteMany({ where: w }); // T15.8: the teacher's ticks (the homework itself stays)
-      await tx.libraryCard.deleteMany({ where: { ...w, studentId: { not: null } } }); // T16.2: students' library cards
+      // T16.5: students' loans (a book still out goes back on the shelf), then their library cards (T16.2)
+      const out = await tx.bookLoan.findMany({ where: { ...w, studentId: { not: null }, returnedOn: null }, select: { copyId: true } });
+      if (out.length) await tx.bookCopy.updateMany({ where: { id: { in: out.map((l) => l.copyId) }, status: "ON_LOAN" }, data: { status: "AVAILABLE" } });
+      await tx.bookLoan.deleteMany({ where: { ...w, studentId: { not: null } } });
+      await tx.libraryCard.updateMany({ where: { ...w, studentId: { not: null } }, data: { replacedById: null } });
+      await tx.libraryCard.deleteMany({ where: { ...w, studentId: { not: null } } });
       // enrollments, guardians, students
       await tx.enrollmentSubject.deleteMany({ where: w });
       await tx.enrollment.deleteMany({ where: w });

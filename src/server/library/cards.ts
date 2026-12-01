@@ -6,23 +6,19 @@
 // a staff member's in their library dues (accounts marks them paid). The librarian never takes money.
 import "server-only";
 import { dateOnly } from "@/lib/dates";
-import { amountText } from "@/lib/money";
-import { audit } from "@/server/audit";
 import { nextNumber } from "@/server/db/counters";
 import type { SchoolDb } from "@/server/db/school-db";
-import { toPaisa } from "@/server/services/fees";
+import { type Charged, chargeLibrary, type Tx } from "./charges";
 import { cardCounterKey, cardExpiry, cardState, formatCardNumber, renewDue } from "@/server/services/library";
 import { getLibrarySettings } from "./settings";
 
 export type Holder = { studentId: number } | { staffId: number };
-type Tx = Parameters<Parameters<SchoolDb["$transaction"]>[0]>[0];
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const whereHolder = (h: Holder) => ("studentId" in h ? { studentId: h.studentId } : { staffId: h.staffId });
 
-/** The fee type a student's library charges are billed under (made the first time). */
-export const LIBRARY_FEE_TYPE = { nameBn: "লাইব্রেরি ফি", nameEn: "Library Fee" } as const;
 /** How a charge reads on the bill or in the dues (Bangla, as the school's papers are). */
 const FEE_TEXT = { CARD_FEE: "লাইব্রেরি কার্ড ফি", LOST_CARD: "হারানো লাইব্রেরি কার্ডের ফি" } as const;
+export { LIBRARY_FEE_TYPE } from "./charges";
 
 /** The holder's ACTIVE card (expired or not), if any. */
 export const activeCard = (sdb: SchoolDb | Tx, h: Holder) =>
@@ -31,7 +27,7 @@ export const activeCard = (sdb: SchoolDb | Tx, h: Holder) =>
 type Term = { sessionEnd: string | null; enrollment: { id: number; sessionId: number } | null; label: string };
 
 /** Who the holder is, and when their card would end: a studying student (this year's session) or an active staff member. */
-async function holderTerm(sdb: SchoolDb, h: Holder): Promise<Term | null> {
+export async function holderTerm(sdb: SchoolDb, h: Holder): Promise<Term | null> {
   if ("studentId" in h) {
     const s = await sdb.student.findFirst({
       where: { id: h.studentId, status: "ACTIVE" },
@@ -55,35 +51,13 @@ async function makeCard(tx: Tx, schoolId: number, actorId: number, h: Holder, to
   return { id: c.id, number };
 }
 
-/**
- * A fee for a card: on the student's bill (this year's enrollment), or in the staff member's
- * dues. Nothing when the amount is 0. A student without this year's enrollment can't be billed:
- * "noBill" (the card is still given). Logged.
- */
-async function charge(tx: Tx, schoolId: number, actorId: number, h: Holder, term: Term, kind: keyof typeof FEE_TEXT, amount: string, card: { id: number; number: string }, today: string): Promise<"billed" | "due" | "none" | "noBill"> {
-  if (toPaisa(amount) <= 0) return "none";
-  const description = `${FEE_TEXT[kind]} — ${card.number}`;
-  if ("staffId" in h) {
-    const d = await tx.libraryDue.create({ data: { schoolId, staffId: h.staffId, kind, description, amount, cardId: card.id, createdById: actorId }, select: { id: true } });
-    await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "LibraryDue", entityId: d.id, after: { staff: term.label, description, amount: amountText(amount) } });
-    return "due";
-  }
-  if (!term.enrollment) return "noBill";
-  const type =
-    (await tx.feeType.findFirst({ where: { nameEn: LIBRARY_FEE_TYPE.nameEn }, select: { id: true } })) ??
-    (await tx.feeType.create({ data: { schoolId, nameBn: LIBRARY_FEE_TYPE.nameBn, nameEn: LIBRARY_FEE_TYPE.nameEn, frequency: "ONE_TIME" }, select: { id: true } }));
-  const inv = await tx.invoice.create({
-    data: {
-      schoolId, enrollmentId: term.enrollment.id, sessionId: term.enrollment.sessionId, feeTypeId: type.id, title: description, dueDate: dateOnly(today), totalAmount: amount,
-      lines: { create: [{ type: "FEE", description, amount, createdById: actorId }] },
-    },
-    select: { id: true },
-  });
-  await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Invoice", entityId: inv.id, after: { student: term.label, title: description, amount: amountText(amount) } });
-  return "billed";
+/** A fee for a card (chargeLibrary): a student's bill or a staff member's dues. */
+async function charge(tx: Tx, schoolId: number, actorId: number, h: Holder, term: Term, kind: keyof typeof FEE_TEXT, amount: string, card: { id: number; number: string }, today: string): Promise<Charged> {
+  const r = await chargeLibrary(tx, schoolId, actorId, h, { kind, description: `${FEE_TEXT[kind]} — ${card.number}`, amount, label: term.label, cardId: card.id }, today);
+  return r.charged;
 }
 
-export type CardDone = { id: number; number: string; expiresOn: string; fee: "billed" | "due" | "none" | "noBill" };
+export type CardDone = { id: number; number: string; expiresOn: string; fee: Charged };
 
 /** A new card for someone with no ACTIVE card; the card fee when `withFee`. */
 export async function issueCard(sdb: SchoolDb, schoolId: number, actorId: number, h: Holder, today: string, opts: { withFee?: boolean; note?: string | null } = {}): Promise<Result<CardDone>> {

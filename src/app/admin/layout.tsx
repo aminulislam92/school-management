@@ -51,9 +51,9 @@ async function SchoolName({ className }: { className?: string }) {
   return <span className={className}>{locale === "bn" ? school.nameBn : school.nameEn}</span>;
 }
 
-/** The mobile scanner button, for staff who can look up students. */
+/** The mobile scanner button, for staff who can look up students, and the library desk (T16.5). */
 async function Scanner() {
   const user = await getCurrentUser();
-  if (!user || user.mustChangePassword || !can(user.roles, "student.read")) return null;
+  if (!user || user.mustChangePassword || !(can(user.roles, "student.read") || can(user.roles, "library.manage"))) return null;
   return <MobileScanner canFees={can(user.roles, "fee.collect")} />;
 }

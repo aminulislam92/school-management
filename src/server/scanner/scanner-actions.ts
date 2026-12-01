@@ -2,7 +2,8 @@
 
 import { headers } from "next/headers";
 import { getSchoolDb } from "@/lib/tenant";
-import { assertPermission } from "@/server/auth/dal";
+import { assertPermission, requireUser } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
 import { qrSvg } from "@/server/pdf/barcode";
 import { endPairing, removePhone, startPairing } from "./scanner";
 
@@ -22,9 +23,15 @@ async function phoneBase() {
   return `${proto}://${host}`;
 }
 
-/** A new QR for this computer (staff who can look up students). */
+/** Who may use the scanner: staff who look up students, or the library's desk (T16.5). */
+async function scannerUser() {
+  const u = await requireUser();
+  return assertPermission(can(u.roles, "student.read") || !can(u.roles, "library.manage") ? "student.read" : "library.manage");
+}
+
+/** A new QR for this computer (staff who can look up students, or the library). */
 export async function startScannerAction(): Promise<StartedScanner> {
-  const user = await assertPermission("student.read");
+  const user = await scannerUser();
   const { school, sdb } = await getSchoolDb();
   const p = await startPairing(sdb, school.id, user.id);
   const url = `${await phoneBase()}/scan/${p.token}`;
@@ -32,13 +39,13 @@ export async function startScannerAction(): Promise<StartedScanner> {
 }
 
 export async function endScannerAction(pairingId: number) {
-  const user = await assertPermission("student.read");
+  const user = await scannerUser();
   const { sdb } = await getSchoolDb();
   return endPairing(sdb, pairingId, user.id);
 }
 
 export async function removeScannerPhoneAction(pairingId: number, phoneId: number) {
-  const user = await assertPermission("student.read");
+  const user = await scannerUser();
   const { sdb } = await getSchoolDb();
   return removePhone(sdb, pairingId, phoneId, user.id);
 }

@@ -15,6 +15,7 @@ import { waitingRequests } from "@/server/exams/marks-time";
 import { leaveToday } from "@/server/staff/leave";
 import { pendingChanges } from "@/server/staff/change-requests";
 import { waitingCount } from "@/server/lessons/lesson-plans";
+import { libraryCounts } from "@/server/library/loans";
 import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
@@ -137,18 +138,21 @@ async function ProfileChanges() {
   );
 }
 
-/** The library at a glance (T16.0): who may borrow; books, cards and lending join it in T16.1–T16.5. */
+/** The library at a glance (T16.0): who may borrow; books out and late (T16.5) — late ones are waiting work. */
 async function LibrarySummary() {
+  await connection(); // "today": late books
   const t = await getTranslations("library");
   const { sdb } = await getSchoolDb();
-  const [students, staff] = await Promise.all([
+  const [students, staff, loans] = await Promise.all([
     sdb.enrollment.count({ where: { status: "ACTIVE", session: { isCurrent: true }, student: { status: "ACTIVE" } } }),
     sdb.staff.count({ where: { isActive: true } }),
+    libraryCounts(sdb, toDhakaYmd(new Date())),
   ]);
   return (
-    <Link id="library-card" href="/admin/library" className="flex items-center gap-2 rounded-lg border p-4 text-sm hover:bg-muted/50">
+    <Link id="library-card" href="/admin/library/desk" className={`flex flex-wrap items-center gap-2 rounded-lg border p-4 text-sm hover:bg-muted/50 ${loans.late ? "border-amber-300 dark:border-amber-800" : ""}`}>
       <LibraryBig className="size-4" />
       <span className="font-medium">{t("dashboard", { students, staff })}</span>
+      <span className="text-muted-foreground">{t("dashboardLoans", { out: loans.out, late: loans.late })}</span>
     </Link>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { borrowLimit, cardExpiry, cardState, renewDue, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
+import { borrowLimit, cardExpiry, cardState, dueDateFor, fineFor, lateDaysOn, lendCheck, renewDue, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
 
 const form = (o: Record<string, string> = {}) => (k: string) =>
   ({ cardMode: "SEPARATE", validity: "SESSION", validityMonths: "12", cardFee: "২০", lostCardFee: "50", studentLimit: "2", staffLimit: "5", studentLoanDays: "14", staffLoanDays: "30", finePerDay: "1", staffFinePerDay: "0", overdueBlocks: "on", ...o })[k] ?? null;
@@ -47,5 +47,27 @@ describe("renewing (T16.3)", () => {
     expect(renewDue("2027-07-09", "2027-12-19", "2027-06-20", "MONTHS")).toBe(true); // 19 days left
     expect(renewDue("2026-12-31", "2027-12-31", "2026-11-01", "SESSION")).toBe(true); // promoted early
     expect(renewDue("2026-12-31", "2026-12-31", "2026-11-01", "SESSION")).toBe(false); // the same end
+  });
+});
+
+describe("lending (T16.5)", () => {
+  it("due date, days late, the fine in paisa", () => {
+    expect(dueDateFor("2026-12-25", 14)).toBe("2027-01-08");
+    expect([lateDaysOn("2026-12-10", "2026-12-10"), lateDaysOn("2026-12-10", "2026-12-13"), lateDaysOn("2026-12-10", "2026-12-01")]).toEqual([0, 3, 0]);
+    expect([fineFor(3, "1.50"), fineFor(0, "2.00"), fineFor(7, "0.00"), fineFor(10, "2.5"), fineFor(1, "12")]).toEqual(["4.50", "0.00", "0.00", "25.00", "12.00"]);
+  });
+
+  it("a book goes out only on a working card, to a member, within the limit; a late book stops it or only warns", () => {
+    const ok = { cardState: "ACTIVE" as const, member: true, copyStatus: "AVAILABLE", bookActive: true, out: 1, limit: 2, late: 0, overdueBlocks: true };
+    expect(lendCheck(ok)).toEqual({ ok: true, warnings: [] });
+    expect(lendCheck({ ...ok, cardState: "EXPIRED" })).toEqual({ ok: false, reasons: ["expired"] });
+    expect(lendCheck({ ...ok, cardState: "NONE", member: false })).toEqual({ ok: false, reasons: ["notMember", "noCard"] });
+    expect(lendCheck({ ...ok, cardState: "LOST" })).toEqual({ ok: false, reasons: ["lost"] });
+    expect(lendCheck({ ...ok, copyStatus: "ON_LOAN" })).toEqual({ ok: false, reasons: ["notAvailable"] });
+    expect(lendCheck({ ...ok, bookActive: false })).toEqual({ ok: false, reasons: ["notAvailable"] });
+    expect(lendCheck({ ...ok, out: 2 })).toEqual({ ok: false, reasons: ["limit"] });
+    expect(lendCheck({ ...ok, late: 1 })).toEqual({ ok: false, reasons: ["overdue"] });
+    expect(lendCheck({ ...ok, late: 1, overdueBlocks: false })).toEqual({ ok: true, warnings: ["overdue"] });
+    expect(lendCheck({ ...ok, limit: 0, out: 0 })).toEqual({ ok: false, reasons: ["limit"] });
   });
 });
