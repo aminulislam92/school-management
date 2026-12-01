@@ -19,6 +19,9 @@ RUN npm ci
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# The type check inside `next build` needs more than Node's default ~2 GB heap now (Prisma's
+# types grow with every model). The server needs about 4 GB of RAM (or swap) for the build.
+ENV NODE_OPTIONS=--max-old-space-size=4096
 # The build needs these names to exist, not the server's real values (those come from .env
 # at run time and never go into the image).
 RUN npx prisma generate \

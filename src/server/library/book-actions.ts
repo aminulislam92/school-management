@@ -11,14 +11,14 @@ import { addCopies, type BookPlanLine, createBook, importBooks, planBookImport, 
 const PATH = "/admin/library/books";
 const BOOK_FIELDS = ["title", "author", "publisher", "edition", "year", "isbn", "language", "category", "price", "notes"] as const;
 const COPY_FIELDS = ["count", "accessions", "shelf", "condition", "source", "acquiredOn"] as const;
-const read = (formData: FormData, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
+const read = (formData: FormData, keys: readonly string[]): Record<string, string> => Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
 
 export type BookFormState = { error?: string; values?: Record<string, string>; done?: boolean; at?: number };
 
 /** A new book with its copies (→ its page), or changes to a book (`id`). */
 export async function saveBookAction(_prev: BookFormState, formData: FormData): Promise<BookFormState> {
   await assertPermission("library.manage");
-  const values = { ...read(formData, [...BOOK_FIELDS, ...COPY_FIELDS]), isActive: formData.get("isActive") === "on" ? "on" : "" };
+  const values: Record<string, string> = { ...read(formData, [...BOOK_FIELDS, ...COPY_FIELDS]), isActive: formData.get("isActive") === "on" ? "on" : "" };
   const b = parseBook((k: BookField) => values[k] ?? null);
   if (!b.ok) return { error: b.error, values, at: Date.now() };
   const { school, sdb } = await getSchoolDb();

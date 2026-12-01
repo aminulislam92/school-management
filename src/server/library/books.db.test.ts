@@ -12,7 +12,8 @@ let S: number;
 let other: number;
 const sdb = () => forSchool(S);
 const book = (title: string, o: Record<string, string> = {}) => {
-  const r = parseBook((k) => ({ title, author: "লেখক", ...o })[k] ?? null);
+  const v: Record<string, string> = { title, author: "লেখক", ...o };
+  const r = parseBook((k) => v[k] ?? null);
   if (!r.ok) throw new Error(r.error);
   return r.value;
 };

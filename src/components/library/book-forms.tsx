@@ -23,7 +23,8 @@ const SELECT = "h-9 w-full rounded-md border bg-transparent px-2 text-sm";
 function useErrorText() {
   const t = useTranslations("libraryBooks.errors");
   return (e: string) => {
-    const [key, rest] = e.split(/:(.*)/s);
+    const cut = e.indexOf(":");
+    const [key, rest] = cut < 0 ? [e, ""] : [e.slice(0, cut), e.slice(cut + 1)];
     if (key === "taken") return t("taken", { list: rest ?? "" });
     if (key === "dupAccession") {
       const [no, line] = (rest ?? "").split(":");
