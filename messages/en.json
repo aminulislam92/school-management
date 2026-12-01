@@ -8745,6 +8745,24 @@
       "noCard": "No active card.",
       "notDue": "Renewing now wouldn't move the end on.",
       "scope": "Choose who."
-    }
+    },
+    "print": "Print the card",
+    "printTitle": "Print cards",
+    "printHint": "Ten cards per A4 page; print at 100% and cut along the grey lines. Printed cards count as printed.",
+    "printIdCardMode": "This school uses the ID card as the library card — separate cards aren't needed, but you may print them.",
+    "printOnlyNew": "Only new or renewed cards not printed yet"
+  },
+  "libraryCardPdf": {
+    "title": "Library card",
+    "cardNo": "Card no.",
+    "validUntil": "Valid until",
+    "studentId": "ID",
+    "classLine": "{cls} · {section} · roll {roll}",
+    "staff": "Staff",
+    "newCopy": "New copy",
+    "reprint": "Reprint",
+    "none": "No active card to print.",
+    "noneNew": "No new or renewed card waiting to be printed.",
+    "noEngine": "This server can't make PDFs right now."
   }
 }

@@ -109,7 +109,7 @@ export async function renewCard(sdb: SchoolDb, schoolId: number, actorId: number
     const c = await activeCard(tx, h);
     if (!c) return { ok: false as const, error: "noCard" };
     if (!renewDue(c.expiresOn.toISOString().slice(0, 10), expiresOn, today, settings.validity)) return { ok: false as const, error: "notDue" };
-    await tx.libraryCard.update({ where: { id: c.id }, data: { expiresOn: dateOnly(expiresOn), renewedOn: dateOnly(today) } });
+    await tx.libraryCard.update({ where: { id: c.id }, data: { expiresOn: dateOnly(expiresOn), renewedOn: dateOnly(today), printedAt: null } }); // a new end: to print again
     const fee = opts.withFee ? await charge(tx, schoolId, actorId, h, term, "CARD_FEE", settings.cardFee, c, today) : "none";
     return { ok: true as const, id: c.id, number: c.number, expiresOn, fee };
   });

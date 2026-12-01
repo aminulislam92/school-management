@@ -2487,6 +2487,7 @@ model LibraryCard {
   status       String    @default("ACTIVE") @db.VarChar(10) // ACTIVE | LOST | CANCELLED | REPLACED
   replacedById Int?      @unique
   renewedOn    DateTime? @db.Date // T16.3: the last renewal (the end moved on, the number kept)
+  printedAt    DateTime? // T16.4: printed since it was given or last renewed (null: to print)
   note         String?   @db.VarChar(200)
   issuedById   Int
   createdAt    DateTime  @default(now())

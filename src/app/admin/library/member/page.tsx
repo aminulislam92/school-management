@@ -83,6 +83,7 @@ async function Member({ searchParams }: { searchParams: SearchParams }) {
           {active ? (
             <p className="text-sm" id="member-card">
               <span className="font-mono text-base font-semibold">{active.number}</span>{" "}
+              <a href={`/api/pdf/library-cards?card=${active.id}`} target="_blank" rel="noopener" className="ml-2 text-xs underline" id="member-card-print">{t("print")}</a>{" "}
               <Badge variant={cardState({ status: active.status, expiresOn: active.expiresOn.toISOString().slice(0, 10) }, today) === "ACTIVE" ? "secondary" : "outline"}>
                 {tl(`card.${cardState({ status: active.status, expiresOn: active.expiresOn.toISOString().slice(0, 10) }, today)}`, { date: date(active.expiresOn) })}
               </Badge>

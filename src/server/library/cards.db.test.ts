@@ -5,10 +5,13 @@
 // T16.3: renew (the number kept, the end moved on), a lost card replaced (a new number, the same
 // end), fees on a student's bill (fee type "Library Fee") or in a staff member's dues, logged;
 // a section or all staff at once.
+// T16.4: what is printed — a section's active cards by roll (only those not printed yet, then all
+// as reprints), all staff, one card; a lost card never; another school's nothing.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { LIBRARY_DEFAULTS } from "@/server/services/library";
+import { libraryCardsToPrint, markPrinted, printWhich } from "./card-print";
 import { issueCard, issueToAll, latestCards, renewAll, renewCard, replaceLostCard } from "./cards";
 import { getLibrarySettings, saveLibrarySettings } from "./settings";
 
@@ -136,5 +139,35 @@ describe("giving, renewing, replacing; fees (T16.3)", () => {
     expect(await renewAll(sdb(), S, id.admin, { sectionId: id.sec }, "2027-01-12")).toEqual({ renewed: 0, skipped: 2 }); // half a year left on both
     expect(await renewAll(sdb(), S, id.admin, { sectionId: id.sec }, "2027-06-20")).toEqual({ renewed: 2, skipped: 0 }); // within 30 days of the end
     expect(await issueToAll(sdb(), S, id.admin, { staff: true }, "2027-02-01")).toEqual({ given: 0, had: 1, noBill: 0 }); // the inactive one is left out
+  });
+});
+
+describe("printing (T16.4)", () => {
+  it("which cards: the link's card or scope", () => {
+    expect([printWhich("7", "section:3"), printWhich(null, "section:3"), printWhich(null, "class:2"), printWhich(null, "staff"), printWhich(null, "section:x"), printWhich("0", null)]).toEqual([
+      { cardId: 7 }, { sectionId: 3 }, { classId: 2 }, { staff: true }, null, null,
+    ]);
+  });
+
+  it("a section's active cards by roll; only the unprinted, then all as reprints; a replacement says so", async () => {
+    const fresh = await libraryCardsToPrint(sdb(), { sectionId: id.sec }, true);
+    expect(fresh.cards.map((c) => [c.number, c.roll, c.replacement, c.reprint, c.kind])).toEqual([
+      ["LIB-2027-0002", 1, true, false, "student"], // took LIB-2026-0001's place
+      [expect.stringMatching(/^LIB-2027-/), 9, false, false, "student"],
+    ]);
+    expect(fresh.cards[0].qrSvg).toContain("<svg");
+    expect(fresh.cards[0].barcodeSvg).toContain("<svg");
+    await markPrinted(sdb(), fresh.cards.map((c) => c.id));
+    expect((await libraryCardsToPrint(sdb(), { sectionId: id.sec }, true)).cards).toEqual([]);
+    expect((await libraryCardsToPrint(sdb(), { classId: id.cls }, false)).cards.map((c) => c.reprint)).toEqual([true, true]);
+  });
+
+  it("all staff (the inactive left out); one card; a lost card never; another school's nothing", async () => {
+    expect((await libraryCardsToPrint(sdb(), { staff: true }, false)).cards.map((c) => [c.kind, c.designation])).toEqual([["staff", "Librarian"]]);
+    const lost = await db.libraryCard.findFirstOrThrow({ where: { schoolId: S, number: "LIB-2026-0001" } });
+    expect((await libraryCardsToPrint(sdb(), { cardId: lost.id }, false)).cards).toEqual([]);
+    const live = await db.libraryCard.findFirstOrThrow({ where: { schoolId: S, number: "LIB-2027-0002" } });
+    expect((await libraryCardsToPrint(sdb(), { cardId: live.id }, false)).cards.map((c) => c.number)).toEqual(["LIB-2027-0002"]);
+    expect((await libraryCardsToPrint(forSchool(other), { cardId: live.id }, false)).cards).toEqual([]);
   });
 });
