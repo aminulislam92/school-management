@@ -89,15 +89,18 @@ describe("the portal's library (T16.6)", () => {
   });
 
   it("the bell: due soon, late, card ending — each once; the student's link goes to the portal", async () => {
-    expect(await libraryNoticesFor(sdb(), S, "2026-12-22", { students: true })).toBe(3); // the student's book due in 2 days and card in 9; the staff book 21 days late
+    // the student's book due in 2 days and card in 9; the staff book 21 days late and their card in 9
+    // (a staff card also runs to the school session's end with "session" validity)
+    expect(await libraryNoticesFor(sdb(), S, "2026-12-22", { students: true })).toBe(4);
     expect(await libraryNoticesFor(sdb(), S, "2026-12-22", { students: true })).toBe(0); // already told
     const rows = await db.notification.findMany({ where: { schoolId: S }, orderBy: { id: "asc" }, select: { userId: true, kind: true, params: true, link: true, refKey: true } });
     expect(rows).toEqual(expect.arrayContaining([
       { userId: id.studentUser, kind: "library.dueSoon", params: { who: "child", name: "রাফি", title: "আম আঁটির ভেঁপু", days: 2 }, link: "/portal/library", refKey: `lib-due:${id.loan}` },
       { userId: id.studentUser, kind: "library.cardEnding", params: { who: "child", name: "রাফি", card: "LIB-2026-0001", days: 9 }, link: "/portal/library", refKey: expect.stringMatching(/^lib-card:\d+:2026-12-31$/) },
       { userId: id.staffUser, kind: "library.late", params: { who: "self", name: "", title: "আম আঁটির ভেঁপু", days: 21 }, link: null, refKey: `lib-late:${id.staffLoan}:2` },
+      { userId: id.staffUser, kind: "library.cardEnding", params: { who: "self", name: "", card: "LIB-2026-0002", days: 9 }, link: null, refKey: expect.stringMatching(/^lib-card:\d+:2026-12-31$/) },
     ]));
-    // without the portal module: only the staff member's (a new week of lateness)
+    // without the portal module: only the staff member's new week of lateness (their card was told already)
     expect(await libraryNoticesFor(sdb(), S, "2026-12-29", { students: false })).toBe(1);
   });
 
