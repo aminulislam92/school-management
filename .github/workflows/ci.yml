@@ -27,6 +27,8 @@ env:
   STORAGE_DIR: ./storage
   CHROME_PATH: /usr/bin/google-chrome
   NEXT_TELEMETRY_DISABLED: "1"
+  # tsc (and the type check in next build) passed Node's default ~2 GB heap as the schema grew
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   check:

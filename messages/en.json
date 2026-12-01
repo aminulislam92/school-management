@@ -8471,7 +8471,7 @@
   },
   "library": {
     "title": "Library",
-    "hint": "Find a member before lending: a student's Student ID or name, or a staff member's name. Books, cards and lending come next.",
+    "hint": "Find a member before lending: a student's Student ID or name, or a staff member's name.",
     "dashboard": "Library — {students, number} students and {staff, number} staff can borrow",
     "lookup": {
       "label": "Find a member",
@@ -8483,6 +8483,141 @@
       "staff": "Staff ({n, number})",
       "classLine": "{cls} {section}, roll {roll, number}",
       "noClass": "No class this year"
+    },
+    "tabs": {
+      "label": "Library",
+      "members": "Find a member",
+      "books": "Books"
+    }
+  },
+  "libraryBooks": {
+    "title": "Books",
+    "hint": "The library's books and each copy's accession number, shelf and condition.",
+    "new": "New book",
+    "newTitle": "Add a book",
+    "editTitle": "Book details",
+    "fromCsv": "From CSV",
+    "back": "Back to the books",
+    "search": "Search",
+    "searchPh": "Title, author, ISBN or accession number",
+    "none": "No books yet.",
+    "noneFound": "No book found.",
+    "count": "{n, number} books",
+    "copiesLine": "{available, number} of {copies, number} on the shelf",
+    "inactive": "Inactive",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "copiesSummary": "{all, number} copies — {available, number} on the shelf, {onLoan, number} on loan, {lost, number} lost, {withdrawn, number} withdrawn",
+    "made": "Book added with {n, number} {n, plural, one {copy} other {copies}}.",
+    "copiesTitle": "Copies",
+    "noCopies": "No copies.",
+    "addCopies": "Add copies",
+    "copiesAdded": "{n, number} {n, plural, one {copy} other {copies}} added: {list}",
+    "add": "Add the book",
+    "save": "Save",
+    "saved": "Saved.",
+    "fields": {
+      "title": "Title",
+      "author": "Author",
+      "publisher": "Publisher",
+      "edition": "Edition",
+      "year": "Year",
+      "isbn": "ISBN",
+      "language": "Language",
+      "category": "Subject / kind",
+      "price": "Price (Tk)",
+      "notes": "Notes",
+      "isActive": "Active (inactive books go to the end of the list; nothing is deleted)",
+      "count": "Number of copies",
+      "accessions": "Accession numbers (optional)",
+      "shelf": "Shelf",
+      "condition": "Condition",
+      "source": "Source",
+      "acquiredOn": "Acquired on",
+      "status": "Where"
+    },
+    "hints": {
+      "edition": "e.g. 2nd",
+      "category": "e.g. novel, science, reference",
+      "shelf": "e.g. A-1",
+      "count": "Up to {max, number} at once.",
+      "accessionsPh": "e.g. 101-105 or B-7, B-8",
+      "accessions": "Empty: the next running numbers. Given: their count is the number of copies; the running number continues after your largest."
+    },
+    "languages": {
+      "bn": "Bangla",
+      "en": "English",
+      "other": "Other"
+    },
+    "conditions": {
+      "NEW": "New",
+      "GOOD": "Good",
+      "WORN": "Worn",
+      "DAMAGED": "Damaged"
+    },
+    "statuses": {
+      "AVAILABLE": "On the shelf",
+      "ON_LOAN": "On loan",
+      "LOST": "Lost",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "sources": {
+      "PURCHASE": "Bought",
+      "DONATION": "Donated",
+      "OTHER": "Other"
+    },
+    "errors": {
+      "title": "Write the title (up to 300 characters).",
+      "author": "The author is too long.",
+      "publisher": "The publisher is too long.",
+      "edition": "The edition is too long.",
+      "year": "Write the year in four digits (1800–2100).",
+      "isbn": "An ISBN has 10 or 13 digits.",
+      "language": "Language not understood (Bangla, English, other).",
+      "category": "The subject / kind is too long.",
+      "price": "The price is not valid.",
+      "notes": "The notes are too long.",
+      "count": "1 to 200 copies; with accession numbers the count must match them.",
+      "accessions": "Accession numbers not understood (letters, digits, - / .; a range 101-105).",
+      "repeat": "The same accession number twice.",
+      "shelf": "The shelf is too long.",
+      "condition": "Condition not understood.",
+      "source": "Source not understood.",
+      "acquiredOn": "The date is not valid.",
+      "status": "Not a valid choice.",
+      "taken": "These accession numbers are already used: {list}",
+      "dupAccession": "Accession number {no} is already on line {line, number} of the file.",
+      "notFound": "Not found.",
+      "onLoan": "A copy on loan can't be marked lost or withdrawn until it comes back."
+    },
+    "import": {
+      "title": "Books from CSV",
+      "hint": "Many books at once: one book and its copies per line. Check first, then save.",
+      "step1": "Take the sample file, open it in Excel and write your books:",
+      "sample": "Sample CSV",
+      "step2": "Columns: title (needed), author, publisher, edition, year, isbn, language, category, price, copies, accession, shelf, condition, source, acquired — Bangla names work too.",
+      "step3": "Save as CSV (UTF-8) and give it here; up to {max, number} lines. A book whose ISBN the library already has gets the new copies.",
+      "check": "Check",
+      "save": "Save {n, number} lines",
+      "done": "{books, number} new books, {copies, number} copies in all, added.",
+      "summary": "{fresh, number} new books, {more, number} with copies for a book already here, {errors, number} with mistakes",
+      "line": "Line",
+      "book": "Book",
+      "copies": "Copies",
+      "result": "Result",
+      "status": {
+        "new": "New book",
+        "more": "Copies for an existing book",
+        "error": "Mistake",
+        "added": "Added"
+      },
+      "errors": {
+        "empty": "No books in the file.",
+        "header": "The first line needs the column names, at least title.",
+        "tooMany": "Up to {max, number} lines at once.",
+        "tooBig": "The file is too big."
+      }
     }
   }
 }
