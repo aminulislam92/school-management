@@ -399,6 +399,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/admin/homework` | পাতা | ব্রাউজার | ADMIN, শিক্ষক (`lessonPlan.write`; শিক্ষক নিজের বরাদ্দ সেকশন-বিষয়) | T15.7 দেওয়া হোমওয়ার্ক, জমার তারিখ নতুনটি আগে |
 | `/admin/homework/new` | পাতা | ব্রাউজার | ঐ | T15.7 হোমওয়ার্ক দেওয়া (`saveHomeworkAction`); `?plan=` পাঠ পরিকল্পনা থেকে (বিষয়বস্তু ও মূল্যায়ন দিয়ে শুরু), `?section=&subject=`; দিলেই সেকশনের শিক্ষার্থী ও অভিভাবকের বেলে `homework.assigned` |
 | `/admin/homework/[id]` | পাতা | ব্রাউজার | ঐ | T15.7 বদল, ফাইল (PDF/ছবি, ব্যক্তিগত; আপলোড `homeworkFile`), বাতিল (`cancelHomeworkAction`: পোর্টাল ও বেল থেকে সরে); T15.8 কে জমা দিয়েছে — টিক (`saveHomeworkChecksAction`), পোর্টালে সন্তানেরটা |
+| `/admin/library` | পাতা | ব্রাউজার | ADMIN, LIBRARIAN (`library.manage`; মডিউল `library`) | T16.0 সদস্য খোঁজা `?q=` (শিক্ষার্থী: Student ID/নাম → আইডি, নাম, শ্রেণি-সেকশন, রোল, ছবি; স্টাফ: নাম → নাম, পদবি, ছবি); পরে বই, কার্ড, বই দেওয়া-ফেরত |
 | `/admin/notifications?unread=1&page=` | পাতা | ব্রাউজার | যেকোনো স্টাফ (নিজের) | T14.2 নিজের সব নোটিফিকেশন: সব / না-পড়া, ৩০টি করে পাতা, ক্লিকে পড়া ও সংশ্লিষ্ট পাতা, সব পড়া (`markNotificationsReadAction` — শুধু নিজের, শুধু-দেখার মোডেও খোলা); হেডারের বেলে না-পড়ার সংখ্যা ও শেষ ১০টি, ওপরে অপেক্ষমাণ কাজ (T14.5); নিচে কোন গ্রুপ পাবেন (T14.6 `saveNotificationPrefsAction` — শুধু নিজের, শুধু-দেখার মোডেও খোলা) |
 | `/portal/notifications` | পাতা | ব্রাউজার | অভিভাবক, শিক্ষার্থী (নিজের) | T14.2 একই, পোর্টালে; পোর্টালের গ্রুপ (অনুপস্থিতি, ফল, ফি, উত্তর, নোটিশ) T14.6 |
 | `/api/notifications` | GET | বেল (প্রতি মিনিটে, পাতা সামনে থাকলে) | লগইন করা যে কেউ | T14.2 নিজের না-পড়ার সংখ্যা ও শেষ ১০টি, লেখাসহ; ক্যাশ নয় |
@@ -426,45 +427,46 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 
 ## 8. অনুমতি (permissions.ts) — সারাংশ
 
-| Permission | A | O | C | T | CT | STUDENT | GUARDIAN |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| settings.manage | ✔ | | | | | | |
-| academic.manage | ✔ | | | | | | |
-| student.read | ✔ | ✔ | ✔ | নিজের ক্লাস | নিজের সেকশন | নিজে | নিজের সন্তান |
-| student.write | ✔ | ✔ | | | | | |
-| student.promote | ✔ | | | | | | |
-| staff.manage | ✔ | | | | | | |
-| profile.own | নিজের | নিজের | নিজের | নিজের | নিজের | | |
-| attendance.take | ✔ | | | অ্যাসাইন করা সেকশন | নিজের সেকশন | | |
-| attendance.editPast | ✔ | | | | | | |
-| leave.apply | ✔ | ✔ | ✔ | নিজের ছুটি | নিজের ছুটি | | |
-| leave.approve | ✔ | | | | | | |
-| studentLeave.decide | ✔ | | | | নিজের সেকশন | | |
-| portal.leave | | | | | | দেখা | নিজের সন্তান |
-| fee.setup | ✔ | | | | | | |
-| fee.collect | ✔ | | ✔ | | | | |
-| payment.void | ✔ | | | | | | |
-| lateFee.waive | ✔ | | | | | | |
-| marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
-| lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | |
-| lessonPlan.approve | ✔ | | | | | | |
-| result.process | ✔ | | | | | | |
-| result.review | ✔ | | | | নিজের সেকশন | | |
-| result.publish | ✔ | | | | | | |
-| notice.manage | ✔ | | | | | | |
-| admission.manage | ✔ | ✔ | | | | | |
-| sms.send | ✔ | | | | | | |
-| report.finance | ✔ | | ✔ | | | | |
-| audit.read | ✔ | | | | | | |
-| portal.fees | | | | | | সেটিংস অনুযায়ী | ✔ |
-| super.manage | | | | | | | |
-| user.manage | ✔ | | | | | | |
-| help.request | ✔ | | | | | | |
-| certificate.print | ✔ | ✔ | | | | | |
-| certificate.cancel | ✔ | | | | | | |
-| attendance.report | ✔ | | | | ✔ | | |
-| exam.manage | ✔ | | | | | | |
-| expense.manage | ✔ | | ✔ | | | | |
-| portal.view | | | | | | ✔ | ✔ |
+| Permission | A | O | C | T | CT | L | STUDENT | GUARDIAN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| settings.manage | ✔ | | | | | | | |
+| academic.manage | ✔ | | | | | | | |
+| student.read | ✔ | ✔ | ✔ | নিজের ক্লাস | নিজের সেকশন | | নিজে | নিজের সন্তান |
+| student.write | ✔ | ✔ | | | | | | |
+| student.promote | ✔ | | | | | | | |
+| staff.manage | ✔ | | | | | | | |
+| profile.own | নিজের | নিজের | নিজের | নিজের | নিজের | নিজের | | |
+| attendance.take | ✔ | | | অ্যাসাইন করা সেকশন | নিজের সেকশন | | | |
+| attendance.editPast | ✔ | | | | | | | |
+| leave.apply | ✔ | ✔ | ✔ | নিজের ছুটি | নিজের ছুটি | নিজের ছুটি | | |
+| leave.approve | ✔ | | | | | | | |
+| studentLeave.decide | ✔ | | | | নিজের সেকশন | | | |
+| portal.leave | | | | | | | দেখা | নিজের সন্তান |
+| fee.setup | ✔ | | | | | | | |
+| fee.collect | ✔ | | ✔ | | | | | |
+| payment.void | ✔ | | | | | | | |
+| lateFee.waive | ✔ | | | | | | | |
+| marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
+| lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
+| lessonPlan.approve | ✔ | | | | | | | |
+| library.manage | ✔ | | | | | ✔ | | |
+| result.process | ✔ | | | | | | | |
+| result.review | ✔ | | | | নিজের সেকশন | | | |
+| result.publish | ✔ | | | | | | | |
+| notice.manage | ✔ | | | | | | | |
+| admission.manage | ✔ | ✔ | | | | | | |
+| sms.send | ✔ | | | | | | | |
+| report.finance | ✔ | | ✔ | | | | | |
+| audit.read | ✔ | | | | | | | |
+| portal.fees | | | | | | | সেটিংস অনুযায়ী | ✔ |
+| super.manage | | | | | | | | |
+| user.manage | ✔ | | | | | | | |
+| help.request | ✔ | | | | | | | |
+| certificate.print | ✔ | ✔ | | | | | | |
+| certificate.cancel | ✔ | | | | | | | |
+| attendance.report | ✔ | | | | ✔ | | | |
+| exam.manage | ✔ | | | | | | | |
+| expense.manage | ✔ | | ✔ | | | | | |
+| portal.view | | | | | | | ✔ | ✔ |
 
-কোড: `src/server/auth/permissions.ts` (টেস্ট: `permissions.test.ts`)। `super.manage` শুধু SUPER_ADMIN-এর। SUPER_ADMIN স্কুলের ভেতরের ডেটায় সরাসরি হাত দেবে না, শুধু লগইন সামলাবে (T6.15: `/super/schools/[id]/users`, অডিট লগে "প্ল্যাটফর্ম", অ্যাডমিনের বেলে জানানো); "স্কুল হিসেবে প্রবেশ" (T6.17) করা যায় — প্রবেশ শুধু প্ল্যাটফর্ম-লগে, তখনকার বদল সেই অ্যাডমিনের নামে।
+L = লাইব্রেরিয়ান (T16.0): স্টাফ, কিন্তু শিক্ষার্থীর প্রোফাইল, ফি, নম্বর, হাজিরা দেখেন না; `library.manage`-এ বই দেওয়ার জন্য সীমিত খোঁজ (Student ID, নাম, শ্রেণি-সেকশন, রোল, ছবি; স্টাফের নাম-পদবি)। অফিস স্টাফকে লাইব্রেরি দিতে চাইলে তাঁর লগইনে বাড়তি ভূমিকা "লাইব্রেরিয়ান"। কোড: `src/server/auth/permissions.ts` (টেস্ট: `permissions.test.ts`)। `super.manage` শুধু SUPER_ADMIN-এর। SUPER_ADMIN স্কুলের ভেতরের ডেটায় সরাসরি হাত দেবে না, শুধু লগইন সামলাবে (T6.15: `/super/schools/[id]/users`, অডিট লগে "প্ল্যাটফর্ম", অ্যাডমিনের বেলে জানানো); "স্কুল হিসেবে প্রবেশ" (T6.17) করা যায় — প্রবেশ শুধু প্ল্যাটফর্ম-লগে, তখনকার বদল সেই অ্যাডমিনের নামে।

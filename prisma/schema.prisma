@@ -22,6 +22,7 @@ enum Role {
   ACCOUNTANT
   TEACHER
   CLASS_TEACHER
+  LIBRARIAN // T16.0: runs the library (books, cards, lending); no student profiles, fees or marks
   STUDENT
   GUARDIAN
 }

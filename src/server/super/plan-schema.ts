@@ -14,6 +14,7 @@ export const PLAN_FEATURES = [
   "certificates",
   "admission", // online admission (T6.9)
   "lessonplan", // class plans and homework (T15)
+  "library", // books, library cards, lending (T16)
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 

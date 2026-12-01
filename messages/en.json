@@ -57,6 +57,7 @@
     "ACCOUNTANT": "Accountant",
     "TEACHER": "Teacher",
     "CLASS_TEACHER": "Class teacher",
+    "LIBRARIAN": "Librarian",
     "STUDENT": "Student",
     "GUARDIAN": "Guardian"
   },
@@ -105,7 +106,8 @@
       "help": "Help",
       "superHelp": "Help requests",
       "lessonPlans": "Lesson plans",
-      "homework": "Homework"
+      "homework": "Homework",
+      "library": "Library"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -246,7 +248,8 @@
       "routine": "Class routine",
       "certificates": "Certificates and ID cards",
       "admission": "Online admission",
-      "lessonplan": "Class plans and homework"
+      "lessonplan": "Class plans and homework",
+      "library": "Library"
     }
   },
   "schools": {
@@ -1695,14 +1698,16 @@
       "OFFICE_STAFF": "Office",
       "ACCOUNTANT": "Accountant",
       "TEACHER": "Teacher",
-      "CLASS_TEACHER": "Class teacher"
+      "CLASS_TEACHER": "Class teacher",
+      "LIBRARIAN": "Librarian"
     },
     "roleHints": {
       "ADMIN": "Everything: settings, staff, fee setup, publishing results",
       "OFFICE_STAFF": "Admissions, student and guardian details, ID cards",
       "ACCOUNTANT": "Collecting fees, expenses, income reports",
       "TEACHER": "Attendance and marks for their own classes",
-      "CLASS_TEACHER": "Their section's attendance, reviewing results"
+      "CLASS_TEACHER": "Their section's attendance, reviewing results",
+      "LIBRARIAN": "Books, library cards, lending; does not see student profiles, fees or marks"
     }
   },
   "staffErrors": {
@@ -1734,6 +1739,7 @@
       "all": "Everyone",
       "admin": "Admins",
       "staff": "Staff",
+      "librarian": "Librarians",
       "student": "Students",
       "guardian": "Guardians"
     },
@@ -4519,7 +4525,8 @@
       "routine": "Class routine",
       "certificates": "Certificates and ID cards",
       "admission": "Online admission",
-      "lessonplan": "Class plans and homework"
+      "lessonplan": "Class plans and homework",
+      "library": "Library"
     },
     "portalOffTitle": "The portal isn't on",
     "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
@@ -5973,7 +5980,7 @@
     "step1": "Download the sample and open it in Excel/Google Sheets; one person per line.",
     "step2": "name_en, designation and phone are needed; name_bn, email, joining_date (e.g. 2015-01-10 or 10/01/2015), qualification and index_no (MPO index) are optional.",
     "stepProfile": "Profile columns can be added too (optional): father_name, mother_name, date_of_birth, gender (male/female), blood_group (e.g. B+), employment_type (permanent/temporary/part-time/guest), first_joining_date; for teachers mpo_date, ntrca_reg_no, ntrca_year. No NID, TIN or bank account from a file — type those on the profile.",
-    "step3": "roles makes a login: teacher, class teacher, office staff, accountant (several: separate with ;). Empty = no login (give one later from the profile). The admin role can't come from a file.",
+    "step3": "roles makes a login: teacher, class teacher, office staff, accountant, librarian (several: separate with ;). Empty = no login (give one later from the profile). The admin role can't come from a file.",
     "step4": "Save as \"CSV UTF-8\" (at most {max, number} lines at a time). A line whose mobile number is already a staff member is skipped; nothing is changed.",
     "save": "Add {n, number}",
     "added": "{n, number} added.",
@@ -5997,7 +6004,7 @@
       "header": "The header line lacks these columns: {missing}",
       "tooMany": "At most {max, number} lines at a time.",
       "tooBig": "The file is too big.",
-      "role": "Role not understood (teacher, class teacher, office staff, accountant).",
+      "role": "Role not understood (teacher, class teacher, office staff, accountant, librarian).",
       "adminRole": "The admin role can't come from a file — give it on the staff profile.",
       "dupPhone": "This mobile number is on line {line, number} too.",
       "dupEmail": "This e-mail is on line {line, number} too.",
@@ -8460,6 +8467,22 @@
         "notFound": "Homework not found.",
         "cancelled": "A cancelled homework has no tally."
       }
+    }
+  },
+  "library": {
+    "title": "Library",
+    "hint": "Find a member before lending: a student's Student ID or name, or a staff member's name. Books, cards and lending come next.",
+    "dashboard": "Library — {students, number} students and {staff, number} staff can borrow",
+    "lookup": {
+      "label": "Find a member",
+      "placeholder": "Student ID or name",
+      "search": "Search",
+      "start": "Type at least {n, number} characters to search.",
+      "none": "Nobody found.",
+      "students": "Students ({n, number})",
+      "staff": "Staff ({n, number})",
+      "classLine": "{cls} {section}, roll {roll, number}",
+      "noClass": "No class this year"
     }
   }
 }
