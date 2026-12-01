@@ -18,12 +18,12 @@ export type LibrarySettings = {
   cardFee: string; lostCardFee: string;
   studentLimit: number; classLimits: Record<string, number>; staffLimit: number;
   studentLoanDays: number; staffLoanDays: number; finePerDay: string; staffFinePerDay: string;
-  overdueBlocks: boolean;
+  overdueBlocks: boolean; tcBlocks: boolean;
 };
 
 export const LIBRARY_DEFAULTS: LibrarySettings = {
   cardMode: "SEPARATE", validity: "SESSION", validityMonths: 12, cardFee: "0.00", lostCardFee: "0.00",
-  studentLimit: 2, classLimits: {}, staffLimit: 5, studentLoanDays: 14, staffLoanDays: 30, finePerDay: "0.00", staffFinePerDay: "0.00", overdueBlocks: true,
+  studentLimit: 2, classLimits: {}, staffLimit: 5, studentLoanDays: 14, staffLoanDays: 30, finePerDay: "0.00", staffFinePerDay: "0.00", overdueBlocks: true, tcBlocks: false,
 };
 
 export type LibrarySettingsField = keyof LibrarySettings | `class:${number}`;
@@ -49,7 +49,7 @@ export function parseLibrarySettings(get: (k: string) => string | null, classIds
   if (!CARD_VALIDITY.includes(validity)) return { ok: false, error: "validity" };
   const validityMonths = int(get("validityMonths"), 1, 60);
   if (validityMonths === null) return { ok: false, error: "validityMonths" };
-  const out: Partial<LibrarySettings> = { cardMode, validity, validityMonths, overdueBlocks: get("overdueBlocks") === "on" };
+  const out: Partial<LibrarySettings> = { cardMode, validity, validityMonths, overdueBlocks: get("overdueBlocks") === "on", tcBlocks: get("tcBlocks") === "on" };
   for (const k of ["cardFee", "lostCardFee", "finePerDay", "staffFinePerDay"] as const) {
     const v = money(get(k));
     if (v === null) return { ok: false, error: k };
@@ -72,7 +72,7 @@ export function parseLibrarySettings(get: (k: string) => string | null, classIds
 }
 
 /** The stored row (Decimals, Json) → settings; missing row → the defaults. */
-export function settingsFromRow(row: null | { cardMode: string; validity: string; validityMonths: number; cardFee: { toFixed(n: number): string }; lostCardFee: { toFixed(n: number): string }; studentLimit: number; classLimits: unknown; staffLimit: number; studentLoanDays: number; staffLoanDays: number; finePerDay: { toFixed(n: number): string }; staffFinePerDay: { toFixed(n: number): string }; overdueBlocks: boolean }): LibrarySettings {
+export function settingsFromRow(row: null | { cardMode: string; validity: string; validityMonths: number; cardFee: { toFixed(n: number): string }; lostCardFee: { toFixed(n: number): string }; studentLimit: number; classLimits: unknown; staffLimit: number; studentLoanDays: number; staffLoanDays: number; finePerDay: { toFixed(n: number): string }; staffFinePerDay: { toFixed(n: number): string }; overdueBlocks: boolean; tcBlocks: boolean }): LibrarySettings {
   if (!row) return LIBRARY_DEFAULTS;
   const limits: Record<string, number> = {};
   if (row.classLimits && typeof row.classLimits === "object") {
@@ -83,7 +83,7 @@ export function settingsFromRow(row: null | { cardMode: string; validity: string
     validity: (CARD_VALIDITY as readonly string[]).includes(row.validity) ? (row.validity as CardValidity) : "SESSION",
     validityMonths: row.validityMonths, cardFee: row.cardFee.toFixed(2), lostCardFee: row.lostCardFee.toFixed(2),
     studentLimit: row.studentLimit, classLimits: limits, staffLimit: row.staffLimit, studentLoanDays: row.studentLoanDays, staffLoanDays: row.staffLoanDays,
-    finePerDay: row.finePerDay.toFixed(2), staffFinePerDay: row.staffFinePerDay.toFixed(2), overdueBlocks: row.overdueBlocks,
+    finePerDay: row.finePerDay.toFixed(2), staffFinePerDay: row.staffFinePerDay.toFixed(2), overdueBlocks: row.overdueBlocks, tcBlocks: row.tcBlocks,
   };
 }
 
@@ -164,4 +164,46 @@ export function lendCheck(c: LendCheck): { ok: true; warnings: "overdue"[] } | {
   if (c.late > 0 && c.overdueBlocks) reasons.push("overdue");
   if (reasons.length) return { ok: false, reasons };
   return { ok: true, warnings: c.late > 0 ? ["overdue"] : [] };
+}
+
+// ── T16.6 reminders (the daily bell job) ───────────────────────────────
+
+/** A book due within this many days gets a reminder (once per loan). */
+export const DUE_SOON_DAYS = 2;
+/** A card ending within this many days gets a reminder (once per card and end date). */
+export const CARD_ENDING_DAYS = 15;
+/** A late book is reminded on its first late day, then once a week. */
+export const LATE_EVERY_DAYS = 7;
+
+export type ReminderLoan = { id: number; dueOn: string };
+export type ReminderCard = { id: number; expiresOn: string };
+export type LibraryReminder =
+  | { kind: "library.dueSoon"; loanId: number; days: number; refKey: string }
+  | { kind: "library.late"; loanId: number; days: number; refKey: string }
+  | { kind: "library.cardEnding"; cardId: number; days: number; refKey: string };
+
+/** Days from `from` to `to` (negative when `to` is earlier). */
+const daysBetween = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / 86_400_000);
+
+/**
+ * What the bell says today about these open loans and ACTIVE cards. The refKeys make each reminder
+ * reach a person once, so the job may run twice a day or skip a day: a book due in 2 days, 1 or
+ * today gets one "due soon"; a late book one "late" per week of lateness (day 1, 8, 15 …); a card
+ * one "ending" per end date (renewed → a new end → a new reminder later). Already ended: nothing.
+ */
+export function libraryReminders(loans: readonly ReminderLoan[], cards: readonly ReminderCard[], today: string): LibraryReminder[] {
+  const out: LibraryReminder[] = [];
+  for (const l of loans) {
+    const left = daysBetween(today, l.dueOn);
+    if (left >= 0 && left <= DUE_SOON_DAYS) out.push({ kind: "library.dueSoon", loanId: l.id, days: left, refKey: `lib-due:${l.id}` });
+    else if (left < 0) {
+      const late = -left;
+      out.push({ kind: "library.late", loanId: l.id, days: late, refKey: `lib-late:${l.id}:${Math.floor((late - 1) / LATE_EVERY_DAYS)}` });
+    }
+  }
+  for (const c of cards) {
+    const left = daysBetween(today, c.expiresOn);
+    if (left >= 0 && left <= CARD_ENDING_DAYS) out.push({ kind: "library.cardEnding", cardId: c.id, days: left, refKey: `lib-card:${c.id}:${c.expiresOn}` });
+  }
+  return out;
 }

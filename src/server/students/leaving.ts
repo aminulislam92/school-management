@@ -12,6 +12,9 @@
 // T13.3: leaving with a TC also writes the transfer certificate to the register (in the same
 // transaction: both or neither) — what it says is kept as it was, and its QR checks it.
 // Taking a TC back cancels that certificate.
+// T16.6 library: books still out are written into the audit entry (the TC page warns about them);
+// when the school's library rule says so (tcBlocks) they stop the TC ("form": "libraryBooks:<n>").
+// The library card is cancelled in the same transaction; undo makes it ACTIVE again.
 import "server-only";
 import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
@@ -19,6 +22,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { studentDues } from "@/server/fees/student-fees";
 import { studentLimit } from "./admission";
 import { markCancelled, writeCertificate } from "@/server/certificates/register";
+import { cancelCardForTc, restoreCardAfterUndo, tcLibraryCheck } from "@/server/library/leaving";
 import type { TcInput } from "./leaving-schema";
 
 export type LeavingResult = { ok: true; certificateId?: number } | { ok: false; errors: Record<string, string> };
@@ -47,6 +51,8 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
   const dues = await studentDues(sdb, studentId);
   const owes = dues.due !== "0.00";
   if (owes && !input.duesOk) return fail("dues", "dues");
+  const library = await tcLibraryCheck(sdb, studentId);
+  if (library.blocks) return fail("form", `libraryBooks:${library.books.length}`);
   const e = await latestEnrollment(sdb, studentId);
 
   return sdb.$transaction(async (tx) => {
@@ -54,12 +60,15 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
     if (e?.status === "ACTIVE") await tx.enrollment.update({ where: { id: e.id }, data: { status: "LEFT" } });
     // Logs out every device the student is logged in on.
     if (s.userId) await tx.user.update({ where: { id: s.userId }, data: { sessionVersion: { increment: 1 } } });
+    const card = await cancelCardForTc(tx, studentId);
     await audit(tx, {
       schoolId, userId: actorId, action: "TC", entity: "Student", entityId: studentId,
       before: { status: "ACTIVE" },
       after: {
         status: "LEFT", kind: input.kind, leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}),
         ...(owes ? { duesAtTc: dues.due, duesMonths: dues.months.map((m) => m.title).join(", ") } : {}),
+        ...(card ? { libraryCardCancelled: card } : {}),
+        ...(library.books.length ? { libraryBooksOut: library.books.map((b) => `${b.accessionNo} ${b.title}`).join("; ").slice(0, 500) } : {}),
       },
     });
     if (input.kind !== "TC") return { ok: true as const }; // a dropout or "other" gets no certificate
@@ -102,10 +111,11 @@ export async function undoTc(sdb: SchoolDb, schoolId: number, studentId: number,
     await tx.student.update({ where: { id: studentId }, data: { status: "ACTIVE", leftAt: null, leftReason: null, leftKind: null } });
     if (reopen) await tx.enrollment.update({ where: { id: e.id }, data: { status: "ACTIVE" } });
     if (tc) await markCancelled(tx, schoolId, tc, "টিসি ফিরিয়ে নেওয়া হয়েছে (আবার পড়ছে)", actorId, now);
+    const card = await restoreCardAfterUndo(tx, studentId);
     await audit(tx, {
       schoolId, userId: actorId, action: "TC_UNDO", entity: "Student", entityId: studentId,
       before: { status: "LEFT", kind: s.leftKind, leftOn: s.leftAt ? ymdOf(s.leftAt) : null, reason: s.leftReason },
-      after: { status: "ACTIVE" },
+      after: { status: "ACTIVE", ...(card ? { libraryCardRestored: card } : {}) },
     });
   });
   return { ok: true };

@@ -31,6 +31,10 @@ export const NOTIFICATION_KINDS = {
   "lessonPlan.reviewed": "own",
   "lessonPlan.week": "notice", // T15.4: families, the week's plans are out
   "homework.assigned": "notice", // T15.7: families, new homework
+  // T16.6: the library (a child's or a staff member's own books and card)
+  "library.dueSoon": "own",
+  "library.late": "own",
+  "library.cardEnding": "own",
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

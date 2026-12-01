@@ -107,6 +107,11 @@ async function Home() {
             {t("homeworkLink")}<ChevronRight className="size-4" />
           </Link>
         )}
+        {p.features.has("library") && (
+          <Link href="/portal/library" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-library">
+            {t("libraryLink")}<ChevronRight className="size-4" />
+          </Link>
+        )}
         <Link href="/portal/profile" className="flex items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/50" id="to-profile">
           {t("profileLink")}<ChevronRight className="size-4" />
         </Link>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { borrowLimit, cardExpiry, cardState, dueDateFor, fineFor, lateDaysOn, lendCheck, renewDue, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
+import { borrowLimit, cardExpiry, cardState, dueDateFor, fineFor, lateDaysOn, lendCheck, libraryReminders, renewDue, formatCardNumber, LIBRARY_DEFAULTS, parseLibrarySettings, settingsFromRow } from "./library";
 
 const form = (o: Record<string, string> = {}) => (k: string) =>
   ({ cardMode: "SEPARATE", validity: "SESSION", validityMonths: "12", cardFee: "২০", lostCardFee: "50", studentLimit: "2", staffLimit: "5", studentLoanDays: "14", staffLoanDays: "30", finePerDay: "1", staffFinePerDay: "0", overdueBlocks: "on", ...o })[k] ?? null;
@@ -8,9 +8,10 @@ describe("library rules (T16.2)", () => {
   it("the settings form: money as Decimal text, Bangla digits, class limits only where written", () => {
     expect(parseLibrarySettings(form({ "class:9": "৩", "class:10": "" }), [9, 10])).toEqual({
       ok: true,
-      value: { cardMode: "SEPARATE", validity: "SESSION", validityMonths: 12, cardFee: "20.00", lostCardFee: "50.00", studentLimit: 2, classLimits: { "9": 3 }, staffLimit: 5, studentLoanDays: 14, staffLoanDays: 30, finePerDay: "1.00", staffFinePerDay: "0.00", overdueBlocks: true },
+      value: { cardMode: "SEPARATE", validity: "SESSION", validityMonths: 12, cardFee: "20.00", lostCardFee: "50.00", studentLimit: 2, classLimits: { "9": 3 }, staffLimit: 5, studentLoanDays: 14, staffLoanDays: 30, finePerDay: "1.00", staffFinePerDay: "0.00", overdueBlocks: true, tcBlocks: false },
     });
     expect(parseLibrarySettings(form({ overdueBlocks: "" }), [])).toMatchObject({ ok: true, value: { overdueBlocks: false } });
+    expect(parseLibrarySettings(form({ tcBlocks: "on" }), [])).toMatchObject({ ok: true, value: { tcBlocks: true } });
     expect(parseLibrarySettings(form({ cardFee: "" }), [])).toMatchObject({ ok: true, value: { cardFee: "0.00" } });
     expect(parseLibrarySettings(form({ cardMode: "X" }), [])).toEqual({ ok: false, error: "cardMode" });
     expect(parseLibrarySettings(form({ validityMonths: "0" }), [])).toEqual({ ok: false, error: "validityMonths" });
@@ -69,5 +70,27 @@ describe("lending (T16.5)", () => {
     expect(lendCheck({ ...ok, late: 1 })).toEqual({ ok: false, reasons: ["overdue"] });
     expect(lendCheck({ ...ok, late: 1, overdueBlocks: false })).toEqual({ ok: true, warnings: ["overdue"] });
     expect(lendCheck({ ...ok, limit: 0, out: 0 })).toEqual({ ok: false, reasons: ["limit"] });
+  });
+});
+
+describe("library reminders (T16.6)", () => {
+  const today = "2026-12-10";
+  it("a book due in 2 days, 1 or today: one 'due soon' per loan; further away: nothing", () => {
+    const r = libraryReminders([{ id: 1, dueOn: "2026-12-12" }, { id: 2, dueOn: "2026-12-10" }, { id: 3, dueOn: "2026-12-13" }], [], today);
+    expect(r).toEqual([
+      { kind: "library.dueSoon", loanId: 1, days: 2, refKey: "lib-due:1" },
+      { kind: "library.dueSoon", loanId: 2, days: 0, refKey: "lib-due:2" },
+    ]);
+  });
+  it("a late book: on its first late day, then a new key each week", () => {
+    const at = (due: string) => libraryReminders([{ id: 7, dueOn: due }], [], today)[0];
+    expect(at("2026-12-09")).toEqual({ kind: "library.late", loanId: 7, days: 1, refKey: "lib-late:7:0" });
+    expect(at("2026-12-03").refKey).toBe("lib-late:7:0"); // 7 days late: same week
+    expect(at("2026-12-02")).toMatchObject({ days: 8, refKey: "lib-late:7:1" });
+  });
+  it("a card ending within 15 days, keyed by its end (a renewal reminds again later)", () => {
+    expect(libraryReminders([], [{ id: 4, expiresOn: "2026-12-25" }, { id: 5, expiresOn: "2026-12-26" }, { id: 6, expiresOn: "2026-12-09" }], today)).toEqual([
+      { kind: "library.cardEnding", cardId: 4, days: 15, refKey: "lib-card:4:2026-12-25" },
+    ]);
   });
 });

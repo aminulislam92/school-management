@@ -32,7 +32,7 @@ async function Settings() {
   const saved: Record<string, string> = {
     cardMode: s.cardMode, validity: s.validity, validityMonths: String(s.validityMonths), cardFee: s.cardFee, lostCardFee: s.lostCardFee,
     finePerDay: s.finePerDay, staffFinePerDay: s.staffFinePerDay, studentLimit: String(s.studentLimit), staffLimit: String(s.staffLimit),
-    studentLoanDays: String(s.studentLoanDays), staffLoanDays: String(s.staffLoanDays), overdueBlocks: s.overdueBlocks ? "on" : "",
+    studentLoanDays: String(s.studentLoanDays), staffLoanDays: String(s.staffLoanDays), overdueBlocks: s.overdueBlocks ? "on" : "", tcBlocks: s.tcBlocks ? "on" : "",
     ...Object.fromEntries(Object.entries(s.classLimits).map(([id, n]) => [`class:${id}`, String(n)])),
   };
 
@@ -59,6 +59,7 @@ async function Settings() {
               <dt className="text-muted-foreground">{t("fields.finePerDay")}</dt><dd>{taka(s.finePerDay)}</dd>
               <dt className="text-muted-foreground">{t("fields.staffFinePerDay")}</dt><dd>{taka(s.staffFinePerDay)}</dd>
               <dt className="text-muted-foreground">{t("fields.overdueBlocks")}</dt><dd>{s.overdueBlocks ? t("yes") : t("no")}</dd>
+              <dt className="text-muted-foreground">{t("fields.tcBlocks")}</dt><dd>{s.tcBlocks ? t("yes") : t("no")}</dd>
               {classes.filter((c) => String(c.id) in s.classLimits).map((c) => (
                 <div key={c.id} className="contents"><dt className="text-muted-foreground">{t("classLimit", { cls: name(c) })}</dt><dd>{format.number(s.classLimits[String(c.id)])}</dd></div>
               ))}

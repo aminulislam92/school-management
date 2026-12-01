@@ -1487,7 +1487,8 @@
       "status": "Set the student to “left”; they no longer show in the normal list (the status filter still finds them).",
       "seat": "Free their seat in the section; this year's roll number stays theirs.",
       "login": "Stop the student's login and log out any phone that is still logged in.",
-      "kept": "Delete nothing: details, attendance, fees and results all stay. If it's a mistake, undo it from the profile."
+      "kept": "Delete nothing: details, attendance, fees and results all stay. If it's a mistake, undo it from the profile.",
+      "libraryCard": "A library card is cancelled by itself (taking the TC back makes it active again)."
     },
     "leftOn": "Date of leaving",
     "reason": "Reason",
@@ -1522,7 +1523,13 @@
     },
     "conduct": "Conduct (printed on the certificate)",
     "conductHint": "good",
-    "certificateNote": "Saving puts the transfer certificate in the register with a number; print it from the profile (it carries a QR to check it)."
+    "certificateNote": "Saving puts the transfer certificate in the register with a number; print it from the profile (it carries a QR to check it).",
+    "library": {
+      "title": "{n, plural, one {# library book} other {# library books}} not returned yet",
+      "due": "due {date}",
+      "blocks": "The school's rule: no TC while library books are out. Take the books back at the library first.",
+      "warn": "The TC can still be given; the books are written into the log and can be returned to the library later."
+    }
   },
   "tcErrors": {
     "leftOn": "Enter a valid date.",
@@ -1536,7 +1543,8 @@
     "planLimit": "The plan's limit ({n, number} students) is full. Contact us to upgrade.",
     "dues": "Fees are unpaid. Take the payment first, or tick the box above to give the TC anyway.",
     "kind": "Choose how they leave.",
-    "conduct": "Keep the conduct under 60 characters."
+    "conduct": "Keep the conduct under 60 characters.",
+    "libraryBooks": "{n, plural, one {# library book is} other {# library books are}} still out. The school's rule: take them back first."
   },
   "studentExport": {
     "sheet": "Students",
@@ -3958,6 +3966,31 @@
       "past": "Past due",
       "handedIn": "Handed in ✓",
       "notHandedIn": "Not handed in"
+    },
+    "libraryLink": "Library",
+    "library": {
+      "title": "Library",
+      "cardTitle": "Library card",
+      "noCard": "No library card has been given yet. Ask the librarian.",
+      "cardNumber": "Card number",
+      "validTill": "Valid till",
+      "cardLeft": "{n, plural, =0 {ends today} one {# day left} other {# days left}}",
+      "cardStates": {
+        "EXPIRED": "Expired — renew it",
+        "LOST": "Lost",
+        "CANCELLED": "Cancelled",
+        "REPLACED": "Replaced"
+      },
+      "outTitle": "Books with them ({n, number})",
+      "noBooks": "No books borrowed now.",
+      "dueIn": "{n, plural, =0 {due today} =1 {due tomorrow} other {# days left}}",
+      "late": "{n, plural, one {# day late} other {# days late}}",
+      "taken": "Taken: {date}",
+      "due": "Due: {date}",
+      "fineSoFar": "Late fine if returned today: {amount}",
+      "returnedTitle": "Recently returned",
+      "returnedOn": "Returned: {date}",
+      "wasLate": "{n, plural, one {# day late} other {# days late}}"
     }
   },
   "portalResults": {
@@ -7985,6 +8018,11 @@
       },
       "homework": {
         "assigned": "New homework ({subject}): {title}"
+      },
+      "library": {
+        "dueSoon": "{who, select, child {{name}: } other {}}“{title}” is due back at the library {days, plural, =0 {today} =1 {tomorrow} other {within # days}}.",
+        "late": "{who, select, child {{name}: } other {}}“{title}” is overdue ({days, plural, one {# day} other {# days}} late). Please return it soon.",
+        "cardEnding": "{who, select, child {{name}'s} other {Your}} library card {card} {days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}. Ask the library to renew it."
       }
     },
     "work": {
@@ -8649,7 +8687,8 @@
       "staffLimit": "Books at a time — staff",
       "studentLoanDays": "Loan period — students",
       "staffLoanDays": "Loan period — staff",
-      "overdueBlocks": "Someone with a late book gets no new book (unticked: only a warning)"
+      "overdueBlocks": "Someone with a late book gets no new book (unticked: only a warning)",
+      "tcBlocks": "A student with a library book still out gets no TC (unticked: only a warning)"
     },
     "cardModes": {
       "SEPARATE": "A separate library card",

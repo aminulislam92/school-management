@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, HandCoins, TriangleAlert } from "lucide-react";
+import { ArrowLeft, BookX, HandCoins, TriangleAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { studentDues } from "@/server/fees/student-fees";
+import { tcLibraryCheck } from "@/server/library/leaving";
 import { issueTcAction } from "@/server/students/leaving-actions";
 import { getStudentProfile } from "@/server/students/profile";
 import { TcForm } from "./tc-form";
@@ -43,6 +44,7 @@ async function Tc({ params }: { params: Params }) {
   const now = p.enrollments.find((e) => e.isCurrent) ?? p.enrollments[0];
   const dues = await studentDues(sdb, p.id);
   const owes = dues.due !== "0.00";
+  const library = await tcLibraryCheck(sdb, p.id); // T16.6: books still out
   const money = (m: string) => `৳${format.number(Number(m), { maximumFractionDigits: 2 })}`;
 
   return (
@@ -86,6 +88,22 @@ async function Tc({ params }: { params: Params }) {
                 )}
               </div>
             )}
+            {library.books.length > 0 && (
+              <div id="tc-library" role="alert" className={`space-y-2 rounded-md border p-3 text-sm ${library.blocks ? "border-destructive/50 bg-destructive/5" : "border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100"}`}>
+                <p className="flex items-center gap-2 font-medium">
+                  <BookX className="size-4" />
+                  {t("library.title", { n: library.books.length })}
+                </p>
+                <ul className="list-disc pl-5">
+                  {library.books.map((b) => (
+                    <li key={b.accessionNo}>
+                      <span className="font-mono">{b.accessionNo}</span> · {b.title} · {t("library.due", { date: format.dateTime(new Date(`${b.dueOn}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) })}
+                    </li>
+                  ))}
+                </ul>
+                <p>{library.blocks ? t("library.blocks") : t("library.warn")}</p>
+              </div>
+            )}
             <div className="rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
               <p className="font-medium">{t("whatHappens")}</p>
               <ul className="mt-1 list-disc pl-5">
@@ -93,6 +111,7 @@ async function Tc({ params }: { params: Params }) {
                 <li>{t("effects.seat")}</li>
                 <li>{t("effects.login")}</li>
                 <li>{t("effects.kept")}</li>
+                <li>{t("effects.libraryCard")}</li>
               </ul>
             </div>
             <TcForm studentId={p.id} today={toDhakaYmd(new Date())} action={issueTcAction.bind(null, p.id)} dues={owes ? money(dues.due) : null} />
