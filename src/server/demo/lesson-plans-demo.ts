@@ -18,6 +18,7 @@ const FIELDS = {
 };
 
 type Status = "DRAFT" | "SUBMITTED" | "PUBLISHED";
+type Board = Awaited<ReturnType<typeof weekBoard>>;
 
 export async function fillLessonPlansDemo(schoolId: number, today: string) {
   const sdb = forSchool(schoolId);
@@ -32,7 +33,7 @@ export async function fillLessonPlansDemo(schoolId: number, today: string) {
   let checks = 0;
 
   const staffIds = new Set<number>();
-  const boards = [];
+  const boards: Board[] = [];
   for (const w of weeks) {
     const b = await weekBoard(sdb, writer, w);
     b.rows.forEach((r) => staffIds.add(r.staffId));
@@ -41,7 +42,7 @@ export async function fillLessonPlansDemo(schoolId: number, today: string) {
   const userOf = new Map((await sdb.staff.findMany({ where: { id: { in: [...staffIds] } }, select: { id: true, userId: true } })).map((s) => [s.id, s.userId]));
   const now = new Date();
 
-  const make = async (r: (typeof boards)[number]["rows"][number], i: number, date: string, status: Status, taught: string | null, n: number) => {
+  const make = async (r: Board["rows"][number], i: number, date: string, status: Status, taught: string | null, n: number) => {
     const exists = await sdb.lessonPlan.findFirst({ where: { sectionId: r.sectionId, subjectId: r.subjectId, kind: settings.mode, date: dateOnly(date) }, select: { id: true } });
     if (exists) return;
     const handed = status !== "DRAFT";
