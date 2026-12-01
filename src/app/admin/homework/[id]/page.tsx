@@ -1,20 +1,20 @@
 // /admin/homework/[id] — one homework (T15.7): change it, its file (a PDF or a picture, private),
-// take it back. Only someone who may plan its section and subject (a teacher: their own).
+// take it back; who handed it in (T15.8). Only someone who may plan its section and subject (a teacher: their own).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
-import { CancelHomework, HomeworkFile, HomeworkForm } from "@/components/homework/homework-forms";
+import { CancelHomework, HomeworkChecks, HomeworkFile, HomeworkForm } from "@/components/homework/homework-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { getHomework } from "@/server/lessons/homework";
-import { cancelHomeworkAction, removeHomeworkFileAction, saveHomeworkAction } from "@/server/lessons/homework-actions";
+import { getHomework, homeworkRoster } from "@/server/lessons/homework";
+import { cancelHomeworkAction, removeHomeworkFileAction, saveHomeworkAction, saveHomeworkChecksAction } from "@/server/lessons/homework-actions";
 import { signedFileUrl } from "@/server/storage/signed-url";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -41,6 +41,8 @@ async function One({ params, searchParams }: { params: Promise<{ id: string }>; 
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn ? x.nameBn || x.nameEn : x.nameEn);
   const isNew = (await searchParams).new === "1";
   const active = h.status === "ACTIVE";
+  const roster = active ? await homeworkRoster(sdb, h) : [];
+  const ticked = roster.filter((r) => r.done !== null).length;
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -65,6 +67,24 @@ async function One({ params, searchParams }: { params: Promise<{ id: string }>; 
             <CardHeader><CardTitle className="text-base">{t("fileTitle")}</CardTitle></CardHeader>
             <CardContent>
               <HomeworkFile homeworkId={h.id} url={h.fileKey ? signedFileUrl(h.fileKey) : null} remove={removeHomeworkFileAction.bind(null, h.id)} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t("checks.title")}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {ticked ? t("checks.summary", { done: roster.filter((r) => r.done).length, of: roster.length }) : t("checks.hint")}
+              </p>
+            </CardHeader>
+            <CardContent>
+              {roster.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("checks.noStudents")}</p>
+              ) : (
+                <HomeworkChecks
+                  action={saveHomeworkChecksAction.bind(null, h.id)}
+                  roster={roster.map((r) => ({ enrollmentId: r.enrollmentId, roll: r.roll, name: bn ? r.student.nameBn : r.student.nameEn, code: r.student.studentCode, done: r.done }))}
+                />
+              )}
             </CardContent>
           </Card>
           <CancelHomework cancel={cancelHomeworkAction.bind(null, h.id)} />

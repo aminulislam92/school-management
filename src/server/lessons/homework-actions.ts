@@ -1,6 +1,6 @@
 "use server";
 
-// Homework (T15.7): give, change, take back, its file. lessonPlan.write (a teacher: their own
+// Homework (T15.7): give, change, take back, its file; T15.8 who handed it in. lessonPlan.write (a teacher: their own
 // section-subject pairs, checked again in homework.ts). Always `sdb`.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { toDhakaYmd } from "@/lib/dates";
 import { assertPermission } from "@/server/auth/dal";
 import { type HomeworkField, parseHomeworkForm } from "@/server/services/homework";
-import { cancelHomework, createHomework, getHomework, removeHomeworkFile, updateHomework } from "./homework";
+import { cancelHomework, createHomework, getHomework, removeHomeworkFile, saveHomeworkChecks, updateHomework } from "./homework";
 
 const FIELDS = ["sectionId", "subjectId", "title", "details", "dueDate"] as const;
 
@@ -56,4 +56,17 @@ export async function removeHomeworkFileAction(id: number): Promise<void> {
   const { sdb } = await getSchoolDb();
   await removeHomeworkFile(sdb, user, id);
   revalidatePath("/admin/homework", "layout");
+}
+
+export type ChecksState = { done?: { done: number; of: number }; error?: "notFound" | "cancelled"; at?: number };
+
+/** The teacher's ticks: the students ticked handed it in, the rest did not. */
+export async function saveHomeworkChecksAction(id: number, _prev: ChecksState, formData: FormData): Promise<ChecksState> {
+  const user = await assertPermission("lessonPlan.write");
+  const ids = formData.getAll("done").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const { school, sdb } = await getSchoolDb();
+  const r = await saveHomeworkChecks(sdb, school.id, user, id, ids);
+  if (!r.ok) return { error: r.error as ChecksState["error"], at: Date.now() };
+  revalidatePath("/admin/homework", "layout");
+  return { done: { done: r.done, of: r.of }, at: Date.now() };
 }

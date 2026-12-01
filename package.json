@@ -25,6 +25,7 @@
     "demo:certificates": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-certificates.ts",
     "demo:admission": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-admission.ts",
     "demo:notifications": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-notifications.ts",
+    "demo:lesson-plans": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-lesson-plans.ts",
     "e2e": "playwright test",
     "storage:check": "node --env-file=.env --import tsx scripts/storage-copy.ts check",
     "storage:copy": "node --env-file=.env --import tsx scripts/storage-copy.ts",

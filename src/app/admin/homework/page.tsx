@@ -56,6 +56,7 @@ async function List() {
                   <span className="font-medium">{h.title}</span>
                   {h.fileKey && <Paperclip className="size-3.5 text-muted-foreground" aria-label={t("hasFile")} />}
                   <span className="text-muted-foreground">{name(h.subject)} — {name(h.section.class)} {h.section.name}</span>
+                  {h.checks.length > 0 && <span className="text-xs text-muted-foreground" data-checked>{t("checks.short", { done: h.checks.filter((c) => c.done).length, of: h.checks.length })}</span>}
                   <span className="ml-auto flex items-center gap-2 text-xs">
                     {h.status === "CANCELLED" ? <Badge variant="outline">{t("cancelled")}</Badge> : <Badge variant={left < 0 ? "outline" : left <= 1 ? "default" : "secondary"}>{left < 0 ? t("past") : t("dueIn", { n: left })}</Badge>}
                     <span className="text-muted-foreground">{format.dateTime(h.dueDate, { day: "numeric", month: "short", timeZone: "UTC" })}</span>

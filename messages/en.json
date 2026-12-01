@@ -3948,7 +3948,9 @@
       "due": "Due {date}",
       "file": "Open the file",
       "dueIn": "{n, plural, =0 {due today} =1 {due tomorrow} other {{n, number} days left}}",
-      "past": "Past due"
+      "past": "Past due",
+      "handedIn": "Handed in ✓",
+      "notHandedIn": "Not handed in"
     }
   },
   "portalResults": {
@@ -8442,6 +8444,22 @@
       "notFound": "Homework not found.",
       "cancelled": "A cancelled homework can't be changed."
     },
-    "past": "Past due"
+    "past": "Past due",
+    "checks": {
+      "title": "Who handed it in",
+      "hint": "Tick those who handed it in; the rest count as not handed in. Guardians see their own child's in the portal.",
+      "summary": "{done, number} of {of, number} handed it in.",
+      "short": "handed in {done, number}/{of, number}",
+      "noStudents": "No students in this section now.",
+      "all": "Everyone handed it in",
+      "none": "Clear all ticks",
+      "notHanded": "not handed in",
+      "save": "Save",
+      "saved": "Saved: {done, number} of {of, number} handed it in.",
+      "errors": {
+        "notFound": "Homework not found.",
+        "cancelled": "A cancelled homework has no tally."
+      }
+    }
   }
 }

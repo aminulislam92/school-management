@@ -411,6 +411,7 @@ model School {
   impersonations Impersonation[]
   lessonPlans LessonPlan[]
   homework    Homework[]
+  homeworkChecks HomeworkCheck[]
 }
 
 model SchoolSetting {
@@ -956,6 +957,7 @@ model User {
   lessonPlansWritten  LessonPlan[] @relation("LessonPlanAuthor")
   lessonPlansReviewed LessonPlan[] @relation("LessonPlanReviewer")
   homeworkSet         Homework[]   @relation("HomeworkCreatedBy")
+  homeworkChecked     HomeworkCheck[] @relation("HomeworkCheckedBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1313,6 +1315,7 @@ model Enrollment {
   boardCandidate    BoardCandidate?
   resultRemarks     ResultRemark[]
   leaves            StudentLeave[]
+  homeworkChecks    HomeworkCheck[]
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -2362,8 +2365,29 @@ model Homework {
   subject    Subject         @relation(fields: [subjectId], references: [id])
   lessonPlan LessonPlan?     @relation(fields: [lessonPlanId], references: [id], onDelete: SetNull)
   createdBy  User            @relation("HomeworkCreatedBy", fields: [createdById], references: [id])
+  checks     HomeworkCheck[]
 
   @@index([schoolId, sectionId, dueDate])
+}
+
+// T15.8: the teacher's tick — did this student hand the homework in. One row per student once the
+// teacher has gone through the list (no row = not checked yet).
+model HomeworkCheck {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int
+  homeworkId   Int
+  enrollmentId Int
+  done         Boolean
+  checkedById  Int
+  updatedAt    DateTime @updatedAt
+
+  school     School     @relation(fields: [schoolId], references: [id])
+  homework   Homework   @relation(fields: [homeworkId], references: [id])
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+  checkedBy  User       @relation("HomeworkCheckedBy", fields: [checkedById], references: [id])
+
+  @@unique([homeworkId, enrollmentId])
+  @@index([schoolId, enrollmentId])
 }
 
 model AuditLog {

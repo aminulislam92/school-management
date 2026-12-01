@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { HomeworkFormState } from "@/server/lessons/homework-actions";
+import type { ChecksState, HomeworkFormState } from "@/server/lessons/homework-actions";
 import { HOMEWORK_DETAILS_MAX, HOMEWORK_TITLE_MAX } from "@/server/services/homework";
 
 type Saved = { title: string; details: string; dueDate: string };
@@ -139,6 +139,39 @@ export function CancelHomework({ cancel }: { cancel: () => Promise<void> }) {
       <span>{t("cancelSure")}</span>
       <Button type="submit" variant="destructive" size="sm" id="homework-cancel-yes">{t("cancelYes")}</Button>
       <Button type="button" variant="ghost" size="sm" onClick={() => setSure(false)}>{t("cancelNo")}</Button>
+    </form>
+  );
+}
+
+type RosterRow = { enrollmentId: number; roll: number; name: string; code: string; done: boolean | null };
+
+/** Who handed it in (T15.8): a tick per student; "all" / "none" to start; the rest did not. */
+export function HomeworkChecks({ action, roster }: { action: (p: ChecksState, f: FormData) => Promise<ChecksState>; roster: RosterRow[] }) {
+  const t = useTranslations("homework.checks");
+  const [state, formAction, pending] = useActionState(action, {});
+  const [all, setAll] = useState<boolean | null>(null); // a quick start for every box (keyed below)
+  const k = `${state.at ?? 0}-${all}`;
+  return (
+    <form action={formAction} className="space-y-3" id="homework-checks">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}>{t("all")}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAll(false)}>{t("none")}</Button>
+      </div>
+      <ul className="divide-y rounded-md border text-sm">
+        {roster.map((r) => (
+          <li key={`${r.enrollmentId}-${k}`}>
+            <label className="flex items-center gap-3 px-3 py-2">
+              <input type="checkbox" name="done" value={r.enrollmentId} defaultChecked={all ?? r.done === true} className="size-4" />
+              <span className="w-10 tabular-nums text-muted-foreground">{r.roll}</span>
+              <span className="flex-1">{r.name}</span>
+              {r.done === false && all === null && <span className="text-xs text-destructive">{t("notHanded")}</span>}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {state.error && <p role="alert" className="text-sm text-destructive">{t(`errors.${state.error}`)}</p>}
+      {state.done && <p role="status" id="homework-checks-saved" className="inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />{t("saved", { done: state.done.done, of: state.done.of })}</p>}
+      <Button type="submit" size="sm" disabled={pending} id="homework-checks-save"><Save className="size-3.5" />{t("save")}</Button>
     </form>
   );
 }

@@ -1,7 +1,8 @@
 // Homework (T15.7), always through `sdb`. Who: the same people who write class plans for the
 // section and subject (a teacher: their own this year; an admin: any taught one). Given from a
 // class plan or on its own; one private file (a PDF or a picture); never deleted (CANCELLED).
-// A new one tells the section's families (bell); cancelling takes that back.
+// A new one tells the section's families (bell); cancelling takes that back. T15.8: the teacher
+// ticks who handed it in (one row per student once checked); families see their child's.
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { DOC_MAX_BYTES, sniffDoc } from "@/server/admission/admission-docs-schema";
@@ -17,7 +18,7 @@ type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const fail = (error: string) => ({ ok: false as const, error });
 
 const listSelect = {
-  id: true, title: true, dueDate: true, status: true, fileKey: true, createdAt: true, sectionId: true, subjectId: true, lessonPlanId: true,
+  id: true, title: true, dueDate: true, status: true, fileKey: true, createdAt: true, sectionId: true, subjectId: true, lessonPlanId: true, sessionId: true,
   section: { select: { name: true, class: { select: { nameBn: true, nameEn: true } } } },
   subject: { select: { code: true, nameBn: true, nameEn: true } },
 } as const;
@@ -31,7 +32,7 @@ export async function homeworkList(sdb: SchoolDb, user: Writer, take = 100) {
     where: admin ? {} : { OR: slots.map((s) => ({ sectionId: s.sectionId, subjectId: s.subjectId })) },
     orderBy: [{ dueDate: "desc" }, { id: "desc" }],
     take,
-    select: listSelect,
+    select: { ...listSelect, checks: { select: { done: true } } },
   });
 }
 
@@ -119,10 +120,41 @@ export async function removeHomeworkFile(sdb: SchoolDb, user: Writer, id: number
 }
 
 /** A section's homework for families: given, due from two weeks ago on, soonest first. */
-export async function familyHomework(sdb: SchoolDb, sectionId: number, today: string) {
-  return sdb.homework.findMany({
+export async function familyHomework(sdb: SchoolDb, sectionId: number, today: string, enrollmentId: number | null = null) {
+  const rows = await sdb.homework.findMany({
     where: { sectionId, status: "ACTIVE", dueDate: { gte: dateOnly(portalFrom(today)) } },
     orderBy: [{ dueDate: "asc" }, { id: "asc" }],
-    select: { id: true, title: true, details: true, dueDate: true, fileKey: true, createdAt: true, subject: { select: { code: true, nameBn: true, nameEn: true } } },
+    select: {
+      id: true, title: true, details: true, dueDate: true, fileKey: true, createdAt: true, subject: { select: { code: true, nameBn: true, nameEn: true } },
+      checks: { where: { enrollmentId: enrollmentId ?? -1 }, select: { done: true } },
+    },
   });
+  // the child's own tick: true / false, or null while the teacher hasn't checked
+  return rows.map(({ checks, ...h }) => ({ ...h, handedIn: checks[0]?.done ?? null }));
+}
+
+// ── T15.8 who handed it in ──────────────────────────────────────────────
+
+/** The section's studying students (the homework's year), by roll, with the tick when checked. */
+export async function homeworkRoster(sdb: SchoolDb, h: { id: number; sectionId: number; sessionId: number }) {
+  const [students, checks] = await Promise.all([
+    sdb.enrollment.findMany({ where: { sectionId: h.sectionId, sessionId: h.sessionId, status: "ACTIVE" }, orderBy: { roll: "asc" }, select: { id: true, roll: true, student: { select: { nameBn: true, nameEn: true, studentCode: true } } } }),
+    sdb.homeworkCheck.findMany({ where: { homeworkId: h.id }, select: { enrollmentId: true, done: true } }),
+  ]);
+  const tick = new Map(checks.map((c) => [c.enrollmentId, c.done]));
+  return students.map((e) => ({ enrollmentId: e.id, roll: e.roll, student: e.student, done: tick.get(e.id) ?? null }));
+}
+
+/** Save the ticks: every studying student of the section gets a row, handed in or not. */
+export async function saveHomeworkChecks(sdb: SchoolDb, schoolId: number, user: Writer, id: number, doneIds: readonly number[]): Promise<Result<{ done: number; of: number }>> {
+  const h = await getHomework(sdb, user, id);
+  if (!h) return fail("notFound");
+  if (h.status !== "ACTIVE") return fail("cancelled");
+  const roster = await homeworkRoster(sdb, h);
+  const done = new Set(doneIds);
+  await sdb.$transaction(async (tx) => {
+    await tx.homeworkCheck.deleteMany({ where: { homeworkId: id } });
+    await tx.homeworkCheck.createMany({ data: roster.map((r) => ({ schoolId, homeworkId: id, enrollmentId: r.enrollmentId, done: done.has(r.enrollmentId), checkedById: user.id })) });
+  });
+  return { ok: true, done: roster.filter((r) => done.has(r.enrollmentId)).length, of: roster.length };
 }
