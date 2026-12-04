@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Tags } from "lucide-react";
 import { AddCopiesForm, BookForm, CopyRow } from "@/components/library/book-forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +44,7 @@ async function OneBook({ params, searchParams }: { params: Promise<{ id: string 
         <p className="text-sm text-muted-foreground">
           {t("copiesSummary", { all: b.copies.length, available: count("AVAILABLE"), onLoan: count("ON_LOAN"), lost: count("LOST"), withdrawn: count("WITHDRAWN") })}
         </p>
+        <Link href={`/admin/library/books/labels?book=${b.id}`} className={buttonVariants({ variant: "outline", size: "sm" }) + " mt-2"} id="book-labels-link"><Tags className="size-4" />{t("labels")}</Link>
         {made > 0 && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400" id="book-made">{t("made", { n: made })}</p>}
       </div>
       <Card>

@@ -2445,6 +2445,7 @@ model BookCopy {
   source      String?   @db.VarChar(10) // PURCHASE | DONATION | OTHER
   acquiredOn  DateTime? @db.Date
   notes       String?   @db.VarChar(300)
+  labelledAt  DateTime? // T16.8: its spine label was printed (null: still to print)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
