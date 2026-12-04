@@ -25,7 +25,8 @@ describe("book label HTML (T16.8)", () => {
     expect(h.match(/<svg/g)).toHaveLength(25);
   });
   it("skip leaves the first places empty; 65 a sheet without the school's name", () => {
-    const h = make(60, "65", 10);
+    expect(make(56, "65", 10).match(/class="sheet"/g)).toHaveLength(2); // 10 empty + 56 = 66: a second sheet
+    const h = make(55, "65", 10); // 10 empty + 55 = one full sheet
     expect(h.match(/class="sheet"/g)).toHaveLength(1);
     expect(h.match(/class="label empty"/g)).toHaveLength(10);
     expect(h).not.toContain("ডেমো স্কুল");
