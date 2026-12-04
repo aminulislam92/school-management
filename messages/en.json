@@ -8529,7 +8529,8 @@
       "books": "Books",
       "settings": "Rules",
       "cards": "Cards",
-      "desk": "Lending"
+      "desk": "Lending",
+      "reports": "Reports"
     },
     "card": {
       "none": "No card",
@@ -8884,5 +8885,77 @@
       "DUE": "Due"
     },
     "receipt": "receipt {no}"
+  },
+  "libraryReports": {
+    "title": "Library reports",
+    "hint": "Pick a report; the same list can be taken as Excel or PDF.",
+    "kinds": {
+      "out": "Books out",
+      "late": "Late books",
+      "popular": "Most read",
+      "lost": "Lost books",
+      "cards": "Members' cards",
+      "lostCards": "Lost / replaced cards",
+      "dues": "Dues"
+    },
+    "cols": {
+      "accession": "Accession",
+      "title": "Book",
+      "member": "Member",
+      "detail": "ID / class / designation",
+      "card": "Card",
+      "issued": "Taken",
+      "due": "Due",
+      "late": "Days late",
+      "fine": "Fine (৳)",
+      "rank": "#",
+      "author": "Author",
+      "category": "Subject",
+      "times": "Times",
+      "copies": "Copies",
+      "shelf": "Shelf",
+      "price": "Price (৳)",
+      "since": "Marked lost",
+      "lastWith": "Last borrowed by",
+      "state": "State",
+      "expires": "Valid till",
+      "replacedBy": "New card",
+      "on": "Date",
+      "note": "Note",
+      "who": "Who",
+      "description": "Description",
+      "amount": "Amount (৳)",
+      "paid": "Paid (৳)",
+      "left": "Left (৳)"
+    },
+    "states": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "LOST": "Lost",
+      "CANCELLED": "Cancelled",
+      "REPLACED": "Replaced",
+      "NONE": "No card"
+    },
+    "cardFilters": {
+      "all": "Everyone",
+      "has": "With an active card",
+      "none": "Without a card",
+      "expired": "Expired"
+    },
+    "scope": "Who",
+    "scopeAll": "All students",
+    "scopeClass": "{cls} (all sections)",
+    "scopeStaff": "Staff",
+    "cardFilter": "Card",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "period": "Lent: {from} – {to}",
+    "lateNote": "Fine: what it would be if returned today (the school's daily rate; it may be waived).",
+    "duesTotal": "Total left: {amount}",
+    "student": "Student",
+    "staff": "Staff",
+    "none": "Nothing in this report.",
+    "pageCut": "The first {n, number} are shown here ({total, number} in all); take the Excel for all of them."
   }
 }
