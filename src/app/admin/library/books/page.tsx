@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { FileUp, Plus, Search } from "lucide-react";
+import { FileUp, Plus, Search, Tags } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -45,6 +45,7 @@ async function Books({ searchParams }: { searchParams: SearchParams }) {
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/library/books/labels" className={buttonVariants({ variant: "outline", size: "sm" })} id="books-labels-link"><Tags className="size-4" />{t("labels")}</Link>
           <Link href="/admin/library/books/import" className={buttonVariants({ variant: "outline", size: "sm" })} id="books-import-link"><FileUp className="size-4" />{t("fromCsv")}</Link>
           <Link href="/admin/library/books/new" className={buttonVariants({ size: "sm" })} id="book-new"><Plus className="size-4" />{t("new")}</Link>
         </div>

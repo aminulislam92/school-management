@@ -8670,7 +8670,8 @@
         "tooMany": "Up to {max, number} lines at once.",
         "tooBig": "The file is too big."
       }
-    }
+    },
+    "labels": "Print labels"
   },
   "librarySettings": {
     "title": "Library rules",
@@ -8957,5 +8958,29 @@
     "staff": "Staff",
     "none": "Nothing in this report.",
     "pageCut": "The first {n, number} are shown here ({total, number} in all); take the Excel for all of them."
+  },
+  "bookLabels": {
+    "title": "Print book labels",
+    "titleBook": "Labels: {title}",
+    "back": "Back",
+    "hint": "Each copy's accession number and barcode, on A4 sticker sheets. The lending desk can scan the barcode.",
+    "unlabelled": "{n, plural, =0 {Every copy has its label.} one {# copy without a printed label} other {# copies without a printed label}}",
+    "copies": "Accession numbers",
+    "copiesHint": "Ranges or a list (e.g. 101-150, 160); empty: every copy (then tick \"only new\"). At most {max, number} at once.",
+    "onlyNew": "Only copies whose label hasn’t been printed yet",
+    "layout": "Sticker sheet",
+    "layouts": {
+      "l24": "24 on an A4 (70 × 37 mm)",
+      "l65": "65 small on an A4 (38.1 × 21.2 mm)"
+    },
+    "skip": "Places to leave empty at the start",
+    "skipHint": "On a half-used sheet: how many stickers are already gone.",
+    "print": "Open the PDF",
+    "printHint": "Print at 100% (actual size) with margins \"None\". Opening the PDF marks the copies labelled.",
+    "choose": "Choose the copies: give accession numbers, or tick \"only new\".",
+    "none": "No copies in this choice.",
+    "noneNew": "Every copy in this choice is already labelled.",
+    "shelf": "Shelf",
+    "noEngine": "This server can't make PDFs right now."
   }
 }
