@@ -76,6 +76,9 @@ export const PERMISSIONS = {
   "library.manage": ["ADMIN", "LIBRARIAN"],
   "library.settings": ["ADMIN"], // T16.2: card kind and validity, fees, fines, limits (fees are money: the admin's)
 
+  // T17 transport: vehicles, routes and stops, who rides (the transport fee itself is fee.setup)
+  "transport.manage": ["ADMIN", "OFFICE_STAFF"],
+
   // Communication
   "notice.manage": ["ADMIN"],
   "admission.manage": ["ADMIN", "OFFICE_STAFF"], // online admission: circulars, applications (T6.9)

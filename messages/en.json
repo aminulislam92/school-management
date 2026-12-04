@@ -107,7 +107,8 @@
       "superHelp": "Help requests",
       "lessonPlans": "Lesson plans",
       "homework": "Homework",
-      "library": "Library"
+      "library": "Library",
+      "transport": "Transport"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -249,7 +250,8 @@
       "certificates": "Certificates and ID cards",
       "admission": "Online admission",
       "lessonplan": "Class plans and homework",
-      "library": "Library"
+      "library": "Library",
+      "transport": "Transport"
     }
   },
   "schools": {
@@ -4560,7 +4562,8 @@
       "certificates": "Certificates and ID cards",
       "admission": "Online admission",
       "lessonplan": "Class plans and homework",
-      "library": "Library"
+      "library": "Library",
+      "transport": "Transport (school bus)"
     },
     "portalOffTitle": "The portal isn't on",
     "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
@@ -8982,5 +8985,103 @@
     "noneNew": "Every copy in this choice is already labelled.",
     "shelf": "Shelf",
     "noEngine": "This server can't make PDFs right now."
+  },
+  "transport": {
+    "tabs": {
+      "label": "Transport",
+      "routes": "Routes",
+      "vehicles": "Vehicles"
+    },
+    "back": "Back",
+    "save": "Save",
+    "saved": "Saved.",
+    "off": "Off",
+    "routesTitle": "Routes",
+    "routesHint": "Each route's vehicle, when it leaves in the morning and afternoon, and its stops in order.",
+    "addRoute": "New route",
+    "newRoute": "New route",
+    "noRoutes": "No routes yet. Add the vehicles first, then the routes.",
+    "routeMade": "The route is made.",
+    "noVehicle": "No vehicle yet",
+    "vehicleLine": "{number} ({seats, number} seats)",
+    "startLine": "Leaves: morning {morning}, afternoon {afternoon}",
+    "stopsCount": "{n, plural, one {# stop} other {# stops}}",
+    "noStops": "No stops yet",
+    "vehiclesTitle": "Vehicles",
+    "vehiclesHint": "The school's buses and cars: seats, driver and helper, when the papers end.",
+    "addVehicle": "New vehicle",
+    "newVehicle": "New vehicle",
+    "noVehicles": "No vehicles yet.",
+    "seatsN": "{n, plural, one {# seat} other {# seats}}",
+    "driverLine": "Driver: {name} {phone}",
+    "noDriver": "No driver yet",
+    "noRoutesForVehicle": "On no route",
+    "runsRoutes": "Runs:",
+    "papers": {
+      "expired": "Papers ended",
+      "soon": "Papers ending soon"
+    },
+    "crewTitle": "Driver and helper",
+    "papersTitle": "Papers (last valid day)",
+    "kinds": {
+      "BUS": "Bus",
+      "MINIBUS": "Minibus",
+      "MICROBUS": "Microbus",
+      "VAN": "Van",
+      "OTHER": "Other"
+    },
+    "fields": {
+      "number": "Registration number",
+      "kind": "Kind",
+      "seats": "Seats",
+      "driverName": "Driver's name",
+      "driverPhone": "Driver's phone",
+      "helperName": "Helper's name",
+      "helperPhone": "Helper's phone",
+      "fitnessUntil": "Fitness",
+      "taxTokenUntil": "Tax token",
+      "routePermitUntil": "Route permit",
+      "insuranceUntil": "Insurance",
+      "notes": "Note",
+      "vehicleActive": "In use (unticked: it can't be chosen for a route)",
+      "name": "Route name",
+      "vehicleId": "Vehicle",
+      "morningStart": "Leaves in the morning",
+      "afternoonStart": "Leaves in the afternoon",
+      "stops": "Stops (in order, one a line)",
+      "routeActive": "The route runs"
+    },
+    "hints": {
+      "number": "e.g. Dhaka Metro-Ja 11-2233",
+      "seats": "1 to {max, number}",
+      "papers": "Leave empty what you don't know. The list warns 30 days before one ends.",
+      "name": "e.g. Mirpur route",
+      "stopsPh": "Mirpur 10, 06:45, 14:10\nKazipara, 06:55, 14:00\nShewrapara, 07:05, 13:50",
+      "stops": "A line each: the stop, the morning time, the afternoon time (24-hour; leave out what you don't know). At most {max, number}. A stop keeps its place by its name."
+    },
+    "errors": {
+      "number": "Write the vehicle number (2–40 characters).",
+      "kind": "Choose the kind.",
+      "seats": "The seats aren't right.",
+      "driverName": "The driver's name: up to 100 characters.",
+      "helperName": "The helper's name: up to 100 characters.",
+      "driverPhone": "The driver's phone isn't right (11 digits from 01).",
+      "helperPhone": "The helper's phone isn't right (11 digits from 01).",
+      "fitnessUntil": "The fitness date isn't right.",
+      "taxTokenUntil": "The tax token date isn't right.",
+      "routePermitUntil": "The route permit date isn't right.",
+      "insuranceUntil": "The insurance date isn't right.",
+      "notes": "The note: up to 300 characters.",
+      "numberTaken": "A vehicle with this number is already here.",
+      "notFound": "Not found.",
+      "name": "Write the route name (2–80 characters).",
+      "nameTaken": "A route with this name is already here.",
+      "vehicleId": "That vehicle wasn't found.",
+      "morningStart": "The morning time isn't right (e.g. 06:45).",
+      "afternoonStart": "The afternoon time isn't right (e.g. 13:30).",
+      "stops": "Stops, line {n, number} isn't right: the name (up to 80), then times (e.g. 06:45).",
+      "stopTwice": "Line {n, number} has a stop already on an earlier line.",
+      "tooManyStops": "At most {n, number} stops on a route."
+    }
   }
 }

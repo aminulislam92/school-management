@@ -13,6 +13,7 @@ import {
   LifeBuoy,
   BookOpenCheck,
   LibraryBig,
+  Bus,
   NotebookPen,
   ClipboardList,
   Coins,
@@ -71,6 +72,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   lessonPlans: NotebookPen,
   homework: BookOpenCheck,
   library: LibraryBig,
+  transport: Bus,
 };
 
 // Labels are translated on the server and passed in as plain strings.

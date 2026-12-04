@@ -419,6 +419,9 @@ model School {
   libraryCards   LibraryCard[]
   libraryDues    LibraryDue[]
   bookLoans      BookLoan[]
+  vehicles       Vehicle[]
+  transportRoutes TransportRoute[]
+  routeStops     RouteStop[]
 }
 
 model SchoolSetting {
@@ -3153,4 +3156,71 @@ model Notification {
   @@unique([userId, refKey])
   @@index([userId, readAt, createdAt])
   @@index([schoolId, createdAt])
+}
+
+// ── T17 transport (module "transport") ──────────────────────────────────
+
+// T17.1: a school bus or car. Its papers' last valid day (fitness, tax token, route permit,
+// insurance) — a warning before they end (T17.5). The registration number once per school.
+model Vehicle {
+  id               Int       @id @default(autoincrement())
+  schoolId         Int
+  number           String    @db.VarChar(40) // "ঢাকা মেট্রো-জ ১১-২২৩৩"
+  kind             String    @default("BUS") @db.VarChar(10) // BUS | MINIBUS | MICROBUS | VAN | OTHER
+  seats            Int
+  driverName       String?   @db.VarChar(100)
+  driverPhone      String?   @db.VarChar(15)
+  helperName       String?   @db.VarChar(100)
+  helperPhone      String?   @db.VarChar(15)
+  fitnessUntil     DateTime? @db.Date
+  taxTokenUntil    DateTime? @db.Date
+  routePermitUntil DateTime? @db.Date
+  insuranceUntil   DateTime? @db.Date
+  isActive         Boolean   @default(true)
+  notes            String?   @db.VarChar(300)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  school School           @relation(fields: [schoolId], references: [id])
+  routes TransportRoute[]
+
+  @@unique([schoolId, number])
+}
+
+// T17.1: a route — its vehicle (one vehicle may run more than one route), when it leaves in the
+// morning and in the afternoon, and its stops in order (RouteStop).
+model TransportRoute {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  name           String   @db.VarChar(80)
+  vehicleId      Int?
+  morningStart   String?  @db.VarChar(5) // "06:45"
+  afternoonStart String?  @db.VarChar(5) // "13:30"
+  isActive       Boolean  @default(true)
+  notes          String?  @db.VarChar(300)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school  School      @relation(fields: [schoolId], references: [id])
+  vehicle Vehicle?    @relation(fields: [vehicleId], references: [id])
+  stops   RouteStop[]
+
+  @@unique([schoolId, name])
+}
+
+// T17.1: a stop on a route, in order (position 1, 2, …), with the bus's times there. Editing a
+// route keeps a stop (and its id) by its name.
+model RouteStop {
+  id            Int     @id @default(autoincrement())
+  schoolId      Int
+  routeId       Int
+  position      Int
+  name          String  @db.VarChar(80)
+  morningTime   String? @db.VarChar(5)
+  afternoonTime String? @db.VarChar(5)
+
+  school School         @relation(fields: [schoolId], references: [id])
+  route  TransportRoute @relation(fields: [routeId], references: [id])
+
+  @@index([routeId, position])
 }

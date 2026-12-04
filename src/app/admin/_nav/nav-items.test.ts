@@ -41,6 +41,7 @@ describe("navFor", () => {
     expect(k).toContain("students");
     expect(k).not.toContain("collectFees");
     expect(k).not.toContain("settings");
+    expect(k).toContain("transport"); // T17.1
   });
 
   it("drops groups that end up empty", () => {
