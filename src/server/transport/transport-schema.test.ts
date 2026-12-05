@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paperState, parseHm, parseRoute, parseStops, parseVehicle, stopsText, worstPaper } from "./transport-schema";
+import { endDayError, paperState, parseAssign, parseHm, parseRoute, parseStops, parseVehicle, seatsLeft, stopsText, worstPaper } from "./transport-schema";
 
 const vehicle = (o: Record<string, string> = {}) => parseVehicle((k) => ({ number: "ঢাকা মেট্রো-জ ১১-২২৩৩", kind: "BUS", seats: "৪০", driverPhone: "+880 1711-000111", fitnessUntil: "2027-03-31", ...o } as Record<string, string>)[k] ?? null);
 const route = (o: Record<string, string> = {}) => parseRoute((k) => ({ name: "মিরপুর রুট", vehicleId: "3", morningStart: "6:45", stops: "মিরপুর ১০, 06:45, 14:10\nকাজীপাড়া | ০৬:৫৫\n\nশেওড়াপাড়া", ...o } as Record<string, string>)[k] ?? null);
@@ -47,5 +47,13 @@ describe("transport forms (T17.1)", () => {
     expect(["2026-12-04", "2026-12-05", "2027-01-04", "2027-01-05", null].map((d) => paperState(d, today))).toEqual(["expired", "soon", "soon", "ok", "none"]);
     expect(worstPaper({ fitnessUntil: "2027-06-01", taxTokenUntil: "2026-12-20", routePermitUntil: null, insuranceUntil: null }, today)).toBe("soon");
     expect(worstPaper({ fitnessUntil: null, taxTokenUntil: null, routePermitUntil: null, insuranceUntil: null }, today)).toBe("none");
+  });
+
+  it("adding a rider: a Student ID (Bangla digits), a stop, a real first day; the last day not before it; seats left", () => {
+    const a = (o: Record<string, string>) => parseAssign((k) => ({ studentCode: " ২০২৬০০১২ ", stopId: "4", startedOn: "2026-12-05", ...o } as Record<string, string>)[k] ?? null);
+    expect(a({})).toEqual({ ok: true, value: { studentCode: "20260012", stopId: 4, startedOn: "2026-12-05" } });
+    expect([a({ studentCode: "" }), a({ stopId: "0" }), a({ startedOn: "2026-02-30" })]).toEqual([{ ok: false, error: "studentCode" }, { ok: false, error: "stopId" }, { ok: false, error: "startedOn" }]);
+    expect([endDayError("2026-12-05", "2026-12-05"), endDayError("2026-12-04", "2026-12-05"), endDayError("x", "2026-12-05")]).toEqual([null, "endedOn", "endedOn"]);
+    expect([seatsLeft(40, 38), seatsLeft(40, 41), seatsLeft(null, 0)]).toEqual([2, 0, 0]);
   });
 });

@@ -15,6 +15,7 @@
 // T16.6 library: books still out are written into the audit entry (the TC page warns about them);
 // when the school's library rule says so (tcBlocks) they stop the TC ("form": "libraryBooks:<n>").
 // The library card is cancelled in the same transaction; undo makes it ACTIVE again.
+// T17.2: the student's bus ride ends on the day they left (undo doesn't bring it back: the seat may be taken).
 import "server-only";
 import { dateOnly, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
@@ -23,6 +24,7 @@ import { studentDues } from "@/server/fees/student-fees";
 import { studentLimit } from "./admission";
 import { markCancelled, writeCertificate } from "@/server/certificates/register";
 import { cancelCardForTc, restoreCardAfterUndo, tcLibraryCheck } from "@/server/library/leaving";
+import { endRideForTc } from "@/server/transport/riders";
 import type { TcInput } from "./leaving-schema";
 
 export type LeavingResult = { ok: true; certificateId?: number } | { ok: false; errors: Record<string, string> };
@@ -61,6 +63,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
     // Logs out every device the student is logged in on.
     if (s.userId) await tx.user.update({ where: { id: s.userId }, data: { sessionVersion: { increment: 1 } } });
     const card = await cancelCardForTc(tx, studentId);
+    const ride = await endRideForTc(tx, studentId, input.leftOn, actorId); // T17.2: the seat is free (undo doesn't take it back)
     await audit(tx, {
       schoolId, userId: actorId, action: "TC", entity: "Student", entityId: studentId,
       before: { status: "ACTIVE" },
@@ -68,6 +71,7 @@ export async function issueTc(sdb: SchoolDb, schoolId: number, studentId: number
         status: "LEFT", kind: input.kind, leftOn: input.leftOn, reason: input.reason, ...(e ? { class: e.class.nameEn, section: e.section.name } : {}),
         ...(owes ? { duesAtTc: dues.due, duesMonths: dues.months.map((m) => m.title).join(", ") } : {}),
         ...(card ? { libraryCardCancelled: card } : {}),
+        ...(ride ? { transportEnded: ride } : {}),
         ...(library.books.length ? { libraryBooksOut: library.books.map((b) => `${b.accessionNo} ${b.title}`).join("; ").slice(0, 500) } : {}),
       },
     });

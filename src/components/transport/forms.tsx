@@ -20,8 +20,10 @@ type Action = (p: TransportFormState, f: FormData) => Promise<TransportFormState
 function useErrorText() {
   const t = useTranslations("transport.errors");
   return (e: string) => {
-    const [key, n] = e.split(":");
-    if (key === "stops" || key === "stopTwice" || key === "tooManyStops") return t(key, { n: Number(n) });
+    const cut = e.indexOf(":");
+    const [key, n] = cut < 0 ? [e, ""] : [e.slice(0, cut), e.slice(cut + 1)];
+    if (key === "stops" || key === "stopTwice" || key === "tooManyStops" || key === "seatsBelow" || key === "ridersNeedVehicle") return t(key, { n: Number(n) });
+    if (key === "stopInUse") return t("stopInUse", { name: n });
     return t.has(key) ? t(key) : key;
   };
 }

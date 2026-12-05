@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { ridersCount } from "@/server/transport/riders";
 import { listRoutes } from "@/server/transport/transport";
 
 export default function RoutesPage() {
@@ -24,7 +25,7 @@ async function Routes() {
   await requirePermission("transport.manage");
   const t = await getTranslations("transport");
   const { sdb } = await getSchoolDb();
-  const routes = await listRoutes(sdb);
+  const [routes, riding] = await Promise.all([listRoutes(sdb), ridersCount(sdb)]);
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -44,6 +45,7 @@ async function Routes() {
                 <span className="font-medium">{r.name}</span>
                 {!r.isActive && <Badge variant="outline">{t("off")}</Badge>}
                 <span className="text-muted-foreground">{r.vehicle ? t("vehicleLine", { number: r.vehicle.number, seats: r.vehicle.seats }) : t("noVehicle")}</span>
+                <Badge variant="secondary" data-riders={riding.get(r.id) ?? 0}>{t("ridersN", { n: riding.get(r.id) ?? 0 })}</Badge>
                 {(r.morningStart || r.afternoonStart) && <span className="text-muted-foreground">· {t("startLine", { morning: r.morningStart ?? "—", afternoon: r.afternoonStart ?? "—" })}</span>}
               </div>
               <p className="text-muted-foreground">{r.stops.length ? `${t("stopsCount", { n: r.stops.length })}: ${r.stops.map((s) => s.name).join(" → ")}` : t("noStops")}</p>

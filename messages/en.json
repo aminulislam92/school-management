@@ -1490,7 +1490,8 @@
       "seat": "Free their seat in the section; this year's roll number stays theirs.",
       "login": "Stop the student's login and log out any phone that is still logged in.",
       "kept": "Delete nothing: details, attendance, fees and results all stay. If it's a mistake, undo it from the profile.",
-      "libraryCard": "A library card is cancelled by itself (taking the TC back makes it active again)."
+      "libraryCard": "A library card is cancelled by itself (taking the TC back makes it active again).",
+      "transport": "A bus ride ends on that day (taking the TC back doesn’t bring it back)."
     },
     "leftOn": "Date of leaving",
     "reason": "Reason",
@@ -9081,7 +9082,47 @@
       "afternoonStart": "The afternoon time isn't right (e.g. 13:30).",
       "stops": "Stops, line {n, number} isn't right: the name (up to 80), then times (e.g. 06:45).",
       "stopTwice": "Line {n, number} has a stop already on an earlier line.",
-      "tooManyStops": "At most {n, number} stops on a route."
+      "tooManyStops": "At most {n, number} stops on a route.",
+      "seatsBelow": "{n, number} ride now: the seats can’t be fewer.",
+      "ridersNeedVehicle": "{n, number} ride this route: it can’t be left without a vehicle.",
+      "stopInUse": "Students still ride from \"{name}\": move them to another stop or end their ride first."
+    },
+    "riderFields": {
+      "studentCode": "Student ID",
+      "stopId": "Stop",
+      "startedOn": "From",
+      "endedOn": "Last day"
+    },
+    "addRider": "Add a student",
+    "addRiderHint": "A student studying this year, on one route at a time. To bring someone from another route, end it there first.",
+    "riderAdded": "Added.",
+    "riderMoved": "Stop changed.",
+    "moveRider": "Change stop",
+    "endRider": "End",
+    "ridersTitle": "{route}: who rides",
+    "seatsUsed": "{number}: {n, number} of {seats, number} seats taken",
+    "seatsLeft": "{n, plural, one {# seat left} other {# seats left}}",
+    "noVehicleForRiders": "Give the route a vehicle before adding students.",
+    "noStopsForRiders": "Add the route’s stops first.",
+    "routeIsOff": "The route is off.",
+    "ridersNow": "Riding now ({n, number})",
+    "noRiders": "Nobody rides this route yet.",
+    "roll": "Roll",
+    "since": "since {date}",
+    "ridersLink": "Who rides ({n, number})",
+    "ridersN": "{n, plural, one {# rider} other {# riders}}",
+    "riderErrors": {
+      "studentCode": "No student with this Student ID.",
+      "notStudying": "This student isn’t studying this year.",
+      "stopId": "Choose a stop of the route.",
+      "startedOn": "Give a real date.",
+      "endedOn": "The last day can’t be before the first.",
+      "already": "This student rides \"{route}\" now. End it there first.",
+      "alreadyHere": "This student already rides this route.",
+      "full": "All {n, number} seats of the route are taken.",
+      "noVehicle": "The route has no vehicle.",
+      "routeOff": "The route is off.",
+      "notFound": "Not found."
     }
   }
 }

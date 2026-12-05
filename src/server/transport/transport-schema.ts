@@ -130,3 +130,27 @@ export function worstPaper(v: Record<VehiclePaper, string | null>, today: string
   const states = VEHICLE_PAPERS.map((k) => paperState(v[k], today));
   return states.includes("expired") ? "expired" : states.includes("soon") ? "soon" : states.includes("ok") ? "ok" : "none";
 }
+
+// ── T17.2 riders ─────────────────────────────────────────────────────────
+
+export type AssignInput = { studentCode: string; stopId: number; startedOn: string };
+export type AssignField = keyof AssignInput;
+
+/** The "add a rider" form: a Student ID (Bangla digits too), a stop of the route, the first day. */
+export function parseAssign(get: (k: AssignField) => string | null): { ok: true; value: AssignInput } | { ok: false; error: AssignField } {
+  const studentCode = toEnglishDigits(clean(get("studentCode")));
+  if (!studentCode || studentCode.length > 30) return { ok: false, error: "studentCode" };
+  const stopId = Number(clean(get("stopId")));
+  if (!Number.isInteger(stopId) || stopId <= 0) return { ok: false, error: "stopId" };
+  const startedOn = clean(get("startedOn"));
+  if (!realYmd(startedOn)) return { ok: false, error: "startedOn" };
+  return { ok: true, value: { studentCode, stopId, startedOn } };
+}
+
+/** The day a ride ends: a real date, not before it started. */
+export function endDayError(endedOn: string, startedOn: string): "endedOn" | null {
+  return realYmd(endedOn) && endedOn >= startedOn ? null : "endedOn";
+}
+
+/** Seats left on a route: its vehicle's seats less the riders (no vehicle: none). */
+export const seatsLeft = (seats: number | null, riders: number) => (seats === null ? 0 : Math.max(0, seats - riders));

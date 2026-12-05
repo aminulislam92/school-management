@@ -35,6 +35,7 @@ async function Route({ params, searchParams }: { params: Params; searchParams: S
   if (!r) notFound();
   const t = await getTranslations("transport");
   const made = (await searchParams).new === "1";
+  const riders = await sdb.transportAssignment.count({ where: { routeId: r.id, status: "ACTIVE" } });
   const vehicles = (await vehicleChoices(sdb, r.vehicleId)).map((v) => ({ id: v.id, label: t("vehicleLine", { number: v.number, seats: v.seats }) }));
   const saved = {
     name: r.name, vehicleId: r.vehicleId ? String(r.vehicleId) : "", morningStart: r.morningStart ?? "", afternoonStart: r.afternoonStart ?? "",
@@ -45,6 +46,7 @@ async function Route({ params, searchParams }: { params: Params; searchParams: S
       <Link href="/admin/transport/routes" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft className="size-4" />{t("back")}</Link>
       <div>
         <h1 className="text-2xl font-semibold">{r.name}</h1>
+        <Link href={`/admin/transport/routes/${r.id}/riders`} className={buttonVariants({ variant: "outline", size: "sm" }) + " mt-2"} id="route-riders-link">{t("ridersLink", { n: riders })}</Link>
         {made && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400" id="route-made">{t("routeMade")}</p>}
       </div>
       <Card>

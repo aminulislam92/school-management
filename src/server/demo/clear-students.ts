@@ -66,6 +66,7 @@ export async function clearStudents(db: PrismaClient, schoolId: number): Promise
       await tx.bookLoan.deleteMany({ where: { ...w, studentId: { not: null } } });
       await tx.libraryCard.updateMany({ where: { ...w, studentId: { not: null } }, data: { replacedById: null } });
       await tx.libraryCard.deleteMany({ where: { ...w, studentId: { not: null } } });
+      await tx.transportAssignment.deleteMany({ where: w }); // T17.2: who rides (the routes stay)
       // enrollments, guardians, students
       await tx.enrollmentSubject.deleteMany({ where: w });
       await tx.enrollment.deleteMany({ where: w });

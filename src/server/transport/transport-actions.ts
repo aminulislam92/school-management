@@ -1,11 +1,12 @@
 "use server";
 
-// Transport (T17.1): vehicles and routes. transport.manage (admin, office staff). Always `sdb`.
+// Transport (T17.1): vehicles and routes; T17.2 who rides. transport.manage (admin, office staff). Always `sdb`.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { parseRoute, parseVehicle, type RouteField, type VehicleField } from "./transport-schema";
+import { assignRider, endRider, moveRider } from "./riders";
+import { type AssignField, parseAssign, parseRoute, parseVehicle, type RouteField, type VehicleField } from "./transport-schema";
 import { saveRoute, saveVehicle } from "./transport";
 
 const PATH = "/admin/transport";
@@ -43,4 +44,37 @@ export async function saveRouteAction(_prev: TransportFormState, formData: FormD
   revalidatePath(PATH, "layout");
   if (id) return { done: true, values, at: Date.now() };
   redirect(`${PATH}/routes/${r.id}?new=1`);
+}
+
+// ── T17.2 riders ─────────────────────────────────────────────────────────
+
+/** Add a rider to a route (bound: the route). */
+export async function assignRiderAction(routeId: number, _prev: TransportFormState, formData: FormData): Promise<TransportFormState> {
+  const user = await assertPermission("transport.manage");
+  const values = read(formData, ["studentCode", "stopId", "startedOn"]);
+  const a = parseAssign((k: AssignField) => values[k] ?? null);
+  if (!a.ok) return { error: a.error, values, at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  const r = await assignRider(sdb, school.id, user.id, routeId, a.value);
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  revalidatePath(PATH, "layout");
+  return { done: true, values: { stopId: values.stopId, startedOn: values.startedOn, studentCode: "" }, at: Date.now() };
+}
+
+export type RiderState = { error?: string; done?: "moved" | "ended"; at?: number };
+
+/** A rider's row: move to another stop, or end the ride on a day (bound: the ride). */
+export async function riderAction(assignmentId: number, _prev: RiderState, formData: FormData): Promise<RiderState> {
+  const user = await assertPermission("transport.manage");
+  const { school, sdb } = await getSchoolDb();
+  if (formData.get("intent") === "end") {
+    const r = await endRider(sdb, school.id, user.id, assignmentId, String(formData.get("endedOn") ?? "").trim());
+    if (!r.ok) return { error: r.error, at: Date.now() };
+    revalidatePath(PATH, "layout");
+    return { done: "ended", at: Date.now() };
+  }
+  const r = await moveRider(sdb, school.id, user.id, assignmentId, Number(formData.get("stopId") ?? 0));
+  if (!r.ok) return { error: r.error, at: Date.now() };
+  revalidatePath(PATH, "layout");
+  return { done: "moved", at: Date.now() };
 }
