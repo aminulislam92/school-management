@@ -112,6 +112,7 @@ async function Tc({ params }: { params: Params }) {
                 <li>{t("effects.login")}</li>
                 <li>{t("effects.kept")}</li>
                 <li>{t("effects.libraryCard")}</li>
+                <li>{t("effects.transport")}</li>
               </ul>
             </div>
             <TcForm studentId={p.id} today={toDhakaYmd(new Date())} action={issueTcAction.bind(null, p.id)} dues={owes ? money(dues.due) : null} />

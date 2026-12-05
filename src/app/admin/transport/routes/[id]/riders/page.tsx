@@ -1,0 +1,89 @@
+// /admin/transport/routes/[id]/riders — who rides a route this year (T17.2): seats taken and left
+// (the vehicle's seats), add a studying student by Student ID from a stop and a day, move a rider
+// to another stop, end a ride on a day. transport.manage; another school's route isn't found.
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeft } from "lucide-react";
+import { AddRiderForm, RiderRow } from "@/components/transport/riders";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toDhakaYmd } from "@/lib/dates";
+import { getSchoolDb } from "@/lib/tenant";
+import { requirePermission } from "@/server/auth/dal";
+import { routeRiders } from "@/server/transport/riders";
+import { assignRiderAction, riderAction } from "@/server/transport/transport-actions";
+
+type Params = Promise<{ id: string }>;
+
+export default function RidersPage({ params }: { params: Params }) {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full max-w-4xl" />}>
+      <Riders params={params} />
+    </Suspense>
+  );
+}
+
+async function Riders({ params }: { params: Params }) {
+  await requirePermission("transport.manage");
+  await connection(); // "today" for the dates
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  const { sdb } = await getSchoolDb();
+  const data = await routeRiders(sdb, id);
+  if (!data) notFound();
+  const t = await getTranslations("transport");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const today = toDhakaYmd(new Date());
+  const { route, riders, seats, left } = data;
+  const stops = route.stops.map((s) => ({ id: s.id, name: s.name }));
+  const day = (ymd: string) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <Link href={`/admin/transport/routes/${route.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft className="size-4" />{route.name}</Link>
+      <div>
+        <h1 className="text-2xl font-semibold">{t("ridersTitle", { route: route.name })}</h1>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" id="riders-seats">
+          {route.vehicle ? t("seatsUsed", { n: riders.length, seats: seats ?? 0, number: route.vehicle.number }) : t("noVehicleForRiders")}
+          {route.vehicle && <Badge variant={left === 0 ? "destructive" : "secondary"}>{t("seatsLeft", { n: left })}</Badge>}
+        </p>
+      </div>
+      {route.isActive && route.vehicle && stops.length > 0 ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">{t("addRider")}</CardTitle></CardHeader>
+          <CardContent>
+            <AddRiderForm action={assignRiderAction.bind(null, route.id)} stops={stops} today={today} full={left === 0} />
+            <p className="mt-2 text-xs text-muted-foreground">{t("addRiderHint")}</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <p className="rounded-md border p-4 text-sm text-muted-foreground" id="riders-cannot">{!route.isActive ? t("routeIsOff") : !route.vehicle ? t("noVehicleForRiders") : t("noStopsForRiders")}</p>
+      )}
+      <Card>
+        <CardHeader><CardTitle className="text-base">{t("ridersNow", { n: riders.length })}</CardTitle></CardHeader>
+        <CardContent>
+          {riders.length === 0 ? (
+            <p className="text-sm text-muted-foreground" id="riders-none">{t("noRiders")}</p>
+          ) : (
+            <div className="divide-y" id="riders-list">
+              {riders.map((r) => (
+                <RiderRow key={r.id} action={riderAction.bind(null, r.id)} stops={stops} stopId={r.stopId} today={today}>
+                  <Link href={`/admin/students/${r.student.id}`} className="font-medium hover:underline">{bn ? r.student.nameBn : r.student.nameEn}</Link>
+                  <span className="block text-xs text-muted-foreground">
+                    <span className="font-mono">{r.student.studentCode}</span> · {bn ? r.class.nameBn || r.class.nameEn : r.class.nameEn} — {r.section.name} · {t("roll")} {format.number(r.roll)} · {t("since", { date: day(r.startedOn) })}
+                  </span>
+                </RiderRow>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

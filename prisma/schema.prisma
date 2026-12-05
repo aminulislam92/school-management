@@ -419,6 +419,10 @@ model School {
   libraryCards   LibraryCard[]
   libraryDues    LibraryDue[]
   bookLoans      BookLoan[]
+  vehicles       Vehicle[]
+  transportRoutes TransportRoute[]
+  routeStops     RouteStop[]
+  transportAssignments TransportAssignment[]
 }
 
 model SchoolSetting {
@@ -970,6 +974,8 @@ model User {
   libraryDuesSettled  LibraryDue[]  @relation("LibraryDueSettledBy")
   bookLoansGiven      BookLoan[]    @relation("BookLoanIssuedBy")
   bookLoansTaken      BookLoan[]    @relation("BookLoanReturnedBy")
+  transportAssigned   TransportAssignment[] @relation("TransportAssignedBy")
+  transportEnded      TransportAssignment[] @relation("TransportEndedBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -1330,6 +1336,7 @@ model Enrollment {
   resultRemarks     ResultRemark[]
   leaves            StudentLeave[]
   homeworkChecks    HomeworkCheck[]
+  transport         TransportAssignment[] // T17.2
 
   @@unique([studentId, sessionId])
   @@unique([sessionId, sectionId, roll])
@@ -3153,4 +3160,104 @@ model Notification {
   @@unique([userId, refKey])
   @@index([userId, readAt, createdAt])
   @@index([schoolId, createdAt])
+}
+
+// ── T17 transport (module "transport") ──────────────────────────────────
+
+// T17.1: a school bus or car. Its papers' last valid day (fitness, tax token, route permit,
+// insurance) — a warning before they end (T17.5). The registration number once per school.
+model Vehicle {
+  id               Int       @id @default(autoincrement())
+  schoolId         Int
+  number           String    @db.VarChar(40) // "ঢাকা মেট্রো-জ ১১-২২৩৩"
+  kind             String    @default("BUS") @db.VarChar(10) // BUS | MINIBUS | MICROBUS | VAN | OTHER
+  seats            Int
+  driverName       String?   @db.VarChar(100)
+  driverPhone      String?   @db.VarChar(15)
+  helperName       String?   @db.VarChar(100)
+  helperPhone      String?   @db.VarChar(15)
+  fitnessUntil     DateTime? @db.Date
+  taxTokenUntil    DateTime? @db.Date
+  routePermitUntil DateTime? @db.Date
+  insuranceUntil   DateTime? @db.Date
+  isActive         Boolean   @default(true)
+  notes            String?   @db.VarChar(300)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  school School           @relation(fields: [schoolId], references: [id])
+  routes TransportRoute[]
+
+  @@unique([schoolId, number])
+}
+
+// T17.1: a route — its vehicle (one vehicle may run more than one route), when it leaves in the
+// morning and in the afternoon, and its stops in order (RouteStop).
+model TransportRoute {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  name           String   @db.VarChar(80)
+  vehicleId      Int?
+  morningStart   String?  @db.VarChar(5) // "06:45"
+  afternoonStart String?  @db.VarChar(5) // "13:30"
+  isActive       Boolean  @default(true)
+  notes          String?  @db.VarChar(300)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school  School      @relation(fields: [schoolId], references: [id])
+  vehicle Vehicle?    @relation(fields: [vehicleId], references: [id])
+  stops   RouteStop[]
+  riders  TransportAssignment[]
+
+  @@unique([schoolId, name])
+}
+
+// T17.1: a stop on a route, in order (position 1, 2, …), with the bus's times there. Editing a
+// route keeps a stop (and its id) by its name. T17.2: a stop taken off the list that riders
+// once used stays as a row, switched off (isActive false); one never used is deleted.
+model RouteStop {
+  id            Int     @id @default(autoincrement())
+  schoolId      Int
+  routeId       Int
+  position      Int
+  name          String  @db.VarChar(80)
+  morningTime   String? @db.VarChar(5)
+  afternoonTime String? @db.VarChar(5)
+  isActive      Boolean @default(true)
+
+  school  School                @relation(fields: [schoolId], references: [id])
+  route   TransportRoute        @relation(fields: [routeId], references: [id])
+  riders  TransportAssignment[]
+
+  @@index([routeId, position])
+}
+
+// T17.2: a student rides a route this year (with their enrollment) from a stop. One ACTIVE each
+// (checked when assigning); no more ACTIVE riders on a route than its vehicle's seats. Ending it
+// keeps the row (the day it ended: the transport fee stops from the next month, T17.3); a TC ends it.
+model TransportAssignment {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  enrollmentId Int
+  routeId      Int
+  stopId       Int
+  startedOn    DateTime  @db.Date
+  endedOn      DateTime? @db.Date
+  status       String    @default("ACTIVE") @db.VarChar(10) // ACTIVE | ENDED
+  note         String?   @db.VarChar(200)
+  createdById  Int
+  endedById    Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  school     School         @relation(fields: [schoolId], references: [id])
+  enrollment Enrollment     @relation(fields: [enrollmentId], references: [id])
+  route      TransportRoute @relation(fields: [routeId], references: [id])
+  stop       RouteStop      @relation(fields: [stopId], references: [id])
+  createdBy  User           @relation("TransportAssignedBy", fields: [createdById], references: [id])
+  endedBy    User?          @relation("TransportEndedBy", fields: [endedById], references: [id])
+
+  @@index([schoolId, routeId, status])
+  @@index([enrollmentId, status])
 }
