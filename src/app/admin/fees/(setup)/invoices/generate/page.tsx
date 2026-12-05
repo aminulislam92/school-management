@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
+import { TRANSPORT_FEE_TYPE } from "@/server/services/transport-fee";
 import { requirePermission } from "@/server/auth/dal";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import { generateInvoicesAction } from "@/server/fees/fee-setup-actions";
@@ -56,7 +57,7 @@ async function Generate({ searchParams }: { searchParams: SearchParams }) {
 
   const [sessions, feeTypes] = await Promise.all([
     sdb.academicSession.findMany({ orderBy: [{ isCurrent: "desc" }, { startDate: "desc" }], select: { id: true, name: true, type: true, isCurrent: true } }),
-    sdb.feeType.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true, frequency: true } }),
+    sdb.feeType.findMany({ where: { isActive: true, nameEn: { not: TRANSPORT_FEE_TYPE.nameEn } }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true, frequency: true } }), // T17.3: the transport fee has its own page
   ]);
   if (sessions.length === 0) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("noSessions")}</p>;
   const session = sessions.find((s) => s.id === Number(one(sp.session))) ?? sessions[0];

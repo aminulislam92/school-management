@@ -2027,7 +2027,8 @@
     "types": "Fee types",
     "structures": "Fee amounts",
     "discounts": "Discounts",
-    "generate": "Make invoices"
+    "generate": "Make invoices",
+    "transport": "Transport fee"
   },
   "feeTypes": {
     "title": "Fee types",
@@ -9124,5 +9125,28 @@
       "routeOff": "The route is off.",
       "notFound": "Not found."
     }
+  },
+  "transportFees": {
+    "title": "Transport fee",
+    "hint": "Each route's fee a month; a stop's own fee by distance, if any. Everyone who rides gets \"Transport Fee\" on their monthly bills.",
+    "feesTitle": "Fees a month: routes and stops",
+    "routeFee": "Route fee (৳/month)",
+    "sameAsRoute": "As the route",
+    "riders": "{n, plural, one {# rider} other {# riders}}",
+    "save": "Save",
+    "saved": "Saved.",
+    "badAmount": "That amount isn’t right (e.g. 800 or 850.50).",
+    "notFound": "Not found.",
+    "feesHint": "An empty stop takes the route’s fee. A changed fee counts from the next bills; bills already made stay. Changes are in the audit log.",
+    "noRoutes": "No running routes yet.",
+    "toRoutes": "Add routes",
+    "billTitle": "Bills up to this month",
+    "preview": "{n, number} bills to make, {total} in all.",
+    "noFee": "{n, number} rides have no fee on their route or stop: they won’t be billed.",
+    "already": "{n, number} months are billed already.",
+    "bill": "Make the bills ({n, number})",
+    "billed": "{n, number} bills made, ৳{total, number} in all.",
+    "billHint": "From the month the ride started; to the month it ended (stopped from the next). It also runs by itself on the 1st of every month.",
+    "typeOff": "The fee type \"Transport Fee\" is switched off (fee types), so nothing is billed."
   }
 }

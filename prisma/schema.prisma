@@ -3200,6 +3200,7 @@ model TransportRoute {
   vehicleId      Int?
   morningStart   String?  @db.VarChar(5) // "06:45"
   afternoonStart String?  @db.VarChar(5) // "13:30"
+  monthlyFee     Decimal? @db.Decimal(10, 2) // T17.3: the transport fee a month (a stop may have its own)
   isActive       Boolean  @default(true)
   notes          String?  @db.VarChar(300)
   createdAt      DateTime @default(now())
@@ -3224,6 +3225,7 @@ model RouteStop {
   name          String  @db.VarChar(80)
   morningTime   String? @db.VarChar(5)
   afternoonTime String? @db.VarChar(5)
+  monthlyFee    Decimal? @db.Decimal(10, 2) // T17.3: by distance — wins over the route's fee
   isActive      Boolean @default(true)
 
   school  School                @relation(fields: [schoolId], references: [id])

@@ -13,6 +13,7 @@ export default async function FeeSetupLayout({ children }: { children: React.Rea
           { href: "/admin/fees/structures", label: t("structures") },
           { href: "/admin/fees/discounts", label: t("discounts") },
           { href: "/admin/fees/invoices/generate", label: t("generate") },
+          { href: "/admin/fees/transport", label: t("transport") },
         ]}
       />
       {children}
