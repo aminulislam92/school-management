@@ -35,6 +35,7 @@ export const NOTIFICATION_KINDS = {
   "library.dueSoon": "own",
   "library.late": "own",
   "library.cardEnding": "own",
+  "transport.notice": "notice", // T17.4: a message to a route's families
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

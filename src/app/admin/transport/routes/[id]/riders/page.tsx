@@ -1,12 +1,14 @@
 // /admin/transport/routes/[id]/riders — who rides a route this year (T17.2): seats taken and left
 // (the vehicle's seats), add a studying student by Student ID from a stop and a day, move a rider
-// to another stop, end a ride on a day. transport.manage; another school's route isn't found.
+// to another stop, end a ride on a day; T17.4 a message to the riders' families (bell, SMS for
+// those who may send SMS) and the recent ones. transport.manage; another school's route isn't found.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
+import { RouteNoticeForm } from "@/components/transport/notice-form";
 import { AddRiderForm, RiderRow } from "@/components/transport/riders";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,8 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
+import { can } from "@/server/auth/permissions";
+import { routeNotices } from "@/server/transport/notices";
 import { routeRiders } from "@/server/transport/riders";
-import { assignRiderAction, riderAction } from "@/server/transport/transport-actions";
+import { assignRiderAction, riderAction, sendRouteNoticeAction } from "@/server/transport/transport-actions";
 
 type Params = Promise<{ id: string }>;
 
@@ -29,7 +33,7 @@ export default function RidersPage({ params }: { params: Params }) {
 }
 
 async function Riders({ params }: { params: Params }) {
-  await requirePermission("transport.manage");
+  const user = await requirePermission("transport.manage");
   await connection(); // "today" for the dates
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
@@ -41,6 +45,7 @@ async function Riders({ params }: { params: Params }) {
   const bn = (await getLocale()) === "bn";
   const today = toDhakaYmd(new Date());
   const { route, riders, seats, left } = data;
+  const notices = await routeNotices(sdb, route.id, { take: 5 });
   const stops = route.stops.map((s) => ({ id: s.id, name: s.name }));
   const day = (ymd: string) => format.dateTime(new Date(`${ymd}T00:00:00Z`), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -84,6 +89,26 @@ async function Riders({ params }: { params: Params }) {
           )}
         </CardContent>
       </Card>
+      {riders.length > 0 && (
+        <Card id="route-notice-card">
+          <CardHeader><CardTitle className="text-base">{t("notice.title")}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <RouteNoticeForm action={sendRouteNoticeAction.bind(null, route.id)} stops={stops} canSms={can(user.roles, "sms.send")} />
+            {notices.length > 0 && (
+              <ul className="divide-y border-t text-sm" id="route-notices">
+                {notices.map((n) => (
+                  <li key={n.id} className="space-y-0.5 py-2">
+                    <p className="whitespace-pre-line">{n.body}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {format.dateTime(n.createdAt, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })} · {n.stop ? n.stop.name : t("notice.allStops")} · {t("notice.sentLine", { told: n.told, sms: n.smsQueued })}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

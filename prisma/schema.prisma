@@ -423,6 +423,7 @@ model School {
   transportRoutes TransportRoute[]
   routeStops     RouteStop[]
   transportAssignments TransportAssignment[]
+  transportNotices     TransportNotice[]
 }
 
 model SchoolSetting {
@@ -976,6 +977,7 @@ model User {
   bookLoansTaken      BookLoan[]    @relation("BookLoanReturnedBy")
   transportAssigned   TransportAssignment[] @relation("TransportAssignedBy")
   transportEnded      TransportAssignment[] @relation("TransportEndedBy")
+  transportNotices    TransportNotice[] @relation("TransportNoticeBy")
 }
 
 // "Forgot password" codes. Only a hash of the code is stored.
@@ -3210,6 +3212,7 @@ model TransportRoute {
   vehicle Vehicle?    @relation(fields: [vehicleId], references: [id])
   stops   RouteStop[]
   riders  TransportAssignment[]
+  notices TransportNotice[]
 
   @@unique([schoolId, name])
 }
@@ -3231,6 +3234,7 @@ model RouteStop {
   school  School                @relation(fields: [schoolId], references: [id])
   route   TransportRoute        @relation(fields: [routeId], references: [id])
   riders  TransportAssignment[]
+  notices TransportNotice[]
 
   @@index([routeId, position])
 }
@@ -3262,4 +3266,26 @@ model TransportAssignment {
 
   @@index([schoolId, routeId, status])
   @@index([enrollmentId, status])
+}
+
+// T17.4: a message to a route's families ("the bus is 20 minutes late today") — the whole route
+// or one stop; on the bell of every rider's child login and guardians (and by SMS to the first
+// guardian when asked). Kept, so the portal shows the route's recent ones.
+model TransportNotice {
+  id         Int      @id @default(autoincrement())
+  schoolId   Int
+  routeId    Int
+  stopId     Int?
+  body       String   @db.VarChar(300)
+  told       Int      @default(0) // logins told on the bell
+  smsQueued  Int      @default(0)
+  sentById   Int
+  createdAt  DateTime @default(now())
+
+  school School         @relation(fields: [schoolId], references: [id])
+  route  TransportRoute @relation(fields: [routeId], references: [id])
+  stop   RouteStop?     @relation(fields: [stopId], references: [id])
+  sentBy User           @relation("TransportNoticeBy", fields: [sentById], references: [id])
+
+  @@index([schoolId, routeId, createdAt])
 }

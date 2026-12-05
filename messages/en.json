@@ -3995,7 +3995,20 @@
       "returnedTitle": "Recently returned",
       "returnedOn": "Returned: {date}",
       "wasLate": "{n, plural, one {# day late} other {# days late}}"
-    }
+    },
+    "transport": {
+      "title": "School bus",
+      "none": "Not on a bus route this year.",
+      "stop": "Stop",
+      "stopTimes": "At this stop: morning {morning}, afternoon {afternoon}",
+      "leaves": "Leaves: morning {morning}, afternoon {afternoon}",
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "helper": "Helper",
+      "stopsTitle": "The route’s stops",
+      "notices": "Messages for the route"
+    },
+    "transportLink": "School bus"
   },
   "portalResults": {
     "title": "Results",
@@ -8028,6 +8041,9 @@
         "dueSoon": "{who, select, child {{name}: } other {}}“{title}” is due back at the library {days, plural, =0 {today} =1 {tomorrow} other {within # days}}.",
         "late": "{who, select, child {{name}: } other {}}“{title}” is overdue ({days, plural, one {# day} other {# days}} late). Please return it soon.",
         "cardEnding": "{who, select, child {{name}'s} other {Your}} library card {card} {days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}. Ask the library to renew it."
+      },
+      "transport": {
+        "notice": "Bus — {route}: {text}"
       }
     },
     "work": {
@@ -9124,6 +9140,31 @@
       "noVehicle": "The route has no vehicle.",
       "routeOff": "The route is off.",
       "notFound": "Not found."
+    },
+    "notice": {
+      "title": "Message the route’s families",
+      "body": "Message",
+      "placeholder": "e.g. Heavy traffic today: the bus leaves 20 minutes late.",
+      "who": "To whom",
+      "allStops": "The whole route",
+      "oneStop": "Only the {stop} stop",
+      "sms": "Also by SMS (the first guardian; uses credits)",
+      "send": "Send",
+      "told": "Told on the bell: {n, number}.",
+      "smsQueued": "{n, number} SMS queued ({credits, number} credits).",
+      "smsCredits": "No SMS: {needed, number} credits needed, {balance, number} left. The bell has it.",
+      "sentLine": "bell {told, number} · SMS {sms, number}",
+      "smsErrors": {
+        "nothing": "No SMS: no guardian has a phone number.",
+        "noSms": "No SMS: the school’s plan has no SMS.",
+        "notAllowed": "You may not send SMS."
+      },
+      "errors": {
+        "body": "Write the message (2–300 characters).",
+        "stopId": "That stop wasn’t found.",
+        "noRiders": "Nobody rides here now: no one to tell.",
+        "notFound": "Not found."
+      }
     }
   },
   "transportFees": {

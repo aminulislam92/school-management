@@ -1,12 +1,13 @@
 "use server";
 
-// Transport (T17.1): vehicles and routes; T17.2 who rides. transport.manage (admin, office staff). Always `sdb`.
+// Transport (T17.1): vehicles and routes; T17.2 who rides; T17.4 messages to families. transport.manage (admin, office staff). Always `sdb`.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
+import { sendRouteNotice } from "./notices";
 import { assignRider, endRider, moveRider } from "./riders";
-import { type AssignField, parseAssign, parseRoute, parseVehicle, type RouteField, type VehicleField } from "./transport-schema";
+import { type AssignField, parseAssign, parseRoute, parseRouteNotice, parseVehicle, type RouteField, type VehicleField } from "./transport-schema";
 import { saveRoute, saveVehicle } from "./transport";
 
 const PATH = "/admin/transport";
@@ -77,4 +78,21 @@ export async function riderAction(assignmentId: number, _prev: RiderState, formD
   if (!r.ok) return { error: r.error, at: Date.now() };
   revalidatePath(PATH, "layout");
   return { done: "moved", at: Date.now() };
+}
+
+// ── T17.4 messages to a route's families ─────────────────────────────────
+
+export type NoticeState = { error?: string; values?: Record<string, string>; told?: number; sms?: { queued: number; credits: number } | { error: string; needed?: number; balance?: number } | null; at?: number };
+
+/** A message to the route's riders' families: the bell, SMS when asked (bound: the route). */
+export async function sendRouteNoticeAction(routeId: number, _prev: NoticeState, formData: FormData): Promise<NoticeState> {
+  const user = await assertPermission("transport.manage");
+  const values = { body: String(formData.get("body") ?? ""), stopId: String(formData.get("stopId") ?? ""), sms: formData.get("sms") === "on" ? "on" : "" };
+  const p = parseRouteNotice((k) => values[k] ?? null);
+  if (!p.ok) return { error: p.error, values, at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  const r = await sendRouteNotice(sdb, school.id, user, routeId, p.value);
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  revalidatePath(PATH, "layout");
+  return { told: r.told, sms: r.sms, values: { body: "", stopId: values.stopId, sms: values.sms }, at: Date.now() };
 }

@@ -3995,7 +3995,20 @@
       "returnedTitle": "সম্প্রতি ফেরত দেওয়া",
       "returnedOn": "ফেরত: {date}",
       "wasLate": "{n, number} দিন দেরিতে"
-    }
+    },
+    "transport": {
+      "title": "স্কুল বাস",
+      "none": "এ বছর বাসের রুটে নাম নেই।",
+      "stop": "থামা",
+      "stopTimes": "এই থামায় বাস: সকাল {morning}, বিকেল {afternoon}",
+      "leaves": "স্কুল থেকে ছাড়ে: সকাল {morning}, বিকেল {afternoon}",
+      "vehicle": "গাড়ি",
+      "driver": "চালক",
+      "helper": "সহকারী",
+      "stopsTitle": "রুটের থামা",
+      "notices": "রুটের বার্তা"
+    },
+    "transportLink": "স্কুল বাস"
   },
   "portalResults": {
     "title": "রেজাল্ট",
@@ -8028,6 +8041,9 @@
         "dueSoon": "{who, select, child {{name}: } other {}}«{title}» বইটি {days, plural, =0 {আজই} =1 {কালকের মধ্যে} other {{days, number} দিনের মধ্যে}} লাইব্রেরিতে ফেরত দিতে হবে।",
         "late": "{who, select, child {{name}: } other {}}«{title}» বই ফেরতের তারিখ পেরিয়ে গেছে ({days, number} দিন দেরি)। তাড়াতাড়ি ফেরত দিন।",
         "cardEnding": "{who, select, child {{name}-এর } other {আপনার }}লাইব্রেরি কার্ড {card}-এর মেয়াদ {days, plural, =0 {আজ শেষ হচ্ছে} other {{days, number} দিন পর শেষ হবে}}। নবায়নের জন্য লাইব্রেরিতে যোগাযোগ করুন।"
+      },
+      "transport": {
+        "notice": "বাসের বার্তা — {route}: {text}"
       }
     },
     "work": {
@@ -9124,6 +9140,31 @@
       "noVehicle": "রুটে গাড়ি ঠিক হয়নি।",
       "routeOff": "রুটটি বন্ধ।",
       "notFound": "পাওয়া যায়নি।"
+    },
+    "notice": {
+      "title": "রুটের পরিবারকে বার্তা",
+      "body": "বার্তা",
+      "placeholder": "যেমন: আজ রাস্তায় যানজট, বাস ২০ মিনিট দেরিতে ছাড়বে।",
+      "who": "কাদের কাছে",
+      "allStops": "পুরো রুট",
+      "oneStop": "শুধু {stop} থামা",
+      "sms": "SMS-ও পাঠান (প্রথম অভিভাবককে, ক্রেডিট কাটবে)",
+      "send": "পাঠান",
+      "told": "বেলে জানানো হয়েছে: {n, number} জন।",
+      "smsQueued": "SMS পাঠানোর তালিকায় {n, number}টি ({credits, number} ক্রেডিট)।",
+      "smsCredits": "SMS যায়নি: দরকার {needed, number} ক্রেডিট, আছে {balance, number}। বেলে জানানো হয়েছে।",
+      "sentLine": "বেলে {told, number} · SMS {sms, number}",
+      "smsErrors": {
+        "nothing": "SMS যায়নি: কোনো অভিভাবকের ফোন নম্বর নেই।",
+        "noSms": "SMS যায়নি: স্কুলের প্ল্যানে SMS নেই।",
+        "notAllowed": "SMS পাঠানোর অনুমতি নেই।"
+      },
+      "errors": {
+        "body": "বার্তা লিখুন (২–৩০০ অক্ষর)।",
+        "stopId": "থামাটি পাওয়া যায়নি।",
+        "noRiders": "এখানে এখন কেউ যায় না: বার্তা পাঠানোর কেউ নেই।",
+        "notFound": "পাওয়া যায়নি।"
+      }
     }
   },
   "transportFees": {
