@@ -5,8 +5,8 @@
 // Always called with `sdb` (one school). The job loops over schools with forSchool(id).
 import "server-only";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
-import { Prisma, type FeeFrequency } from "@prisma/client";
-import { dateOnly, ymdOf } from "@/lib/dates";
+import type { FeeFrequency } from "@prisma/client";
+import { ymdOf } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { amountText } from "@/lib/money";
 import { audit } from "@/server/audit";
@@ -14,6 +14,9 @@ import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import { invoiceKey, planInvoices, toPaisa, fromPaisa, type BillPeriod, type PlannedInvoice } from "@/server/services/fees";
 import { notifyNewInvoices } from "@/server/notifications/portal-events";
+import { TRANSPORT_FEE_TYPE } from "@/server/services/transport-fee";
+import { billTransport } from "@/server/transport/fees";
+import { writeInvoices } from "./invoice-write";
 
 /** What the admin asks for. Monthly: a range of months; one-time: a due date. */
 export type InvoiceRequest = {
@@ -30,7 +33,8 @@ async function load(sdb: SchoolDb, req: InvoiceRequest) {
     sdb.academicSession.findUnique({ where: { id: req.sessionId }, select: { id: true, name: true, type: true, startDate: true, endDate: true } }),
     sdb.feeType.findUnique({ where: { id: req.feeTypeId }, select: { id: true, nameBn: true, nameEn: true, frequency: true, isActive: true, lateFeeRule: { select: { dueDay: true, isActive: true } } } }),
   ]);
-  if (!session || !feeType || !feeType.isActive) return null;
+  // T17.3: the transport fee is billed by who rides (src/server/transport/fees.ts), never by class amounts
+  if (!session || !feeType || !feeType.isActive || feeType.nameEn === TRANSPORT_FEE_TYPE.nameEn) return null;
   // Only classes of this session's kind (school / college), and only active ones.
   const classes = await sdb.schoolClass.findMany({ where: { id: { in: req.classIds }, isActive: true }, select: { id: true, nameBn: true, nameEn: true, level: true } });
   const classIds = classes.filter((c) => sessionTypeOf(c.level) === session.type).map((c) => c.id);
@@ -129,28 +133,7 @@ export async function previewInvoices(sdb: SchoolDb, req: InvoiceRequest, today:
   return { ok: true, ...summary(d!, plan(d!, req.period)) };
 }
 
-/** Write planned invoices with their lines. Each one alone: a clash (made meanwhile) is skipped, not fatal. */
-async function write(sdb: SchoolDb, schoolId: number, sessionId: number, feeTypeId: number, invoices: PlannedInvoice[]) {
-  let made = 0;
-  for (const i of invoices) {
-    try {
-      await sdb.invoice.create({
-        data: {
-          schoolId, sessionId, enrollmentId: i.enrollmentId, feeTypeId, periodYear: i.periodYear, periodMonth: i.periodMonth, examId: i.examId,
-          title: i.title, dueDate: dateOnly(i.dueDate), totalAmount: new Prisma.Decimal(i.total),
-          // Nothing to pay (full free): already settled.
-          status: toPaisa(i.total) === 0 ? "PAID" : "UNPAID",
-          lines: { create: i.lines.map((l) => ({ type: l.type, description: l.description, amount: new Prisma.Decimal(l.amount) })) },
-        },
-      });
-      made++;
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") continue; // the same month was made meanwhile
-      throw e;
-    }
-  }
-  return made;
-}
+const write = writeInvoices;
 
 export async function generateInvoices(sdb: SchoolDb, schoolId: number, req: InvoiceRequest, actorId: number, today: string): Promise<{ ok: true; made: number; total: string; already: number } | { ok: false; error: string }> {
   const d = await load(sdb, req);
@@ -186,7 +169,7 @@ export async function runMonthlyInvoices(today: string) {
     const since = new Date();
     const [sessions, feeTypes, classes] = await Promise.all([
       sdb.academicSession.findMany({ where: { isCurrent: true }, select: { id: true, startDate: true, endDate: true } }),
-      sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY" }, select: { id: true } }),
+      sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY", nameEn: { not: TRANSPORT_FEE_TYPE.nameEn } }, select: { id: true } }),
       sdb.schoolClass.findMany({ where: { isActive: true }, select: { id: true } }),
     ]);
     let made = 0;
@@ -207,6 +190,8 @@ export async function runMonthlyInvoices(today: string) {
         made += n;
       }
     }
+    // T17.3: the transport fee, by who rides, when the school has the transport module
+    if ((await schoolFeaturesAt(school.id, new Date())).has("transport")) made += (await billTransport(sdb, school.id, null, today)).made;
     if (made > 0) await notifyNewInvoices(sdb, school.id, since); // T14.4: the families' bell
     report.push({ school: school.code, made });
   }
@@ -239,7 +224,7 @@ export async function advanceMonths(sdb: SchoolDb, enrollmentId: number, month: 
   const end = ymdOf(e.session.endDate).slice(0, 7);
   const from = nextYm(month) > start ? nextYm(month) : start;
   if (from > end) return [];
-  const feeTypes = await sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY" }, orderBy: { id: "asc" }, select: { id: true } });
+  const feeTypes = await sdb.feeType.findMany({ where: { isActive: true, frequency: "MONTHLY", nameEn: { not: TRANSPORT_FEE_TYPE.nameEn } }, orderBy: { id: "asc" }, select: { id: true } });
   const out: AdvanceFee[] = [];
   for (const f of feeTypes) {
     const period = { kind: "MONTHLY" as const, from, to: end };

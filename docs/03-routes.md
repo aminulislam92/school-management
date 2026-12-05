@@ -241,6 +241,7 @@ Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টা�
 | `/admin/fees/discounts` | A | শিক্ষার্থীভিত্তিক ছাড় | 6.3 |
 | `/admin/fees/invoices` | A, C | ইনভয়েস তালিকা ও ফিল্টার | 6.4 |
 | `/admin/fees/invoices/generate` | A | হাতে ইনভয়েস তৈরি (পরীক্ষা ফি ইত্যাদি) | 6.4 |
+| `/admin/fees/transport` | A (`fee.setup`; মডিউল `transport`) | T17.3 যাতায়াত ফি: রুটের মাসিক ফি, দূরত্ব অনুযায়ী থামার আলাদা ফি (`saveRouteFeesAction`, অডিট লগে নামসহ); এই মাস পর্যন্ত বিল (`billTransportAction`): যে মাসে যাওয়া শুরু সে মাস থেকে, শেষ হলে সে মাস পর্যন্ত (পরের মাস থেকে বন্ধ), মাসে একটি বিল, ছাত্রের ছাড়সহ, কখনো দুবার নয়; ফি ঠিক না হওয়া বরাদ্দ গোনা হয়। ফি-এর ধরন "Transport Fee" প্রথম বিলে নিজে তৈরি হয়; ফি-এর পরিমাণ ও সাধারণ ইনভয়েস তৈরির পাতায় আসে না | T17.3 |
 | `/admin/fees/collect` | A, C | শিক্ষার্থী খুঁজে বকেয়া দেখা ও টাকা নেওয়া; "অগ্রিম মাস যোগ করুন": এই সেশনের আগামী মাসগুলো (মাসিক ফি) টাকা নেওয়ার সময়েই বিল হয়ে শোধ হয়, শুধু পুরো টাকায়। আগামী মাসের বিল কোথাও বকেয়া ধরা হয় না, মাস এলে ধরা হয় (`src/server/fees/upcoming.ts`) | 6.6 |
 | `/admin/fees/library-dues` | পাতা | ব্রাউজার | ACCOUNTANT, ADMIN (`fee.collect`; মওকুফ `lateFee.waive`) | T16.5 শিক্ষক-স্টাফের লাইব্রেরির বকেয়া (কার্ড ফি, জরিমানা): রসিদ নম্বরসহ "পরিশোধিত" / কারণসহ মওকুফ (`settleDueAction`, অডিট লগে); মডিউল `library` |
 | `/admin/fees/payments` | A, C | রিসিট তালিকা | 6.6 |
@@ -430,7 +431,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/templates/students?format=xlsx\|csv` | GET | ব্রাউজার | A, O | শিক্ষার্থী তালিকার খালি টেমপ্লেট (ড্রপডাউন, টেক্সট কলাম, নির্দেশনা শিট) |
 | `/api/sms/webhook/[providerKey]?token=…` | GET, POST | SMS প্রোভাইডার | ঠিকানার গোপন টোকেন (`SmsProviderConfig.dlrToken`) | ডেলিভারি রিপোর্ট (query, form বা JSON, একটা বা তালিকা): পৌঁছেছে/পৌঁছায়নি |
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
-| `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস |
+| `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস; T17.3 যাতায়াত মডিউল থাকলে যাতায়াত ফি-ও (বরাদ্দ অনুযায়ী) |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
 | `/api/cron/admission-reminders` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন সকাল ১০টা: নির্বাচিতদের ভর্তির শেষ তারিখের ২ দিন আগে ও শেষ দিনে SMS (T10.2) |
 | `/api/cron/lesson-plans` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন সন্ধ্যা ৬টা: সেকশনের পাঠ পরিকল্পনা প্রকাশিত হলে শিক্ষার্থী ও অভিভাবকের বেলে `lessonPlan.week` (শুক্রবার: আগামী সপ্তাহ, অন্য দিন: চলতি সপ্তাহ; প্রতি সন্তান-সপ্তাহে একবার) (T15.4) |

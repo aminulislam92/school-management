@@ -4,6 +4,7 @@
 //   - amounts are text → Decimal, never JS floats (src/lib/money.ts)
 //   - changing an amount affects invoices made from now on, not ones already made
 import "server-only";
+import { TRANSPORT_FEE_TYPE } from "@/server/services/transport-fee";
 import { Prisma, type SessionType } from "@prisma/client";
 import { amountText, parseAmount } from "@/lib/money";
 import { sessionTypeOf } from "@/server/academic/teachers";
@@ -25,7 +26,8 @@ export async function structureGrid(sdb: SchoolDb, sessionId: number) {
   const [classes, groups, feeTypes, rows] = await Promise.all([
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, hasGroups: true } }),
     sdb.group.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } }),
-    sdb.feeType.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true, frequency: true } }),
+    // T17.3: not the transport fee (its amounts are on the routes)
+    sdb.feeType.findMany({ where: { isActive: true, nameEn: { not: TRANSPORT_FEE_TYPE.nameEn } }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true, frequency: true } }),
     sdb.feeStructure.findMany({ where: { sessionId }, select: { classId: true, groupId: true, feeTypeId: true, amount: true } }),
   ]);
   return {
