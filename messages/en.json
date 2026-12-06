@@ -8043,7 +8043,8 @@
         "cardEnding": "{who, select, child {{name}'s} other {Your}} library card {card} {days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}. Ask the library to renew it."
       },
       "transport": {
-        "notice": "Bus — {route}: {text}"
+        "notice": "Bus — {route}: {text}",
+        "papers": "{number}: the {paper, select, fitnessUntil {fitness} taxTokenUntil {tax token} routePermitUntil {route permit} other {insurance}} {state, select, expired {has ended} other {{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}}}."
       }
     },
     "work": {
@@ -9165,6 +9166,30 @@
         "noRiders": "Nobody rides here now: no one to tell.",
         "notFound": "Not found."
       }
+    },
+    "list": {
+      "title": "{route}: who rides",
+      "print": "Print the list",
+      "vehicleLine": "Vehicle: {number} ({seats, number} seats)",
+      "driverLine": "Driver: {name}, {phone}",
+      "helperLine": "Helper: {name}, {phone}",
+      "leaves": "Leaves: morning {morning}, afternoon {afternoon}",
+      "cols": {
+        "stop": "Stop",
+        "times": "Times",
+        "n": "#",
+        "student": "Student",
+        "id": "Student ID",
+        "class": "Class",
+        "roll": "Roll",
+        "phone": "Guardian's phone"
+      }
+    },
+    "papersCard": {
+      "title": "Vehicle papers: {n, plural, one {# ended or ending} other {# ended or ending}}",
+      "ended": "ended {date}",
+      "left": "{n, plural, =0 {ends today} one {# day left} other {# days left}}",
+      "more": "{n, number} more"
     }
   },
   "transportFees": {

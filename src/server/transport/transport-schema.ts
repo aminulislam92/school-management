@@ -168,3 +168,21 @@ export function parseRouteNotice(get: (k: "body" | "stopId" | "sms") => string |
   if (stopId !== null && !(Number.isInteger(stopId) && stopId > 0)) return { ok: false, error: "stopId" };
   return { ok: true, value: { body, stopId, sms: get("sms") === "on" } };
 }
+
+// ── T17.5 papers' warning ────────────────────────────────────────────────
+
+export type PaperWarning = { paper: VehiclePaper; until: string; state: "soon" | "expired"; days: number };
+
+/** A vehicle's papers ended or ending within PAPER_WARN_DAYS, the soonest first; `days`: days left (0 today, negative after). */
+export function papersToWarn(v: Record<VehiclePaper, string | null>, today: string): PaperWarning[] {
+  const out: PaperWarning[] = [];
+  for (const paper of VEHICLE_PAPERS) {
+    const until = v[paper];
+    const state = paperState(until, today);
+    if (until && (state === "soon" || state === "expired")) {
+      const days = Math.round((new Date(`${until}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86_400_000);
+      out.push({ paper, until, state, days });
+    }
+  }
+  return out.sort((a, b) => a.until.localeCompare(b.until));
+}

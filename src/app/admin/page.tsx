@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
+import { Bus, CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { leaveToday } from "@/server/staff/leave";
 import { pendingChanges } from "@/server/staff/change-requests";
 import { waitingCount } from "@/server/lessons/lesson-plans";
 import { libraryCounts } from "@/server/library/loans";
+import { papersDue } from "@/server/transport/papers";
 import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
@@ -90,6 +91,11 @@ async function Welcome() {
           <LibrarySummary />
         </Suspense>
       )}
+      {can(user.roles, "transport.manage") && on("transport") && (
+        <Suspense fallback={null}>
+          <VehiclePapers />
+        </Suspense>
+      )}
       {can(user.roles, "lessonPlan.approve") && on("lessonplan") && (
         <Suspense fallback={null}>
           <LessonPlansWaiting />
@@ -154,6 +160,37 @@ async function LibrarySummary() {
       <span className="font-medium">{t("dashboard", { students, staff })}</span>
       <span className="text-muted-foreground">{t("dashboardLoans", { out: loans.out, late: loans.late })}</span>
     </Link>
+  );
+}
+
+/** Vehicles' papers ended or ending within 30 days (T17.5). None → no card. */
+async function VehiclePapers() {
+  await connection(); // "today"
+  const t = await getTranslations("transport.papersCard");
+  const tf = await getTranslations("transport.fields");
+  const format = await getFormatter();
+  const { sdb } = await getSchoolDb();
+  const due = await papersDue(sdb, toDhakaYmd(new Date()));
+  if (due.length === 0) return null;
+  const expired = due.some((d) => d.state === "expired");
+  return (
+    <Card id="vehicle-papers-card" className={expired ? "border-destructive/50" : "border-amber-300 dark:border-amber-800"}>
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center gap-2 text-base"><Bus className="size-4" />{t("title", { n: due.length })}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="space-y-1 text-sm">
+          {due.slice(0, 6).map((d) => (
+            <li key={`${d.vehicleId}-${d.paper}`}>
+              <Link href={`/admin/transport/vehicles/${d.vehicleId}`} className="hover:underline">
+                <b>{d.number}</b> · {tf(d.paper)} · {d.state === "expired" ? t("ended", { date: format.dateTime(new Date(`${d.until}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t("left", { n: d.days })}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {due.length > 6 && <Link href="/admin/transport/vehicles" className="mt-1 inline-block text-xs text-muted-foreground underline">{t("more", { n: due.length - 6 })}</Link>}
+      </CardContent>
+    </Card>
   );
 }
 

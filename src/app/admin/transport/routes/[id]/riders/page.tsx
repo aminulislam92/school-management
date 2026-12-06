@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { RouteNoticeForm } from "@/components/transport/notice-form";
 import { AddRiderForm, RiderRow } from "@/components/transport/riders";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +53,15 @@ async function Riders({ params }: { params: Params }) {
     <div className="max-w-4xl space-y-6">
       <Link href={`/admin/transport/routes/${route.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft className="size-4" />{route.name}</Link>
       <div>
-        <h1 className="text-2xl font-semibold">{t("ridersTitle", { route: route.name })}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">{t("ridersTitle", { route: route.name })}</h1>
+          {riders.length > 0 && (
+            <div className="flex gap-2">
+              <a href={`/api/export/transport-riders?route=${route.id}&format=pdf`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })} id="riders-pdf"><FileText className="size-4" />{t("list.print")}</a>
+              <a href={`/api/export/transport-riders?route=${route.id}`} className={buttonVariants({ variant: "outline", size: "sm" })} id="riders-excel"><FileSpreadsheet className="size-4" />Excel</a>
+            </div>
+          )}
+        </div>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" id="riders-seats">
           {route.vehicle ? t("seatsUsed", { n: riders.length, seats: seats ?? 0, number: route.vehicle.number }) : t("noVehicleForRiders")}
           {route.vehicle && <Badge variant={left === 0 ? "destructive" : "secondary"}>{t("seatsLeft", { n: left })}</Badge>}

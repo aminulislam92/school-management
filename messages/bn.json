@@ -8043,7 +8043,8 @@
         "cardEnding": "{who, select, child {{name}-এর } other {আপনার }}লাইব্রেরি কার্ড {card}-এর মেয়াদ {days, plural, =0 {আজ শেষ হচ্ছে} other {{days, number} দিন পর শেষ হবে}}। নবায়নের জন্য লাইব্রেরিতে যোগাযোগ করুন।"
       },
       "transport": {
-        "notice": "বাসের বার্তা — {route}: {text}"
+        "notice": "বাসের বার্তা — {route}: {text}",
+        "papers": "{number}: {paper, select, fitnessUntil {ফিটনেস} taxTokenUntil {ট্যাক্স টোকেন} routePermitUntil {রুট পারমিট} other {ইন্স্যুরেন্স}}-এর মেয়াদ {state, select, expired {শেষ হয়ে গেছে} other {{days, plural, =0 {আজ শেষ হচ্ছে} other {{days, number} দিন পর শেষ হবে}}}}।"
       }
     },
     "work": {
@@ -9165,6 +9166,30 @@
         "noRiders": "এখানে এখন কেউ যায় না: বার্তা পাঠানোর কেউ নেই।",
         "notFound": "পাওয়া যায়নি।"
       }
+    },
+    "list": {
+      "title": "{route}: যারা যায়",
+      "print": "তালিকা প্রিন্ট",
+      "vehicleLine": "গাড়ি: {number} ({seats, number} আসন)",
+      "driverLine": "চালক: {name}, {phone}",
+      "helperLine": "সহকারী: {name}, {phone}",
+      "leaves": "ছাড়ে: সকাল {morning}, বিকেল {afternoon}",
+      "cols": {
+        "stop": "থামা",
+        "times": "সময়",
+        "n": "ক্রম",
+        "student": "শিক্ষার্থী",
+        "id": "Student ID",
+        "class": "শ্রেণি",
+        "roll": "রোল",
+        "phone": "অভিভাবকের ফোন"
+      }
+    },
+    "papersCard": {
+      "title": "গাড়ির কাগজ: {n, number}টির মেয়াদ শেষ বা শেষ হচ্ছে",
+      "ended": "{date}-এ মেয়াদ শেষ",
+      "left": "{n, plural, =0 {আজ মেয়াদ শেষ} other {আরও {n, number} দিন}}",
+      "more": "আরও {n, number}টি"
     }
   },
   "transportFees": {
