@@ -86,6 +86,7 @@ export const PERMISSIONS = {
 
   // Oversight
   "audit.read": ["ADMIN"],
+  "file.manage": ["ADMIN", "OFFICE_STAFF"], // T18.3: the file manager; each kind of file needs its own page's permission too (file-access.ts)
 
   // Portal (students and guardians)
   "portal.view": [...PORTAL_ROLES],

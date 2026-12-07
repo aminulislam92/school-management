@@ -38,6 +38,7 @@ const EXPECTED: Record<string, Role[]> = {
   "sms.send": ["ADMIN"],
   "report.finance": ["ADMIN", "ACCOUNTANT"],
   "audit.read": ["ADMIN"],
+  "file.manage": ["ADMIN", "OFFICE_STAFF"],
   "portal.fees": ["GUARDIAN"],
 };
 
