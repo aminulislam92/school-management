@@ -1,7 +1,8 @@
 // The footer of a school's public pages: who the school is (and its Facebook / YouTube), useful
 // government links with its own education board, how to reach it (address, phone, email, office
-// hours), its place on a map; then the copyright and the platform's credit line, which the super
-// admin sets (/super/settings, the same line as on the PDFs) and a school can't remove.
+// hours), its place on a map; then the copyright and the platform's credit line ("Designed &
+// Developed by Diverce IT", the name a followed link), which the super admin sets or switches off
+// (/super/settings) and a school can't remove.
 // A column with nothing in it isn't shown. The map loads only when it is scrolled to.
 import Link from "next/link";
 import { connection } from "next/server";
@@ -90,7 +91,8 @@ export async function SiteFooter({ school, schoolId }: { school: SiteSchool; sch
           <p>{t("copyright", { year: new Date().getFullYear(), school: name })}</p>
           {f.credit && (
             <p id="site-credit">
-              {f.credit.href ? <a href={f.credit.href} target="_blank" rel="noopener" className="text-white underline-offset-4 hover:underline">{f.credit.text}</a> : f.credit.text}
+              {f.credit.text ? `${f.credit.text} ` : ""}
+              {f.credit.url ? <a href={f.credit.url} target="_blank" rel="noopener" className="font-medium text-white underline-offset-4 hover:underline">{f.credit.name}</a> : <span className="font-medium text-white">{f.credit.name}</span>}
             </p>
           )}
         </div>

@@ -6068,7 +6068,7 @@
     "title": "Platform settings",
     "pdfCredit": {
       "title": "Line at the bottom of PDFs",
-      "hint": "Shown small at the bottom right of every page of every PDF of every school (ID cards, admit cards, mark sheets, receipts, reports), and at the very bottom of every school's website (schools can't remove it). A website address in it becomes a link on the websites.",
+      "hint": "Shown small at the bottom right of every page of every PDF of every school (ID cards, admit cards, mark sheets, receipts, reports); schools can't remove it. The websites' line is separate, above.",
       "label": "Text",
       "placeholder": "Developed by diverceit.com",
       "empty": "Leave it empty for no line. Up to 120 characters.",
@@ -6172,6 +6172,24 @@
         "other": "The email didn't go. See the [email] line in the server log.",
         "noEmail": "Your account has no email.",
         "tooMany": "No more than 5 test emails in 10 minutes. Try again a little later."
+      }
+    },
+    "footerCredit": {
+      "title": "The website’s credit line",
+      "hint": "At the very bottom of every school’s website (next to the copyright); the name links to your website (a backlink). Schools can’t remove it. The PDFs’ line is separate, below.",
+      "on": "Show on the websites",
+      "onHint": "Unticked: no school’s website shows the line (the words are kept).",
+      "text": "Words before",
+      "name": "Name (the link)",
+      "url": "Link",
+      "urlHint": "e.g. https://diverceit.com. Empty: the name without a link.",
+      "none": "(no line on the websites)",
+      "save": "Save",
+      "saved": "Saved. Every school’s website shows it within a minute.",
+      "errors": {
+        "text": "The words before: up to 80 characters, no < or >.",
+        "name": "Give the name (up to 60 characters, no < or >).",
+        "url": "That link isn’t right (e.g. https://diverceit.com)."
       }
     }
   },

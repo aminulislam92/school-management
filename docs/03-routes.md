@@ -92,7 +92,7 @@ src/
 | `/super/help?status=` | সব স্কুলের সাহায্যের অনুরোধ (খোলা/কাজ চলছে/সমাধান/বন্ধ/সব), খোলার সংখ্যা | 6.16 |
 | `/super/help/[id]` | একটি অনুরোধ: লেখা, উত্তরের ধারা, উত্তর + অবস্থা (`answerHelpAction`), PDF (`/super/help/[id]/pdf`), স্কুলের ইউজার পাতার লিংক | 6.16 |
 | `/super/profile` | সুপার অ্যাডমিনের নিজের প্রোফাইল: নাম ও মোবাইল, ইমেল বদল (পাসওয়ার্ড + নতুন ঠিকানায় কোড; পুরোনো ঠিকানায় জানানো), পাসওয়ার্ড বদলের লিংক, অন্য সব ডিভাইস থেকে লগআউট, শেষ লগইন ও সাম্প্রতিক কাজ | 6.14 |
-| `/super/settings` | প্ল্যাটফর্ম সেটিংস: রক্ষণাবেক্ষণ মোড (চালু/বন্ধ, পেজের লেখা, আনুমানিক শেষ; `.env`-এর `MAINTENANCE_MODE` চালু থাকলে জানায়); সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই); লগইন OTP ও পাসওয়ার্ড রিসেট কোডের মেয়াদ (মিনিট); ইমেলের মেইল সার্ভার (SMTP; পাসওয়ার্ড এনক্রিপ্ট, দেখানো হয় না; পরীক্ষা ইমেল নিজের ঠিকানায়) | 7.10, 6.12, 6.13 |
+| `/super/settings` | প্ল্যাটফর্ম সেটিংস: রক্ষণাবেক্ষণ মোড (চালু/বন্ধ, পেজের লেখা, আনুমানিক শেষ; `.env`-এর `MAINTENANCE_MODE` চালু থাকলে জানায়); সব স্কুলের সব PDF-এর প্রতিটি পাতার নিচের লেখা ("Developed by …", খালি = নেই); লগইন OTP ও পাসওয়ার্ড রিসেট কোডের মেয়াদ (মিনিট); ইমেলের মেইল সার্ভার (SMTP; পাসওয়ার্ড এনক্রিপ্ট, দেখানো হয় না; পরীক্ষা ইমেল নিজের ঠিকানায়) | 7.10, 6.12, 6.13; ওয়েবসাইটের নিচের ক্রেডিট লাইন — চালু/বন্ধ, শুরুর লেখা, নাম, লিংক (ডিফল্ট "Designed & Developed by Diverce IT" → https://diverceit.com, নামটি ব্যাকলিংক; স্কুল সরাতে পারে না; অডিট লগে) |
 | `/scan/<token>` | মোবাইল স্ক্যানার (পাবলিক, QR-এর টোকেনই প্রমাণ): ক্যামেরায় বারকোড/QR পড়ে কম্পিউটারে পাঠায়, হাতে কোডও লেখা যায় | — |
 | `/admin/settings/payments` | অভিভাবকের পেমেন্ট (ADMIN): SSLCommerz, বিকাশ মার্চেন্ট, সোনালী পেমেন্ট গেটওয়ে (T10.8: API Username/Password সিল করা, সোনালী অ্যাকাউন্ট, UAT), অফিসে নগদ — প্রতিটি ভর্তি ফি আর মাসিক/অন্যান্য ফি-র জন্য আলাদা চালু (`/admin/admission/payment` এখানে চলে আসে) | — |
 | `/admin/fees/online` | অনলাইনে আসা ফি (ACCOUNTANT/ADMIN): সব চেষ্টা, রিসিট; টাকা এসেছে কিন্তু রিসিট হয়নি এমনগুলো আলাদা করে দেখায় | — |
@@ -111,7 +111,7 @@ src/
 | `addSmsCredits(schoolId, credits, amount)` | SMS ক্রেডিট যোগ |
 | `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
 | `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice`, `removeDeviceAction`, `removeSimAction` (শুধু যে ফোন/সিম দিয়ে কোনো SMS যায়নি; ইতিহাস থাকলে বন্ধ করুন) | `/super/sms/devices` |
-| `savePdfCreditAction` | `/super/settings` |
+| `savePdfCreditAction`, `saveFooterCreditAction` | `/super/settings` |
 | `saveMaintenanceAction` | `/super/settings` |
 | `saveCodeMinutesAction` | `/super/settings` |
 | `saveSuperProfileAction`, `emailChangeAction`, `logoutOtherDevicesAction` | `/super/profile` |

@@ -10,9 +10,10 @@ import { smtpView } from "@/server/email/smtp-settings";
 import { CODE_MINUTES } from "@/server/super/code-rules";
 import { maintenanceFromEnv, maintenanceSetting } from "@/server/super/maintenance";
 import { toDhakaInput } from "@/server/super/maintenance-schema";
-import { clearSmtpAction, saveCodeMinutesAction, saveMaintenanceAction, savePdfCreditAction, saveSmtpAction, testSmtpAction } from "@/server/super/platform-settings-actions";
+import { clearSmtpAction, saveCodeMinutesAction, saveFooterCreditAction, saveMaintenanceAction, savePdfCreditAction, saveSmtpAction, testSmtpAction } from "@/server/super/platform-settings-actions";
+import { footerCreditSetting } from "@/server/super/footer-credit";
 import { platformSettings } from "@/server/super/platform-settings";
-import { CodeMinutesForm, MaintenanceForm, PdfCreditForm } from "./settings-forms";
+import { CodeMinutesForm, FooterCreditForm, MaintenanceForm, PdfCreditForm } from "./settings-forms";
 import { SmtpForm } from "./smtp-form";
 
 export default async function SettingsPage() {
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
 async function Settings() {
   const user = await requirePermission("super.manage");
   const t = await getTranslations("superSettings");
-  const [s, m, codes, smtp] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes(), smtpView()]);
+  const [s, m, codes, smtp, credit] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes(), smtpView(), footerCreditSetting()]);
   const fromEnv = maintenanceFromEnv();
   return (
     <>
@@ -46,6 +47,15 @@ async function Settings() {
           </p>
         )}
         <MaintenanceForm action={saveMaintenanceAction} saved={{ on: m.on, note: m.note ?? "", until: toDhakaInput(m.until) }} />
+      </CardContent>
+    </Card>
+    <Card id="footer-credit">
+      <CardHeader>
+        <CardTitle className="text-base">{t("footerCredit.title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("footerCredit.hint")}</p>
+      </CardHeader>
+      <CardContent>
+        <FooterCreditForm action={saveFooterCreditAction} saved={{ ...credit, url: credit.url ?? "" }} />
       </CardContent>
     </Card>
     <Card>

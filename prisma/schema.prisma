@@ -2196,6 +2196,12 @@ model PlatformSetting {
   creditPricePaisa Int       @default(40) // what one credit is worth (the price a school pays per SMS part), for the profit report
   // the small line at the bottom of every PDF the app makes, e.g. "Developed by …"; empty = none
   pdfCredit        String?   @default("Developed by diverceit.com") @db.VarChar(120)
+  // The credit line at the bottom of every school's website: "<text> <name>", the name a link to
+  // the url (a followed backlink). The super admin's switch on /super/settings; a school can't remove it.
+  footerCreditOn   Boolean   @default(true)
+  footerCreditText String    @default("Designed & Developed by") @db.VarChar(80)
+  footerCreditName String    @default("Diverce IT") @db.VarChar(60)
+  footerCreditUrl  String?   @default("https://diverceit.com") @db.VarChar(200)
   // Maintenance mode (T7.10): every school site shows "under maintenance" and saves nothing.
   // The super admin's switch; MAINTENANCE_MODE=1 in .env does the same without the database.
   maintenanceOn    Boolean   @default(false)
