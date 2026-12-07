@@ -10,6 +10,7 @@ import { contentTypeFor, getFileStore, isSafeKey } from "@/server/storage";
 import { isPublicNoticeFile } from "@/server/school/website";
 import { isPublicStaffPhoto } from "@/server/school/site-people";
 import { checkFileSignature } from "@/server/storage/signed-url";
+import { isTrashed } from "@/server/files/trash";
 
 // the logo, and the public home page's slider pictures (site-slide; site-banner: the single banner
 // from before the slider, now its first picture), the head's and president's photos and the
@@ -31,6 +32,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     PUBLIC_FILE.test(key) ||
     (/\/notices\//.test(key) && (await isPublicNoticeFile(school.id, key))) ||
     (/\/staff\//.test(key) && (await isPublicStaffPhoto(school.id, key)));
+  // T18.4: a file in the trash is no longer on the website (only a signed address, from the trash page, shows it).
+  if (isPublic && (await isTrashed(key))) return notFound();
   let secondsLeft = 0;
   if (!isPublic) {
     // Don't even say it exists: a wrong or old link looks the same as a missing file.

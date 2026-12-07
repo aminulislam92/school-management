@@ -3313,9 +3313,12 @@ model StoredFile {
   contentType  String    @db.VarChar(60)
   uploadedById Int?
   deletedAt    DateTime? // T18.4: in the trash since (null: in use or kept)
+  deletedById  Int? // T18.4: who put it in the trash
+  trashedFrom  Json? // T18.4: where it was used (to put it back): { spots, rows, pair } — files/trash.ts
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   @@index([schoolId, kind])
   @@index([schoolId, createdAt])
+  @@index([deletedAt])
 }
