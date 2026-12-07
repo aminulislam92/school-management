@@ -4266,7 +4266,8 @@
       "LeaveType": "Leave type",
       "LeaveRequest": "Leave request",
       "StudentLeave": "Student leave",
-      "LeaveOpening": "Leave brought forward"
+      "LeaveOpening": "Leave brought forward",
+      "StoredFile": "File"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4318,7 +4319,9 @@
       "LEAVE_DECLINE": "Leave declined",
       "LEAVE_CANCEL": "Application withdrawn",
       "LEAVE_REVOKE": "Approval taken back",
-      "LEAVE_OPENING": "Brought forward changed"
+      "LEAVE_OPENING": "Brought forward changed",
+      "RESTORE": "Restore (from trash)",
+      "PURGE": "Delete for good"
     }
   },
   "reportsHub": {
@@ -9332,6 +9335,57 @@
       "galleryPhoto": "Gallery",
       "galleryThumb": "Gallery (thumbnail)",
       "siteFacility": "Facility"
+    },
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "trashTitle": "Delete this file?",
+    "trashUsedTitle": "This file is in use",
+    "usedNow": "Where it is used:",
+    "whatHappens": "Deleting it means:",
+    "trashNote": "A deleted file stays in the trash for {days, number} days and can be restored until then; after that it is gone for good. Files in the trash still take space.",
+    "trashAnyway": "Delete anyway",
+    "toTrash": "Move to trash",
+    "trashLink": "Trash ({n, number})",
+    "openTrash": "Open the trash",
+    "done": {
+      "trashed": "The file is in the trash.",
+      "notFound": "File not found (maybe already moved).",
+      "restored": "The file is back in its place.",
+      "restoredSome": "The file is back, but not everywhere: a new file took some of its places meanwhile.",
+      "restoredUnused": "The file is back, but its old place is taken (or it was unused): it is listed as an unused file.",
+      "purged": "The file is deleted for good."
+    },
+    "trashTitlePage": "Trash",
+    "trashHint": "Deleted files stay here {days, number} days, then are deleted for good at night. A restored file goes back to its place if that place is still empty.",
+    "trashEmpty": "The trash is empty.",
+    "trashSummary": "{total, number} files in the trash, {size} in all",
+    "wasUsedIn": "Was used in",
+    "wasUnused": "Was not used anywhere",
+    "deleted": "Deleted",
+    "daysLeft": "{n, plural, =0 {deleted for good tonight} one {# day left} other {# days left}}",
+    "withPair": "with its gallery pair",
+    "restore": "Restore",
+    "purge": "Delete for good",
+    "purgeTitle": "Delete for good?",
+    "purgeNote": "The file can never be restored. The space is freed at once.",
+    "purgeNow": "Delete for good",
+    "effects": {
+      "logo": "The school logo goes from the website, login page, receipts and reports.",
+      "signature": "Certificates, mark sheets and reports lose the head's signature.",
+      "studentPhoto": "The student's profile, ID card and admit card lose the photo.",
+      "staffPhoto": "The staff member's profile, ID card and website lose the photo.",
+      "staffDocument": "The document goes from the staff member's list.",
+      "noticePdf": "The notice loses its PDF (the notice stays).",
+      "homeworkFile": "The homework loses its file (the homework stays).",
+      "applicantPhoto": "The admission application loses the photo.",
+      "admissionDocument": "The admission application loses this document.",
+      "siteHead": "The website loses the head's photo.",
+      "siteChair": "The website loses the chair's photo.",
+      "siteSlide": "The picture goes from the website's slider.",
+      "siteMember": "The committee page loses the member's photo.",
+      "galleryPhoto": "The picture (and its thumbnail) goes from the gallery.",
+      "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
+      "siteFacility": "The facility loses its picture."
     }
   }
 }

@@ -8,7 +8,8 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { actorName } from "@/server/audit-log/audit-log";
 import type { FileKind } from "./file-kinds";
 import { FILES_PAGE_SIZE, type FileQuery } from "./file-access";
-import { fileUsage, keysInUse, type Use } from "./usage";
+import type { TrashedFrom } from "./trash";
+import { FILE_FIELDS, fileUsage, keysInUse, type Use } from "./usage";
 
 const like = (q: string) => ({ contains: q });
 
@@ -57,7 +58,7 @@ const uploaderSelect = {
 export type FileUse = { place: Use["place"]; label: string; href: string | null };
 
 /** What each use is called and where it opens (names read through `sdb`). */
-async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise<Map<Use, FileUse>> {
+export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise<Map<Use, FileUse>> {
   const ids = (model: Use["model"]) => [...new Set(uses.filter((u) => u.model === model).map((u) => u.id))];
   const none = Promise.resolve([] as never[]);
   const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides] = await Promise.all([
@@ -146,3 +147,44 @@ export async function kindCounts(sdb: SchoolDb, visible: readonly FileKind[]) {
   const rows = await sdb.storedFile.groupBy({ by: ["kind"], where: { deletedAt: null, kind: { in: [...visible] } }, _count: { _all: true }, _sum: { bytes: true } });
   return new Map(rows.map((r) => [r.kind as FileKind, { count: r._count._all, bytes: r._sum.bytes ?? 0 }]));
 }
+
+/** The trash (T18.4): what was deleted, where it was used, who deleted it, when it goes for good. */
+export async function listTrash(sdb: SchoolDb, schoolId: number, visible: readonly FileKind[], pageAsked: number, bn: boolean) {
+  const where: Prisma.StoredFileWhereInput = { deletedAt: { not: null }, kind: { in: [...visible] } };
+  const sum = visible.length ? await sdb.storedFile.aggregate({ where, _count: { _all: true }, _sum: { bytes: true } }) : null;
+  const total = sum?._count._all ?? 0;
+  const bytes = sum?._sum.bytes ?? 0;
+  const pages = Math.max(1, Math.ceil(total / FILES_PAGE_SIZE));
+  const page = Math.min(pageAsked, pages);
+  const rows = total ? await sdb.storedFile.findMany({ where, orderBy: [{ deletedAt: "desc" }, { id: "desc" }], skip: (page - 1) * FILES_PAGE_SIZE, take: FILES_PAGE_SIZE, select: { id: true, key: true, kind: true, bytes: true, contentType: true, deletedAt: true, deletedById: true, trashedFrom: true } }) : [];
+  const from = rows.map((r) => asTrashedFrom(r.trashedFrom));
+  const spotUses: Use[] = from.flatMap((f) => f.spots.map((s) => ({ model: s.model, field: s.field, id: s.id, place: placeOf(s.model, s.field) })));
+  const [names, deleters] = await Promise.all([
+    describe(sdb, spotUses, bn),
+    sdb.user.findMany({ where: { id: { in: [...new Set(rows.flatMap((r) => (r.deletedById ? [r.deletedById] : [])))] } }, select: uploaderSelect }),
+  ]);
+  const who = new Map(deleters.map((u) => [u.id, actorName(u, schoolId)]));
+  let i = 0;
+  const files = rows.map((r, n) => {
+    const f = from[n];
+    const was: { place: Use["place"]; label: string }[] = [
+      ...f.spots.map(() => names.get(spotUses[i++])!).map((u) => ({ place: u.place, label: u.label })),
+      ...f.rows.map((row) => ({ place: ROW_PLACE[row.model], label: String(row.data.caption ?? row.data.title ?? "") })),
+    ];
+    const by = r.deletedById ? who.get(r.deletedById) ?? null : null;
+    return {
+      id: r.id, key: r.key, kind: r.kind as FileKind, bytes: r.bytes, contentType: r.contentType, deletedAt: r.deletedAt!,
+      name: r.key.split("/").pop() ?? r.key,
+      was, pair: f.pair,
+      deletedBy: by && !by.platform ? (bn ? by.nameBn : by.nameEn) || null : null,
+    };
+  });
+  return { files, total, bytes, page, pages };
+}
+
+const ROW_PLACE: Record<TrashedFrom["rows"][number]["model"], Use["place"]> = { siteSlide: "siteSlide", galleryPhoto: "galleryPhoto", staffDocument: "staffDocument" };
+const placeOf = (model: string, field: string): Use["place"] => FILE_FIELDS.find((f) => f.model === model && f.field === field)?.place ?? "logo";
+const asTrashedFrom = (v: Prisma.JsonValue | null): TrashedFrom => {
+  const o = (v ?? {}) as Partial<TrashedFrom>;
+  return { spots: o.spots ?? [], rows: o.rows ?? [], pair: o.pair ?? null };
+};

@@ -2,11 +2,13 @@
 // (each kind needs its own page's permission, src/server/files/file-access.ts), the storage used,
 // filters (kind, used / unused, order), a search (file name, uploader, what it belongs to), a
 // preview (pictures small in the list, a click opens the file) and where each file is used.
+// T18.4: delete (an alert first when the file is in use), the trash (/admin/files/trash).
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight, FileText, Filter, HardDrive } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Filter, HardDrive, Trash2 } from "lucide-react";
+import { TrashFileButton } from "@/components/files/file-buttons";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,9 +50,16 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("files");
   const format = await getFormatter();
   const bn = (await getLocale()) === "bn";
-  const q = parseFileQuery(await searchParams);
+  const sp = await searchParams;
+  const q = parseFileQuery(sp);
+  const done = typeof sp.done === "string" && ["trashed", "notFound"].includes(sp.done) ? sp.done : null;
   const visible = visibleKinds(user.roles, await schoolFeatures(school.id));
-  const [list, counts, use] = await Promise.all([listFiles(sdb, school.id, visible, q, bn), kindCounts(sdb, visible), storageUse(sdb)]);
+  const [list, counts, use, inTrash] = await Promise.all([
+    listFiles(sdb, school.id, visible, q, bn),
+    kindCounts(sdb, visible),
+    storageUse(sdb),
+    visible.length ? sdb.storedFile.count({ where: { deletedAt: { not: null }, kind: { in: visible } } }) : 0,
+  ]);
   const size = (bytes: number) => {
     if (bytes < 1024 * 1024) return t("kb", { n: Math.max(1, Math.round(bytes / 1024)) });
     const p = sizeParts(bytes);
@@ -63,6 +72,11 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="max-w-6xl space-y-4">
+      {done && (
+        <p role="status" id="files-done" data-done={done} className={cn("rounded-md border px-3 py-2 text-sm", done === "notFound" ? "border-destructive/50 text-destructive" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}>
+          {t(`done.${done}`)} {done === "trashed" && <Link href="/admin/files/trash" className="underline">{t("openTrash")}</Link>}
+        </p>
+      )}
       <Card id="files-storage" data-level={use.level}>
         <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
           <span className="flex items-center gap-2 font-medium"><HardDrive className="size-4" />{use.limitBytes === null ? t("usedNoLimit", { used: size(use.used) }) : t("used", { used: size(use.used), limit: size(use.limitBytes), pct })}</span>
@@ -73,6 +87,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
           )}
           {use.trash > 0 && <span className="text-muted-foreground">{t("trash", { size: size(use.trash) })}</span>}
           {use.level === "full" && <span className="font-medium text-destructive">{t("full")}</span>}
+          <Link href="/admin/files/trash" className="ms-auto flex items-center gap-1 text-sm underline" id="files-trash-link"><Trash2 className="size-4" />{t("trashLink", { n: inTrash })}</Link>
         </CardContent>
       </Card>
 
@@ -125,6 +140,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                     <TableHead>{t("usedIn")}</TableHead>
                     <TableHead className="text-right">{t("size")}</TableHead>
                     <TableHead>{t("uploaded")}</TableHead>
+                    <TableHead className="w-10"><span className="sr-only">{t("delete")}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -168,6 +184,14 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                           {when(f.createdAt)}
                           <div className="text-muted-foreground">{f.uploader ?? t("unknownUploader")}</div>
                         </TableCell>
+                        <TableCell>
+                          <TrashFileButton
+                            fileKey={f.key}
+                            back={filesHref(q)}
+                            name={f.name}
+                            uses={f.uses.map((u) => ({ place: u.place, text: u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`) }))}
+                          />
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -183,7 +207,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
               {list.page < list.pages && <Link href={filesHref(q, { page: list.page + 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>{t("next")}<ChevronRight className="size-4" /></Link>}
             </div>
           )}
-          <p className="text-xs text-muted-foreground">{t("note")}</p>
+          <p className="text-xs text-muted-foreground">{t("note")} {t("trashNote", { days: 30 })}</p>
         </>
       )}
     </div>
