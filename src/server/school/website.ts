@@ -10,8 +10,7 @@ import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { admissionOnline } from "@/server/admission/applications";
 import { getFileStore } from "@/server/storage";
 import { cleanImage } from "@/server/storage/images";
-import { getPdfCredit } from "@/server/pdf/credit";
-import { creditLink } from "./site-links";
+import { getFooterCredit } from "@/server/super/footer-credit";
 import { sitePeople } from "./site-people";
 import { publicCommittee } from "./committee";
 import { listPhotos, listVideos } from "./gallery";
@@ -227,9 +226,9 @@ export async function siteFooter(schoolId: number) {
   const [site, school, credit] = await Promise.all([
     sdb.schoolWebsite.findFirst({ select: { tagline: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true } }),
     db.school.findUnique({ where: { id: schoolId }, select: { board: true } }),
-    getPdfCredit(),
+    getFooterCredit(),
   ]);
-  return { ...(site ?? { tagline: null, officeHours: null, mapQuery: null, facebookUrl: null, youtubeUrl: null }), board: school?.board ?? null, credit: creditLink(credit) };
+  return { ...(site ?? { tagline: null, officeHours: null, mapQuery: null, facebookUrl: null, youtubeUrl: null }), board: school?.board ?? null, credit };
 }
 export type SiteFooterData = Awaited<ReturnType<typeof siteFooter>>;
 

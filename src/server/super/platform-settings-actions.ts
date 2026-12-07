@@ -9,6 +9,8 @@ import { parseSmtpForm, type SmtpField } from "@/server/email/smtp-schema";
 import { activeSmtp, clearSmtp, recentSmtpTests, recordSmtpTest, saveSmtp, SMTP_TESTS_PER_10_MIN } from "@/server/email/smtp-settings";
 import { type CodeKind, type CodeMinutes, parseCodeMinutes } from "./code-rules";
 import { saveCodeMinutes, savePdfCredit } from "./platform-settings";
+import { saveFooterCredit } from "./footer-credit";
+import { type FooterCreditField, parseFooterCredit } from "./footer-credit-schema";
 
 export type PdfCreditState = { error?: "long" | "html"; done?: boolean; value?: string; at?: number };
 
@@ -19,6 +21,20 @@ export async function savePdfCreditAction(_prev: PdfCreditState, formData: FormD
   if (!r.ok) return { error: r.error, value, at: Date.now() };
   revalidatePath("/super/settings");
   return { done: true, at: Date.now() };
+}
+
+export type FooterCreditState = { error?: FooterCreditField; done?: boolean; values?: { on: boolean; text: string; name: string; url: string }; at?: number };
+
+/** The credit line at the bottom of every school's website: on/off, the words, the link. */
+export async function saveFooterCreditAction(_prev: FooterCreditState, formData: FormData): Promise<FooterCreditState> {
+  const user = await assertPermission("super.manage");
+  const get = (k: string) => (formData.get(k) as string | null) ?? null;
+  const values = { on: get("on") === "on", text: get("text") ?? "", name: get("name") ?? "", url: get("url") ?? "" };
+  const r = parseFooterCredit(get);
+  if (!r.ok) return { error: r.error, values, at: Date.now() };
+  await saveFooterCredit(r.value, user.id);
+  revalidatePath("/super/settings");
+  return { done: true, values: { ...r.value, url: r.value.url ?? "" }, at: Date.now() };
 }
 
 export type MaintenanceState = {

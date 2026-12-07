@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endDayError, paperState, parseAssign, parseHm, parseRoute, parseStops, parseVehicle, seatsLeft, stopsText, worstPaper } from "./transport-schema";
+import { endDayError, paperState, papersToWarn, parseAssign, parseRouteNotice, parseHm, parseRoute, parseStops, parseVehicle, seatsLeft, stopsText, worstPaper } from "./transport-schema";
 
 const vehicle = (o: Record<string, string> = {}) => parseVehicle((k) => ({ number: "ঢাকা মেট্রো-জ ১১-২২৩৩", kind: "BUS", seats: "৪০", driverPhone: "+880 1711-000111", fitnessUntil: "2027-03-31", ...o } as Record<string, string>)[k] ?? null);
 const route = (o: Record<string, string> = {}) => parseRoute((k) => ({ name: "মিরপুর রুট", vehicleId: "3", morningStart: "6:45", stops: "মিরপুর ১০, 06:45, 14:10\nকাজীপাড়া | ০৬:৫৫\n\nশেওড়াপাড়া", ...o } as Record<string, string>)[k] ?? null);
@@ -55,5 +55,19 @@ describe("transport forms (T17.1)", () => {
     expect([a({ studentCode: "" }), a({ stopId: "0" }), a({ startedOn: "2026-02-30" })]).toEqual([{ ok: false, error: "studentCode" }, { ok: false, error: "stopId" }, { ok: false, error: "startedOn" }]);
     expect([endDayError("2026-12-05", "2026-12-05"), endDayError("2026-12-04", "2026-12-05"), endDayError("x", "2026-12-05")]).toEqual([null, "endedOn", "endedOn"]);
     expect([seatsLeft(40, 38), seatsLeft(40, 41), seatsLeft(null, 0)]).toEqual([2, 0, 0]);
+  });
+
+  it("a message to a route: 2–300 characters, the whole route or a stop, SMS only when ticked", () => {
+    const n = (o: Record<string, string>) => parseRouteNotice((k) => ({ body: "  বাস আজ   ২০ মিনিট দেরিতে  ", ...o } as Record<string, string>)[k] ?? null);
+    expect(n({})).toEqual({ ok: true, value: { body: "বাস আজ ২০ মিনিট দেরিতে", stopId: null, sms: false } });
+    expect(n({ stopId: "7", sms: "on" })).toEqual({ ok: true, value: { body: "বাস আজ ২০ মিনিট দেরিতে", stopId: 7, sms: true } });
+    expect([n({ body: "x" }), n({ body: "ক".repeat(301) }), n({ stopId: "x" })]).toEqual([{ ok: false, error: "body" }, { ok: false, error: "body" }, { ok: false, error: "stopId" }]);
+  });
+
+  it("papers to warn about: ended or within 30 days, the soonest first, with the days left", () => {
+    expect(papersToWarn({ fitnessUntil: "2026-12-01", taxTokenUntil: "2026-12-20", routePermitUntil: "2027-06-01", insuranceUntil: null }, "2026-12-05")).toEqual([
+      { paper: "fitnessUntil", until: "2026-12-01", state: "expired", days: -4 },
+      { paper: "taxTokenUntil", until: "2026-12-20", state: "soon", days: 15 },
+    ]);
   });
 });

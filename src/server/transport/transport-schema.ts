@@ -154,3 +154,35 @@ export function endDayError(endedOn: string, startedOn: string): "endedOn" | nul
 
 /** Seats left on a route: its vehicle's seats less the riders (no vehicle: none). */
 export const seatsLeft = (seats: number | null, riders: number) => (seats === null ? 0 : Math.max(0, seats - riders));
+
+// ── T17.4 messages to a route's families ─────────────────────────────────
+
+export const NOTICE_MAX = 300;
+
+/** The message form: the text (2–300), the whole route or one stop, and SMS too or not. */
+export function parseRouteNotice(get: (k: "body" | "stopId" | "sms") => string | null): { ok: true; value: { body: string; stopId: number | null; sms: boolean } } | { ok: false; error: "body" | "stopId" } {
+  const body = (get("body") ?? "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if ([...body].length < 2 || [...body].length > NOTICE_MAX) return { ok: false, error: "body" };
+  const raw = clean(get("stopId"));
+  const stopId = raw ? Number(raw) : null;
+  if (stopId !== null && !(Number.isInteger(stopId) && stopId > 0)) return { ok: false, error: "stopId" };
+  return { ok: true, value: { body, stopId, sms: get("sms") === "on" } };
+}
+
+// ── T17.5 papers' warning ────────────────────────────────────────────────
+
+export type PaperWarning = { paper: VehiclePaper; until: string; state: "soon" | "expired"; days: number };
+
+/** A vehicle's papers ended or ending within PAPER_WARN_DAYS, the soonest first; `days`: days left (0 today, negative after). */
+export function papersToWarn(v: Record<VehiclePaper, string | null>, today: string): PaperWarning[] {
+  const out: PaperWarning[] = [];
+  for (const paper of VEHICLE_PAPERS) {
+    const until = v[paper];
+    const state = paperState(until, today);
+    if (until && (state === "soon" || state === "expired")) {
+      const days = Math.round((new Date(`${until}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86_400_000);
+      out.push({ paper, until, state, days });
+    }
+  }
+  return out.sort((a, b) => a.until.localeCompare(b.until));
+}

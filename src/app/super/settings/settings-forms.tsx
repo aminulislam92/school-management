@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MAINTENANCE_NOTE_MAX } from "@/server/super/maintenance-schema";
 import type { CodeKind } from "@/server/super/code-rules";
-import type { CodeMinutesState, MaintenanceState, PdfCreditState } from "@/server/super/platform-settings-actions";
+import type { CodeMinutesState, FooterCreditState, MaintenanceState, PdfCreditState } from "@/server/super/platform-settings-actions";
 
 type Action = (prev: PdfCreditState, formData: FormData) => Promise<PdfCreditState>;
 type MaintenanceAction = (prev: MaintenanceState, formData: FormData) => Promise<MaintenanceState>;
@@ -118,6 +118,68 @@ export function CodeMinutesForm({ action, saved, limits }: { action: CodeMinutes
       </div>
       <p className="text-xs text-muted-foreground">{t("note")}</p>
       {state.error && <p role="alert" className="text-xs text-destructive">{t("error", { min: limits[state.error].min, max: limits[state.error].max, what: state.error })}</p>}
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending}>
+          <Save className="size-3.5" />
+          {t("save")}
+        </Button>
+        {state.done && (
+          <span role="status" className="inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="size-4" />
+            {t("saved")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+type FooterCreditAction = (prev: FooterCreditState, formData: FormData) => Promise<FooterCreditState>;
+type CreditValues = { on: boolean; text: string; name: string; url: string };
+
+/** The credit line at the bottom of every school's website: on/off, the words, the linked name, and a preview. */
+export function FooterCreditForm({ action, saved }: { action: FooterCreditAction; saved: CreditValues }) {
+  const t = useTranslations("superSettings.footerCredit");
+  const [state, formAction, pending] = useActionState(action, {});
+  const start = state.values ?? saved;
+  const k = state.at ?? 0;
+  const [v, setV] = useState<CreditValues>(start);
+  const set = (patch: Partial<CreditValues>) => setV((x) => ({ ...x, ...patch }));
+  return (
+    <form action={formAction} className="space-y-3" id="footer-credit-form">
+      <label className="flex items-start gap-2 text-sm">
+        <input key={`on-${k}`} type="checkbox" name="on" id="footer-credit-on" defaultChecked={start.on} onChange={(e) => set({ on: e.target.checked })} className="mt-0.5 size-4" />
+        <span>
+          <span className="font-medium">{t("on")}</span>
+          <span className="block text-xs text-muted-foreground">{t("onHint")}</span>
+        </span>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="fc-text">{t("text")}</Label>
+          <Input key={`t-${k}`} id="fc-text" name="text" defaultValue={start.text} maxLength={80} placeholder="Designed & Developed by" onChange={(e) => set({ text: e.target.value })} aria-invalid={state.error === "text"} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="fc-name">{t("name")}</Label>
+          <Input key={`n-${k}`} id="fc-name" name="name" defaultValue={start.name} maxLength={60} placeholder="Diverce IT" onChange={(e) => set({ name: e.target.value })} aria-invalid={state.error === "name"} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="fc-url">{t("url")}</Label>
+          <Input key={`u-${k}`} id="fc-url" name="url" type="url" inputMode="url" defaultValue={start.url} maxLength={200} placeholder="https://diverceit.com" onChange={(e) => set({ url: e.target.value })} aria-invalid={state.error === "url"} />
+          <p className="text-xs text-muted-foreground">{t("urlHint")}</p>
+        </div>
+      </div>
+      {state.error && <p role="alert" className="text-xs text-destructive">{t(`errors.${state.error}`)}</p>}
+      <div className="rounded-md bg-neutral-900 px-4 py-3 text-sm text-white/80" aria-hidden id="footer-credit-preview">
+        {v.on && v.name.trim() ? (
+          <span>
+            {v.text.trim() ? `${v.text.trim()} ` : ""}
+            <span className={v.url.trim() ? "font-medium text-white underline underline-offset-4" : "font-medium text-white"}>{v.name.trim()}</span>
+          </span>
+        ) : (
+          <span className="italic text-white/50">{t("none")}</span>
+        )}
+      </div>
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" disabled={pending}>
           <Save className="size-3.5" />

@@ -35,6 +35,8 @@ export const NOTIFICATION_KINDS = {
   "library.dueSoon": "own",
   "library.late": "own",
   "library.cardEnding": "own",
+  "transport.notice": "notice", // T17.4: a message to a route's families
+  "transport.papers": "work", // T17.5: a vehicle's paper ends within 30 days / has ended
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];
