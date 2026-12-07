@@ -11,6 +11,7 @@ export type PlanFormValues = {
   price: string;
   billingCycle: string;
   maxStudents: string;
+  storageMb: string;
   features: string[];
   isActive: boolean;
 };
@@ -23,6 +24,7 @@ function submittedValues(formData: FormData): PlanFormValues {
     price: String(formData.get("price") ?? ""),
     billingCycle: String(formData.get("billingCycle") ?? ""),
     maxStudents: String(formData.get("maxStudents") ?? ""),
+    storageMb: String(formData.get("storageMb") ?? ""),
     features: formData.getAll("features").map(String),
     isActive: formData.get("isActive") === "on",
   };

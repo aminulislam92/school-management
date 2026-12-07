@@ -6,6 +6,7 @@
 import "server-only";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { noteRemoved, noteStored } from "@/server/files/register";
 import { isSafeKey } from "./keys";
 import { s3Config, s3Store } from "./s3";
 
@@ -49,13 +50,28 @@ function localStore(dir: string): FileStore {
   };
 }
 
+/** T18.1: every put and delete also writes the file register (src/server/files/register.ts), whoever stores. */
+function registered(inner: FileStore): FileStore {
+  return {
+    async put(key, body) {
+      await inner.put(key, body);
+      await noteStored(key, body.length);
+    },
+    get: (key) => inner.get(key),
+    async delete(key) {
+      await inner.delete(key);
+      await noteRemoved(key);
+    },
+  };
+}
+
 let store: FileStore | undefined;
 
 export function getFileStore(): FileStore {
   if (store) return store;
   const driver = process.env.STORAGE_DRIVER ?? "local";
-  if (driver === "local") return (store = localStore(process.env.STORAGE_DIR ?? "storage"));
-  if (driver === "s3") return (store = s3Store(s3Config()));
+  if (driver === "local") return (store = registered(localStore(process.env.STORAGE_DIR ?? "storage")));
+  if (driver === "s3") return (store = registered(s3Store(s3Config())));
   throw new Error(`STORAGE_DRIVER must be "local" or "s3" (got "${driver}")`);
 }
 

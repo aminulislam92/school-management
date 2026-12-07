@@ -26,6 +26,7 @@ async function NewPlan() {
         price: "",
         billingCycle: "MONTHLY",
         maxStudents: "500",
+        storageMb: "500",
         features: ["attendance", "fees", "exams", "sms", "portal"],
         isActive: true,
       }}

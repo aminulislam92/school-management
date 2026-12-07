@@ -3,6 +3,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+// the file register (T18.1) is the database's: not in a unit test
+vi.mock("@/server/files/register", () => ({ noteStored: vi.fn(), noteRemoved: vi.fn(), noteUploader: vi.fn() }));
+
 let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "store-"));

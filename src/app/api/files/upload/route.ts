@@ -3,12 +3,16 @@
 // noticePdf: ADMIN (notice.manage), a PDF only.
 // staffDocument (T11.3): a staff member's paper (+ staffId, docKind, title): staff.manage; a photo or a PDF, private.
 // homeworkFile (T15.7): a homework's PDF or picture (+ homeworkId): lessonPlan.write, the teacher's own; private.
+// T18.2: a school whose files have reached its plan's storage limit uploads nothing (413 "storageFull");
+// after an upload the admins' bell hears once at 80% and once at 100%.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
 import { featureRefusal, getCurrentUser, isReadOnly } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
 import { signedFileUrl } from "@/server/storage/signed-url";
+import { noteUploader } from "@/server/files/register";
+import { mayUpload, storageAlert } from "@/server/files/quota";
 import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
@@ -62,6 +66,9 @@ export async function POST(request: Request) {
   const kind = String(form.get("kind") ?? "");
   if (!Object.hasOwn(KINDS, kind)) return fail("badRequest", 400);
   if (!can(user.roles, KINDS[kind as Kind])) return fail("forbidden", 403);
+  // T18.2: the plan's storage is full (the trash counts until it is purged). The stored size is known
+  // only after a picture is shrunk, so the last upload before the limit may pass it by a little.
+  if (!(await mayUpload((await getSchoolDb()).sdb))) return fail("storageFull", 413);
 
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("noFile", 400);
@@ -117,6 +124,10 @@ export async function POST(request: Request) {
     result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
   }
   if (!result.ok) return fail(result.error, "error" in result && result.error === "notFound" ? 404 : 400);
+  // T18.1: who uploaded it, on the file register (a gallery photo's thumbnail too)
+  await noteUploader([result.key, ...(kind === "sitePhoto" ? [result.key.replace("/site-gallery-", "/site-thumb-")] : [])], user.id);
+  // T18.2: crossed 80% / 100%? The admins hear once (a failure here never fails the upload).
+  await storageAlert((await getSchoolDb()).sdb, school.id).catch((e) => console.warn("[storage] alert failed", e));
   // The logo and the home page's pictures are public; the others need a signed address.
   const isPublic = kind === "logo" || kind.startsWith("site");
   return Response.json({ ok: true, url: isPublic ? `/api/files/${result.key}` : signedFileUrl(result.key) });

@@ -308,6 +308,7 @@ model Plan {
   price         Decimal        @db.Decimal(10, 2)
   billingCycle  BillingCycle
   maxStudents   Int
+  storageMb     Int? // T18.2: files a school may keep, in MB (null: no limit)
   features      Json // e.g. ["attendance","fees","exams","sms","portal"]
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
@@ -3294,4 +3295,27 @@ model TransportNotice {
   sentBy User           @relation("TransportNoticeBy", fields: [sentById], references: [id])
 
   @@index([schoolId, routeId, createdAt])
+}
+
+// ── T18 file management ─────────────────────────────────────────────────
+
+// T18.1: every stored file of a school, written by the storage itself (src/server/storage/index.ts:
+// each put / delete), so nothing that uploads can forget it: its key, what it is (from the key),
+// its size, who uploaded it (the upload route; public forms: none). Where it is used is looked up
+// live from the rows that hold keys (src/server/files/usage.ts), never stored here. No relation to
+// School or User on purpose: the storage writes it even for a key whose school row is gone.
+model StoredFile {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  key          String    @unique @db.VarChar(200)
+  kind         String    @db.VarChar(20)
+  bytes        Int
+  contentType  String    @db.VarChar(60)
+  uploadedById Int?
+  deletedAt    DateTime? // T18.4: in the trash since (null: in use or kept)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([schoolId, kind])
+  @@index([schoolId, createdAt])
 }

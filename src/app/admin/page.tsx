@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Bus, CalendarCheck, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
+import { Bus, CalendarCheck, HardDrive, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,8 @@ import { pendingChanges } from "@/server/staff/change-requests";
 import { waitingCount } from "@/server/lessons/lesson-plans";
 import { libraryCounts } from "@/server/library/loans";
 import { papersDue } from "@/server/transport/papers";
+import { storageUse } from "@/server/files/quota";
+import { sizeParts } from "@/server/files/quota-rules";
 import { deciderSections, pendingStudentLeave } from "@/server/attendance/student-leave";
 import { requireUser } from "@/server/auth/dal";
 import { noticesFor } from "@/server/notices/notices";
@@ -64,6 +66,11 @@ async function Welcome() {
       {user.roles.includes("ADMIN") && (
         <Suspense fallback={<Skeleton className="h-28 w-full" />}>
           <Overview attendance={on("attendance")} sms={on("sms")} />
+        </Suspense>
+      )}
+      {can(user.roles, "settings.manage") && (
+        <Suspense fallback={null}>
+          <StorageCard />
         </Suspense>
       )}
       {can(user.roles, "exam.manage") && on("exams") && (
@@ -160,6 +167,40 @@ async function LibrarySummary() {
       <span className="font-medium">{t("dashboard", { students, staff })}</span>
       <span className="text-muted-foreground">{t("dashboardLoans", { out: loans.out, late: loans.late })}</span>
     </Link>
+  );
+}
+
+/** The school's files against the plan's storage (T18.2): amber from 80%, red when full. */
+async function StorageCard() {
+  await connection(); // the running subscription ("now")
+  const t = await getTranslations("storage");
+  const format = await getFormatter();
+  const { sdb } = await getSchoolDb();
+  const u = await storageUse(sdb);
+  const size = (bytes: number) => {
+    const p = sizeParts(bytes);
+    return `${format.number(p.n, { maximumFractionDigits: 1 })} ${p.unit}`;
+  };
+  const pct = Math.min(100, Math.round(u.share * 100));
+  return (
+    <Card id="storage-card" data-level={u.level} className={u.level === "full" ? "border-destructive/50" : u.level === "warn" ? "border-amber-300 dark:border-amber-800" : undefined}>
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center gap-2 text-base"><HardDrive className="size-4" />{t("title")}</CardTitle>
+        <CardDescription>
+          {u.limitBytes === null ? t("usedNoLimit", { used: size(u.used) }) : t("used", { used: size(u.used), limit: size(u.limitBytes), pct })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {u.limitBytes !== null && (
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t("title")}>
+            <div className={cn("h-full rounded-full", u.level === "full" ? "bg-destructive" : u.level === "warn" ? "bg-amber-500" : "bg-primary")} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+        {u.trash > 0 && <p className="text-muted-foreground">{t("trash", { size: size(u.trash) })}</p>}
+        {u.level === "full" && <p className="font-medium text-destructive">{t("full")}</p>}
+        {u.level === "warn" && <p className="text-amber-700 dark:text-amber-400">{t("warn")}</p>}
+      </CardContent>
+    </Card>
   );
 }
 

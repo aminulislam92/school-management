@@ -26,6 +26,7 @@ describe("parsePlanForm", () => {
       price: "1500.50",
       billingCycle: "MONTHLY",
       maxStudents: 500,
+      storageMb: null, // T18.2: no storage field → no limit
       features: ["attendance", "fees"],
       isActive: true,
     });
