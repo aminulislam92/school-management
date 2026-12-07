@@ -14,6 +14,7 @@ import {
   BookOpenCheck,
   LibraryBig,
   Bus,
+  FolderOpen,
   NotebookPen,
   ClipboardList,
   Coins,
@@ -73,6 +74,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   homework: BookOpenCheck,
   library: LibraryBig,
   transport: Bus,
+  files: FolderOpen,
 };
 
 // Labels are translated on the server and passed in as plain strings.

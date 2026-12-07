@@ -42,6 +42,7 @@ describe("navFor", () => {
     expect(k).not.toContain("collectFees");
     expect(k).not.toContain("settings");
     expect(k).toContain("transport"); // T17.1
+    expect(k).toContain("files"); // T18.3: their own kinds of files only
   });
 
   it("drops groups that end up empty", () => {
