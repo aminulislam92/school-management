@@ -5,7 +5,7 @@ import { savePlan, setPlanActive } from "./plans";
 
 const run = Date.now().toString(36);
 const created: number[] = [];
-const base = { price: "999.00", billingCycle: "MONTHLY" as const, maxStudents: 200, features: ["fees" as const], isActive: true };
+const base = { price: "999.00", billingCycle: "MONTHLY" as const, maxStudents: 200, storageMb: 500, features: ["fees" as const], isActive: true };
 
 let actor: number;
 beforeAll(async () => {
@@ -38,11 +38,12 @@ describe("savePlan", () => {
 
   it("updates a plan; keeping its own name is fine", async () => {
     const id = created[0];
-    const r = await savePlan(id, { ...base, name: `Basic ${run}`, price: "1200.50", maxStudents: 300 }, actor);
+    const r = await savePlan(id, { ...base, name: `Basic ${run}`, price: "1200.50", maxStudents: 300, storageMb: null }, actor);
     expect(r).toEqual({ ok: true, id });
     const plan = await db.plan.findUniqueOrThrow({ where: { id } });
     expect(plan.price.toString()).toBe("1200.5");
     expect(plan.maxStudents).toBe(300);
+    expect(plan.storageMb).toBeNull(); // T18.2: emptied → no limit
   });
 
   it("can't take another plan's name when editing", async () => {

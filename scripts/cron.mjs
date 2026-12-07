@@ -21,6 +21,7 @@ export const JOBS = [
   { path: "/api/cron/lesson-plans", at: [18, 0] }, // families: the week's class plans are out (T15.4; Friday: the coming week)
   { path: "/api/cron/library", at: [8, 0] }, // the library's bell: books due soon / late, cards ending (T16.6)
   { path: "/api/cron/transport-papers", at: [9, 0] }, // vehicles' papers ending / ended: the transport staff's bell (T17.5)
+  { path: "/api/cron/storage", at: [7, 0] }, // files at 80% / 100% of the plan's storage: the admins' bell (T18.2)
   // the 1st, and the 2nd and 3rd in case the server was down: a month is never billed twice
   { path: "/api/cron/monthly-invoices", at: [1, 0], days: [1, 2, 3] },
 ];

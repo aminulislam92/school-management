@@ -37,6 +37,7 @@ export async function savePlan(id: number | null, input: PlanInput, actorId: num
     price: new Prisma.Decimal(input.price),
     billingCycle: input.billingCycle,
     maxStudents: input.maxStudents,
+    storageMb: input.storageMb,
     features: input.features,
     isActive: input.isActive,
   };

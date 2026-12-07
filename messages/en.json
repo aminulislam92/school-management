@@ -222,7 +222,8 @@
       "billingCycle": "Billing every",
       "maxStudents": "Max students",
       "features": "Modules included",
-      "isActive": "Offer this plan to new schools"
+      "isActive": "Offer this plan to new schools",
+      "storageMb": "File storage (MB)"
     },
     "cycles": {
       "MONTHLY": "Monthly",
@@ -238,7 +239,8 @@
       "price": "Enter a valid price, e.g. 1500 or 1500.50.",
       "billingCycle": "Choose monthly or yearly.",
       "maxStudents": "Enter a whole number from 1 to 100,000.",
-      "notFound": "Plan not found."
+      "notFound": "Plan not found.",
+      "storageMb": "Leave it empty, or enter a whole number from 1 to 1,048,576."
     },
     "features": {
       "attendance": "Attendance",
@@ -252,7 +254,9 @@
       "lessonplan": "Class plans and homework",
       "library": "Library",
       "transport": "Transport"
-    }
+    },
+    "storageHint": "1 GB = 1024 MB (e.g. Basic 500, Standard 2048, Premium 10240). Leave empty for no limit. Files in the trash count too.",
+    "noLimit": "No limit"
   },
   "schools": {
     "title": "Schools",
@@ -517,7 +521,8 @@
         "badRequest": "The request is not valid.",
         "notFound": "School not found.",
         "failed": "Upload failed. Check the internet and try again.",
-        "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
+        "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed.",
+        "storageFull": "File storage is full: delete files you don't need or move to a bigger plan."
       },
       "siteHead": {
         "title": "Head's photo",
@@ -1305,7 +1310,8 @@
       "badRequest": "The request is not valid.",
       "notFound": "Student not found.",
       "failed": "That didn't work. Check the internet and try again.",
-      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
+      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed.",
+      "storageFull": "File storage is full: delete files you don't need or move to a bigger plan."
     }
   },
   "studentProfile": {
@@ -3873,7 +3879,8 @@
       "login": "Please log in again.",
       "badRequest": "Upload failed, try again.",
       "noFile": "Choose a file.",
-      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed."
+      "readOnly": "View-only mode: nothing new can be saved until the subscription is renewed.",
+      "storageFull": "File storage is full: delete files you don't need or move to a bigger plan."
     },
     "deleteOpen": "Delete this draft",
     "deleteHint": "The draft and its PDF are removed for good.",
@@ -7532,7 +7539,8 @@
         "readOnly": "View only now (subscription): nothing is saved.",
         "badRequest": "Bad request.",
         "noFile": "Pick a file.",
-        "failed": "Not uploaded; try again."
+        "failed": "Not uploaded; try again.",
+        "storageFull": "File storage is full: delete files you don't need or move to a bigger plan."
       }
     },
     "pdsPdf": "PDS (PDF)",
@@ -8063,6 +8071,9 @@
       "transport": {
         "notice": "Bus — {route}: {text}",
         "papers": "{number}: the {paper, select, fitnessUntil {fitness} taxTokenUntil {tax token} routePermitUntil {route permit} other {insurance}} {state, select, expired {has ended} other {{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}}}."
+      },
+      "storage": {
+        "alert": "File storage {step, plural, =100 {is full: new uploads are stopped} other {is 80% full}} ({used, number} / {limit, number} MB)."
       }
     },
     "work": {
@@ -8514,7 +8525,8 @@
       "login": "Please log in again.",
       "badRequest": "Upload failed, try again.",
       "noFile": "Choose a file.",
-      "readOnly": "View-only mode: nothing new is saved until the subscription is renewed."
+      "readOnly": "View-only mode: nothing new is saved until the subscription is renewed.",
+      "storageFull": "File storage is full: delete files you don't need or move to a bigger plan."
     },
     "cancel": "Cancel the homework",
     "cancelSure": "Cancelling takes it off the portal. Sure?",
@@ -9232,5 +9244,13 @@
     "billed": "{n, number} bills made, ৳{total, number} in all.",
     "billHint": "From the month the ride started; to the month it ended (stopped from the next). It also runs by itself on the 1st of every month.",
     "typeOff": "The fee type \"Transport Fee\" is switched off (fee types), so nothing is billed."
+  },
+  "storage": {
+    "title": "File storage",
+    "used": "{used} used of {limit} ({pct, number}%)",
+    "usedNoLimit": "{used} used · no limit on the plan",
+    "trash": "{size} of it is in the trash.",
+    "warn": "Almost full. Delete files you don't need or move to a bigger plan.",
+    "full": "Full: new uploads are stopped. Delete files you don't need or move to a bigger plan."
   }
 }

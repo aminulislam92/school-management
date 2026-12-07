@@ -32,6 +32,7 @@ async function EditPlan({ params }: { params: Promise<{ id: string }> }) {
         price: plan.price.toFixed(2),
         billingCycle: plan.billingCycle,
         maxStudents: String(plan.maxStudents),
+        storageMb: plan.storageMb === null ? "" : String(plan.storageMb),
         features: plan.features as string[],
         isActive: plan.isActive,
       }}

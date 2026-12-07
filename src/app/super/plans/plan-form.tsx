@@ -86,6 +86,23 @@ export function PlanForm({ id, initial }: { id: number | null; initial: PlanForm
         {fieldError("maxStudents")}
       </div>
 
+      <div className="space-y-2">
+        <Label htmlFor="storageMb">{t("fields.storageMb")}</Label>
+        <Input
+          id="storageMb"
+          name="storageMb"
+          type="number"
+          min={1}
+          step={1}
+          defaultValue={v.storageMb}
+          aria-invalid={!!err.storageMb}
+          aria-describedby="storageMb-hint"
+          className="sm:w-48"
+        />
+        <p id="storageMb-hint" className="text-xs text-muted-foreground">{t("storageHint")}</p>
+        {fieldError("storageMb")}
+      </div>
+
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("fields.features")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">

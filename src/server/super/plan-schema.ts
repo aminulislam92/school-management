@@ -32,6 +32,13 @@ export const PlanInput = z.object({
   price: money,
   billingCycle: z.enum(BILLING_CYCLES, { message: "billingCycle" }),
   maxStudents: z.coerce.number({ message: "maxStudents" }).int({ message: "maxStudents" }).min(1, { message: "maxStudents" }).max(100_000, { message: "maxStudents" }),
+  // T18.2: MB a school may keep; empty → null = no limit (1 GB = 1024 MB, at most 1 TB)
+  storageMb: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/,/g, ""))
+    .refine((s) => s === "" || (/^\d{1,7}$/.test(s) && Number(s) >= 1 && Number(s) <= 1_048_576), { message: "storageMb" })
+    .transform((s) => (s === "" ? null : Number(s))),
   features: z.array(z.enum(PLAN_FEATURES)).default([]),
   isActive: z.boolean().default(true),
 });
@@ -47,6 +54,7 @@ export function parsePlanForm(formData: FormData) {
     price: formData.get("price") ?? "",
     billingCycle: formData.get("billingCycle") ?? "",
     maxStudents: formData.get("maxStudents") ?? "",
+    storageMb: String(formData.get("storageMb") ?? ""),
     features: formData.getAll("features").map(String).filter((f) => (PLAN_FEATURES as readonly string[]).includes(f)),
     isActive: formData.get("isActive") === "on",
   });

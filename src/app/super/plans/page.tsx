@@ -47,6 +47,7 @@ async function PlansTable() {
             <TableHead>{t("fields.name")}</TableHead>
             <TableHead className="text-right">{t("fields.price")}</TableHead>
             <TableHead className="text-right">{t("fields.maxStudents")}</TableHead>
+            <TableHead className="text-right">{t("fields.storageMb")}</TableHead>
             <TableHead>{t("fields.features")}</TableHead>
             <TableHead className="text-right">{t("schoolsUsing")}</TableHead>
             <TableHead>{t("status")}</TableHead>
@@ -62,6 +63,9 @@ async function PlansTable() {
                 <span className="text-xs text-muted-foreground"> / {t(`per.${plan.billingCycle}`)}</span>
               </TableCell>
               <TableCell className="text-right tabular-nums">{format.number(plan.maxStudents)}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {plan.storageMb === null ? t("noLimit") : plan.storageMb >= 1024 ? `${format.number(plan.storageMb / 1024, { maximumFractionDigits: 1 })} GB` : `${format.number(plan.storageMb)} MB`}
+              </TableCell>
               <TableCell>
                 <div className="flex max-w-xs flex-wrap gap-1">
                   {(plan.features as PlanFeature[]).map((f) => (

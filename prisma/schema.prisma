@@ -308,6 +308,7 @@ model Plan {
   price         Decimal        @db.Decimal(10, 2)
   billingCycle  BillingCycle
   maxStudents   Int
+  storageMb     Int? // T18.2: files a school may keep, in MB (null: no limit)
   features      Json // e.g. ["attendance","fees","exams","sms","portal"]
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
