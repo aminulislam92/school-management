@@ -164,7 +164,7 @@ describe("public home page", () => {
     const p2 = await setMemberPhoto(sdb(), S, b.id, png, admin);
     if (!p1.ok || !p2.ok) throw new Error("photo");
     keys.push(p2.key);
-    expect(p2.key).toMatch(new RegExp(`^schools/${S}/site-member-[a-f0-9]+\\.jpg$`));
+    expect(p2.key).toMatch(new RegExp(`^schools/${S}/site-member-[a-f0-9]+\\.webp$`));
     expect(await getFileStore().get(p1.key)).toBeNull(); // the old one went
     await setCommitteeTitle(sdb(), S, "  গভর্নিং   বডি ", admin);
     c = await publicCommittee(sdb());
@@ -201,8 +201,8 @@ describe("public home page", () => {
     const photos = await listPhotos(sdb());
     expect(photos.map((p) => p.caption)).toEqual(["বিজ্ঞান মেলা", null]); // newest day first
     keys.push(...photos.flatMap((p) => [p.imageUrl, p.thumbUrl]));
-    expect(photos[1].imageUrl).toMatch(new RegExp(`^schools/${S}/site-gallery-[a-f0-9]+\\.jpg$`));
-    expect(await sharp((await getFileStore().get(photos[1].imageUrl))!).metadata()).toMatchObject({ width: 1600, height: 800, format: "jpeg" }); // whole, shrunk
+    expect(photos[1].imageUrl).toMatch(new RegExp(`^schools/${S}/site-gallery-[a-f0-9]+\\.webp$`));
+    expect(await sharp((await getFileStore().get(photos[1].imageUrl))!).metadata()).toMatchObject({ width: 1600, height: 800, format: "webp" }); // whole, shrunk
     expect(await sharp((await getFileStore().get(photos[1].thumbUrl))!).metadata()).toMatchObject({ width: 600, height: 450 });
     expect(await albumNames(sdb())).toEqual(["ক্রীড়া ২০২৬"]);
     await updatePhoto(sdb(), S, photos[1].id, meta({ caption: "দৌড়", album: "ক্রীড়া ২০২৬", takenOn: "" }), admin);
@@ -236,7 +236,7 @@ describe("public home page", () => {
     const img = await setFacilityImage(sdb(), S, a.id, png, admin);
     if (!img.ok) throw new Error("image");
     keys.push(img.key);
-    expect(img.key).toMatch(new RegExp(`^schools/${S}/site-facility-[a-f0-9]+\\.jpg$`));
+    expect(img.key).toMatch(new RegExp(`^schools/${S}/site-facility-[a-f0-9]+\\.webp$`));
     expect(await sharp((await getFileStore().get(img.key))!).metadata()).toMatchObject({ width: 1200, height: 900 });
     expect(await listFacilities(sdb())).toEqual([
       { id: b.id, name: "বিজ্ঞানাগার", description: null, imageUrl: null },
@@ -288,8 +288,8 @@ describe("public home page", () => {
       keys.push(r.key);
       added.push(r.key);
     }
-    expect(added[0]).toMatch(new RegExp(`^schools/${S}/site-slide-[a-f0-9]+\\.jpg$`));
-    expect(await sharp((await getFileStore().get(added[0]))!).metadata()).toMatchObject({ width: 2000, height: 800, format: "jpeg" });
+    expect(added[0]).toMatch(new RegExp(`^schools/${S}/site-slide-[a-f0-9]+\\.webp$`));
+    expect(await sharp((await getFileStore().get(added[0]))!).metadata()).toMatchObject({ width: 2000, height: 800, format: "webp" });
     expect(await addSlide(sdb(), S, await png("#000"), admin)).toEqual({ ok: false, error: "tooMany" });
     let list = await listSlides(sdb());
     expect(list.map((x) => x.imageUrl)).toEqual(added);
@@ -312,7 +312,7 @@ describe("public home page", () => {
     const r = await setWebsiteImage(sdb(), S, "chair", png, admin);
     if (!r.ok) throw new Error("upload");
     keys.push(r.key);
-    expect(r.key).toMatch(new RegExp(`^schools/${S}/site-chair-[a-f0-9]+\\.jpg$`));
+    expect(r.key).toMatch(new RegExp(`^schools/${S}/site-chair-[a-f0-9]+\\.webp$`));
     const meta = await sharp((await getFileStore().get(r.key))!).metadata();
     expect(meta.width! / meta.height!).toBeCloseTo(3 / 4, 1);
     expect(await getWebsite(sdb())).toMatchObject({ chairPhotoUrl: r.key, headPhotoUrl: null });

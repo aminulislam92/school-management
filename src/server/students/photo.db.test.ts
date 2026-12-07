@@ -1,5 +1,5 @@
 // npm run test:db
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -48,11 +48,12 @@ afterAll(async () => {
 describe("student photo", () => {
   it("stores a cleaned photo, then replaces it and removes the old file", async () => {
     const first = await setStudentPhoto(forSchool(A), A, studentA, await jpeg(2000, 1500), actor);
-    expect(first.ok && first.key).toMatch(new RegExp(`^schools/${A}/students/${studentA}-[a-f0-9]{12}\\.jpg$`));
+    expect(first.ok && first.key).toMatch(new RegExp(`^schools/${A}/students/${studentA}-[a-f0-9]{12}\\.webp$`));
     if (!first.ok) return;
     expect(await files(A)).toEqual([path.basename(first.key)]);
-    const stored = await sharp(path.join(dir, first.key)).metadata();
-    expect([stored.format, stored.width, stored.height]).toEqual(["jpeg", 300, 400]);
+    // read it ourselves: sharp opening the file by name keeps it open on Windows (and then it can't be removed)
+    const stored = await sharp(await readFile(path.join(dir, first.key))).metadata();
+    expect([stored.format, stored.width, stored.height]).toEqual(["webp", 300, 400]);
 
     const second = await setStudentPhoto(forSchool(A), A, studentA, await jpeg(900, 1200), actor);
     if (!second.ok) throw new Error("expected ok");

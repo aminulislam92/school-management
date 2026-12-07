@@ -64,7 +64,7 @@ describe("logo and signature", () => {
     const a = await setSchoolImage(schoolId, "logo", await png(1200, 1200), actor);
     expect(a.ok).toBe(true);
     if (!a.ok) return;
-    expect(a.key).toMatch(new RegExp(`^schools/${schoolId}/logo-[a-f0-9]{12}\\.png$`));
+    expect(a.key).toMatch(new RegExp(`^schools/${schoolId}/logo-[a-f0-9]{12}\\.webp$`));
     const stored = await getFileStore().get(a.key);
     expect((await sharp(stored!).metadata()).width).toBe(512);
 

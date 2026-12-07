@@ -201,7 +201,7 @@ describe("the admission test: date, rolls, admit cards, SMS", () => {
   it("the admit cards: the whole class by roll, or the parent's one child", async () => {
     const all = await examCardData(sdb(), examSeat);
     expect(all?.cards.map((c) => [c.roll, c.appNo])).toEqual([[1, apps.x.appNo], [2, apps.y.appNo], [3, apps.z.appNo]]);
-    expect(all?.cards[0].photo).toMatch(/^data:image\/jpeg;base64,/);
+    expect(all?.cards[0].photo).toMatch(/^data:image\/webp;base64,/); // T18.0: WebP
     expect(all?.exam).toEqual({ at: when.examAt, place: "মূল ভবন, নিচতলা", rules: ["কলম আনতে হবে"] });
     expect((await examCardData(sdb(), examSeat, apps.y.id))?.cards.map((c) => c.roll)).toEqual([2]);
     expect(await examCardData(sdb(), lotterySeat)).toBeNull();
@@ -296,7 +296,7 @@ describe("admitting the chosen", () => {
       ["FATHER", null, false, "করিম উদ্দিন", "01822000001", "1234567890"],
     ]);
     // the student's own copy of the photo (the application keeps its file)
-    expect(s.photoUrl).toMatch(new RegExp(`^schools/${S}/students/\\d+-[0-9a-f]{12}\\.jpg$`));
+    expect(s.photoUrl).toMatch(new RegExp(`^schools/${S}/students/\\d+-[0-9a-f]{12}\\.webp$`));
     expect(await getFileStore().get(s.photoUrl!)).toEqual(await getFileStore().get(waiting.photoKey!));
   });
 
