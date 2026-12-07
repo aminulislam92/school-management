@@ -42,6 +42,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const id of [S, other]) {
+    await db.storedFile.deleteMany({ where: { schoolId: id } }); // T18.1: the storage registered them
     await db.staff.deleteMany({ where: { schoolId: id } });
     await db.student.deleteMany({ where: { schoolId: id } });
     await db.school.delete({ where: { id } });

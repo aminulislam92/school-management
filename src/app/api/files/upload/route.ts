@@ -9,6 +9,7 @@ import { can, type Permission } from "@/server/auth/permissions";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
 import { signedFileUrl } from "@/server/storage/signed-url";
+import { noteUploader } from "@/server/files/register";
 import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
@@ -117,6 +118,8 @@ export async function POST(request: Request) {
     result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
   }
   if (!result.ok) return fail(result.error, "error" in result && result.error === "notFound" ? 404 : 400);
+  // T18.1: who uploaded it, on the file register (a gallery photo's thumbnail too)
+  await noteUploader([result.key, ...(kind === "sitePhoto" ? [result.key.replace("/site-gallery-", "/site-thumb-")] : [])], user.id);
   // The logo and the home page's pictures are public; the others need a signed address.
   const isPublic = kind === "logo" || kind.startsWith("site");
   return Response.json({ ok: true, url: isPublic ? `/api/files/${result.key}` : signedFileUrl(result.key) });
