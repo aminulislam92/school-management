@@ -166,7 +166,7 @@ describe("circulars", () => {
         sameAddress: "", "permanent.division": "8", "permanent.district": "63", "permanent.upazila": "9063", "permanent.union": "0", "permanent.village": "Station Road", "permanent.postOffice": "Jamalpur", "permanent.postCode": "",
       }), "10.0.0.9", NOW);
       const row = await db.admissionApplication.findUniqueOrThrow({ where: { token: r.ok ? r.token : "" }, select: { photoKey: true, address: true, permanentAddress: true, presentPlace: true } });
-      expect(row.photoKey).toMatch(new RegExp(`^schools/${S}/applications/[0-9a-f]{18}\\.jpg$`));
+      expect(row.photoKey).toMatch(new RegExp(`^schools/${S}/applications/[0-9a-f]{18}\\.webp$`));
       const photo = await getFileStore().get(row.photoKey!);
       expect(photo?.subarray(0, 2).toString("hex")).toBe("ffd8"); // a JPEG
       expect(row.address).toBe("চরপাড়া, ডাকঘর: Jamalpur - 2000, দিগপাইত, জামালপুর সদর, জামালপুর");

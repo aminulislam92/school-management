@@ -296,7 +296,7 @@ describe("admitting the chosen", () => {
       ["FATHER", null, false, "করিম উদ্দিন", "01822000001", "1234567890"],
     ]);
     // the student's own copy of the photo (the application keeps its file)
-    expect(s.photoUrl).toMatch(new RegExp(`^schools/${S}/students/\\d+-[0-9a-f]{12}\\.jpg$`));
+    expect(s.photoUrl).toMatch(new RegExp(`^schools/${S}/students/\\d+-[0-9a-f]{12}\\.webp$`));
     expect(await getFileStore().get(s.photoUrl!)).toEqual(await getFileStore().get(waiting.photoKey!));
   });
 

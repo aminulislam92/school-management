@@ -31,6 +31,7 @@
     "e2e": "playwright test",
     "storage:check": "node --env-file=.env --import tsx scripts/storage-copy.ts check",
     "storage:copy": "node --env-file=.env --import tsx scripts/storage-copy.ts",
+    "storage:webp": "node --conditions=react-server --env-file=.env --import tsx scripts/storage-webp.ts",
     "e2e:setup": "node --conditions=react-server --env-file-if-exists=.env --import tsx e2e/setup.ts"
   },
   "dependencies": {
