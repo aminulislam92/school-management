@@ -95,6 +95,7 @@
       "plans": "Plans",
       "subscriptions": "Subscriptions",
       "guardians": "Guardians",
+      "superStorage": "File storage",
       "superSms": "SMS",
       "reports": "Reports",
       "admission": "Online admission",
@@ -9387,5 +9388,32 @@
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
       "siteFacility": "The facility loses its picture."
     }
+  },
+  "superStorage": {
+    "title": "File storage",
+    "hint": "Every school's files against its plan's limit (the trash counts), the fullest first. A school can free the space of unused files and its trash in its own file manager.",
+    "tiles": {
+      "used": "Used in all",
+      "files": "Files",
+      "trash": "In the trash",
+      "unused": "In unused files",
+      "near": "Near the limit (80%+)"
+    },
+    "all": "All schools ({n, number})",
+    "nearOnly": "Near the limit ({n, number})",
+    "none": "No schools.",
+    "noneNear": "No school is near its limit.",
+    "school": "School",
+    "plan": "Plan and limit",
+    "used": "Used",
+    "files": "Files",
+    "trash": "Trash",
+    "unused": "Unused",
+    "unusedCount": "{n, plural, one {# file} other {# files}}",
+    "noPlan": "No running plan",
+    "noLimit": "No limit",
+    "fullBadge": "Full: uploads stopped",
+    "kb": "{n, number} KB",
+    "note": "To change a limit: the plans page. Files in the trash are deleted for good at night after 30 days."
   }
 }
