@@ -168,7 +168,7 @@ describe("circulars", () => {
       const row = await db.admissionApplication.findUniqueOrThrow({ where: { token: r.ok ? r.token : "" }, select: { photoKey: true, address: true, permanentAddress: true, presentPlace: true } });
       expect(row.photoKey).toMatch(new RegExp(`^schools/${S}/applications/[0-9a-f]{18}\\.webp$`));
       const photo = await getFileStore().get(row.photoKey!);
-      expect(photo?.subarray(0, 2).toString("hex")).toBe("ffd8"); // a JPEG
+      expect(photo?.subarray(8, 12).toString("latin1")).toBe("WEBP"); // a WebP (T18.0)
       expect(row.address).toBe("চরপাড়া, ডাকঘর: Jamalpur - 2000, দিগপাইত, জামালপুর সদর, জামালপুর");
       expect(row.permanentAddress).toBe("Station Road, ডাকঘর: Jamalpur, জামালপুর");
       expect(row.presentPlace).toMatchObject({ upazila: 475, union: 4400 });

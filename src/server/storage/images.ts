@@ -3,7 +3,7 @@
 // - shrinks big phone photos, and fixes rotation from the camera,
 // - drops hidden data (GPS location, camera details) by re-encoding,
 // - T18.0: every picture is stored as WebP, squeezed as far as it goes without the picture
-//   looking worse (the encoder's slowest, best effort):
+//   looking worse (the encoder's best effort; a lighter one for big pictures, see webpOf):
 //   - logo / signature: lossless WebP (keeps a transparent background and every line), fits the box;
 //   - student / staff photo: a 3:4 passport cut (the same on ID cards, admit cards and lists),
 //     lossy WebP — never more than PHOTO_MAX_BYTES (200 KB): the quality steps down only if needed,
@@ -42,7 +42,11 @@ export type ImageResult =
  */
 export async function webpOf(input: Buffer, opts: { lossless: true } | { quality: number; cap?: number }): Promise<Buffer> {
   if ("lossless" in opts) return sharp(input).webp({ lossless: true, effort: 6 }).toBuffer();
-  const encode = (quality: number) => sharp(input).webp({ quality, effort: 6, smartSubsample: true }).toBuffer();
+  // The slowest, best effort for small pictures (photos, thumbnails); a big picture (a gallery
+  // photo, a slide) takes a lighter one: a few percent bigger, several times quicker to save.
+  const { width = 0, height = 0 } = await sharp(input).metadata();
+  const effort = width * height > 600 * 600 ? 4 : 6;
+  const encode = (quality: number) => sharp(input).webp({ quality, effort, smartSubsample: true }).toBuffer();
   let quality = opts.quality;
   let data = await encode(quality);
   while (opts.cap !== undefined && data.length > opts.cap && quality > QUALITY_FLOOR) {

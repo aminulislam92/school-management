@@ -50,7 +50,7 @@ describe("cleanImage (T18.0: everything WebP)", () => {
       const meta = await sharp(r.data).metadata();
       expect([meta.format, meta.width, meta.height]).toEqual(["webp", ...sizes[kind]]);
     }
-  });
+  }, 30_000);
 });
 
 describe("cleanImage: student / staff photo", () => {

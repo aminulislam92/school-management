@@ -201,7 +201,7 @@ describe("the admission test: date, rolls, admit cards, SMS", () => {
   it("the admit cards: the whole class by roll, or the parent's one child", async () => {
     const all = await examCardData(sdb(), examSeat);
     expect(all?.cards.map((c) => [c.roll, c.appNo])).toEqual([[1, apps.x.appNo], [2, apps.y.appNo], [3, apps.z.appNo]]);
-    expect(all?.cards[0].photo).toMatch(/^data:image\/jpeg;base64,/);
+    expect(all?.cards[0].photo).toMatch(/^data:image\/webp;base64,/); // T18.0: WebP
     expect(all?.exam).toEqual({ at: when.examAt, place: "মূল ভবন, নিচতলা", rules: ["কলম আনতে হবে"] });
     expect((await examCardData(sdb(), examSeat, apps.y.id))?.cards.map((c) => c.roll)).toEqual([2]);
     expect(await examCardData(sdb(), lotterySeat)).toBeNull();

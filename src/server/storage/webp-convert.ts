@@ -45,7 +45,9 @@ export async function convertToWebp(opts: { apply: boolean; schoolId?: number; l
     const delegate = (db as unknown as Record<string, Delegate>)[t.model];
     const scope = opts.schoolId === undefined ? {} : "bySchool" in t ? { id: opts.schoolId } : { schoolId: opts.schoolId };
     for (const field of t.fields) {
-      const rows = await delegate.findMany({ where: { ...scope, [field]: { not: null } }, select: { id: true, [field]: true } });
+      // only the older pictures (works for required and optional fields alike; the collation ignores case)
+      const old = [".jpg", ".jpeg", ".png"].map((ext) => ({ [field]: { endsWith: ext } }));
+      const rows = await delegate.findMany({ where: { ...scope, OR: old }, select: { id: true, [field]: true } });
       for (const row of rows) {
         const key = row[field];
         if (typeof key !== "string" || !OLD.test(key)) continue;
