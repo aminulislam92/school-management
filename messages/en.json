@@ -9354,7 +9354,10 @@
       "restored": "The file is back in its place.",
       "restoredSome": "The file is back, but not everywhere: a new file took some of its places meanwhile.",
       "restoredUnused": "The file is back, but its old place is taken (or it was unused): it is listed as an unused file.",
-      "purged": "The file is deleted for good."
+      "purged": "The file is deleted for good.",
+      "trashedMany": "{n, number} files are in the trash.",
+      "restoredMany": "{n, number} files are back{u, plural, =0 {, all in their places.} other {; {u, number} of them found their place taken (or were unused) and are listed as unused files.}}",
+      "purgedMany": "{n, number} files are deleted for good."
     },
     "trashTitlePage": "Trash",
     "trashHint": "Deleted files stay here {days, number} days, then are deleted for good at night. A restored file goes back to its place if that place is still empty.",
@@ -9387,7 +9390,18 @@
       "galleryPhoto": "The picture (and its thumbnail) goes from the gallery.",
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
       "siteFacility": "The facility loses its picture."
-    }
+    },
+    "selected": "{n, number} selected",
+    "clearSelection": "Clear selection",
+    "deleteMany": "Delete {n, number}",
+    "restoreMany": "Restore {n, number}",
+    "purgeMany": "Delete {n, number} for good",
+    "trashManyTitle": "Delete {n, number} files?",
+    "trashManyUsedTitle": "{used, number} of the {n, number} files are in use",
+    "purgeManyTitle": "Delete {n, number} files for good?",
+    "andMore": "…and {n, number} more places",
+    "selectOne": "Select {name}",
+    "selectAll": "Select everything on this page"
   },
   "superStorage": {
     "title": "File storage",

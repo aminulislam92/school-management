@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { cn } from "cn";
-import { TrashRowButtons } from "@/components/files/file-buttons";
+import { AllCheck, BulkFiles, RowCheck, TrashRowButtons } from "@/components/files/file-buttons";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +22,7 @@ import { schoolFeatures } from "@/server/school/plan-access";
 import { signedFileUrl } from "@/server/storage/signed-url";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-const DONE = ["restored", "restoredSome", "restoredUnused", "purged", "notFound"] as const;
+const DONE = ["restored", "restoredSome", "restoredUnused", "purged", "restoredMany", "purgedMany", "notFound"] as const;
 
 export default async function TrashPage({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("files");
@@ -49,6 +49,8 @@ async function Trash({ searchParams }: { searchParams: SearchParams }) {
   const bn = (await getLocale()) === "bn";
   const sp = await searchParams;
   const done = (DONE as readonly string[]).includes(String(sp.done)) ? String(sp.done) : null;
+  const doneN = Math.max(0, Number(sp.n) || 0);
+  const doneU = Math.max(0, Number(sp.u) || 0);
   const pageAsked = Number(sp.page);
   const visible = visibleKinds(user.roles, await schoolFeatures(school.id));
   const list = await listTrash(sdb, school.id, visible, Number.isInteger(pageAsked) && pageAsked > 0 ? pageAsked : 1, bn);
@@ -63,18 +65,20 @@ async function Trash({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="max-w-6xl space-y-4">
       {done && (
-        <p role="status" id="trash-done" data-done={done} className={cn("rounded-md border px-3 py-2 text-sm", done === "notFound" ? "border-destructive/50 text-destructive" : done === "restoredUnused" || done === "restoredSome" ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}>
-          {t(`done.${done}`)}
+        <p role="status" id="trash-done" data-done={done} className={cn("rounded-md border px-3 py-2 text-sm", done === "notFound" ? "border-destructive/50 text-destructive" : done === "restoredUnused" || done === "restoredSome" || (done === "restoredMany" && doneU > 0) ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}>
+          {t(`done.${done}`, { n: doneN, u: doneU })}
         </p>
       )}
       <p className="text-sm tabular-nums text-muted-foreground" id="trash-count">
         {list.total === 0 ? t("trashEmpty") : t("trashSummary", { total: list.total, size: size(list.bytes) })}
       </p>
       {list.files.length > 0 && (
+        <BulkFiles key={list.files.map((f) => f.id).join("-")} mode="trash" back={href(list.page)} items={list.files.map((f) => ({ key: f.key, name: f.name, uses: [] }))}>
         <div className="overflow-x-auto rounded-md border">
           <Table id="trash-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-8"><AllCheck /></TableHead>
                 <TableHead className="w-16">{t("preview")}</TableHead>
                 <TableHead>{t("file")}</TableHead>
                 <TableHead>{t("wasUsedIn")}</TableHead>
@@ -89,6 +93,7 @@ async function Trash({ searchParams }: { searchParams: SearchParams }) {
                 const left = daysLeft(f.deletedAt, now);
                 return (
                   <TableRow key={f.id} className="align-top" data-kind={f.kind}>
+                    <TableCell className="pt-4"><RowCheck fileKey={f.key} name={f.name} /></TableCell>
                     <TableCell>
                       {url ? (
                         <a href={url} target="_blank" rel="noopener noreferrer" className="block size-12 overflow-hidden rounded border bg-muted" title={t("open")}>
@@ -130,6 +135,7 @@ async function Trash({ searchParams }: { searchParams: SearchParams }) {
             </TableBody>
           </Table>
         </div>
+        </BulkFiles>
       )}
       {list.pages > 1 && (
         <div className="flex items-center gap-2 text-sm" id="trash-pages">

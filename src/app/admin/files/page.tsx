@@ -8,7 +8,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, FileText, Filter, HardDrive, Trash2 } from "lucide-react";
-import { TrashFileButton } from "@/components/files/file-buttons";
+import { AllCheck, BulkFiles, RowCheck, TrashFileButton } from "@/components/files/file-buttons";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -52,7 +52,8 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
   const bn = (await getLocale()) === "bn";
   const sp = await searchParams;
   const q = parseFileQuery(sp);
-  const done = typeof sp.done === "string" && ["trashed", "notFound"].includes(sp.done) ? sp.done : null;
+  const done = typeof sp.done === "string" && ["trashed", "trashedMany", "notFound"].includes(sp.done) ? sp.done : null;
+  const doneN = Math.max(0, Number(sp.n) || 0);
   const visible = visibleKinds(user.roles, await schoolFeatures(school.id));
   const [list, counts, use, inTrash] = await Promise.all([
     listFiles(sdb, school.id, visible, q, bn),
@@ -69,12 +70,13 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
   const filtered = Boolean(q.kind || q.status !== "all" || q.q || q.sort !== "new");
   const from = (list.page - 1) * FILES_PAGE_SIZE + 1;
   const pct = Math.min(100, Math.round(use.share * 100));
+  const useText = (u: { place: string; label: string }) => (u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`));
 
   return (
     <div className="max-w-6xl space-y-4">
       {done && (
         <p role="status" id="files-done" data-done={done} className={cn("rounded-md border px-3 py-2 text-sm", done === "notFound" ? "border-destructive/50 text-destructive" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}>
-          {t(`done.${done}`)} {done === "trashed" && <Link href="/admin/files/trash" className="underline">{t("openTrash")}</Link>}
+          {t(`done.${done}`, { n: doneN })} {(done === "trashed" || done === "trashedMany") && <Link href="/admin/files/trash" className="underline">{t("openTrash")}</Link>}
         </p>
       )}
       <Card id="files-storage" data-level={use.level}>
@@ -131,10 +133,12 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
           </p>
 
           {list.files.length > 0 && (
+            <BulkFiles key={list.files.map((f) => f.id).join("-")} mode="files" back={filesHref(q)} items={list.files.map((f) => ({ key: f.key, name: f.name, uses: f.uses.map((u) => ({ place: u.place, text: useText(u) })) }))}>
             <div className="overflow-x-auto rounded-md border">
               <Table id="files-table">
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-8"><AllCheck /></TableHead>
                     <TableHead className="w-16">{t("preview")}</TableHead>
                     <TableHead>{t("file")}</TableHead>
                     <TableHead>{t("usedIn")}</TableHead>
@@ -149,6 +153,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                     const image = f.contentType.startsWith("image/");
                     return (
                       <TableRow key={f.id} className="align-top" data-kind={f.kind} data-used={f.uses.length > 0 ? "1" : "0"}>
+                        <TableCell className="pt-4"><RowCheck fileKey={f.key} name={f.name} /></TableCell>
                         <TableCell>
                           {url ? (
                             <a href={url} target="_blank" rel="noopener noreferrer" className="block size-12 overflow-hidden rounded border bg-muted" title={t("open")}>
@@ -189,7 +194,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                             fileKey={f.key}
                             back={filesHref(q)}
                             name={f.name}
-                            uses={f.uses.map((u) => ({ place: u.place, text: u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`) }))}
+                            uses={f.uses.map((u) => ({ place: u.place, text: useText(u) }))}
                           />
                         </TableCell>
                       </TableRow>
@@ -198,6 +203,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                 </TableBody>
               </Table>
             </div>
+            </BulkFiles>
           )}
 
           {list.pages > 1 && (
