@@ -73,3 +73,40 @@ export function SitePopup({ popup, onClose }: { popup: PopupView; onClose: () =>
     </div>
   );
 }
+
+/** How long after the page opens the pop-up appears. */
+export const POPUP_DELAY_MS = 1000;
+const SEEN = "site-popup-seen";
+let seenThisVisit = false; // also when the browser keeps no session storage (private mode, blocked)
+
+/** Has this visit (this browser tab, until it is closed) shown a pop-up already? */
+function seen() {
+  if (seenThisVisit) return true;
+  try {
+    return sessionStorage.getItem(SEEN) === "1";
+  } catch {
+    return false;
+  }
+}
+function markSeen() {
+  seenThisVisit = true;
+  try {
+    sessionStorage.setItem(SEEN, "1");
+  } catch {
+    // no storage: the variable above still stops it on the next page of this visit
+  }
+}
+
+/** On the website: once a visit, a moment after the page opens (T20.2). */
+export function SitePopupMount({ popup }: { popup: PopupView }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (seen()) return;
+    const timer = window.setTimeout(() => {
+      markSeen();
+      setOpen(true);
+    }, POPUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return open ? <SitePopup popup={popup} onClose={() => setOpen(false)} /> : null;
+}

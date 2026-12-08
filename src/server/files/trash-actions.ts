@@ -3,13 +3,14 @@
 // file.manage and the file's own kind (file-access.ts); a view-only school saves nothing
 // (assertPermission). The page comes back with a note (?done=…) — the row it was on is gone.
 // The *FilesAction ones take many keys at once (the ticked rows, at most one page).
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { schoolFeatures } from "@/server/school/plan-access";
 import { FILES_PAGE_SIZE, visibleKinds } from "./file-access";
 import type { FileKind } from "./file-kinds";
+import { popupTag } from "@/server/school/site-popup";
 import { purgeFile, purgeMany, restoreFile, restoreMany, trashFile, trashMany } from "./trash";
 
 /** The signed-in person, the school, and the file — if they may touch this kind. */
@@ -47,18 +48,24 @@ function back(formData: FormData, fallback: string, done: string, counts: Record
 export async function trashFileAction(formData: FormData) {
   const { user, school, sdb, key, ok } = await allowed(formData, false);
   const r = ok ? await trashFile(sdb, school.id, key, user.id) : { ok: false };
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files", r.ok ? "trashed" : "notFound");
 }
 
 export async function restoreFileAction(formData: FormData) {
   const { user, school, sdb, key, ok } = await allowed(formData, true);
   const r = ok ? await restoreFile(sdb, school.id, key, user.id) : null;
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files/trash", !r?.ok ? "notFound" : r.places === 0 ? "restoredUnused" : r.placed === r.places ? "restored" : r.placed === 0 ? "restoredUnused" : "restoredSome");
 }
 
 export async function purgeFileAction(formData: FormData) {
   const { user, school, sdb, key, ok } = await allowed(formData, true);
   const r = ok ? await purgeFile(sdb, school.id, key, user.id) : { ok: false };
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files/trash", r.ok ? "purged" : "notFound");
 }
 
@@ -66,6 +73,8 @@ export async function purgeFileAction(formData: FormData) {
 export async function trashFilesAction(formData: FormData) {
   const { user, school, sdb, keys } = await allowedMany(formData, false);
   const n = await trashMany(sdb, school.id, keys, user.id);
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files", n ? "trashedMany" : "notFound", { n });
 }
 
@@ -73,6 +82,8 @@ export async function trashFilesAction(formData: FormData) {
 export async function restoreFilesAction(formData: FormData) {
   const { user, school, sdb, keys } = await allowedMany(formData, true);
   const r = await restoreMany(sdb, school.id, keys, user.id);
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files/trash", r.n ? "restoredMany" : "notFound", { n: r.n, u: r.unused });
 }
 
@@ -80,5 +91,7 @@ export async function restoreFilesAction(formData: FormData) {
 export async function purgeFilesAction(formData: FormData) {
   const { user, school, sdb, keys } = await allowedMany(formData, true);
   const n = await purgeMany(sdb, school.id, keys, user.id);
+  updateTag(popupTag(school.id)); // a pop-up's picture may have moved (T20)
+
   back(formData, "/admin/files/trash", n ? "purgedMany" : "notFound", { n });
 }
