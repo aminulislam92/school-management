@@ -168,6 +168,35 @@ export async function runFilePurge(now = new Date(), only?: readonly number[]) {
   return { schools: [...report].map(([schoolId, r]) => ({ schoolId, ...r })) };
 }
 
+// ── Many at once (the file manager's ticked rows) ───────────────────────
+
+/** Many to the trash; a gallery pair counts once (its other half went with it). */
+export async function trashMany(sdb: SchoolDb, schoolId: number, keys: readonly string[], actorId: number) {
+  let n = 0;
+  for (const key of keys) if ((await trashFile(sdb, schoolId, key, actorId)).ok) n++;
+  return n;
+}
+
+/** Many back: how many returned, and how many of those as unused files (place taken, or unused before). */
+export async function restoreMany(sdb: SchoolDb, schoolId: number, keys: readonly string[], actorId: number) {
+  let n = 0;
+  let unused = 0;
+  for (const key of keys) {
+    const r = await restoreFile(sdb, schoolId, key, actorId);
+    if (!r.ok) continue; // a gallery pair already came back with its other half
+    n++;
+    if (r.placed < r.places || r.places === 0) unused++;
+  }
+  return { n, unused };
+}
+
+/** Many deleted for good now. */
+export async function purgeMany(sdb: SchoolDb, schoolId: number, keys: readonly string[], actorId: number) {
+  let n = 0;
+  for (const key of keys) if ((await purgeFile(sdb, schoolId, key, actorId)).ok) n++;
+  return n;
+}
+
 /** Days left before the nightly job deletes it (0: tonight). */
 export const daysLeft = (deletedAt: Date, now: Date) => Math.max(0, TRASH_DAYS - Math.floor((now.getTime() - deletedAt.getTime()) / DAY));
 

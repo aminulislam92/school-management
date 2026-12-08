@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
-import { purgeFile, restoreFile, runFilePurge, trashFile } from "./trash";
+import { purgeFile, purgeMany, restoreFile, restoreMany, runFilePurge, trashFile, trashMany } from "./trash";
 
 const run = Date.now().toString(36);
 const DAY = 86_400_000;
@@ -129,4 +129,25 @@ describe("the trash (T18.4)", () => {
     expect((await reg(young))?.deletedAt).not.toBeNull();
     expect((await reg(usedAgain))?.deletedAt).toBeNull();
   });
+
+  it("many at once: a gallery pair counted once; back — one in place, one unused; then gone for good", async () => {
+    const a = k(`students/many-a-${run}.webp`);
+    const b = k(`students/many-b-${run}.webp`);
+    const image = k(`site-gallery-${run}bb.webp`);
+    const thumb = k(`site-thumb-${run}bb.webp`);
+    for (const key of [a, b, image, thumb]) await put(key);
+    await db.student.update({ where: { id: id.student }, data: { photoUrl: a } });
+    await db.galleryPhoto.create({ data: { schoolId: S, imageUrl: image, thumbUrl: thumb, takenOn: new Date("2026-03-02") } });
+
+    expect(await trashMany(sdb(), S, [a, b, image, thumb], id.actor)).toBe(3); // the thumbnail went with its picture
+    expect((await db.student.findUniqueOrThrow({ where: { id: id.student } })).photoUrl).toBeNull();
+
+    expect(await restoreMany(sdb(), S, [a, b, image, thumb], id.actor)).toEqual({ n: 3, unused: 1 }); // b was unused
+    expect((await db.student.findUniqueOrThrow({ where: { id: id.student } })).photoUrl).toBe(a);
+
+    await trashMany(sdb(), S, [b, image], id.actor);
+    expect(await purgeMany(sdb(), S, [b, image, thumb], id.actor)).toBe(2); // the pair counted once
+    expect(await Promise.all([b, image, thumb].map(reg))).toEqual([null, null, null]);
+  });
 });
+

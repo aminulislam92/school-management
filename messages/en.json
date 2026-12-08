@@ -95,6 +95,7 @@
       "plans": "Plans",
       "subscriptions": "Subscriptions",
       "guardians": "Guardians",
+      "superStorage": "File storage",
       "superSms": "SMS",
       "reports": "Reports",
       "admission": "Online admission",
@@ -9353,7 +9354,10 @@
       "restored": "The file is back in its place.",
       "restoredSome": "The file is back, but not everywhere: a new file took some of its places meanwhile.",
       "restoredUnused": "The file is back, but its old place is taken (or it was unused): it is listed as an unused file.",
-      "purged": "The file is deleted for good."
+      "purged": "The file is deleted for good.",
+      "trashedMany": "{n, number} files are in the trash.",
+      "restoredMany": "{n, number} files are back{u, plural, =0 {, all in their places.} other {; {u, number} of them found their place taken (or were unused) and are listed as unused files.}}",
+      "purgedMany": "{n, number} files are deleted for good."
     },
     "trashTitlePage": "Trash",
     "trashHint": "Deleted files stay here {days, number} days, then are deleted for good at night. A restored file goes back to its place if that place is still empty.",
@@ -9386,6 +9390,44 @@
       "galleryPhoto": "The picture (and its thumbnail) goes from the gallery.",
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
       "siteFacility": "The facility loses its picture."
-    }
+    },
+    "selected": "{n, number} selected",
+    "clearSelection": "Clear selection",
+    "deleteMany": "Delete {n, number}",
+    "restoreMany": "Restore {n, number}",
+    "purgeMany": "Delete {n, number} for good",
+    "trashManyTitle": "Delete {n, number} files?",
+    "trashManyUsedTitle": "{used, number} of the {n, number} files are in use",
+    "purgeManyTitle": "Delete {n, number} files for good?",
+    "andMore": "…and {n, number} more places",
+    "selectOne": "Select {name}",
+    "selectAll": "Select everything on this page"
+  },
+  "superStorage": {
+    "title": "File storage",
+    "hint": "Every school's files against its plan's limit (the trash counts), the fullest first. A school can free the space of unused files and its trash in its own file manager.",
+    "tiles": {
+      "used": "Used in all",
+      "files": "Files",
+      "trash": "In the trash",
+      "unused": "In unused files",
+      "near": "Near the limit (80%+)"
+    },
+    "all": "All schools ({n, number})",
+    "nearOnly": "Near the limit ({n, number})",
+    "none": "No schools.",
+    "noneNear": "No school is near its limit.",
+    "school": "School",
+    "plan": "Plan and limit",
+    "used": "Used",
+    "files": "Files",
+    "trash": "Trash",
+    "unused": "Unused",
+    "unusedCount": "{n, plural, one {# file} other {# files}}",
+    "noPlan": "No running plan",
+    "noLimit": "No limit",
+    "fullBadge": "Full: uploads stopped",
+    "kb": "{n, number} KB",
+    "note": "To change a limit: the plans page. Files in the trash are deleted for good at night after 30 days."
   }
 }
