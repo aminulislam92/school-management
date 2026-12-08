@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist_Mono, Hind_Siliguri } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
+import { HtmlLang } from "@/components/html-lang";
 import "./globals.css";
 
 // Hind Siliguri covers both Bangla and Latin letters.
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Language comes from a cookie (runtime data), so the provider and
             every page render inside this Suspense boundary. */}
         <Suspense fallback={null}>
-          <NextIntlClientProvider>{children}</NextIntlClientProvider>
+          <NextIntlClientProvider>
+            <HtmlLang />
+            {children}
+          </NextIntlClientProvider>
         </Suspense>
       </body>
     </html>

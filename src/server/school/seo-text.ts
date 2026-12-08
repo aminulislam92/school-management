@@ -33,3 +33,38 @@ export function robotsRules(kind: "open" | "closed", origin: string | null) {
     host: origin,
   };
 }
+
+export type SchoolFacts = {
+  nameBn: string; nameEn: string; origin: string; logo: string | null; phone: string | null; email: string | null;
+  addressLine: string | null; upazila: string | null; district: string | null; eiin: string | null;
+  foundedYear: number | null; about: string | null; links: (string | null)[];
+};
+
+/**
+ * What Google reads about the school (T19.3, schema.org "School" as JSON-LD): names, address,
+ * contacts, logo, founding year, EIIN, its Facebook / YouTube pages. Empty facts are left out.
+ */
+export function schoolJsonLd(f: SchoolFacts): Record<string, unknown> {
+  const drop = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0)));
+  const address = drop({ "@type": "PostalAddress", streetAddress: f.addressLine, addressLocality: f.upazila, addressRegion: f.district, addressCountry: "BD" });
+  return drop({
+    "@context": "https://schema.org",
+    "@type": "School",
+    "@id": `${f.origin}/#school`,
+    name: f.nameBn,
+    alternateName: f.nameEn !== f.nameBn ? f.nameEn : null,
+    url: `${f.origin}/`,
+    logo: f.logo ? new URL(f.logo, f.origin).href : null,
+    image: `${f.origin}/api/og-image`,
+    description: clip(f.about),
+    telephone: f.phone,
+    email: f.email,
+    address: Object.keys(address).length > 2 ? address : null,
+    foundingDate: f.foundedYear ? String(f.foundedYear) : null,
+    identifier: f.eiin ? { "@type": "PropertyValue", propertyID: "EIIN", value: f.eiin } : null,
+    sameAs: f.links.filter((l): l is string => !!l && /^https?:\/\//i.test(l)),
+  });
+}
+
+/** JSON for a <script> tag: "<" escaped so text a school typed can never close the tag. */
+export const jsonLdText = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
