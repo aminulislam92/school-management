@@ -19,6 +19,7 @@ import { addSlide, setWebsiteImage } from "@/server/school/website";
 import { setMemberPhoto } from "@/server/school/committee";
 import { addPhoto } from "@/server/school/gallery";
 import { setFacilityImage } from "@/server/school/facilities";
+import { setPopupImage } from "@/server/school/popups";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 import { uploadStaffDocument } from "@/server/staff/documents";
 import { setHomeworkFile } from "@/server/lessons/homework";
@@ -35,6 +36,7 @@ const KINDS = {
   siteMember: "settings.manage", // a committee member's photo (+ memberId)
   sitePhoto: "settings.manage", // a gallery photo (+ album, caption, takenOn)
   siteFacility: "settings.manage", // a facility's picture (+ facilityId)
+  sitePopup: "settings.manage", // T20.1: a website pop-up's picture (+ popupId)
   staffDocument: "staff.manage", // a staff member's paper (+ staffId, docKind, title): private
   homeworkFile: "lessonPlan.write", // T15.7: homework's PDF or picture (+ homeworkId): private; a teacher only their own
 } satisfies Record<string, Permission>;
@@ -99,6 +101,11 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await uploadStaffDocument(sdb, school.id, id, String(form.get("docKind") ?? ""), String(form.get("title") ?? ""), upload, user.id);
+  } else if (kind === "sitePopup") {
+    const id = Number(form.get("popupId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setPopupImage(sdb, school.id, id, upload, user.id);
   } else if (kind === "siteFacility") {
     const id = Number(form.get("facilityId"));
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);

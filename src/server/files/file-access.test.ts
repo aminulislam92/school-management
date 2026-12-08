@@ -31,7 +31,7 @@ describe("parseFileQuery / filesHref", () => {
     expect(filesHref(q, { page: 1 })).not.toContain("page=");
   });
   it("public kinds: the logo and the website's pictures, never a student's photo or a signature", () => {
-    expect(["logo", "siteSlide", "siteHead", "galleryPhoto", "galleryThumb", "siteFacility"].every(isPublicKind)).toBe(true);
+    expect(["logo", "siteSlide", "siteHead", "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup"].every(isPublicKind)).toBe(true);
     expect(["signature", "studentPhoto", "staffDocument", "applicantPhoto", "noticePdf"].some(isPublicKind)).toBe(false);
   });
 });
