@@ -55,6 +55,9 @@ export async function proxy(request: NextRequest) {
   else if (tenant.kind === "custom") headers.set(TENANT_VALUE_HEADER, tenant.domain);
   else headers.delete(TENANT_VALUE_HEADER);
 
+  // Every site's tab icon is its own (the school's logo): browsers ask /favicon.ico on their own.
+  if (path === "/favicon.ico") return NextResponse.rewrite(new URL("/api/favicon", request.url), { request: { headers } });
+
   return NextResponse.next({ request: { headers } });
 }
 
@@ -65,5 +68,7 @@ export const config = {
     // Uploaded files end in .png too, but they are app routes that need the
     // school headers set here (and must never trust headers sent by a browser).
     "/api/files/:path*",
+    // The tab icon differs per school (src/app/api/favicon): the proxy sends it there.
+    "/favicon.ico",
   ],
 };
