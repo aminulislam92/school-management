@@ -19,6 +19,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "School Management System",
   description: "School management for Bangladeshi schools and colleges",
+  // Each site's own icon (a school's logo; src/app/api/favicon) — the same address on every site.
+  icons: {
+    icon: [
+      { url: "/api/favicon?size=32", sizes: "32x32", type: "image/png" },
+      { url: "/api/favicon?size=192", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/api/favicon?size=180", sizes: "180x180", type: "image/png" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
