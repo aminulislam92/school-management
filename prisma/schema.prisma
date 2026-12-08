@@ -340,6 +340,7 @@ model School {
   setting                SchoolSetting?
   website                SchoolWebsite?
   sitePopups             SitePopup[]
+  financeHeads           FinanceHead[]
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
@@ -1859,6 +1860,7 @@ model Expense {
   date        DateTime      @db.Date
   method      PaymentMethod @default(CASH) // how the school paid it
   voucherNo   String? // the shop's bill / voucher number
+  headId      Int? // T21.1: the expense head (category is its name when entered; older rows: typed)
   status      PaymentStatus @default(VALID) // a wrong entry is VOID with a reason, never deleted
   voidReason  String?
   voidedById  Int?
@@ -1869,8 +1871,10 @@ model Expense {
   school    School @relation(fields: [schoolId], references: [id])
   createdBy User   @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
   voidedBy  User?  @relation("ExpenseVoidedBy", fields: [voidedById], references: [id])
+  head      FinanceHead? @relation(fields: [headId], references: [id])
 
   @@index([schoolId, date])
+  @@index([headId])
 }
 
 // ────────────────────────── Exams & results ──────────────────────────
@@ -3347,4 +3351,28 @@ model SitePopup {
   school       School    @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId, sortOrder])
+}
+
+// T21.1: the school's own list of income and expense heads (খাত): a default list to start
+// (src/server/finance/heads-schema.ts), renamed, added, switched off (never deleted once used),
+// in the school's order. Fee money is not a head here: it comes from the receipts.
+enum FinanceKind {
+  INCOME
+  EXPENSE
+}
+
+model FinanceHead {
+  id        Int         @id @default(autoincrement())
+  schoolId  Int
+  kind      FinanceKind
+  nameBn    String      @db.VarChar(60)
+  nameEn    String?     @db.VarChar(60)
+  isActive  Boolean     @default(true)
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  school    School      @relation(fields: [schoolId], references: [id])
+  expenses  Expense[]
+
+  @@unique([schoolId, kind, nameBn])
+  @@index([schoolId, kind, sortOrder])
 }

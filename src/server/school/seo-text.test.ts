@@ -1,6 +1,6 @@
 // npm test — search-engine text (T19.1): descriptions clipped for Google at a word.
 import { describe, expect, it } from "vitest";
-import { clip, DESCRIPTION_MAX, NO_INDEX, robotsRules } from "./seo-text";
+import { clip, DESCRIPTION_MAX, jsonLdText, NO_INDEX, robotsRules, schoolJsonLd } from "./seo-text";
 
 describe("clip", () => {
   it("empty or spaces → null; short text one line, unchanged", () => {
@@ -34,5 +34,28 @@ describe("robotsRules (T19.2)", () => {
   it("a closed school (or no address): nothing", () => {
     expect(robotsRules("closed", "https://x.test")).toEqual({ rules: [{ userAgent: "*", disallow: "/" }] });
     expect(robotsRules("open", null)).toEqual({ rules: [{ userAgent: "*", disallow: "/" }] });
+  });
+});
+
+describe("schoolJsonLd (T19.3)", () => {
+  const base = { nameBn: "রহিমপুর উচ্চ বিদ্যালয়", nameEn: "Rahimpur High School", origin: "https://rahimpur.edu.bd", logo: "/api/files/schools/1/logo-ab.webp", phone: "01711000000", email: null, addressLine: "স্টেশন রোড", upazila: "সাভার", district: "ঢাকা", eiin: "108123", foundedYear: 1965, about: "১৯৬৫ সালে প্রতিষ্ঠিত।", links: ["https://facebook.com/rahimpur", null, "javascript:x"] };
+  it("the school's facts on its own address; empty ones left out; only web links", () => {
+    expect(schoolJsonLd(base)).toEqual({
+      "@context": "https://schema.org", "@type": "School", "@id": "https://rahimpur.edu.bd/#school",
+      name: "রহিমপুর উচ্চ বিদ্যালয়", alternateName: "Rahimpur High School", url: "https://rahimpur.edu.bd/",
+      logo: "https://rahimpur.edu.bd/api/files/schools/1/logo-ab.webp", image: "https://rahimpur.edu.bd/api/og-image",
+      description: "১৯৬৫ সালে প্রতিষ্ঠিত।", telephone: "01711000000",
+      address: { "@type": "PostalAddress", streetAddress: "স্টেশন রোড", addressLocality: "সাভার", addressRegion: "ঢাকা", addressCountry: "BD" },
+      foundingDate: "1965", identifier: { "@type": "PropertyValue", propertyID: "EIIN", value: "108123" },
+      sameAs: ["https://facebook.com/rahimpur"],
+    });
+  });
+  it("little known: name, address, pictures only", () => {
+    const r = schoolJsonLd({ ...base, nameEn: base.nameBn, logo: null, phone: null, addressLine: null, upazila: null, district: null, eiin: null, foundedYear: null, about: null, links: [] });
+    expect(Object.keys(r).sort()).toEqual(["@context", "@id", "@type", "image", "name", "url"]);
+  });
+  it("a school's text can't close the script tag", () => {
+    expect(jsonLdText({ name: "</script><script>alert(1)</script>" })).not.toContain("<");
+    expect(JSON.parse(jsonLdText({ name: "a<b" }))).toEqual({ name: "a<b" });
   });
 });

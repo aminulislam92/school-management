@@ -10,6 +10,7 @@ import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { admissionOnline } from "@/server/admission/applications";
 import { publicCirculars } from "@/server/admission/circulars";
 import { publicHome } from "@/server/school/website";
+import { SchoolJsonLd } from "./_site/json-ld";
 import { SchoolHome, type HomeAdmission } from "./_site/school-home";
 import type { Metadata } from "next";
 import { siteMetadata } from "@/server/school/seo";
@@ -51,7 +52,12 @@ async function Home() {
         }))
         .filter((c) => c.phase === "open" || c.phase === "upcoming")
     : [];
-  return <SchoolHome schoolId={school.id} home={home} admission={admission} />;
+  return (
+    <>
+      <SchoolJsonLd />
+      <SchoolHome schoolId={school.id} home={home} admission={admission} />
+    </>
+  );
 }
 
 function MainSiteCard() {

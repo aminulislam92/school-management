@@ -21,10 +21,10 @@ const monthDays = (ym: string) => {
   return { first: days[0], last: days[days.length - 1] };
 };
 
-export async function addExpense(sdb: SchoolDb, schoolId: number, input: ExpenseInput, actorId: number) {
+export async function addExpense(sdb: SchoolDb, schoolId: number, input: ExpenseInput, actorId: number, headId: number | null = null) {
   return sdb.$transaction(async (tx) => {
     const e = await tx.expense.create({
-      data: { schoolId, ...input, date: dateOnly(input.date), amount: new Prisma.Decimal(input.amount), createdById: actorId },
+      data: { schoolId, ...input, headId, date: dateOnly(input.date), amount: new Prisma.Decimal(input.amount), createdById: actorId },
     });
     await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Expense", entityId: e.id, after: { ...input } });
     return e.id;

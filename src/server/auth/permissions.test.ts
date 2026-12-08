@@ -24,6 +24,7 @@ const EXPECTED: Record<string, Role[]> = {
   "fee.collect": ["ADMIN", "ACCOUNTANT"],
   "payment.void": ["ADMIN"],
   "lateFee.waive": ["ADMIN"],
+  "finance.setup": ["ADMIN"],
   "marks.enter": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "lessonPlan.write": ["ADMIN", "TEACHER", "CLASS_TEACHER"],
   "lessonPlan.approve": ["ADMIN"],
