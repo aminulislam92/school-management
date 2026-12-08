@@ -70,7 +70,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
   const filtered = Boolean(q.kind || q.status !== "all" || q.q || q.sort !== "new");
   const from = (list.page - 1) * FILES_PAGE_SIZE + 1;
   const pct = Math.min(100, Math.round(use.share * 100));
-  const useText = (u: { place: string; label: string }) => (u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`));
+  const placeText = (u: { place: string; label: string }) => (u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`));
 
   return (
     <div className="max-w-6xl space-y-4">
@@ -133,7 +133,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
           </p>
 
           {list.files.length > 0 && (
-            <BulkFiles key={list.files.map((f) => f.id).join("-")} mode="files" back={filesHref(q)} items={list.files.map((f) => ({ key: f.key, name: f.name, uses: f.uses.map((u) => ({ place: u.place, text: useText(u) })) }))}>
+            <BulkFiles key={list.files.map((f) => f.id).join("-")} mode="files" back={filesHref(q)} items={list.files.map((f) => ({ key: f.key, name: f.name, uses: f.uses.map((u) => ({ place: u.place, text: placeText(u) })) }))}>
             <div className="overflow-x-auto rounded-md border">
               <Table id="files-table">
                 <TableHeader>
@@ -194,7 +194,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                             fileKey={f.key}
                             back={filesHref(q)}
                             name={f.name}
-                            uses={f.uses.map((u) => ({ place: u.place, text: useText(u) }))}
+                            uses={f.uses.map((u) => ({ place: u.place, text: placeText(u) }))}
                           />
                         </TableCell>
                       </TableRow>
