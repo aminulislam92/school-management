@@ -1,5 +1,5 @@
 // The frame of a school's public pages (T6.8): a slim top bar (logo, name, language, login) with
-// the menu and the headline strip under it (site-nav.tsx),
+// the menu and the headline strip under it (site-nav.tsx), the pop-up message of the visit (T20.2),
 // and the footer (site-footer.tsx). Colours come from the school's theme (CSS variables set by the
 // page), always on white: the public site doesn't follow dark mode.
 import Link from "next/link";
@@ -7,7 +7,9 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LogIn } from "lucide-react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SitePopupMount } from "@/components/site/site-popup";
 import { themeOf } from "@/lib/site-themes";
+import { popupForPage } from "@/server/school/site-popup";
 import { siteNav } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { SiteNav, type SiteNavKey } from "./site-nav";
@@ -27,7 +29,8 @@ export function themeStyle(theme: string | null | undefined): React.CSSPropertie
 export async function SiteHeader({ school, schoolId, active }: { school: SiteSchool; schoolId: number; active?: SiteNavKey }) {
   const t = await getTranslations("site");
   await connection(); // the notices that are out now
-  const nav = await siteNav(schoolId, new Date());
+  const now = new Date();
+  const [nav, popup] = await Promise.all([siteNav(schoolId, now), popupForPage(schoolId, active === "home", now)]);
   const bn = (await getLocale()) === "bn";
   const logo = fileUrl(school.logoUrl);
   return (
@@ -55,6 +58,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
         </div>
       </header>
       <SiteNav nav={nav} active={active} />
+      {popup && <SitePopupMount key={popup.key} popup={popup.view} />}
     </>
   );
 }

@@ -20,6 +20,8 @@ import { setMemberPhoto } from "@/server/school/committee";
 import { addPhoto } from "@/server/school/gallery";
 import { setFacilityImage } from "@/server/school/facilities";
 import { setPopupImage } from "@/server/school/popups";
+import { popupTag } from "@/server/school/site-popup";
+import { revalidateTag } from "next/cache";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 import { uploadStaffDocument } from "@/server/staff/documents";
 import { setHomeworkFile } from "@/server/lessons/homework";
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
     const { sdb } = await getSchoolDb();
     result = await setPopupImage(sdb, school.id, id, upload, user.id);
+    if (result.ok) revalidateTag(popupTag(school.id), { expire: 0 }); // the website's cached pop-ups show the new picture
   } else if (kind === "siteFacility") {
     const id = Number(form.get("facilityId"));
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);

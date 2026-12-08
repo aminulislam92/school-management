@@ -2,15 +2,20 @@
 
 // /admin/settings/website/popups — the website's pop-up messages (the picture goes through
 // /api/files/upload, kind sitePopup). settings.manage; a view-only school saves nothing.
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parsePopupForm, POPUP_FIELDS } from "./popup-rules";
 import { addPopup, movePopup, removePopup, removePopupImage, setPopupActive, updatePopup } from "./popups";
+import { popupTag } from "./site-popup";
 
 export type PopupFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at: number };
 
-const refresh = () => revalidatePath("/", "layout"); // the admin list and every public page that may show it
+/** The admin list, the website's cached pop-ups (updateTag) and every public page that may show one. */
+const refresh = (schoolId: number) => {
+  updateTag(popupTag(schoolId));
+  revalidatePath("/", "layout");
+};
 const idOf = (f: FormData) => {
   const id = Number(f.get("id"));
   return Number.isInteger(id) && id > 0 ? id : null;
@@ -36,7 +41,7 @@ export async function savePopupAction(_prev: PopupFormState, formData: FormData)
     const r = await addPopup(sdb, school.id, parsed.data, user.id);
     if (!r.ok) return { errors: { form: r.error }, values, at: Date.now() };
   }
-  refresh();
+  refresh(school.id);
   return { saved: true, at: Date.now() };
 }
 
@@ -46,7 +51,7 @@ export async function togglePopupAction(formData: FormData) {
   if (!id) return;
   const { school, sdb } = await getSchoolDb();
   await setPopupActive(sdb, school.id, id, formData.get("on") === "1", user.id);
-  refresh();
+  refresh(school.id);
 }
 
 export async function removePopupAction(formData: FormData) {
@@ -55,7 +60,7 @@ export async function removePopupAction(formData: FormData) {
   if (!id) return;
   const { school, sdb } = await getSchoolDb();
   await removePopup(sdb, school.id, id, user.id);
-  refresh();
+  refresh(school.id);
 }
 
 export async function movePopupAction(formData: FormData) {
@@ -64,7 +69,7 @@ export async function movePopupAction(formData: FormData) {
   if (!id) return;
   const { school, sdb } = await getSchoolDb();
   await movePopup(sdb, school.id, id, formData.get("step") === "up" ? -1 : 1, user.id);
-  refresh();
+  refresh(school.id);
 }
 
 export async function removePopupImageAction(formData: FormData) {
@@ -73,5 +78,5 @@ export async function removePopupImageAction(formData: FormData) {
   if (!id) return;
   const { school, sdb } = await getSchoolDb();
   await removePopupImage(sdb, school.id, id, user.id);
-  refresh();
+  refresh(school.id);
 }
