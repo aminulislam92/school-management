@@ -10,6 +10,10 @@ import { getCurrentUser } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { NAV } from "./_nav/nav-items";
 import { SubscriptionBanner } from "./_components/subscription-banner";
+import { NO_INDEX } from "@/server/school/seo-text";
+
+// The school panel is private: search engines must not list it (T19.1).
+export const metadata = NO_INDEX;
 
 // School panel frame. The shared shell is in src/components/shell/app-shell.tsx.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

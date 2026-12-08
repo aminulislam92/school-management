@@ -8,6 +8,15 @@ import { forSchool } from "@/server/db/school-db";
 import { publicCommittee } from "@/server/school/committee";
 import { memberCards, PeopleGrid } from "../_site/people";
 import { SiteFrame } from "../_site/site-frame";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const school = await getCurrentSchool();
+  const t = await getTranslations("site.nav");
+  const own = school ? (await forSchool(school.id).schoolWebsite.findFirst({ select: { committeeTitle: true } }))?.committeeTitle : null;
+  return siteMetadata({ title: own || t("committee"), about: "committee", path: "/committee" });
+}
 
 export default function PublicCommitteePage() {
   return (

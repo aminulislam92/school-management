@@ -13,6 +13,10 @@ import { getCurrentSchool } from "@/lib/tenant";
 import { requirePortal } from "@/server/portal/children";
 import { feesAllowed } from "@/server/portal/summary";
 import { PortalNav } from "./_components/portal-nav";
+import { NO_INDEX } from "@/server/school/seo-text";
+
+// The portal is private: search engines must not list it (T19.1).
+export const metadata = NO_INDEX;
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (

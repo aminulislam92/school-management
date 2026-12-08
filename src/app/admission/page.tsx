@@ -14,6 +14,13 @@ import { publicCirculars } from "@/server/admission/circulars";
 import { SiteFrame } from "../_site/site-frame";
 import { FindForm } from "./_components/find-form";
 import { PhaseTag } from "./_components/phase-tag";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site.nav");
+  return siteMetadata({ title: t("admission"), about: "admission", path: "/admission" });
+}
 
 export default function AdmissionPage() {
   return (

@@ -9429,5 +9429,17 @@
     "fullBadge": "Full: uploads stopped",
     "kb": "{n, number} KB",
     "note": "To change a limit: the plans page. Files in the trash are deleted for good at night after 30 days."
+  },
+  "seo": {
+    "fallback": "The official website of {name}: notices, admission, teachers, gallery and contact.",
+    "fallbackPlace": "The official website of {name}, {place}: notices, admission, teachers, gallery and contact.",
+    "pages": {
+      "notices": "All notices of {name}, newest first.",
+      "teachers": "The teachers and staff of {name}.",
+      "gallery": "Photos and videos of {name}: events, sports, classes and more.",
+      "committee": "The members of the managing committee of {name}.",
+      "facilities": "The facilities of {name}: classrooms, labs, library and more.",
+      "admission": "Admission to {name}: circulars, seats per class, dates and applying online."
+    }
   }
 }

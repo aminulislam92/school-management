@@ -9,6 +9,13 @@ import { forSchool } from "@/server/db/school-db";
 import { albumNames, listPhotos, listVideos } from "@/server/school/gallery";
 import { GallerySections } from "../_site/gallery-sections";
 import { SiteFrame } from "../_site/site-frame";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site.nav");
+  return siteMetadata({ title: t("gallery"), about: "gallery", path: "/gallery" });
+}
 
 export default function PublicGalleryPage({ searchParams }: { searchParams: Promise<{ album?: string }> }) {
   return (

@@ -12,6 +12,18 @@ import { forSchool } from "@/server/db/school-db";
 import { getWebsite, publicNoticeById } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { SiteFooter, SiteHeader, themeStyle } from "../../_site/site-chrome";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+/** A notice: its own title and the start of its text (T19.1). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const school = await getCurrentSchool();
+  const id = Number((await params).id);
+  if (!school || !Number.isInteger(id)) return {};
+  await connection(); // "out now" uses the current time
+  const notice = await publicNoticeById(forSchool(school.id), id, new Date());
+  return notice ? siteMetadata({ title: notice.title, description: notice.body, path: `/notices/${id}` }) : {};
+}
 
 export default function PublicNoticePage({ params }: { params: Promise<{ id: string }> }) {
   return (
