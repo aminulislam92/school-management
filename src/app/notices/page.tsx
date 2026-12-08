@@ -12,6 +12,14 @@ import { forSchool } from "@/server/db/school-db";
 import { publicNotices } from "@/server/school/website";
 import { SiteFrame } from "../_site/site-frame";
 import { NewSign } from "../_site/site-nav";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ page?: string }> }): Promise<Metadata> {
+  const t = await getTranslations("site.nav");
+  const page = Number((await searchParams).page ?? 1);
+  return siteMetadata({ title: t("notices"), about: "notices", path: Number.isInteger(page) && page > 1 ? `/notices?page=${page}` : "/notices" });
+}
 
 export default function PublicNoticesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   return (

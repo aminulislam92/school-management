@@ -11,9 +11,16 @@ import { admissionOnline } from "@/server/admission/applications";
 import { publicCirculars } from "@/server/admission/circulars";
 import { publicHome } from "@/server/school/website";
 import { SchoolHome, type HomeAdmission } from "./_site/school-home";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
 
 // The home page. On a school's site (demo.localhost:3000) it is the school's public home
 // page (T6.8, src/app/_site/school-home.tsx). On the main site it is still the temporary card.
+/** The school's home page in search results and shared links (T19.1); the main site keeps its own. */
+export async function generateMetadata(): Promise<Metadata> {
+  return siteMetadata({ path: "/" });
+}
+
 export default function HomePage() {
   return (
     <Suspense fallback={null}>

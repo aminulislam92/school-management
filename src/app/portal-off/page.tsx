@@ -6,6 +6,10 @@ import { LogOut, School } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { logoutAction } from "@/server/auth/actions";
+import { NO_INDEX } from "@/server/school/seo-text";
+
+// Private: not for search engines (T19.1).
+export const metadata = NO_INDEX;
 
 export default function PortalOffPage() {
   return (

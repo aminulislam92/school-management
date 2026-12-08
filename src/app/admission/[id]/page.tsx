@@ -19,6 +19,18 @@ import { SiteFrame } from "../../_site/site-frame";
 import { ApplyForm } from "../_components/apply-form";
 import { PhaseTag } from "../_components/phase-tag";
 import { askedKinds, readSeatDocs } from "@/server/admission/admission-docs-schema";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+/** A circular: its own title and notes (T19.1). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const school = await getCurrentSchool();
+  const id = Number((await params).id);
+  if (!school || !Number.isInteger(id)) return {};
+  await connection(); // published by now
+  const c = await publicCircular(forSchool(school.id), id, new Date());
+  return c ? siteMetadata({ title: c.title, description: c.notes, about: "admission", path: `/admission/${id}` }) : {};
+}
 
 export default function CircularPage({ params }: { params: Promise<{ id: string }> }) {
   return (

@@ -8,6 +8,13 @@ import { forSchool } from "@/server/db/school-db";
 import { sitePeople } from "@/server/school/site-people";
 import { PeopleGrid, staffCards } from "../_site/people";
 import { SiteFrame } from "../_site/site-frame";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site.nav");
+  return siteMetadata({ title: t("teachers"), about: "teachers", path: "/teachers" });
+}
 
 export default function PublicTeachersPage() {
   return (

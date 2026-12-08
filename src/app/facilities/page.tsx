@@ -8,6 +8,13 @@ import { forSchool } from "@/server/db/school-db";
 import { listFacilities } from "@/server/school/facilities";
 import { FacilitiesList } from "../_site/facilities";
 import { SiteFrame } from "../_site/site-frame";
+import type { Metadata } from "next";
+import { siteMetadata } from "@/server/school/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site.nav");
+  return siteMetadata({ title: t("facilities"), about: "facilities", path: "/facilities" });
+}
 
 export default function PublicFacilitiesPage() {
   return (

@@ -3,7 +3,7 @@
 // Drawn here, with no font (a server may have none), as PNG at the asked size.
 import "server-only";
 import sharp from "sharp";
-import { db } from "@/lib/db";
+import { forSchool } from "@/server/db/school-db";
 import { themeOf } from "@/lib/site-themes";
 import { getFileStore } from "@/server/storage";
 
@@ -42,6 +42,29 @@ export async function siteIcon(school: { id: number; logoUrl: string | null } | 
     const logo = await logoIcon(school.logoUrl, size);
     if (logo) return logo;
   }
-  const theme = school ? (await db.schoolWebsite.findUnique({ where: { schoolId: school.id }, select: { theme: true } }))?.theme : null;
+  const theme = school ? (await forSchool(school.id).schoolWebsite.findFirst({ select: { theme: true } }))?.theme : null;
   return plainIcon(themeOf(theme).main, size);
+}
+
+/**
+ * The picture a shared link shows (T19.1, Facebook / WhatsApp: 1200×630 JPEG — WebP is not shown
+ * everywhere): the home page's first slide, else the logo (or the book) on the website's light colour.
+ */
+export async function shareImage(school: { id: number; logoUrl: string | null } | null) {
+  const W = 1200;
+  const H = 630;
+  if (school) {
+    const slide = await forSchool(school.id).siteSlide.findFirst({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { imageUrl: true } });
+    const body = slide ? await getFileStore().get(slide.imageUrl).catch(() => null) : null;
+    if (body) {
+      const jpg = await sharp(body).resize(W, H, { fit: "cover" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer().catch(() => null);
+      if (jpg) return jpg;
+    }
+  }
+  const theme = themeOf(school ? (await forSchool(school.id).schoolWebsite.findFirst({ select: { theme: true } }))?.theme : null);
+  const mark = (school?.logoUrl ? await logoIcon(school.logoUrl, 420) : null) ?? (await plainIcon(theme.main, 360));
+  return sharp({ create: { width: W, height: H, channels: 3, background: theme.tint } })
+    .composite([{ input: mark, gravity: "center" }])
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
 }
