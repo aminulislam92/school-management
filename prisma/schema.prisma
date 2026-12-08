@@ -339,6 +339,7 @@ model School {
 
   setting                SchoolSetting?
   website                SchoolWebsite?
+  sitePopups             SitePopup[]
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
@@ -3321,4 +3322,29 @@ model StoredFile {
   @@index([schoolId, kind])
   @@index([schoolId, createdAt])
   @@index([deletedAt])
+}
+
+// T20.1: a message that pops up on the school's website (admission open, a health warning, an
+// event): title, a few lines, a public picture (schools/<id>/site-popup-<hex>.webp), a button,
+// from/until, closes by itself after autoCloseSec (0: only by hand); the home page only or every
+// public page. One a visit: the first switched-on one in the school's order (src/server/school/popup-rules.ts).
+model SitePopup {
+  id           Int       @id @default(autoincrement())
+  schoolId     Int
+  title        String    @db.VarChar(100)
+  body         String?   @db.VarChar(400)
+  imageUrl     String?   @db.VarChar(200)
+  linkLabel    String?   @db.VarChar(40)
+  linkUrl      String?   @db.VarChar(300)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  isActive     Boolean   @default(true)
+  autoCloseSec Int       @default(8)
+  everyPage    Boolean   @default(false)
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  school       School    @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, sortOrder])
 }

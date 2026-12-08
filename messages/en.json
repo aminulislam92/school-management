@@ -4268,7 +4268,8 @@
       "LeaveRequest": "Leave request",
       "StudentLeave": "Student leave",
       "LeaveOpening": "Leave brought forward",
-      "StoredFile": "File"
+      "StoredFile": "File",
+      "SitePopup": "Pop-up"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4761,6 +4762,11 @@
       "experience": "Earlier work",
       "days": "{n, plural, one {# day} other {# days}}",
       "now": "present"
+    },
+    "popup": {
+      "close": "Close",
+      "more": "Details",
+      "autoClose": "This message closes by itself in {n, number} seconds."
     }
   },
   "websiteSettings": {
@@ -4972,6 +4978,68 @@
         "name": "Enter a name (2–80 letters).",
         "tooLong": "Keep the description under 600 letters.",
         "tooMany": "The list is full."
+      }
+    },
+    "popups": {
+      "title": "Pop-up messages",
+      "short": "A message that pops up when the website opens: admission, warnings, events",
+      "back": "Website settings",
+      "hint": "When someone opens the school's website, a message pops up after a moment and closes by itself after a few seconds. One shows a visit: the first in this list that is on and within its dates. It shows again on every new visit.",
+      "empty": "No pop-ups yet. Add one below.",
+      "showingNow": "On the website now: {title}",
+      "full": "At most {max, number} pop-ups. Remove one to add another.",
+      "fields": {
+        "title": "Title",
+        "body": "Text (optional)",
+        "linkLabel": "Button text",
+        "linkUrl": "Button link",
+        "startsAt": "From (empty = now)",
+        "endsAt": "Until (empty = until switched off)",
+        "autoCloseSec": "Closes by itself",
+        "everyPage": "Show on every public page (else the home page only)",
+        "isActive": "On"
+      },
+      "ph": {
+        "title": "e.g. Admission open for 2027",
+        "body": "e.g. Last date to apply: 31 December. Apply online.",
+        "linkLabel": "e.g. Apply now"
+      },
+      "noAutoClose": "Never (only with ✕)",
+      "seconds": "After {n, number} seconds",
+      "states": {
+        "on": "Showing",
+        "scheduled": "Not yet",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "noPicture": "No picture (optional)",
+      "addPicture": "Add picture",
+      "removePicture": "Remove picture",
+      "save": "Save",
+      "saved": "Saved",
+      "preview": "Preview",
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove",
+      "removeAsk": "Remove the pop-up \"{title}\"?",
+      "add": "New pop-up",
+      "addButton": "Add",
+      "adding": "Adding…",
+      "addHint": "Add a picture after adding. The preview works without saving.",
+      "errors": {
+        "title": "Title: 2 to 100 characters.",
+        "body": "Text: at most 400 characters.",
+        "linkLabel": "Button text: at most 40 characters.",
+        "linkUrl": "Link: a page of this site (e.g. /admission) or a full address (https://…).",
+        "linkMissing": "Give the link for the button.",
+        "startsAt": "Enter a valid date and time.",
+        "endsAt": "Enter a valid date and time.",
+        "endsBeforeStart": "The end must come after the start.",
+        "autoCloseSec": "Pick a time from the list.",
+        "tooMany": "At most 10 pop-ups.",
+        "notFound": "Pop-up not found."
       }
     }
   },
@@ -9317,7 +9385,8 @@
       "galleryPhoto": "Gallery photo",
       "galleryThumb": "Gallery thumbnail",
       "siteFacility": "Facility picture",
-      "other": "Other"
+      "other": "Other",
+      "sitePopup": "Website pop-up picture"
     },
     "places": {
       "logo": "School logo",
@@ -9335,7 +9404,8 @@
       "siteMember": "Committee",
       "galleryPhoto": "Gallery",
       "galleryThumb": "Gallery (thumbnail)",
-      "siteFacility": "Facility"
+      "siteFacility": "Facility",
+      "sitePopup": "Pop-up message"
     },
     "delete": "Delete",
     "cancel": "Cancel",
@@ -9389,7 +9459,8 @@
       "siteMember": "The committee page loses the member's photo.",
       "galleryPhoto": "The picture (and its thumbnail) goes from the gallery.",
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
-      "siteFacility": "The facility loses its picture."
+      "siteFacility": "The facility loses its picture.",
+      "sitePopup": "The website's pop-up loses its picture (the pop-up stays)."
     },
     "selected": "{n, number} selected",
     "clearSelection": "Clear selection",

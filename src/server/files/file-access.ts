@@ -23,6 +23,7 @@ export const KIND_ACCESS: Record<FileKind, { permission: Permission; feature?: P
   galleryPhoto: { permission: "settings.manage" },
   galleryThumb: { permission: "settings.manage" },
   siteFacility: { permission: "settings.manage" },
+  sitePopup: { permission: "settings.manage" },
   other: { permission: "settings.manage" },
 };
 

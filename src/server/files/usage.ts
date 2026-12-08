@@ -22,6 +22,7 @@ export const FILE_FIELDS = [
   { model: "galleryPhoto", field: "imageUrl", place: "galleryPhoto" },
   { model: "galleryPhoto", field: "thumbUrl", place: "galleryThumb" },
   { model: "facility", field: "imageUrl", place: "siteFacility" },
+  { model: "sitePopup", field: "imageUrl", place: "sitePopup" },
 ] as const;
 export type FileField = (typeof FILE_FIELDS)[number];
 export type Use = { model: FileField["model"]; field: string; place: FileField["place"]; id: number };

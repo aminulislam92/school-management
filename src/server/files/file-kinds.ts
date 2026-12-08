@@ -3,7 +3,7 @@
 export const FILE_KINDS = [
   "logo", "signature", "studentPhoto", "staffPhoto", "staffDocument", "noticePdf", "homeworkFile",
   "applicantPhoto", "admissionDocument", "siteSlide", "siteHead", "siteChair", "siteMember",
-  "galleryPhoto", "galleryThumb", "siteFacility", "other",
+  "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "other",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
@@ -24,6 +24,7 @@ const RULES: [RegExp, FileKind][] = [
   [/^site-gallery-/, "galleryPhoto"],
   [/^site-thumb-/, "galleryThumb"],
   [/^site-facility-/, "siteFacility"],
+  [/^site-popup-/, "sitePopup"],
 ];
 
 /** "schools/12/students/7-ab.webp" → { schoolId: 12, kind: "studentPhoto" }; not a school's file → null. */

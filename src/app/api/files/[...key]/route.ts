@@ -16,7 +16,7 @@ import { isTrashed } from "@/server/files/trash";
 // from before the slider, now its first picture), the head's and president's photos and the
 // committee members', the gallery's photos and their thumbnails, the facilities' pictures (T6.8)
 // (T18.0: new pictures are WebP; older ones keep their .png / .jpg until converted)
-const PUBLIC_FILE = /^schools\/\d+\/(logo-[a-f0-9]+\.(?:png|webp)|site-(banner|slide|head|chair|member|gallery|thumb|facility)-[a-f0-9]+\.(?:jpg|webp))$/;
+const PUBLIC_FILE = /^schools\/\d+\/(logo-[a-f0-9]+\.(?:png|webp)|site-(banner|slide|head|chair|member|gallery|thumb|facility|popup)-[a-f0-9]+\.(?:jpg|webp))$/;
 const notFound = () => new Response("Not found", { status: 404 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {
