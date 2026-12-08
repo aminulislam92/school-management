@@ -70,5 +70,7 @@ export const config = {
     "/api/files/:path*",
     // The tab icon differs per school (src/app/api/favicon): the proxy sends it there.
     "/favicon.ico",
+    // Each site's own robots.txt (T19.2) needs the school's headers too.
+    "/robots.txt",
   ],
 };
