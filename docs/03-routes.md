@@ -248,7 +248,8 @@ Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টা�
 | `/admin/fees/payments` | A, C | রিসিট তালিকা | 6.6 |
 | `/admin/fees/payments/[id]` | A, C | রিসিট দেখা, প্রিন্ট, VOID | 6.6, 6.7 |
 | `/admin/fees/reports` | A, C | দৈনিক, তারিখ পরিসর, বকেয়া, কালেক্টর, জরিমানা রিপোর্ট | 6.8 |
-| `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয় | 6.9 |
+| `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয়; T21.1 খাত তালিকা থেকে বেছে নিতে হয় (`expenseHeadNamed`) | 6.9 |
+| `/admin/finance/heads` | A (`finance.setup`; মডিউল `fees`) | T21.1 আয়-ব্যয়ের খাত: প্রথমবার তৈরি তালিকা + পুরোনো খরচের খাত মিলিয়ে (`ensureHeads`), নাম বদল (এন্ট্রিও নতুন নামে), যোগ (একই ধরনে নাম একবার, সর্বোচ্চ ৬০), বন্ধ/চালু, ক্রম; অডিট (`heads-actions.ts`) | — |
 
 Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `generateInvoices(classIds, feeTypeId, period)`, `collectPayment(enrollmentId, amount, method, trxId)` → অভিভাবককে SMS রিসিট (6.6), `voidPayment(id, reason)`, `waiveLateFee(invoiceId, amount, reason)`, `sendDueReminders(filter)`, `saveExpense`
 
@@ -480,6 +481,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | fee.collect | ✔ | | ✔ | | | | | |
 | payment.void | ✔ | | | | | | | |
 | lateFee.waive | ✔ | | | | | | | |
+| finance.setup | ✔ | | | | | | | |
 | marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
 | lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
 | lessonPlan.approve | ✔ | | | | | | | |

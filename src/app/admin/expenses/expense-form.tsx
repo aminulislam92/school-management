@@ -2,6 +2,7 @@
 
 // Adding an expense (US-6.9). After saving, the date and method stay for the next bill.
 import { useActionState } from "react";
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckCircle2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,8 +16,8 @@ const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
 export function ExpenseForm({
-  action, initial, today, suggestions,
-}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; suggestions: string[] }) {
+  action, initial, today, heads, canSetUp,
+}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; heads: { value: string; label: string }[]; canSetUp: boolean }) {
   const t = useTranslations("expenses");
   const tm = useTranslations("receipt.methods");
   const format = useFormatter();
@@ -48,13 +49,17 @@ export function ExpenseForm({
         </div>
         <div className="space-y-1">
           <Label htmlFor="e-category">{t("category")}</Label>
-          <Input id="e-category" name="category" list="expense-categories" maxLength={60} autoComplete="off" defaultValue={v.category} placeholder={t("categoryHint")} aria-invalid={!!err.category} />
-          <datalist id="expense-categories">
-            {suggestions.map((s) => (
-              <option key={s} value={s} />
+          {/* T21.1: one of the school's expense heads (uncontrolled: the form resets after saving) */}
+          <select id="e-category" name="category" defaultValue={v.category} aria-invalid={!!err.category} className={selectClass}>
+            <option value="">{t("pickHead")}</option>
+            {heads.map((h) => (
+              <option key={h.value} value={h.value}>
+                {h.label}
+              </option>
             ))}
-          </datalist>
+          </select>
           {msg("category")}
+          {canSetUp && <Link href="/admin/finance/heads" className="text-xs text-muted-foreground underline">{t("editHeads")}</Link>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="e-description">{t("description")}</Label>

@@ -19,7 +19,9 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { addExpenseAction, voidExpenseAction } from "@/server/expenses/expense-actions";
-import { CATEGORY_SUGGESTIONS } from "@/server/expenses/expense-schema";
+import { activeHeads, ensureHeads } from "@/server/finance/heads";
+import { headName } from "@/server/finance/heads-schema";
+import { can } from "@/server/auth/permissions";
 import { incomeExpense, monthExpenses } from "@/server/expenses/expenses";
 import { addMonthsYm, isYm } from "@/server/services/attendance";
 import { ExpenseForm } from "./expense-form";
@@ -53,7 +55,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
 }
 
 async function Expenses({ searchParams }: { searchParams: SearchParams }) {
-  await requirePermission("expense.manage");
+  const user = await requirePermission("expense.manage");
   await connection(); // "this month"
   const t = await getTranslations("expenses");
   const tm = await getTranslations("receipt.methods");
@@ -68,9 +70,10 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
   const month = isYm(one(sp.month)) && one(sp.month) <= thisMonth ? one(sp.month) : thisMonth;
   const monthName = (ym: string) => format.dateTime(new Date(`${ym}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const { school, sdb } = await getSchoolDb();
-  const [list, year] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month)]);
+  await ensureHeads(sdb, school.id); // T21.1: the first time, the default heads (and older categories)
+  const [list, year, heads] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month), activeHeads(sdb, "EXPENSE")]);
   const now = year.months[year.months.length - 1];
-  const suggestions = [...new Set([...list.usedCategories, ...CATEGORY_SUGGESTIONS.map((k) => t(`suggestions.${k}`))])];
+  const headChoices = heads.map((h) => ({ value: h.nameBn, label: headName(h, bn) }));
   const balanceTone = (m: string) => (Number(m) < 0 ? "text-destructive" : Number(m) > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground");
 
   return (
@@ -227,7 +230,8 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
             <ExpenseForm
               action={addExpenseAction}
               today={today}
-              suggestions={suggestions}
+              heads={headChoices}
+              canSetUp={can(user.roles, "finance.setup")}
               initial={{ date: month === thisMonth ? today : `${month}-01`, category: "", description: "", amount: "", method: "CASH", voucherNo: "" }}
             />
           </CardContent>

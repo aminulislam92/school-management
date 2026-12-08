@@ -44,6 +44,7 @@ export const NAV: NavGroup[] = [
     key: "setup",
     items: [
       { key: "academic", href: "/admin/academic", icon: "academic", permission: "academic.manage", ready: true },
+      { key: "financeHeads", href: "/admin/finance/heads", icon: "expenses", permission: "finance.setup", ready: true },
       { key: "feeSetup", href: "/admin/fees/types", icon: "feeSetup", permission: "fee.setup", ready: true, also: ["/admin/fees/structures", "/admin/fees/discounts", "/admin/fees/invoices"] },
       { key: "staff", href: "/admin/staff", icon: "staff", permission: "staff.manage", ready: true },
       { key: "users", href: "/admin/users", icon: "users", permission: "user.manage", ready: true },

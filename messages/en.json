@@ -84,6 +84,7 @@
       "financeReports": "Finance reports",
       "expenses": "Expenses",
       "academic": "Academic setup",
+      "financeHeads": "Finance heads",
       "feeSetup": "Fee setup",
       "staff": "Teachers and staff",
       "users": "Users",
@@ -2548,13 +2549,15 @@
     },
     "errors": {
       "date": "Enter a valid date (not in the future).",
-      "category": "Enter a category.",
+      "category": "Pick a head.",
       "amount": "Enter a valid amount.",
       "method": "Choose a method.",
       "reason": "Write a reason (at least 3 letters).",
       "notFound": "Expense not found.",
       "alreadyVoid": "Already void."
-    }
+    },
+    "pickHead": "— Pick a head —",
+    "editHeads": "Edit the heads"
   },
   "studentFees": {
     "none": "No invoices or receipts for this student yet.",
@@ -4269,7 +4272,8 @@
       "StudentLeave": "Student leave",
       "LeaveOpening": "Leave brought forward",
       "StoredFile": "File",
-      "SitePopup": "Pop-up"
+      "SitePopup": "Pop-up",
+      "FinanceHead": "Finance head"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -9511,6 +9515,41 @@
       "committee": "The members of the managing committee of {name}.",
       "facilities": "The facilities of {name}: classrooms, labs, library and more.",
       "admission": "Admission to {name}: circulars, seats per class, dates and applying online."
+    }
+  },
+  "financeHeads": {
+    "title": "Income and expense heads",
+    "back": "Expenses",
+    "hint": "The school's list of income and expense heads. Expenses are entered under one of them, so reports stay clean. Renaming a head shows its earlier entries under the new name. A head in use can't be deleted — switch it off: it leaves the forms and stays in the books. Student fees are not here; they come from the receipts.",
+    "kinds": {
+      "INCOME": "Income heads (besides fees)",
+      "EXPENSE": "Expense heads"
+    },
+    "kindHints": {
+      "INCOME": "Grants, donations, rent, sale of forms… (entering other income comes next)",
+      "EXPENSE": "The expense form lists these."
+    },
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "nameEnPh": "English name (optional)",
+    "newPh": "New head's name",
+    "uses": "{n, plural, one {# entry} other {# entries}}",
+    "usesHint": "How many entries use this head",
+    "off": "Off",
+    "save": "Save",
+    "saved": "Saved",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "up": "Up",
+    "down": "Down",
+    "add": "Add",
+    "full": "At most {max, number} heads.",
+    "errors": {
+      "nameBn": "Bangla name: 2 to 60 characters.",
+      "nameEn": "English name: at most 60 characters.",
+      "taken": "A head with this name exists.",
+      "tooMany": "At most 60 heads.",
+      "notFound": "Head not found."
     }
   }
 }
