@@ -29,3 +29,10 @@ export function parseExpenseForm(v: ExpenseValues, today: string): { ok: true; d
     data: { date: v.date, category, description: clean(v.description, 200) || null, amount: amount!, method: v.method as PaymentMethod, voucherNo: clean(v.voucherNo, 40) || null },
   };
 }
+
+/** T21.4: does this expense wait for an approver? Over the limit, unless the one entering it may approve. */
+export function needsApproval(amount: string, limit: string | null, approver: boolean): boolean {
+  if (approver || limit === null) return false;
+  const p = (m: string) => { const [w, f = ""] = m.split("."); return Number(w) * 100 + Number(f.padEnd(2, "0").slice(0, 2)); };
+  return p(amount) > p(limit);
+}

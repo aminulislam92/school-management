@@ -37,7 +37,9 @@ export const NOTIFICATION_KINDS = {
   "library.cardEnding": "own",
   "transport.notice": "notice", // T17.4: a message to a route's families
   "transport.papers": "work", // T17.5: a vehicle's paper ends within 30 days / has ended
-  "storage.alert": "school", // T18.2: files reached 80% / 100% of the plan's storage
+  "storage.alert": "school",
+  "expense.pending": "work", // T21.4: an expense waits for approval
+  "expense.decided": "own", // T21.4: your expense was approved / refused // T18.2: files reached 80% / 100% of the plan's storage
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

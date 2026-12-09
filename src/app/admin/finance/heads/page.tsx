@@ -11,6 +11,8 @@ import { requirePermission } from "@/server/auth/dal";
 import { ensureHeads, listHeads } from "@/server/finance/heads";
 import { MAX_HEADS } from "@/server/finance/heads-schema";
 import { HeadsEditor } from "./heads-editor";
+import { ApprovalLimitForm } from "./limit-form";
+import { approvalLimit } from "@/server/expenses/expenses";
 
 export default async function FinanceHeadsPage() {
   const t = await getTranslations("financeHeads");
@@ -32,10 +34,11 @@ async function Heads() {
   await requirePermission("finance.setup");
   const { school, sdb } = await getSchoolDb();
   await ensureHeads(sdb, school.id);
-  const rows = await listHeads(sdb);
+  const [rows, limit] = await Promise.all([listHeads(sdb), approvalLimit(sdb)]);
   const of = (kind: "INCOME" | "EXPENSE") => rows.filter((r) => r.kind === kind).map((r) => ({ id: r.id, nameBn: r.nameBn, nameEn: r.nameEn ?? "", isActive: r.isActive, uses: r._count.expenses + r._count.incomes }));
   return (
     <div className="grid max-w-6xl gap-6 xl:grid-cols-2">
+      <div className="rounded-lg border p-4 xl:col-span-2"><ApprovalLimitForm current={limit} /></div>
       <HeadsEditor kind="EXPENSE" rows={of("EXPENSE")} max={MAX_HEADS} />
       <HeadsEditor kind="INCOME" rows={of("INCOME")} max={MAX_HEADS} />
     </div>

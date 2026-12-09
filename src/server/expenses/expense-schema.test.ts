@@ -16,3 +16,13 @@ describe("expense form", () => {
     expect(parseExpenseForm(v({ date: "2026-13-01" }), T)).toMatchObject({ ok: false, errors: { date: "date" } });
   });
 });
+
+describe("needsApproval (T21.4)", () => {
+  it("over the limit waits, unless the one entering it approves or there is no limit", async () => {
+    const { needsApproval } = await import("./expense-schema");
+    expect(needsApproval("5000.01", "5000.00", false)).toBe(true);
+    expect(needsApproval("5000.00", "5000.00", false)).toBe(false);
+    expect(needsApproval("99999.00", "5000.00", true)).toBe(false);
+    expect(needsApproval("99999.00", null, false)).toBe(false);
+  });
+});

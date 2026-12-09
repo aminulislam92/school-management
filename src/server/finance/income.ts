@@ -102,7 +102,7 @@ export async function listGrants(sdb: SchoolDb) {
   const [grants, ins, outs] = await Promise.all([
     sdb.financeGrant.findMany({ orderBy: [{ isClosed: "asc" }, { id: "desc" }], select: { id: true, title: true, giver: true, purpose: true, isClosed: true, createdAt: true } }),
     sdb.otherIncome.groupBy({ by: ["grantId"], where: { status: "VALID", grantId: { not: null } }, _sum: { amount: true } }),
-    sdb.expense.groupBy({ by: ["grantId"], where: { status: "VALID", grantId: { not: null } }, _sum: { amount: true } }),
+    sdb.expense.groupBy({ by: ["grantId"], where: { status: "VALID", approval: "APPROVED", grantId: { not: null } }, _sum: { amount: true } }),
   ]);
   const of = (rows: { grantId: number | null; _sum: { amount: Prisma.Decimal | null } }[], id: number) => {
     const r = rows.find((x) => x.grantId === id);

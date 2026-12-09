@@ -455,6 +455,7 @@ model SchoolSetting {
   lessonPlanMode        String   @default("WEEKLY") @db.VarChar(8)
   lessonPlanApproval    Boolean  @default(true)
   lessonPlanShowFull    Boolean  @default(false)
+  expenseApprovalOver   Decimal? @default(5000) @db.Decimal(12, 2) // T21.4: an expense above this waits for approval (null: never)
   absentStreakDays      Int      @default(7) // this many school days absent in a row: on the dashboard list, one notice SMS, daily SMS stop (T5.8a)
   smsCreditBalance      Int      @default(0) // cached sum of SmsCreditTransaction
   updatedAt             DateTime @updatedAt
@@ -1867,6 +1868,14 @@ model Expense {
   headId      Int? // T21.1: the expense head (category is its name when entered; older rows: typed)
   accountId   Int? // T21.2: the cash / bank account it was paid from (null: the account that takes its method)
   grantId     Int? // T21.3: spent from this grant's money (a grant for a purpose)
+  // T21.4: over the school's limit an expense waits for an approver (finance.approve); only an
+  // APPROVED one is counted anywhere. The committee's resolution number may go with the approval.
+  approval     ExpenseApproval @default(APPROVED)
+  approvedById Int?
+  approvedAt   DateTime?
+  resolutionNo String?         @db.VarChar(60)
+  rejectReason String?         @db.VarChar(200)
+  voucherKey   String?         @db.VarChar(200) // T21.4: the bill's picture or PDF (private: signedFileUrl)
   status      PaymentStatus @default(VALID) // a wrong entry is VOID with a reason, never deleted
   voidReason  String?
   voidedById  Int?
@@ -1885,6 +1894,7 @@ model Expense {
   @@index([headId])
   @@index([accountId])
   @@index([grantId])
+  @@index([schoolId, approval])
 }
 
 // ────────────────────────── Exams & results ──────────────────────────
@@ -3366,6 +3376,12 @@ model SitePopup {
 // T21.1: the school's own list of income and expense heads (খাত): a default list to start
 // (src/server/finance/heads-schema.ts), renamed, added, switched off (never deleted once used),
 // in the school's order. Fee money is not a head here: it comes from the receipts.
+enum ExpenseApproval {
+  APPROVED
+  PENDING
+  REJECTED
+}
+
 enum FinanceKind {
   INCOME
   EXPENSE

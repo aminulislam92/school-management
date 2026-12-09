@@ -24,6 +24,7 @@ export const KIND_ACCESS: Record<FileKind, { permission: Permission; feature?: P
   galleryThumb: { permission: "settings.manage" },
   siteFacility: { permission: "settings.manage" },
   sitePopup: { permission: "settings.manage" },
+  expenseVoucher: { permission: "expense.manage", feature: "fees" },
   other: { permission: "settings.manage" },
 };
 

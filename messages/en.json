@@ -2557,12 +2557,49 @@
       "reason": "Write a reason (at least 3 letters).",
       "notFound": "Expense not found.",
       "alreadyVoid": "Already void.",
-      "account": "Pick a switched-on account."
+      "account": "Pick a switched-on account.",
+      "grant": "Pick an open grant."
     },
     "pickHead": "— Pick a head —",
     "editHeads": "Edit the heads",
     "account": "Paid from",
-    "accountByMethod": "By the method (automatic)"
+    "accountByMethod": "By the method (automatic)",
+    "grant": "From a grant's money",
+    "noGrant": "No grant",
+    "voucher": {
+      "open": "Voucher",
+      "add": "Add voucher",
+      "replace": "Replace",
+      "uploading": "Uploading…",
+      "addNow": "The bill / voucher, a picture or PDF:",
+      "errors": {
+        "tooBig": "The file is over {mb, number} MB.",
+        "type": "Pictures or PDF only.",
+        "empty": "The file is empty.",
+        "storageFull": "The school's file storage is full.",
+        "readOnly": "View only right now (subscription).",
+        "failed": "Not uploaded — try again."
+      }
+    },
+    "approval": {
+      "waitingTitle": "{n, plural, one {# expense} other {# expenses}} waiting for approval",
+      "pending": "Waiting for approval",
+      "rejected": "Refused",
+      "resolution": "Resolution {no}",
+      "rejectedBecause": "Refused: {reason}",
+      "sentForApproval": "Over the limit, so sent for approval; not counted until approved.",
+      "limitHint": "Expenses over {amount} count after the head approves them.",
+      "resolutionNo": "Committee resolution no. (optional)",
+      "approve": "Approve",
+      "reject": "Refuse",
+      "reason": "Why refuse",
+      "rejectConfirm": "Refuse",
+      "errors": {
+        "reason": "Give a reason.",
+        "notFound": "Expense not found.",
+        "decided": "Already decided."
+      }
+    }
   },
   "studentFees": {
     "none": "No invoices or receipts for this student yet.",
@@ -4336,7 +4373,9 @@
       "LEAVE_REVOKE": "Approval taken back",
       "LEAVE_OPENING": "Brought forward changed",
       "RESTORE": "Restore (from trash)",
-      "PURGE": "Delete for good"
+      "PURGE": "Delete for good",
+      "APPROVE": "Approve",
+      "REJECT": "Refuse"
     }
   },
   "reportsHub": {
@@ -8160,6 +8199,10 @@
       },
       "storage": {
         "alert": "File storage {step, plural, =100 {is full: new uploads are stopped} other {is 80% full}} ({used, number} / {limit, number} MB)."
+      },
+      "expense": {
+        "pending": "An expense waits for approval: {category} — ৳{amount}",
+        "decided": "Your expense was {decision, select, approved {approved} other {refused}}."
       }
     },
     "work": {
@@ -9399,7 +9442,8 @@
       "galleryThumb": "Gallery thumbnail",
       "siteFacility": "Facility picture",
       "other": "Other",
-      "sitePopup": "Website pop-up picture"
+      "sitePopup": "Website pop-up picture",
+      "expenseVoucher": "Expense voucher"
     },
     "places": {
       "logo": "School logo",
@@ -9418,7 +9462,8 @@
       "galleryPhoto": "Gallery",
       "galleryThumb": "Gallery (thumbnail)",
       "siteFacility": "Facility",
-      "sitePopup": "Pop-up message"
+      "sitePopup": "Pop-up message",
+      "expenseVoucher": "Expense"
     },
     "delete": "Delete",
     "cancel": "Cancel",
@@ -9473,7 +9518,8 @@
       "galleryPhoto": "The picture (and its thumbnail) goes from the gallery.",
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
       "siteFacility": "The facility loses its picture.",
-      "sitePopup": "The website's pop-up loses its picture (the pop-up stays)."
+      "sitePopup": "The website's pop-up loses its picture (the pop-up stays).",
+      "expenseVoucher": "The expense loses its voucher (the expense stays)."
     },
     "selected": "{n, number} selected",
     "clearSelection": "Clear selection",
@@ -9559,6 +9605,14 @@
       "taken": "A head with this name exists.",
       "tooMany": "At most 60 heads.",
       "notFound": "Head not found."
+    },
+    "limit": {
+      "label": "Expenses above this need approval (৳)",
+      "none": "Empty = never",
+      "hint": "An accountant's expense above this counts once the head (admin) approves it; the admin's own goes straight in. The committee's resolution number can be noted when approving.",
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Enter a valid amount, or leave it empty."
     }
   },
   "financeAccounts": {

@@ -23,7 +23,10 @@ import { activeHeads, ensureHeads } from "@/server/finance/heads";
 import { activeAccounts } from "@/server/finance/accounts";
 import { headName } from "@/server/finance/heads-schema";
 import { can } from "@/server/auth/permissions";
-import { incomeExpense, monthExpenses } from "@/server/expenses/expenses";
+import { approvalLimit, incomeExpense, monthExpenses, pendingExpenses } from "@/server/expenses/expenses";
+import { openGrants } from "@/server/finance/income";
+import { signedFileUrl } from "@/server/storage/signed-url";
+import { DecideExpense, VoucherButton } from "./expense-approval";
 import { addMonthsYm, isYm } from "@/server/services/attendance";
 import { ExpenseForm } from "./expense-form";
 import { VoidExpense } from "./void-expense";
@@ -72,7 +75,11 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
   const monthName = (ym: string) => format.dateTime(new Date(`${ym}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const { school, sdb } = await getSchoolDb();
   await ensureHeads(sdb, school.id); // T21.1: the first time, the default heads (and older categories)
-  const [list, year, heads, accounts] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month), activeHeads(sdb, "EXPENSE"), activeAccounts(sdb)]);
+  const approver = can(user.roles, "finance.approve");
+  const [list, year, heads, accounts, grants, waiting, limit] = await Promise.all([
+    monthExpenses(sdb, month), incomeExpense(sdb, month), activeHeads(sdb, "EXPENSE"), activeAccounts(sdb), openGrants(sdb),
+    approver ? pendingExpenses(sdb) : Promise.resolve([]), approvalLimit(sdb),
+  ]);
   const now = year.months[year.months.length - 1];
   const headChoices = heads.map((h) => ({ value: h.nameBn, label: headName(h, bn) }));
   const balanceTone = (m: string) => (Number(m) < 0 ? "text-destructive" : Number(m) > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground");
@@ -104,6 +111,26 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
           <ExportLinks report="expenses" query={`month=${month}`} idPrefix="expenses" excel={false} />
         </div>
       </div>
+
+      {waiting.length > 0 && (
+        <Card id="pending" className="border-amber-300 print:hidden dark:border-amber-800">
+          <CardHeader className="pb-2"><CardTitle className="text-base">{t("approval.waitingTitle", { n: waiting.length })}</CardTitle></CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {waiting.map((w) => (
+                <li key={w.id} className="flex flex-wrap items-start justify-between gap-3 py-2" data-pending={w.id}>
+                  <div className="min-w-0 text-sm">
+                    <div><b>{w.category}</b> · <span className="tabular-nums">{money(w.amount)}</span> · {format.dateTime(new Date(`${w.date}T00:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" })}</div>
+                    <div className="text-xs text-muted-foreground">{[w.description, w.grant?.title, w.account?.name, tm(w.method), w.voucherNo && `#${w.voucherNo}`, name(w.createdBy)].filter(Boolean).join(" · ")}</div>
+                    <VoucherButton expenseId={w.id} url={signedFileUrl(w.voucherKey)} />
+                  </div>
+                  <DecideExpense id={w.id} />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div id="report" className="min-w-0 space-y-4">
@@ -169,12 +196,17 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
                         <TableCell className="whitespace-normal">
                           <span className={cn("font-medium", isVoid && "line-through")}>{e.category}</span>
                           {isVoid && <Badge variant="destructive" className="ml-2">{t("voided")}</Badge>}
+                          {!isVoid && e.approval === "PENDING" && <Badge className="ml-2 bg-amber-500 text-white" data-approval="PENDING">{t("approval.pending")}</Badge>}
+                          {!isVoid && e.approval === "REJECTED" && <Badge variant="outline" className="ml-2 text-destructive" data-approval="REJECTED">{t("approval.rejected")}</Badge>}
+                          {(e.grant || e.account || e.resolutionNo) && <div className="text-xs text-muted-foreground">{[e.grant?.title, e.account?.name, e.resolutionNo && t("approval.resolution", { no: e.resolutionNo })].filter(Boolean).join(" · ")}</div>}
+                          {e.approval === "REJECTED" && e.rejectReason && <div className="text-xs text-destructive">{t("approval.rejectedBecause", { reason: e.rejectReason })}</div>}
                           {e.description && <div className="text-xs text-muted-foreground">{e.description}</div>}
                           {isVoid && <div className="text-xs text-destructive">{t("voidedBecause", { reason: e.voidReason ?? "", by: e.voidedBy ? name(e.voidedBy) : "" })}</div>}
                         </TableCell>
                         <TableCell className="text-sm">
                           {tm(e.method)}
                           {e.voucherNo && <div className="font-mono text-xs text-muted-foreground">#{e.voucherNo}</div>}
+                          {!isVoid && <VoucherButton expenseId={e.id} url={signedFileUrl(e.voucherKey)} />}
                         </TableCell>
                         <TableCell className="text-sm">{name(e.createdBy)}</TableCell>
                         <TableCell className="text-right">
@@ -234,6 +266,8 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
               heads={headChoices}
               accounts={accounts.map((a) => ({ id: a.id, label: a.accountLast4 ? `${a.name} (••${a.accountLast4})` : a.name }))}
               canSetUp={can(user.roles, "finance.setup")}
+              grants={grants.map((g) => ({ id: g.id, label: g.title }))}
+              limit={approver ? null : limit}
               initial={{ date: month === thisMonth ? today : `${month}-01`, category: "", description: "", amount: "", method: "CASH", voucherNo: "" }}
             />
           </CardContent>

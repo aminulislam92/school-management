@@ -4,7 +4,11 @@
 // "Income" here is the fee money actually taken (VALID receipts) — the same numbers as the
 // collection report (src/server/fees/reports.ts).
 import "server-only";
-import { Prisma } from "@prisma/client";
+import { randomBytes } from "node:crypto";
+import { DOC_MAX_BYTES, sniffDoc } from "@/server/admission/admission-docs-schema";
+import { getFileStore } from "@/server/storage";
+import { cleanImage } from "@/server/storage/images";
+import { Prisma, type ExpenseApproval } from "@prisma/client";
 import { dateOnly, dhakaDayEnd, dhakaDayStart, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { amountText } from "@/lib/money";
 import { audit } from "@/server/audit";
@@ -21,13 +25,64 @@ const monthDays = (ym: string) => {
   return { first: days[0], last: days[days.length - 1] };
 };
 
-export async function addExpense(sdb: SchoolDb, schoolId: number, input: ExpenseInput, actorId: number, headId: number | null = null, accountId: number | null = null) {
+export async function addExpense(
+  sdb: SchoolDb, schoolId: number, input: ExpenseInput, actorId: number, headId: number | null = null, accountId: number | null = null,
+  extra: { grantId?: number | null; approval?: ExpenseApproval; grant?: string | null } = {},
+) {
+  const approval = extra.approval ?? "APPROVED";
   return sdb.$transaction(async (tx) => {
     const e = await tx.expense.create({
-      data: { schoolId, ...input, headId, accountId, date: dateOnly(input.date), amount: new Prisma.Decimal(input.amount), createdById: actorId },
+      data: {
+        schoolId, ...input, headId, accountId, grantId: extra.grantId ?? null, approval, date: dateOnly(input.date), amount: new Prisma.Decimal(input.amount), createdById: actorId,
+        ...(approval === "APPROVED" ? { approvedById: actorId, approvedAt: new Date() } : {}),
+      },
     });
-    await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Expense", entityId: e.id, after: { ...input } });
+    await audit(tx, { schoolId, userId: actorId, action: "CREATE", entity: "Expense", entityId: e.id, after: { ...input, ...(extra.grant ? { grant: extra.grant } : {}), ...(approval !== "APPROVED" ? { approval } : {}) } });
     return e.id;
+  });
+}
+
+// ── T21.4: approval ─────────────────────────────────────────────────────
+
+/** The school's limit: above it an expense waits for an approver ("5000.00"; null: never). No settings yet: ৳5,000. */
+export async function approvalLimit(sdb: SchoolDb): Promise<string | null> {
+  const s = await sdb.schoolSetting.findFirst({ select: { expenseApprovalOver: true } });
+  if (!s) return "5000.00";
+  return s.expenseApprovalOver ? amountText(s.expenseApprovalOver) : null;
+}
+
+/** Waiting expenses, oldest first (for those who approve). */
+export async function pendingExpenses(sdb: SchoolDb) {
+  const rows = await sdb.expense.findMany({
+    where: { status: "VALID", approval: "PENDING" },
+    orderBy: [{ date: "asc" }, { id: "asc" }],
+    select: { id: true, date: true, category: true, description: true, amount: true, method: true, voucherNo: true, voucherKey: true, createdBy: USER, grant: { select: { title: true } }, account: { select: { name: true } } },
+  });
+  return rows.map((r) => ({ ...r, date: ymdOf(r.date), amount: amountText(r.amount), createdBy: personName(r.createdBy) }));
+}
+
+type Decision = { approve: true; resolutionNo: string | null } | { approve: false; reason: string };
+
+/** An approver's answer: approved (with the committee's resolution number, if any) or refused with a reason. */
+export async function decideExpense(sdb: SchoolDb, schoolId: number, id: number, d: Decision, actorId: number): Promise<{ ok: true; createdById: number } | { ok: false; error: string }> {
+  const reason = d.approve ? null : cleanReason(d.reason);
+  if (!d.approve && !reason) return { ok: false, error: "reason" };
+  const e = await sdb.expense.findFirst({ where: { id }, select: { status: true, approval: true, category: true, amount: true, date: true, createdById: true } });
+  if (!e || e.status !== "VALID") return { ok: false, error: "notFound" };
+  if (e.approval !== "PENDING") return { ok: false, error: "decided" };
+  const resolutionNo = d.approve ? (d.resolutionNo?.trim().replace(/\s+/g, " ").slice(0, 60) || null) : null;
+  return sdb.$transaction(async (tx) => {
+    const n = await tx.expense.updateMany({
+      where: { id, status: "VALID", approval: "PENDING" },
+      data: d.approve ? { approval: "APPROVED", approvedById: actorId, approvedAt: new Date(), resolutionNo } : { approval: "REJECTED", approvedById: actorId, approvedAt: new Date(), rejectReason: reason },
+    });
+    if (n.count !== 1) return { ok: false as const, error: "decided" };
+    await audit(tx, {
+      schoolId, userId: actorId, action: d.approve ? "APPROVE" : "REJECT", entity: "Expense", entityId: id,
+      before: { approval: "PENDING" },
+      after: { approval: d.approve ? "APPROVED" : "REJECTED", category: e.category, amount: amountText(e.amount), date: ymdOf(e.date), ...(resolutionNo ? { resolutionNo } : {}), ...(reason ? { reason } : {}) },
+    });
+    return { ok: true as const, createdById: e.createdById };
   });
 }
 
@@ -58,6 +113,7 @@ export async function monthExpenses(sdb: SchoolDb, ym: string) {
       orderBy: [{ date: "desc" }, { id: "desc" }],
       select: {
         id: true, date: true, category: true, description: true, amount: true, method: true, voucherNo: true, status: true, voidReason: true, createdAt: true,
+        approval: true, resolutionNo: true, rejectReason: true, voucherKey: true, grant: { select: { title: true } }, account: { select: { name: true } },
         createdBy: USER, voidedBy: USER,
       },
     }),
@@ -66,7 +122,7 @@ export async function monthExpenses(sdb: SchoolDb, ym: string) {
   const byCategory = new Map<string, number>();
   let total = 0;
   for (const r of rows) {
-    if (r.status === "VOID") continue;
+    if (r.status === "VOID" || r.approval !== "APPROVED") continue; // T21.4: waiting or refused: not spent
     const p = toPaisa(amountText(r.amount));
     total += p;
     byCategory.set(r.category, (byCategory.get(r.category) ?? 0) + p);
@@ -74,7 +130,7 @@ export async function monthExpenses(sdb: SchoolDb, ym: string) {
   return {
     rows: rows.map((r) => ({ ...r, date: ymdOf(r.date), amount: amountText(r.amount), createdBy: personName(r.createdBy), voidedBy: r.voidedBy ? personName(r.voidedBy) : null })),
     total: fromPaisa(total),
-    count: rows.filter((r) => r.status === "VALID").length,
+    count: rows.filter((r) => r.status === "VALID" && r.approval === "APPROVED").length,
     byCategory: [...byCategory].sort((a, b) => b[1] - a[1]).map(([category, p]) => ({ category, total: fromPaisa(p) })),
     usedCategories: used.map((u) => u.category),
   };
@@ -86,7 +142,7 @@ export async function incomeExpense(sdb: SchoolDb, lastYm: string, months = 12) 
   const { last } = monthDays(lastYm);
   const [payments, expenses] = await Promise.all([
     sdb.payment.findMany({ where: { status: "VALID", paidAt: { gte: dhakaDayStart(`${firstYm}-01`), lte: dhakaDayEnd(last) } }, select: { amount: true, paidAt: true } }),
-    sdb.expense.findMany({ where: { status: "VALID", date: { gte: dateOnly(`${firstYm}-01`), lte: dateOnly(last) } }, select: { amount: true, date: true } }),
+    sdb.expense.findMany({ where: { status: "VALID", approval: "APPROVED", date: { gte: dateOnly(`${firstYm}-01`), lte: dateOnly(last) } }, select: { amount: true, date: true } }),
   ]);
   const income = new Map<string, number>();
   const spent = new Map<string, number>();
@@ -105,4 +161,31 @@ export async function incomeExpense(sdb: SchoolDb, lastYm: string, months = 12) 
   });
   const sum = (k: "income" | "expense") => list.reduce((s, m) => s + toPaisa(m[k]), 0);
   return { months: list, income: fromPaisa(sum("income")), expense: fromPaisa(sum("expense")), balance: fromPaisa(sum("income") - sum("expense")) };
+}
+
+/** T21.4: the bill's picture (shrunk to WebP) or PDF, private; replaces the old one. */
+export async function setExpenseVoucher(sdb: SchoolDb, schoolId: number, id: number, file: Buffer, actorId: number): Promise<{ ok: true; key: string } | { ok: false; error: "notFound" | "empty" | "tooBig" | "type" }> {
+  const e = await sdb.expense.findFirst({ where: { id }, select: { voucherKey: true, category: true, amount: true } });
+  if (!e) return { ok: false, error: "notFound" };
+  if (file.length === 0) return { ok: false, error: "empty" };
+  if (file.length > DOC_MAX_BYTES) return { ok: false, error: "tooBig" };
+  const type = sniffDoc(file);
+  if (!type) return { ok: false, error: "type" };
+  let body = file;
+  let ext = "pdf";
+  if (type === "image") {
+    const c = await cleanImage(file, "document");
+    if (!c.ok) return { ok: false, error: c.error === "tooBig" ? "tooBig" : "type" };
+    body = c.data;
+    ext = c.ext;
+  }
+  const key = `schools/${schoolId}/expenses/${id}-${randomBytes(6).toString("hex")}.${ext}`;
+  const store = getFileStore();
+  await store.put(key, body);
+  await sdb.$transaction(async (tx) => {
+    await tx.expense.updateMany({ where: { id }, data: { voucherKey: key } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "Expense", entityId: id, before: { category: e.category, amount: amountText(e.amount), voucher: e.voucherKey ? "yes" : "no" }, after: { category: e.category, amount: amountText(e.amount), voucher: "yes" } });
+  });
+  if (e.voucherKey) await store.delete(e.voucherKey).catch(() => {});
+  return { ok: true, key };
 }

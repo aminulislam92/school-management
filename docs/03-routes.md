@@ -248,7 +248,7 @@ Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টা�
 | `/admin/fees/payments` | A, C | রিসিট তালিকা | 6.6 |
 | `/admin/fees/payments/[id]` | A, C | রিসিট দেখা, প্রিন্ট, VOID | 6.6, 6.7 |
 | `/admin/fees/reports` | A, C | দৈনিক, তারিখ পরিসর, বকেয়া, কালেক্টর, জরিমানা রিপোর্ট | 6.8 |
-| `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয়; T21.1 খাত তালিকা থেকে বেছে নিতে হয় (`expenseHeadNamed`) | 6.9 |
+| `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয়; T21.1 খাত তালিকা থেকে বেছে নিতে হয় (`expenseHeadNamed`); T21.4 অনুদান থেকে খরচ, ভাউচার (`/api/files/upload` kind `expenseVoucher` + `expenseId`, গোপন), সীমার বেশি হলে অনুমোদনের অপেক্ষা — অ্যাডমিনের জন্য "অপেক্ষায়" তালিকা, অনুমোদন (রেজোলিউশন নং) / নাকচ (`decideExpenseAction`, `finance.approve`) | 6.9 |
 | `/admin/finance/heads` | A (`finance.setup`; মডিউল `fees`) | T21.1 আয়-ব্যয়ের খাত: প্রথমবার তৈরি তালিকা + পুরোনো খরচের খাত মিলিয়ে (`ensureHeads`), নাম বদল (এন্ট্রিও নতুন নামে), যোগ (একই ধরনে নাম একবার, সর্বোচ্চ ৬০), বন্ধ/চালু, ক্রম; অডিট (`heads-actions.ts`) | — |
 | `/admin/finance/accounts` | A, C (`report.finance`; হিসাব যোগ/বদল ও সরানো বাতিল `finance.setup`, সরানো `expense.manage`) | T21.2 নগদ ও ব্যাংক হিসাব: প্রথমবার "নগদ ক্যাশ" (`ensureAccounts`), প্রতিটির ব্যালান্স ও তার ভাগ (শুরু, ফি, খরচ, সরানো), কোনো হিসাবে নেই এমন পদ্ধতি, হিসাব যোগ/বদল (নম্বর সিল, শেষ ৪ অঙ্ক), টাকা সরানো ও বাতিল (`accounts-actions.ts`) | — |
 | `/admin/finance/income` | A, C (`expense.manage`; মডিউল `fees`) | T21.3 অন্যান্য আয়: মাস ধরে তালিকা ও মোট, এন্ট্রি (খাত, যার কাছ থেকে, পদ্ধতি, হিসাব, অনুদান), রসিদ নম্বর, রসিদ ছাপা, বাতিল (`income-actions.ts`) | — |
@@ -486,6 +486,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | payment.void | ✔ | | | | | | | |
 | lateFee.waive | ✔ | | | | | | | |
 | finance.setup | ✔ | | | | | | | |
+| finance.approve | ✔ | | | | | | | |
 | marks.enter | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
 | lessonPlan.write | ✔ | | | অ্যাসাইন করা বিষয় | অ্যাসাইন করা বিষয় | | | |
 | lessonPlan.approve | ✔ | | | | | | | |

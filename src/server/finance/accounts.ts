@@ -90,8 +90,8 @@ export async function accountBalances(sdb: SchoolDb, today: string) {
       const toDay = dateOnly(today);
       const [fees, spentOwn, spentByMethod, tin, tout, inOwn, inByMethod] = await Promise.all([
         a.methods.length ? sdb.payment.aggregate({ where: { status: "VALID", method: { in: a.methods }, paidAt: { gte: from, lte: end } }, _sum: { amount: true } }) : null,
-        sdb.expense.aggregate({ where: { status: "VALID", accountId: a.id, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }),
-        a.methods.length ? sdb.expense.aggregate({ where: { status: "VALID", accountId: null, method: { in: a.methods }, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }) : null,
+        sdb.expense.aggregate({ where: { status: "VALID", approval: "APPROVED", accountId: a.id, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }),
+        a.methods.length ? sdb.expense.aggregate({ where: { status: "VALID", approval: "APPROVED", accountId: null, method: { in: a.methods }, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }) : null,
         sdb.accountTransfer.aggregate({ where: { status: "VALID", toId: a.id, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }),
         sdb.accountTransfer.aggregate({ where: { status: "VALID", fromId: a.id, date: { gte: fromDay, lte: toDay } }, _sum: { amount: true } }),
         // T21.3: other income — into this account, or by its method
@@ -113,7 +113,7 @@ export async function accountBalances(sdb: SchoolDb, today: string) {
   const taken = new Set(accounts.filter((a) => a.isActive).flatMap((a) => a.methods));
   const [paid, spent, got] = await Promise.all([
     sdb.payment.groupBy({ by: ["method"], where: { status: "VALID" }, _count: { _all: true } }),
-    sdb.expense.groupBy({ by: ["method"], where: { status: "VALID", accountId: null }, _count: { _all: true } }),
+    sdb.expense.groupBy({ by: ["method"], where: { status: "VALID", approval: "APPROVED", accountId: null }, _count: { _all: true } }),
     sdb.otherIncome.groupBy({ by: ["method"], where: { status: "VALID", accountId: null }, _count: { _all: true } }),
   ]);
   const unassigned = [...new Set([...paid, ...spent, ...got].map((g) => g.method).filter((m) => !taken.has(m)))];

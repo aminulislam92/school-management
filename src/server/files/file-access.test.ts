@@ -5,7 +5,7 @@ import { FILE_KINDS } from "./file-kinds";
 
 describe("visibleKinds", () => {
   it("the admin sees every kind when the plan has the modules", () => {
-    expect(visibleKinds(["ADMIN"], new Set(["admission", "lessonplan"]))).toEqual([...FILE_KINDS]);
+    expect(visibleKinds(["ADMIN"], new Set(["admission", "lessonplan", "fees"]))).toEqual([...FILE_KINDS]);
   });
   it("a module off hides its files (homework, admission)", () => {
     const v = visibleKinds(["ADMIN"], new Set());

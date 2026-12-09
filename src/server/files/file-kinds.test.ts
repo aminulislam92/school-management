@@ -8,10 +8,10 @@ describe("what a stored file is, from its key (T18.1)", () => {
       k("logo-ab.webp"), k("signature-ab.webp"), k("students/7-ab.webp"), k("staff/3-ab.webp"), k("staff/docs/ab.pdf"),
       k("notices/4-ab.pdf"), k("homework/9-ab.pdf"), k("applications/ab.webp"), k("applications/docs/ab.pdf"),
       k("site-slide-ab.webp"), k("site-banner-ab.jpg"), k("site-head-ab.webp"), k("site-chair-ab.webp"), k("site-member-ab.webp"),
-      k("site-gallery-ab.webp"), k("site-thumb-ab.webp"), k("site-facility-ab.webp"), k("site-popup-ab.webp"), k("something.bin"),
+      k("site-gallery-ab.webp"), k("site-thumb-ab.webp"), k("site-facility-ab.webp"), k("site-popup-ab.webp"), k("expenses/4-ab.pdf"), k("something.bin"),
     ]).toEqual([
       "logo", "signature", "studentPhoto", "staffPhoto", "staffDocument", "noticePdf", "homeworkFile", "applicantPhoto", "admissionDocument",
-      "siteSlide", "siteSlide", "siteHead", "siteChair", "siteMember", "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "other",
+      "siteSlide", "siteSlide", "siteHead", "siteChair", "siteMember", "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "expenseVoucher", "other",
     ]);
   });
   it("the school from the key; not a school's file → null", () => {
