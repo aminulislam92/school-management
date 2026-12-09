@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ExpenseFormState } from "@/server/expenses/expense-actions";
+import { VoucherButton } from "./expense-approval";
 import type { ExpenseValues } from "@/server/expenses/expense-schema";
 import { PAYMENT_METHODS } from "@/server/services/payments";
 
@@ -16,8 +17,8 @@ const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
 export function ExpenseForm({
-  action, initial, today, heads, canSetUp, accounts,
-}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; heads: { value: string; label: string }[]; canSetUp: boolean; accounts: { id: number; label: string }[] }) {
+  action, initial, today, heads, canSetUp, accounts, grants, limit,
+}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; heads: { value: string; label: string }[]; canSetUp: boolean; accounts: { id: number; label: string }[]; grants: { id: number; label: string }[]; limit: string | null }) {
   const t = useTranslations("expenses");
   const tm = useTranslations("receipt.methods");
   const format = useFormatter();
@@ -32,8 +33,10 @@ export function ExpenseForm({
         <p role="status" id="expense-saved" className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 className="size-4" />
           {t("saved", { category: state.saved.category, amount: `৳${format.number(Number(state.saved.amount), { maximumFractionDigits: 2 })}` })}
+          {state.saved.pending && <span className="text-amber-700 dark:text-amber-400"> {t("approval.sentForApproval")}</span>}
         </p>
       )}
+      {state.saved && <div className="text-xs">{t("voucher.addNow")} <VoucherButton expenseId={state.saved.id} url={null} /></div>}
       <div key={state.at ?? 0} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -76,6 +79,16 @@ export function ExpenseForm({
               ))}
             </select>
           </div>
+          {grants.length > 0 && (
+            <div className="col-span-2 space-y-1">
+              <Label htmlFor="e-grant">{t("grant")}</Label>
+              <select id="e-grant" name="grantId" defaultValue="" aria-invalid={!!err.grantId} className={selectClass}>
+                <option value="">{t("noGrant")}</option>
+                {grants.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+              </select>
+              {msg("grantId")}
+            </div>
+          )}
           {accounts.length > 1 && (
             <div className="col-span-2 space-y-1">
               <Label htmlFor="e-account">{t("account")}</Label>
@@ -92,6 +105,7 @@ export function ExpenseForm({
           </div>
         </div>
       </div>
+      {limit && <p className="text-xs text-muted-foreground">{t("approval.limitHint", { amount: `৳${format.number(Number(limit), { maximumFractionDigits: 2 })}` })}</p>}
       <Button type="submit" disabled={pending} id="expense-submit">
         <Plus className="size-4" />
         {pending ? t("saving") : t("add")}

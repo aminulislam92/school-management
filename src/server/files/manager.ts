@@ -63,7 +63,7 @@ export type FileUse = { place: Use["place"]; label: string; href: string | null 
 export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise<Map<Use, FileUse>> {
   const ids = (model: Use["model"]) => [...new Set(uses.filter((u) => u.model === model).map((u) => u.id))];
   const none = Promise.resolve([] as never[]);
-  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups] = await Promise.all([
+  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups, expenses] = await Promise.all([
     ids("student").length ? sdb.student.findMany({ where: { id: { in: ids("student") } }, select: { id: true, nameBn: true, nameEn: true, studentCode: true } }) : none,
     ids("staff").length ? sdb.staff.findMany({ where: { id: { in: ids("staff") } }, select: { id: true, nameBn: true, nameEn: true } }) : none,
     ids("staffDocument").length ? sdb.staffDocument.findMany({ where: { id: { in: ids("staffDocument") } }, select: { id: true, title: true, staffId: true, staff: { select: { nameBn: true, nameEn: true } } } }) : none,
@@ -76,9 +76,10 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
     ids("galleryPhoto").length ? sdb.galleryPhoto.findMany({ where: { id: { in: ids("galleryPhoto") } }, select: { id: true, caption: true } }) : none,
     ids("siteSlide").length ? sdb.siteSlide.findMany({ where: { id: { in: ids("siteSlide") } }, select: { id: true, caption: true } }) : none,
     ids("sitePopup").length ? sdb.sitePopup.findMany({ where: { id: { in: ids("sitePopup") } }, select: { id: true, title: true } }) : none,
+    ids("expense").length ? sdb.expense.findMany({ where: { id: { in: ids("expense") } }, select: { id: true, category: true, amount: true, date: true } }) : none,
   ]);
   const by = <T extends { id: number }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
-  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups) };
+  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups), expenses: by(expenses) };
   const name = (p: { nameBn: string | null; nameEn: string }) => (bn && p.nameBn) || p.nameEn;
   const out = new Map<Use, FileUse>();
   for (const u of uses) {
@@ -99,6 +100,7 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
       case "galleryPhoto": label = m.gallery.get(u.id)?.caption ?? ""; href = "/admin/settings/website/gallery"; break;
       case "siteSlide": label = m.slides.get(u.id)?.caption ?? ""; href = "/admin/settings/website"; break;
       case "sitePopup": label = m.popups.get(u.id)?.title ?? ""; href = "/admin/settings/website/popups"; break;
+      case "expense": { const e = m.expenses.get(u.id); label = e ? `${e.category} · ৳${e.amount.toFixed(2)}` : ""; href = e ? `/admin/expenses?month=${e.date.toISOString().slice(0, 7)}` : "/admin/expenses"; break; }
     }
     out.set(u, { place: u.place, label, href });
   }

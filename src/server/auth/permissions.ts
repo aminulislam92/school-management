@@ -58,7 +58,8 @@ export const PERMISSIONS = {
   "payment.void": ["ADMIN"],
   "lateFee.waive": ["ADMIN"],
   "expense.manage": ["ADMIN", "ACCOUNTANT"],
-  "finance.setup": ["ADMIN"], // T21: income and expense heads (later: accounts, budget)
+  "finance.setup": ["ADMIN"],
+  "finance.approve": ["ADMIN"], // T21.4: approves expenses over the school's limit (the head of the school) // T21: income and expense heads (later: accounts, budget)
   "report.finance": ["ADMIN", "ACCOUNTANT"],
 
   // Exams and results

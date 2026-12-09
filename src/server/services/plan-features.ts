@@ -21,7 +21,8 @@ export const FEATURE_OF: Partial<Record<Permission, PlanFeature>> = {
   "payment.void": "fees",
   "lateFee.waive": "fees",
   "expense.manage": "fees",
-  "finance.setup": "fees", // T21: the income and expense heads go with the money module
+  "finance.setup": "fees",
+  "finance.approve": "fees", // T21: the income and expense heads go with the money module
   "report.finance": "fees",
   "exam.manage": "exams",
   "marks.enter": "exams",
