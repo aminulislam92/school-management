@@ -18,6 +18,7 @@ describe("navFor", () => {
       "collectFees",
       "reports",
       "financeAccounts",
+      "financeBudget",
       "financeReports",
       "financeIncome",
       "expenses",

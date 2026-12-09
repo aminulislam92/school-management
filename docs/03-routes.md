@@ -253,6 +253,7 @@ Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টা�
 | `/admin/finance/accounts` | A, C (`report.finance`; হিসাব যোগ/বদল ও সরানো বাতিল `finance.setup`, সরানো `expense.manage`) | T21.2 নগদ ও ব্যাংক হিসাব: প্রথমবার "নগদ ক্যাশ" (`ensureAccounts`), প্রতিটির ব্যালান্স ও তার ভাগ (শুরু, ফি, খরচ, সরানো), কোনো হিসাবে নেই এমন পদ্ধতি, হিসাব যোগ/বদল (নম্বর সিল, শেষ ৪ অঙ্ক), টাকা সরানো ও বাতিল (`accounts-actions.ts`) | — |
 | `/admin/finance/income` | A, C (`expense.manage`; মডিউল `fees`) | T21.3 অন্যান্য আয়: মাস ধরে তালিকা ও মোট, এন্ট্রি (খাত, যার কাছ থেকে, পদ্ধতি, হিসাব, অনুদান), রসিদ নম্বর, রসিদ ছাপা, বাতিল (`income-actions.ts`) | — |
 | `/admin/finance/grants` | A, C (`report.finance`; যোগ ও বন্ধ `finance.setup`) | T21.3 অনুদান: এসেছে, খরচ, বাকি; নতুন অনুদান; বন্ধ/চালু | — |
+| `/admin/finance/budget` | A, C (`report.finance`; বাজেট দেওয়া ও আগের বছরেরটা নেওয়া `finance.setup`) | T21.5 বাজেট: `?fy=2026` (জুলাই ২০২৬–জুন ২০২৭), খাত ধরে বাজেট, আসল, বাকি, %; ৯০%/বেশি সতর্কতা; এক সেভে পুরো বছর (`budget-actions.ts`) | — |
 
 Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `generateInvoices(classIds, feeTypeId, period)`, `collectPayment(enrollmentId, amount, method, trxId)` → অভিভাবককে SMS রিসিট (6.6), `voidPayment(id, reason)`, `waiveLateFee(invoiceId, amount, reason)`, `sendDueReminders(filter)`, `saveExpense`
 

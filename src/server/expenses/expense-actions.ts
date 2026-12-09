@@ -7,6 +7,7 @@ import { assertPermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { ensureHeads, expenseHeadNamed } from "@/server/finance/heads";
 import { notify } from "@/server/notifications/notify";
+import { budgetAlert } from "@/server/finance/budget";
 import { EXPENSE_FIELDS, needsApproval, parseExpenseForm, type ExpenseValues } from "./expense-schema";
 import { addExpense, approvalLimit, decideExpense, voidExpense } from "./expenses";
 
@@ -35,6 +36,7 @@ export async function addExpenseAction(_prev: ExpenseFormState, formData: FormDa
   // T21.4: over the school's limit it waits for an approver (unless the one entering it approves)
   const pending = needsApproval(r.data.amount, await approvalLimit(sdb), can(user.roles, "finance.approve"));
   const id = await addExpense(sdb, school.id, r.data, user.id, head.id, account?.id ?? null, { grantId: grant?.id ?? null, grant: grant?.title ?? null, approval: pending ? "PENDING" : "APPROVED" });
+  if (!pending) await budgetAlert(sdb, school.id, head.id, r.data.date); // T21.5
   if (pending) {
     await notify(sdb, { schoolId: school.id, to: { permission: "finance.approve" }, kind: "expense.pending", params: { category: head.nameBn, amount: r.data.amount }, link: "/admin/expenses#pending", refKey: `expense:${id}:pending` });
   }
@@ -60,6 +62,10 @@ export async function decideExpenseAction(_prev: ExpenseDecideState, formData: F
   const approve = formData.get("decision") === "approve";
   const r = await decideExpense(sdb, school.id, id, approve ? { approve: true, resolutionNo: String(formData.get("resolutionNo") ?? "") } : { approve: false, reason: String(formData.get("reason") ?? "") }, user.id);
   if (!r.ok) return { error: r.error, at: Date.now() };
+  if (approve) {
+    const e = await sdb.expense.findFirst({ where: { id }, select: { headId: true, date: true } });
+    if (e) await budgetAlert(sdb, school.id, e.headId, e.date.toISOString().slice(0, 10)); // T21.5
+  }
   if (r.createdById !== user.id) {
     await notify(sdb, { schoolId: school.id, to: { userIds: [r.createdById] }, kind: "expense.decided", params: { decision: approve ? "approved" : "rejected" }, link: "/admin/expenses", refKey: `expense:${id}:decided` });
   }

@@ -82,6 +82,7 @@
       "exams": "Exams",
       "results": "Results",
       "financeAccounts": "Cash and bank",
+      "financeBudget": "Budget",
       "financeReports": "Finance reports",
       "financeIncome": "Other income",
       "expenses": "Expenses",
@@ -4319,7 +4320,8 @@
       "FinanceAccount": "Finance account",
       "AccountTransfer": "Account transfer",
       "OtherIncome": "Other income",
-      "FinanceGrant": "Grant"
+      "FinanceGrant": "Grant",
+      "FinanceBudget": "Budget"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -8203,6 +8205,9 @@
       "expense": {
         "pending": "An expense waits for approval: {category} — ৳{amount}",
         "decided": "Your expense was {decision, select, approved {approved} other {refused}}."
+      },
+      "budget": {
+        "alert": "Budget: {head} — {step, plural, =100 {over the year's budget} other {90% of the year's budget spent}} ({pct, number}%)."
       }
     },
     "work": {
@@ -9787,5 +9792,37 @@
     "errors": {
       "title": "Name: 2 to 120 characters."
     }
+  },
+  "financeBudget": {
+    "title": "Budget",
+    "hint": "The fiscal year runs July to June. Each head's budget for the year and what actually happened (approved expenses, other income). An expense head at 90% of its budget or over it is flagged, on the bell too. Student fees have no budget; they show as they came.",
+    "fy": "Fiscal year {from}–{to}",
+    "prev": "Previous fiscal year",
+    "next": "Next fiscal year",
+    "fees": "Fees this fiscal year: {amount}",
+    "warn": "Near or over budget: {heads}",
+    "emptyYear": "No budget for this year yet.",
+    "copy": "Copy {from}'s budget",
+    "kinds": {
+      "EXPENSE": "Expense budget",
+      "INCOME": "Income budget (besides fees)"
+    },
+    "head": "Head",
+    "budget": "Budget",
+    "actual": {
+      "EXPENSE": "Spent",
+      "INCOME": "Received"
+    },
+    "left": {
+      "EXPENSE": "Left",
+      "INCOME": "Still expected"
+    },
+    "total": "Total",
+    "budgetFor": "Budget for {head}",
+    "save": "Save the budget",
+    "saving": "Saving…",
+    "saved": "{n, plural, one {# head's} other {# heads'}} budget changed.",
+    "bad": "Enter valid amounts in the red boxes.",
+    "emptyHint": "An empty box = no budget for that head."
   }
 }
