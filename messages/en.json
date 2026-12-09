@@ -81,6 +81,7 @@
       "sms": "Send SMS",
       "exams": "Exams",
       "results": "Results",
+      "financeAccounts": "Cash and bank",
       "financeReports": "Finance reports",
       "expenses": "Expenses",
       "academic": "Academic setup",
@@ -2554,10 +2555,13 @@
       "method": "Choose a method.",
       "reason": "Write a reason (at least 3 letters).",
       "notFound": "Expense not found.",
-      "alreadyVoid": "Already void."
+      "alreadyVoid": "Already void.",
+      "account": "Pick a switched-on account."
     },
     "pickHead": "— Pick a head —",
-    "editHeads": "Edit the heads"
+    "editHeads": "Edit the heads",
+    "account": "Paid from",
+    "accountByMethod": "By the method (automatic)"
   },
   "studentFees": {
     "none": "No invoices or receipts for this student yet.",
@@ -4273,7 +4277,9 @@
       "LeaveOpening": "Leave brought forward",
       "StoredFile": "File",
       "SitePopup": "Pop-up",
-      "FinanceHead": "Finance head"
+      "FinanceHead": "Finance head",
+      "FinanceAccount": "Finance account",
+      "AccountTransfer": "Account transfer"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -9550,6 +9556,78 @@
       "taken": "A head with this name exists.",
       "tooMany": "At most 60 heads.",
       "notFound": "Head not found."
+    }
+  },
+  "financeAccounts": {
+    "title": "Cash and bank accounts",
+    "hint": "Where the school's money is: the cash box, banks, mobile wallets. Each account runs from an opening balance on a date; fees and expenses of its payment methods add and take away by themselves. When cash goes into the bank or comes out, record a transfer below.",
+    "total": "In all switched-on accounts: {amount}",
+    "unassigned": "Money of these methods is in no account: {methods}. Tick the method on an account.",
+    "off": "Off",
+    "noMethods": "No methods: only transfers and expenses naming it",
+    "kinds": {
+      "CASH": "Cash",
+      "BANK": "Bank account",
+      "MOBILE": "Mobile wallet"
+    },
+    "parts": {
+      "opening": "Opening ({date})",
+      "feesIn": "Fees in",
+      "expensesOut": "Expenses",
+      "transfers": "Transfers in / out"
+    },
+    "fields": {
+      "kind": "Kind",
+      "name": "Name",
+      "bankName": "Bank / provider",
+      "branch": "Branch",
+      "accountNo": "Account number",
+      "openingBalance": "Opening balance (৳)",
+      "openingDate": "From the date",
+      "methods": "Methods whose money lands here",
+      "isActive": "On",
+      "from": "From",
+      "to": "To",
+      "amount": "Amount",
+      "date": "Date",
+      "note": "Note"
+    },
+    "ph": {
+      "name": "e.g. Sonali Bank — current account",
+      "bankName": "e.g. Sonali Bank",
+      "accountNo": "Digits only (optional)",
+      "accountNoKeep": "Saved ••••{last4} — a new one replaces it",
+      "note": "e.g. the month's fees deposited"
+    },
+    "accountNoHint": "The number is kept sealed; only the last 4 digits show, and it is never logged.",
+    "methodsHint": "A method belongs to one switched-on account. Tick the online gateways (SSLCommerz, bKash, Sonali) on the account they pay into.",
+    "edit": "Edit",
+    "add": "New account",
+    "cancel": "Cancel",
+    "save": "Save",
+    "transfersTitle": "Transfers",
+    "noTransfers": "No transfers yet.",
+    "transferTitle": "From one account to another",
+    "transfer": "Transfer",
+    "transferSaved": "Transferred.",
+    "void": "Void",
+    "voidReason": "Why void",
+    "voidConfirm": "Void",
+    "errors": {
+      "kind": "Pick a kind.",
+      "name": "Name: 2 to 80 characters.",
+      "accountNo": "Account number: 4 to 30 digits.",
+      "openingBalance": "Enter a valid amount.",
+      "openingDate": "Enter today or an earlier date.",
+      "clash": "{method} is on another switched-on account.",
+      "tooMany": "At most 20 accounts.",
+      "notFound": "Account not found.",
+      "account": "Pick a switched-on account.",
+      "same": "Can't transfer to the same account.",
+      "amount": "Enter a valid amount.",
+      "date": "Enter today or an earlier date.",
+      "reason": "Give a reason.",
+      "alreadyVoid": "Already voided."
     }
   }
 }

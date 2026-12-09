@@ -17,6 +17,7 @@ describe("navFor", () => {
       "leave",
       "collectFees",
       "reports",
+      "financeAccounts",
       "financeReports",
       "expenses",
     ]);

@@ -21,7 +21,11 @@ export async function addExpenseAction(_prev: ExpenseFormState, formData: FormDa
   await ensureHeads(sdb, school.id);
   const head = await expenseHeadNamed(sdb, r.data.category);
   if (!head) return { errors: { category: "category" }, values, at: Date.now() };
-  await addExpense(sdb, school.id, r.data, user.id, head.id);
+  // T21.2: the account it was paid from (empty: the account that takes its method)
+  const accountId = Number(formData.get("accountId") || 0);
+  const account = accountId > 0 ? await sdb.financeAccount.findFirst({ where: { id: accountId, isActive: true }, select: { id: true } }) : null;
+  if (accountId > 0 && !account) return { errors: { accountId: "account" }, values, at: Date.now() };
+  await addExpense(sdb, school.id, r.data, user.id, head.id, account?.id ?? null);
   revalidatePath("/admin/expenses");
   // Ready for the next bill of the same day: keep the date and method, empty the rest.
   return { saved: { category: r.data.category, amount: r.data.amount }, values: { ...values, category: "", description: "", amount: "", voucherNo: "" }, at: Date.now() };

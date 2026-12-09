@@ -16,8 +16,8 @@ const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
 export function ExpenseForm({
-  action, initial, today, heads, canSetUp,
-}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; heads: { value: string; label: string }[]; canSetUp: boolean }) {
+  action, initial, today, heads, canSetUp, accounts,
+}: { action: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>; initial: ExpenseValues; today: string; heads: { value: string; label: string }[]; canSetUp: boolean; accounts: { id: number; label: string }[] }) {
   const t = useTranslations("expenses");
   const tm = useTranslations("receipt.methods");
   const format = useFormatter();
@@ -76,6 +76,16 @@ export function ExpenseForm({
               ))}
             </select>
           </div>
+          {accounts.length > 1 && (
+            <div className="col-span-2 space-y-1">
+              <Label htmlFor="e-account">{t("account")}</Label>
+              <select id="e-account" name="accountId" defaultValue="" aria-invalid={!!err.accountId} className={selectClass}>
+                <option value="">{t("accountByMethod")}</option>
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+              {msg("accountId")}
+            </div>
+          )}
           <div className="space-y-1">
             <Label htmlFor="e-voucher">{t("voucherNo")}</Label>
             <Input id="e-voucher" name="voucherNo" maxLength={40} defaultValue={v.voucherNo} className="font-mono" />
