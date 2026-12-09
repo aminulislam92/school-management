@@ -20,6 +20,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { addExpenseAction, voidExpenseAction } from "@/server/expenses/expense-actions";
 import { activeHeads, ensureHeads } from "@/server/finance/heads";
+import { activeAccounts } from "@/server/finance/accounts";
 import { headName } from "@/server/finance/heads-schema";
 import { can } from "@/server/auth/permissions";
 import { incomeExpense, monthExpenses } from "@/server/expenses/expenses";
@@ -71,7 +72,7 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
   const monthName = (ym: string) => format.dateTime(new Date(`${ym}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const { school, sdb } = await getSchoolDb();
   await ensureHeads(sdb, school.id); // T21.1: the first time, the default heads (and older categories)
-  const [list, year, heads] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month), activeHeads(sdb, "EXPENSE")]);
+  const [list, year, heads, accounts] = await Promise.all([monthExpenses(sdb, month), incomeExpense(sdb, month), activeHeads(sdb, "EXPENSE"), activeAccounts(sdb)]);
   const now = year.months[year.months.length - 1];
   const headChoices = heads.map((h) => ({ value: h.nameBn, label: headName(h, bn) }));
   const balanceTone = (m: string) => (Number(m) < 0 ? "text-destructive" : Number(m) > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground");
@@ -231,6 +232,7 @@ async function Expenses({ searchParams }: { searchParams: SearchParams }) {
               action={addExpenseAction}
               today={today}
               heads={headChoices}
+              accounts={accounts.map((a) => ({ id: a.id, label: a.accountLast4 ? `${a.name} (••${a.accountLast4})` : a.name }))}
               canSetUp={can(user.roles, "finance.setup")}
               initial={{ date: month === thisMonth ? today : `${month}-01`, category: "", description: "", amount: "", method: "CASH", voucherNo: "" }}
             />
