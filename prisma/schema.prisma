@@ -343,6 +343,8 @@ model School {
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
+  grants                 FinanceGrant[]
+  otherIncomes           OtherIncome[]
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
@@ -1864,6 +1866,7 @@ model Expense {
   voucherNo   String? // the shop's bill / voucher number
   headId      Int? // T21.1: the expense head (category is its name when entered; older rows: typed)
   accountId   Int? // T21.2: the cash / bank account it was paid from (null: the account that takes its method)
+  grantId     Int? // T21.3: spent from this grant's money (a grant for a purpose)
   status      PaymentStatus @default(VALID) // a wrong entry is VOID with a reason, never deleted
   voidReason  String?
   voidedById  Int?
@@ -1876,10 +1879,12 @@ model Expense {
   voidedBy  User?  @relation("ExpenseVoidedBy", fields: [voidedById], references: [id])
   head      FinanceHead? @relation(fields: [headId], references: [id])
   account   FinanceAccount? @relation(fields: [accountId], references: [id])
+  grant     FinanceGrant?   @relation(fields: [grantId], references: [id])
 
   @@index([schoolId, date])
   @@index([headId])
   @@index([accountId])
+  @@index([grantId])
 }
 
 // ────────────────────────── Exams & results ──────────────────────────
@@ -3377,6 +3382,7 @@ model FinanceHead {
   createdAt DateTime    @default(now())
   school    School      @relation(fields: [schoolId], references: [id])
   expenses  Expense[]
+  incomes   OtherIncome[]
 
   @@unique([schoolId, kind, nameBn])
   @@index([schoolId, kind, sortOrder])
@@ -3411,6 +3417,7 @@ model FinanceAccount {
   updatedAt       DateTime    @updatedAt
   school          School      @relation(fields: [schoolId], references: [id])
   expenses        Expense[]
+  incomes         OtherIncome[]
   transfersOut    AccountTransfer[] @relation("TransferFrom")
   transfersIn     AccountTransfer[] @relation("TransferTo")
 
@@ -3440,4 +3447,57 @@ model AccountTransfer {
   @@index([schoolId, date])
   @@index([fromId])
   @@index([toId])
+}
+
+// T21.3: money given for a purpose (a SLIP grant for the library, a donor's money for a building):
+// its income and the expenses paid from it are linked, so what is left of it is always known.
+// Closed when used up or finished (kept, never deleted).
+model FinanceGrant {
+  id        Int           @id @default(autoincrement())
+  schoolId  Int
+  title     String        @db.VarChar(120)
+  giver     String?       @db.VarChar(120)
+  purpose   String?       @db.VarChar(300)
+  isClosed  Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  school    School        @relation(fields: [schoolId], references: [id])
+  incomes   OtherIncome[]
+  expenses  Expense[]
+
+  @@index([schoolId])
+}
+
+// T21.3: money the school receives besides fees — a grant, a donation, rent, sale of forms, bank
+// interest: under an income head, from someone (named on the receipt), into an account (or by its
+// method), maybe for a grant. A receipt number per school ("IN-2026-0001"); a wrong one is VOID, never deleted.
+model OtherIncome {
+  id          Int             @id @default(autoincrement())
+  schoolId    Int
+  receiptNo   String          @db.VarChar(20)
+  headId      Int
+  accountId   Int?
+  grantId     Int?
+  date        DateTime        @db.Date
+  amount      Decimal         @db.Decimal(12, 2)
+  method      PaymentMethod   @default(CASH)
+  fromName    String          @db.VarChar(120)
+  fromPhone   String?         @db.VarChar(20)
+  fromAddress String?         @db.VarChar(200)
+  note        String?         @db.VarChar(300)
+  status      PaymentStatus   @default(VALID)
+  voidReason  String?         @db.VarChar(200)
+  voidedById  Int?
+  voidedAt    DateTime?
+  createdById Int
+  createdAt   DateTime        @default(now())
+  school      School          @relation(fields: [schoolId], references: [id])
+  head        FinanceHead     @relation(fields: [headId], references: [id])
+  account     FinanceAccount? @relation(fields: [accountId], references: [id])
+  grant       FinanceGrant?   @relation(fields: [grantId], references: [id])
+
+  @@unique([schoolId, receiptNo])
+  @@index([schoolId, date])
+  @@index([headId])
+  @@index([accountId])
+  @@index([grantId])
 }

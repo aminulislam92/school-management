@@ -8,7 +8,7 @@ import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_HEADS, MAX_HEADS } from "./heads-schema";
 
-const select = { id: true, kind: true, nameBn: true, nameEn: true, isActive: true, sortOrder: true, _count: { select: { expenses: true } } } as const;
+const select = { id: true, kind: true, nameBn: true, nameEn: true, isActive: true, sortOrder: true, _count: { select: { expenses: true, incomes: true } } } as const;
 
 /** The first time: the default list, the older expenses' typed categories as heads, linked. Once only. */
 export async function ensureHeads(sdb: SchoolDb, schoolId: number) {

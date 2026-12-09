@@ -251,6 +251,8 @@ Actions: `applyChildLeaveAction`, `cancelChildLeaveAction` (পোর্টা�
 | `/admin/expenses` | A, C | খরচ এন্ট্রি ও মাসিক আয়-ব্যয়; T21.1 খাত তালিকা থেকে বেছে নিতে হয় (`expenseHeadNamed`) | 6.9 |
 | `/admin/finance/heads` | A (`finance.setup`; মডিউল `fees`) | T21.1 আয়-ব্যয়ের খাত: প্রথমবার তৈরি তালিকা + পুরোনো খরচের খাত মিলিয়ে (`ensureHeads`), নাম বদল (এন্ট্রিও নতুন নামে), যোগ (একই ধরনে নাম একবার, সর্বোচ্চ ৬০), বন্ধ/চালু, ক্রম; অডিট (`heads-actions.ts`) | — |
 | `/admin/finance/accounts` | A, C (`report.finance`; হিসাব যোগ/বদল ও সরানো বাতিল `finance.setup`, সরানো `expense.manage`) | T21.2 নগদ ও ব্যাংক হিসাব: প্রথমবার "নগদ ক্যাশ" (`ensureAccounts`), প্রতিটির ব্যালান্স ও তার ভাগ (শুরু, ফি, খরচ, সরানো), কোনো হিসাবে নেই এমন পদ্ধতি, হিসাব যোগ/বদল (নম্বর সিল, শেষ ৪ অঙ্ক), টাকা সরানো ও বাতিল (`accounts-actions.ts`) | — |
+| `/admin/finance/income` | A, C (`expense.manage`; মডিউল `fees`) | T21.3 অন্যান্য আয়: মাস ধরে তালিকা ও মোট, এন্ট্রি (খাত, যার কাছ থেকে, পদ্ধতি, হিসাব, অনুদান), রসিদ নম্বর, রসিদ ছাপা, বাতিল (`income-actions.ts`) | — |
+| `/admin/finance/grants` | A, C (`report.finance`; যোগ ও বন্ধ `finance.setup`) | T21.3 অনুদান: এসেছে, খরচ, বাকি; নতুন অনুদান; বন্ধ/চালু | — |
 
 Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `generateInvoices(classIds, feeTypeId, period)`, `collectPayment(enrollmentId, amount, method, trxId)` → অভিভাবককে SMS রিসিট (6.6), `voidPayment(id, reason)`, `waiveLateFee(invoiceId, amount, reason)`, `sendDueReminders(filter)`, `saveExpense`
 
@@ -365,6 +367,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/files/upload` | POST | ব্রাউজার | লগইন + রোল | ছবি/সংযুক্তি আপলোড; T18.0 সব ছবি WebP-তে সংরক্ষণ (লোগো-স্বাক্ষর lossless; শিক্ষার্থী-স্টাফের ছবি ৩০০×৪০০, সর্বোচ্চ ২০০ KB), আপলোড ৫ MB পর্যন্ত; T18.1 স্টোরেজ নিজেই প্রতিটি ফাইল `StoredFile` রেজিস্টারে লেখে (ধরন, আকার), আপলোডার রুট থেকে; T18.2 প্ল্যানের স্টোরেজ (`Plan.storageMb`) পূর্ণ হলে 413 `storageFull` (ট্র্যাশের ফাইলও ধরা), আপলোডের পরে ৮০%/১০০% পার হলে অ্যাডমিনের বেলে `storage.alert` |
 | `/api/favicon` | GET | ব্রাউজার | — (পাবলিক) | প্রতিটি সাইটের ট্যাবের আইকন: স্কুলের লোগো বর্গাকারে (`?size=16…512`), লোগো না থাকলে ওয়েবসাইটের রঙে বই; `/favicon.ico` proxy এখানে পাঠায় |
 | `/api/og-image` | GET | ব্রাউজার, Facebook/WhatsApp | — (পাবলিক) | T19.1 শেয়ার করা লিংকের ছবি: হোমপেজের প্রথম স্লাইড, নইলে ওয়েবসাইটের রঙে লোগো; ১২০০×৬৩০ JPEG |
+| `/api/pdf/income-receipt/[id]` | GET | ব্রাউজার | `expense.manage` বা `report.finance` + মডিউল `fees` | T21.3 অন্যান্য আয়ের A5 রসিদ (দাতার জন্য): স্কুল, রসিদ নং, তারিখ, যার কাছ থেকে, খাত, অনুদান, টাকা ও কথায়, মাধ্যম, গ্রহণকারী, দুই স্বাক্ষর; বাতিল হলে সিল |
 | `/robots.txt` | GET | সার্চ ইঞ্জিন | — (পাবলিক) | T19.2 প্রতিটি সাইটের নিজের (proxy স্কুল বুঝিয়ে দেয়): পাবলিক পাতা ও ছবি খোলা; `/admin`, `/portal`, `/super`, লগইন, ব্যক্তিগত লিংক, `/api/` বন্ধ; sitemap-এর ঠিকানা; ACTIVE নয় এমন স্কুলে সব বন্ধ |
 | `/sitemap.xml` | GET | সার্চ ইঞ্জিন | — (পাবলিক) | T19.2 স্কুলের পাবলিক পাতা (যেগুলোতে কিছু আছে), প্রকাশিত পাবলিক নোটিশ (সর্বোচ্চ ২০০০), ভর্তির বিজ্ঞপ্তি; নিজের ডোমেইন থাকলে সেই ঠিকানায় (`src/server/school/sitemap.ts`) |
 | `/api/files/[...key]` | GET | ব্রাউজার | লগইন + signed URL | ফাইল দেখা |

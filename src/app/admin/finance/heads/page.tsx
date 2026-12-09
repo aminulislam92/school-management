@@ -33,7 +33,7 @@ async function Heads() {
   const { school, sdb } = await getSchoolDb();
   await ensureHeads(sdb, school.id);
   const rows = await listHeads(sdb);
-  const of = (kind: "INCOME" | "EXPENSE") => rows.filter((r) => r.kind === kind).map((r) => ({ id: r.id, nameBn: r.nameBn, nameEn: r.nameEn ?? "", isActive: r.isActive, uses: r._count.expenses }));
+  const of = (kind: "INCOME" | "EXPENSE") => rows.filter((r) => r.kind === kind).map((r) => ({ id: r.id, nameBn: r.nameBn, nameEn: r.nameEn ?? "", isActive: r.isActive, uses: r._count.expenses + r._count.incomes }));
   return (
     <div className="grid max-w-6xl gap-6 xl:grid-cols-2">
       <HeadsEditor kind="EXPENSE" rows={of("EXPENSE")} max={MAX_HEADS} />
