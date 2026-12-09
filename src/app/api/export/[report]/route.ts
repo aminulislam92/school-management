@@ -14,6 +14,7 @@ import { certificatesWorkbook } from "@/server/export/certificates";
 import { libraryReportWorkbook } from "@/server/export/library";
 import { transportRidersWorkbook } from "@/server/export/transport";
 import { expensesWorkbook } from "@/server/export/expenses";
+import { financeReportWorkbook } from "@/server/finance/reports";
 import { admissionApplicationsWorkbook, attendanceMonthWorkbook, auditLogWorkbook, guardiansWorkbook, leaveBalancesWorkbook, leaveRegisterWorkbook, smsLogWorkbook, staffAttendanceWorkbook, staffWorkbook } from "@/server/export/lists";
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
 import { resultSheetWorkbook } from "@/server/export/results";
@@ -31,6 +32,7 @@ const REPORTS = {
   "fee-dues": { permission: "report.finance", build: feeDuesWorkbook },
   "fee-late": { permission: "report.finance", build: feeLateWorkbook },
   expenses: { permission: "expense.manage", build: expensesWorkbook },
+  finance: { permission: "report.finance", build: financeReportWorkbook }, // T21.6 ?kind=book|heads|rp|grants|donors&from=&to=&account=
   "result-sheet": { permission: "result.review", build: resultSheetWorkbook }, // ?batch=&list=&section= (row limits inside)
   guardians: { permission: "student.write", build: guardiansWorkbook },
   staff: { permission: "staff.manage", build: staffWorkbook },

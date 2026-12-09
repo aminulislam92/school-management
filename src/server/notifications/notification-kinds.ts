@@ -39,7 +39,8 @@ export const NOTIFICATION_KINDS = {
   "transport.papers": "work", // T17.5: a vehicle's paper ends within 30 days / has ended
   "storage.alert": "school",
   "expense.pending": "work", // T21.4: an expense waits for approval
-  "expense.decided": "own", // T21.4: your expense was approved / refused // T18.2: files reached 80% / 100% of the plan's storage
+  "expense.decided": "own", // T21.4: your expense was approved / refused
+  "budget.alert": "work", // T21.5: an expense head reached 90% / passed its year's budget // T18.2: files reached 80% / 100% of the plan's storage
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationGroup = (typeof NOTIFICATION_KINDS)[NotificationKind];

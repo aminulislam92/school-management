@@ -345,6 +345,7 @@ model School {
   accountTransfers       AccountTransfer[]
   grants                 FinanceGrant[]
   otherIncomes           OtherIncome[]
+  financeBudgets         FinanceBudget[]
   siteSlides             SiteSlide[]
   committeeMembers       CommitteeMember[]
   certificates           Certificate[]
@@ -3399,6 +3400,7 @@ model FinanceHead {
   school    School      @relation(fields: [schoolId], references: [id])
   expenses  Expense[]
   incomes   OtherIncome[]
+  budgets   FinanceBudget[]
 
   @@unique([schoolId, kind, nameBn])
   @@index([schoolId, kind, sortOrder])
@@ -3516,4 +3518,22 @@ model OtherIncome {
   @@index([headId])
   @@index([accountId])
   @@index([grantId])
+}
+
+// T21.5: the year's budget per head (income and expense), for a fiscal year July–June named by the
+// year it starts in (2026 = July 2026 – June 2027). Compared with the approved expenses and the
+// income of the head in that year (src/server/finance/budget.ts).
+model FinanceBudget {
+  id         Int         @id @default(autoincrement())
+  schoolId   Int
+  fiscalYear Int
+  headId     Int
+  amount     Decimal     @db.Decimal(12, 2)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  school     School      @relation(fields: [schoolId], references: [id])
+  head       FinanceHead @relation(fields: [headId], references: [id])
+
+  @@unique([schoolId, fiscalYear, headId])
+  @@index([headId])
 }

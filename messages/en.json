@@ -82,6 +82,8 @@
       "exams": "Exams",
       "results": "Results",
       "financeAccounts": "Cash and bank",
+      "financeBudget": "Budget",
+      "financeBooks": "Books and statements",
       "financeReports": "Finance reports",
       "financeIncome": "Other income",
       "expenses": "Expenses",
@@ -2514,7 +2516,7 @@
     "none": "No expenses recorded this month.",
     "yearTitle": "Last 12 months",
     "total": "Total",
-    "incomeNote": "Income is the fees taken that month (valid receipts); void receipts and void expenses are not counted.",
+    "incomeNote": "Income is the fees taken that month (valid receipts) and other income (grants, donations, rent…); expense is approved expenses. Void receipts, void income and void or waiting expenses are not counted.",
     "addTitle": "New expense",
     "date": "Date",
     "amount": "Amount",
@@ -4319,7 +4321,8 @@
       "FinanceAccount": "Finance account",
       "AccountTransfer": "Account transfer",
       "OtherIncome": "Other income",
-      "FinanceGrant": "Grant"
+      "FinanceGrant": "Grant",
+      "FinanceBudget": "Budget"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -8203,6 +8206,9 @@
       "expense": {
         "pending": "An expense waits for approval: {category} — ৳{amount}",
         "decided": "Your expense was {decision, select, approved {approved} other {refused}}."
+      },
+      "budget": {
+        "alert": "Budget: {head} — {step, plural, =100 {over the year's budget} other {90% of the year's budget spent}} ({pct, number}%)."
       }
     },
     "work": {
@@ -9787,5 +9793,100 @@
     "errors": {
       "title": "Name: 2 to 120 characters."
     }
+  },
+  "financeBudget": {
+    "title": "Budget",
+    "hint": "The fiscal year runs July to June. Each head's budget for the year and what actually happened (approved expenses, other income). An expense head at 90% of its budget or over it is flagged, on the bell too. Student fees have no budget; they show as they came.",
+    "fy": "Fiscal year {from}–{to}",
+    "prev": "Previous fiscal year",
+    "next": "Next fiscal year",
+    "fees": "Fees this fiscal year: {amount}",
+    "warn": "Near or over budget: {heads}",
+    "emptyYear": "No budget for this year yet.",
+    "copy": "Copy {from}'s budget",
+    "kinds": {
+      "EXPENSE": "Expense budget",
+      "INCOME": "Income budget (besides fees)"
+    },
+    "head": "Head",
+    "budget": "Budget",
+    "actual": {
+      "EXPENSE": "Spent",
+      "INCOME": "Received"
+    },
+    "left": {
+      "EXPENSE": "Left",
+      "INCOME": "Still expected"
+    },
+    "total": "Total",
+    "budgetFor": "Budget for {head}",
+    "save": "Save the budget",
+    "saving": "Saving…",
+    "saved": "{n, plural, one {# head's} other {# heads'}} budget changed.",
+    "bad": "Enter valid amounts in the red boxes.",
+    "emptyHint": "An empty box = no budget for that head."
+  },
+  "financeReports": {
+    "title": "Finance books and statements",
+    "hint": "Cash book, bank book, income and expense by head, Receipts & Payments, grants, givers — for a period (default: this fiscal year so far). Only valid entries and approved expenses count. The Excel / PDF holds exactly what the screen shows.",
+    "report": "Report",
+    "account": "Account (for a cash / bank book)",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "nothing": "Nothing for this report (check the account exists).",
+    "accountHint": "The account is used by the cash / bank book only. At most about 13 months at a time.",
+    "kinds": {
+      "book": "Cash / bank book",
+      "bookCash": "Cash book",
+      "bookBank": "Bank book",
+      "heads": "Income and expense by head",
+      "rp": "Receipts and payments",
+      "grants": "Use of grants",
+      "donors": "Givers"
+    },
+    "period": "Period: {from} – {to}",
+    "rpNote": "Opening and closing balances are of all switched-on accounts; transfers between them don't appear here.",
+    "grantsNote": "Received and spent in this period; left since the grant began.",
+    "cols": {
+      "date": "Date",
+      "ref": "Receipt / voucher",
+      "text": "Details",
+      "in": "In",
+      "out": "Out",
+      "balance": "Balance",
+      "item": "Item",
+      "amount": "Amount",
+      "total": "Total",
+      "grant": "Grant",
+      "giver": "Giver",
+      "received": "Received",
+      "spent": "Spent",
+      "left": "Left",
+      "state": "State",
+      "phone": "Phone",
+      "times": "Times"
+    },
+    "lines": {
+      "opening": "Opening balance",
+      "closing": "Closing balance",
+      "fees": "Student fees ({n, plural, one {# receipt} other {# receipts}})",
+      "feesTotal": "Student fees",
+      "from": "From {account}",
+      "to": "To {account}",
+      "noHead": "No head (older entries)"
+    },
+    "sections": {
+      "opening": "Opening balance (cash and bank)",
+      "receipts": "Receipts",
+      "totalReceipts": "Total receipts",
+      "payments": "Payments",
+      "totalPayments": "Total payments",
+      "closing": "Closing balance (cash and bank)",
+      "surplus": "Surplus",
+      "deficit": "Deficit"
+    },
+    "open": "Open",
+    "closed": "Closed"
   }
 }
