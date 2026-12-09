@@ -11,6 +11,7 @@
 // Only VALID entries count, and only APPROVED expenses. Money is summed in paisa.
 import "server-only";
 import type { PaymentMethod, Prisma, Role } from "@prisma/client";
+import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, dhakaDayEnd, dhakaDayStart, toDhakaYmd, ymdOf } from "@/lib/dates";
 import { amountText } from "@/lib/money";
@@ -68,7 +69,7 @@ async function balanceAt(sdb: SchoolDb, a: AccountRow, day: string, t: (k: strin
 export type ReportIntl = {
   t: (key: string, values?: Record<string, string | number>) => string;
   te: (key: string, values?: Record<string, string | number>) => string;
-  format: { dateTime: (d: Date, o: Intl.DateTimeFormatOptions) => string };
+  format: { dateTime: (d: Date, o: DateTimeFormatOptions) => string };
   bn: boolean;
 };
 
