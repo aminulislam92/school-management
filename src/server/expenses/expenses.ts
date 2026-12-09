@@ -140,8 +140,10 @@ export async function monthExpenses(sdb: SchoolDb, ym: string) {
 export async function incomeExpense(sdb: SchoolDb, lastYm: string, months = 12) {
   const firstYm = addMonthsYm(lastYm, -(months - 1));
   const { last } = monthDays(lastYm);
-  const [payments, expenses] = await Promise.all([
+  const [payments, others, expenses] = await Promise.all([
     sdb.payment.findMany({ where: { status: "VALID", paidAt: { gte: dhakaDayStart(`${firstYm}-01`), lte: dhakaDayEnd(last) } }, select: { amount: true, paidAt: true } }),
+    // T21.6: other income (grants, donations, rent …) is income too
+    sdb.otherIncome.findMany({ where: { status: "VALID", date: { gte: dateOnly(`${firstYm}-01`), lte: dateOnly(last) } }, select: { amount: true, date: true } }),
     sdb.expense.findMany({ where: { status: "VALID", approval: "APPROVED", date: { gte: dateOnly(`${firstYm}-01`), lte: dateOnly(last) } }, select: { amount: true, date: true } }),
   ]);
   const income = new Map<string, number>();
@@ -149,6 +151,10 @@ export async function incomeExpense(sdb: SchoolDb, lastYm: string, months = 12) 
   for (const p of payments) {
     const ym = toDhakaYmd(p.paidAt).slice(0, 7);
     income.set(ym, (income.get(ym) ?? 0) + toPaisa(amountText(p.amount)));
+  }
+  for (const o of others) {
+    const ym = ymdOf(o.date).slice(0, 7);
+    income.set(ym, (income.get(ym) ?? 0) + toPaisa(amountText(o.amount)));
   }
   for (const e of expenses) {
     const ym = ymdOf(e.date).slice(0, 7);
