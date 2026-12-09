@@ -76,6 +76,7 @@ async function Accounts() {
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
                   <dt>{t("parts.opening", { date: day(a.openingDate) })}</dt><dd className="text-right">{money(a.opening)}</dd>
                   <dt>{t("parts.feesIn")}</dt><dd className="text-right">+{money(a.feesIn)}</dd>
+                  <dt>{t("parts.incomeIn")}</dt><dd className="text-right">+{money(a.incomeIn)}</dd>
                   <dt>{t("parts.expensesOut")}</dt><dd className="text-right">−{money(a.expensesOut)}</dd>
                   <dt>{t("parts.transfers")}</dt><dd className="text-right">+{money(a.transfersIn)} / −{money(a.transfersOut)}</dd>
                 </dl>

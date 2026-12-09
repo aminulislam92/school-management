@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
       { key: "certificates", href: "/admin/certificates", icon: "certificate", permission: "certificate.print", ready: true },
       { key: "financeAccounts", href: "/admin/finance/accounts", icon: "fees", permission: "report.finance", ready: true },
       { key: "financeReports", href: "/admin/fees/reports", icon: "reports", permission: "report.finance", ready: true },
+      { key: "financeIncome", href: "/admin/finance/income", icon: "fees", permission: "expense.manage", ready: true, also: ["/admin/finance/grants"] },
       { key: "expenses", href: "/admin/expenses", icon: "expenses", permission: "expense.manage", ready: true },
     ],
   },

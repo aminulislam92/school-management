@@ -83,6 +83,7 @@
       "results": "Results",
       "financeAccounts": "Cash and bank",
       "financeReports": "Finance reports",
+      "financeIncome": "Other income",
       "expenses": "Expenses",
       "academic": "Academic setup",
       "financeHeads": "Finance heads",
@@ -4279,7 +4280,9 @@
       "SitePopup": "Pop-up",
       "FinanceHead": "Finance head",
       "FinanceAccount": "Finance account",
-      "AccountTransfer": "Account transfer"
+      "AccountTransfer": "Account transfer",
+      "OtherIncome": "Other income",
+      "FinanceGrant": "Grant"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -9574,7 +9577,8 @@
       "opening": "Opening ({date})",
       "feesIn": "Fees in",
       "expensesOut": "Expenses",
-      "transfers": "Transfers in / out"
+      "transfers": "Transfers in / out",
+      "incomeIn": "Other income in"
     },
     "fields": {
       "kind": "Kind",
@@ -9628,6 +9632,106 @@
       "date": "Enter today or an earlier date.",
       "reason": "Give a reason.",
       "alreadyVoid": "Already voided."
+    }
+  },
+  "financeIncome": {
+    "title": "Other income and grants",
+    "hint": "Money the school receives besides fees: government or development grants, donations, rent of shops or the hall, sale of forms, bank interest. Each entry gets a receipt number; print the receipt for the giver. A wrong entry is voided with a reason — never deleted.",
+    "grantsLink": "Grants",
+    "prev": "Previous month",
+    "next": "Next month",
+    "total": "This month: {amount}",
+    "none": "No income entries this month.",
+    "receiptNo": "Receipt",
+    "fields": {
+      "date": "Date",
+      "amount": "Amount",
+      "head": "Head",
+      "fromName": "Received from",
+      "fromPhone": "Phone",
+      "fromAddress": "Address",
+      "method": "How it came",
+      "account": "Into the account",
+      "grant": "Grant (for a purpose)",
+      "note": "Note"
+    },
+    "ph": {
+      "fromName": "The donor, organisation or tenant"
+    },
+    "pickHead": "— Pick a head —",
+    "editHeads": "Edit the heads",
+    "accountByMethod": "By the method (automatic)",
+    "noGrant": "No particular grant",
+    "addTitle": "Enter income",
+    "add": "Save entry",
+    "saving": "Saving…",
+    "saved": "Receipt {no} made.",
+    "print": "Print the receipt",
+    "void": "Void",
+    "voidReason": "Why void",
+    "voidConfirm": "Void",
+    "errors": {
+      "date": "Enter today or an earlier date.",
+      "headId": "Pick a switched-on income head.",
+      "amount": "Enter a valid amount.",
+      "method": "Pick a method.",
+      "fromName": "Who gave it (2–120 characters).",
+      "fromPhone": "Enter a valid phone number.",
+      "account": "Pick a switched-on account.",
+      "grant": "Pick an open grant.",
+      "busy": "Not saved just now — try again.",
+      "reason": "Give a reason.",
+      "notFound": "Entry not found.",
+      "alreadyVoid": "Already voided."
+    },
+    "receipt": {
+      "title": "Money receipt",
+      "receiptNo": "Receipt no.",
+      "date": "Date",
+      "from": "Received from",
+      "phone": "Phone",
+      "address": "Address",
+      "head": "Head",
+      "grant": "Grant",
+      "amount": "Amount",
+      "inWords": "In words",
+      "method": "Paid by",
+      "note": "Note",
+      "receivedBy": "Received by",
+      "giverSign": "Giver's signature",
+      "officeSign": "Receiver's signature and seal",
+      "void": "VOID",
+      "voidReason": "Reason",
+      "thanks": "Thank you sincerely for your support.",
+      "noEngine": "The PDF could not be made."
+    }
+  },
+  "financeGrants": {
+    "title": "Grants",
+    "back": "Other income",
+    "hint": "Money received for a purpose (a SLIP grant for the library, a donor's money for a building). Income entered for a grant shows here; what was spent from it (next step) is taken off to show what is left. Close it when the work is done.",
+    "none": "No grants yet.",
+    "received": "Received",
+    "spent": "Spent",
+    "left": "Left",
+    "closed": "Closed",
+    "close": "Close",
+    "reopen": "Reopen",
+    "fields": {
+      "title": "Grant",
+      "giver": "From",
+      "purpose": "For"
+    },
+    "ph": {
+      "title": "e.g. Library development — SLIP 2026",
+      "giver": "e.g. Ministry of Education, a donor",
+      "purpose": "e.g. books and shelves"
+    },
+    "addTitle": "New grant",
+    "add": "Add",
+    "saved": "Grant added.",
+    "errors": {
+      "title": "Name: 2 to 120 characters."
     }
   }
 }
