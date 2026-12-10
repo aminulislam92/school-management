@@ -28,6 +28,8 @@ import { PaymentForm } from "./payment-form";
 import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
 import { StatusForm } from "./status-form";
+import { DemoForm } from "./demo-form";
+import { demoBlockers } from "@/server/super/demo-school";
 import { EnterSchoolButton } from "./enter-school-button";
 import { recentImpersonations } from "@/server/super/impersonate";
 import { startImpersonationAction } from "@/server/super/impersonate-actions";
@@ -50,7 +52,7 @@ async function SchoolDetail({ params }: { params: Params }) {
 
   await connection(); // this month's credit use depends on today
   const sdb = forSchool(school.id);
-  const [t, ts, tp, tm, tu, td, tlv, plans, next, packages, usage, credits, levelRows] = await Promise.all([
+  const [t, ts, tp, tm, tu, td, tlv, tdemo, plans, next, packages, usage, credits, levelRows, blockers] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
@@ -58,12 +60,14 @@ async function SchoolDetail({ params }: { params: Params }) {
     getTranslations("creditUsage"),
     getTranslations("customDomain"),
     getTranslations("schoolLevels"),
+    getTranslations("demoSchool"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
     listPackages(true),
     creditUsage(sdb, new Date(), 6),
     creditHistory(sdb, 10),
     schoolLevels(school.id),
+    demoBlockers(school.id),
   ]);
   const format = await getFormatter();
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
@@ -104,6 +108,7 @@ async function SchoolDetail({ params }: { params: Params }) {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{school.nameBn}</h1>
           <SchoolStatusBadge status={school.status} label={t(`schoolStatus.${school.status}`)} />
+          {school.isDemo && <Badge className="bg-amber-500 text-white hover:bg-amber-500" id="demo-badge">{tdemo("badge")}</Badge>}
           <Link href={`/super/schools/${school.id}/users`} className={buttonVariants({ variant: "outline", size: "sm" })} id="school-users">
             <Users className="size-4" />
             {t("usersLink")}
@@ -315,6 +320,16 @@ async function SchoolDetail({ params }: { params: Params }) {
             </CardContent>
           </Card>
 
+          <Card id="demo-card">
+            <CardHeader>
+              <CardTitle>{tdemo("title")}</CardTitle>
+              <p className="text-sm text-muted-foreground">{tdemo("intro")}</p>
+            </CardHeader>
+            <CardContent>
+              <DemoForm id={school.id} code={school.code} isDemo={school.isDemo} blockers={blockers} />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>{t("changeStatus")}</CardTitle>
@@ -332,13 +347,15 @@ async function SchoolDetail({ params }: { params: Params }) {
               {school.history.length === 0 && <p className="text-sm text-muted-foreground">{t("noHistory")}</p>}
               <ol id="school-history" className="space-y-3 text-sm">
                 {school.history.map((h) => {
-                  const after = (h.after ?? {}) as { status?: string; reason?: string | null };
+                  const after = (h.after ?? {}) as { status?: string; reason?: string | null; isDemo?: boolean };
                   return (
                     <li key={h.id} className="border-l-2 pl-3">
                       <div className="font-medium">
                         {h.action === "STATUS" && after.status
                           ? t("historyStatus", { status: t(`schoolStatus.${after.status}`) })
-                          : t(`historyAction.${h.action === "CREATE" ? "CREATE" : "OTHER"}`)}
+                          : h.action === "DEMO"
+                            ? tdemo(after.isDemo ? "historyOn" : "historyOff")
+                            : t(`historyAction.${h.action === "CREATE" ? "CREATE" : "OTHER"}`)}
                       </div>
                       {after.reason && <div className="text-muted-foreground">{after.reason}</div>}
                       <div className="text-xs text-muted-foreground">

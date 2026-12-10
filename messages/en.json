@@ -4378,7 +4378,8 @@
       "RESTORE": "Restore (from trash)",
       "PURGE": "Delete for good",
       "APPROVE": "Approve",
-      "REJECT": "Refuse"
+      "REJECT": "Refuse",
+      "DEMO": "Demo school on/off"
     }
   },
   "reportsHub": {
@@ -9888,5 +9889,26 @@
     },
     "open": "Open",
     "closed": "Closed"
+  },
+  "demoSchool": {
+    "title": "Demo school",
+    "intro": "A school for showing clients. Only a demo school can be filled with demo data on the live server (--live). Later steps keep real SMS, e-mail and online payments off here and reset it every night. No other school is affected.",
+    "badge": "Demo",
+    "isOn": "This is a demo school now.",
+    "isOff": "This is a normal (real) school.",
+    "confirm": "Type the school's code to confirm: {code}",
+    "turnOn": "Make it a demo school",
+    "turnOff": "Back to a normal school",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "historyOn": "Made a demo school",
+    "historyOff": "Back to a normal school",
+    "errors": {
+      "confirm": "The code doesn't match. Type the school's code exactly.",
+      "paid": "Money was paid for this school's subscription: a paying customer's school can't be a demo.",
+      "credits": "This school bought SMS credits with money: a paying customer's school can't be a demo.",
+      "domain": "This school has its own domain: remove the domain first.",
+      "notFound": "School not found."
+    }
   }
 }
