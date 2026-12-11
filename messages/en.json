@@ -8248,6 +8248,11 @@
       },
       "budget": {
         "alert": "Budget: {head} — {step, plural, =100 {over the year's budget} other {90% of the year's budget spent}} ({pct, number}%)."
+      },
+      "ta": {
+        "staffMissing": "{n, number} of the {shift, select, DAY {day} other {morning}} shift not in yet: {names}",
+        "deviceOffline": "The attendance machine \"{name}\" has not been in touch for over 30 minutes. Check its power and internet.",
+        "lateSummary": "In {month}, {staff, number} staff were late on {days, number} days in all{cut, plural, =0 {.} other {; {cut, number} days cut by the late rule.}}"
       }
     },
     "work": {
@@ -8274,7 +8279,7 @@
         "result": "Results"
       },
       "groupHints": {
-        "work": "Leave, profile changes, time for marks, student leave, online applications",
+        "work": "Leave, profile changes, time for marks, student leave, online applications, attendance machines (staff not in, a machine silent, the month's late days)",
         "own": "Leave, profile change or student leave approved/declined",
         "money": "Fees paid online, new fees, receipts",
         "notice": "A new notice published",

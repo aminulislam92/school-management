@@ -8,6 +8,7 @@ import { schoolRefusal } from "./adms-server";
 import { syncSchool } from "./people";
 import { computeStaffDays, daysToCompute } from "./staff-days";
 import { computeStudentDays, punchSmsNow } from "./student-days";
+import { taNotices } from "./notices";
 import { forSchool } from "@/server/db/school-db";
 import { toDhakaYmd } from "@/lib/dates";
 
@@ -32,6 +33,12 @@ export async function runMachineSync(now = new Date()) {
         const r = await punchSmsNow(sdb, { id: s.id, nameBn: s.nameBn, nameEn: s.nameEn }, d, st, now);
         sms += r.arrived + r.departed;
       }
+    }
+    // T23.8: the admins' bell (a problem here never stops the next school)
+    try {
+      await taNotices(sdb, s.id, now);
+    } catch (e) {
+      console.error("[ta-sync] notices failed", s.id, e);
     }
     out.push({ schoolId: s.id, ...synced, staffDays, studentDays, sms });
   }
