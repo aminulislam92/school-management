@@ -3,13 +3,14 @@
 // Development only: the routine of the two demo exams — dates, the usual sitting, Play–KG's own
 // sitting, a demo holiday, mistakes on purpose in the half-yearly exam for the warnings — to test
 // the exam routine, the admit cards and the guardian portal (src/server/demo/exams-fill.ts).
-// Run again: dates and sittings set afresh; marks untouched. Refuses a database that isn't on this computer.
+// Run again: dates and sittings set afresh; marks untouched. Live server: only with --live, into a demo school (T22.1).
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "../src/lib/db";
 import { toDhakaYmd } from "../src/lib/dates";
 import { forSchool } from "../src/server/db/school-db";
 import { examsReadme, fillExamsDemo } from "../src/server/demo/exams-fill";
+import { demoSchool } from "./demo-target";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -18,21 +19,8 @@ const arg = (name: string) => {
 const code = arg("school") || "demo";
 const out = path.resolve(arg("out") || path.join("demo-data", "exams", code));
 
-const host = (() => {
-  try {
-    return new URL(process.env.DATABASE_URL ?? "").hostname;
-  } catch {
-    return "";
-  }
-})();
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
-  console.error(`Refused: only a database on this computer (DATABASE_URL host is "${host || "?"}"). This tool changes exam dates.`);
-  process.exit(1);
-}
-
 async function main() {
-  const school = await db.school.findUnique({ where: { code }, select: { id: true, nameBn: true } });
-  if (!school) throw new Error(`No school with the code "${code}"`);
+  const school = await demoSchool(db, code);
   const admin = await db.user.findFirst({ where: { schoolId: school.id, isActive: true, roles: { some: { role: "ADMIN" } } }, orderBy: { id: "asc" }, select: { id: true } });
   if (!admin) throw new Error("The school has no admin user");
   const d = await fillExamsDemo(forSchool(school.id), school.id, admin.id, toDhakaYmd(new Date()));

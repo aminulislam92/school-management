@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/notifications/bell";
 import { UserMenu } from "@/components/shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentSchool } from "@/lib/tenant";
+import { DemoBanner } from "@/components/demo/demo-banner";
 import { requirePortal } from "@/server/portal/children";
 import { feesAllowed } from "@/server/portal/summary";
 import { PortalNav } from "./_components/portal-nav";
@@ -22,6 +23,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   return (
     <div className="flex min-h-screen w-full flex-col">
       <header className="sticky top-0 z-10 border-b bg-background">
+        <Suspense fallback={null}>
+          <DemoBanner />
+        </Suspense>
         <div className="flex h-14 items-center gap-2 px-3 md:px-6">
           <School className="size-5 shrink-0" />
           <Suspense fallback={<Skeleton className="h-4 w-32" />}>

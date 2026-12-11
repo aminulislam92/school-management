@@ -12,12 +12,13 @@ import { db } from "@/lib/db";
 export const rootDomain = () => (process.env.ROOT_DOMAIN ?? "localhost").toLowerCase();
 export const domainTarget = () => cnameTarget(rootDomain(), process.env.CUSTOM_DOMAIN_TARGET);
 
-export type SetDomainResult = { ok: true; changed: boolean; domain: string | null } | { ok: false; error: DomainError | "taken" | "notFound" };
+export type SetDomainResult = { ok: true; changed: boolean; domain: string | null } | { ok: false; error: DomainError | "taken" | "notFound" | "demo" };
 
 /** Saves (or with "" removes) the school's own domain. Another school's domain is refused. */
 export async function setCustomDomain(schoolId: number, input: string, actorId: number): Promise<SetDomainResult> {
-  const school = await db.school.findUnique({ where: { id: schoolId }, select: { customDomain: true } });
+  const school = await db.school.findUnique({ where: { id: schoolId }, select: { customDomain: true, isDemo: true } });
   if (!school) return { ok: false, error: "notFound" };
+  if (school.isDemo && input.trim()) return { ok: false, error: "demo" }; // T22.2: a demo school stays on its subdomain
   let domain: string | null = null;
   if (input.trim()) {
     const parsed = parseCustomDomain(input, rootDomain());

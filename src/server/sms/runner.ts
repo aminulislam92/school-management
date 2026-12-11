@@ -91,6 +91,9 @@ export async function runSmsQueue(
     report.tidied += (await db.smsMessage.updateMany({ where: { ...mine, status: "SENDING", driver: "MOBILE_GATEWAY", sentAt: null, sendAfter: { lt: new Date(now.getTime() - PHONE_GAVE_UP_MS) } }, data: { ...back, sendAfter: null } })).count;
   }
 
+  // T22.2: a school made a demo after its messages were queued — they never go out
+  report.tidied += (await db.smsMessage.updateMany({ where: { ...mine, status: "QUEUED", school: { isDemo: true } }, data: { status: "CANCELLED", error: "demo" } })).count;
+
   // 2. route
   const [routing, due] = await Promise.all([
     smsRouting(),

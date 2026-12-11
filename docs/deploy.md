@@ -132,6 +132,21 @@ scripts/restore.sh /opt/backups/school-backup-YYYYMMDD-HHMM.tar     # RESTORE �
 Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` ৩০ দিন পরে মুছে দিন।
 ব্যাকআপ লগ: `tail -50 /var/log/school-backup.log`।
 
+## ডেমো স্কুলে ডেমো ডাটা (T22.1)
+
+একই সার্ভারে আসল স্কুলের পাশে একটি ডেমো স্কুল রাখা যায়। আগে `/super/schools/<স্কুল>` → "ডেমো স্কুল" → স্কুলের কোড
+লিখে চালু করুন (টাকা দেওয়া গ্রাহকের বা নিজের ডোমেইনের স্কুল ডেমো হয় না)। তারপর সার্ভারে, ব্যাকআপ নেওয়ার পরে:
+
+```bash
+cd /opt/school-management
+docker compose run --rm migrate npm run demo:finance -- --school test --live
+```
+
+- `--live` ছাড়া, বা ডেমো চিহ্ন নেই এমন স্কুলে টুল কিছু না লিখেই থেমে যায়। অন্য কোনো স্কুলে হাত দেয় না।
+- ডাটা মোছার টুল (`demo:clear`, `demo:clear-setup`) সার্ভারে কখনো চলে না।
+- ক্রম: আগে শিক্ষার্থী (CSV ইমপোর্ট) ও স্টাফ (`demo:staff`), তারপর পরীক্ষা, রেজাল্ট, বাকি ডেমো।
+- ডেমো স্কুলে SMS ক্রেডিট শূন্য রাখুন।
+
 ## রক্ষণাবেক্ষণ মোড (T7.10)
 
 - **বড় কাজের আগে** (ডেটাবেসে হাত, বড় আপডেট, রিস্টোর): `/super/settings` → রক্ষণাবেক্ষণ মোড চালু, পেজের লেখা আর আনুমানিক

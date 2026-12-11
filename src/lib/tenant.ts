@@ -26,6 +26,7 @@ const schoolSelect = {
   logoUrl: true,
   status: true,
   customDomain: true,
+  isDemo: true,
 } as const;
 
 /**

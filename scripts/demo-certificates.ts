@@ -4,10 +4,11 @@
 // character certificates for students studying now, service and experience certificates for
 // staff (run `npm run demo:staff` first for joining dates), one cancelled — through the usual
 // services (src/server/demo/certificate-demo.ts). A school that has any certificate is left
-// alone. Refuses a database that isn't on this computer.
+// alone. Live server: only with --live, into a demo school (T22.1).
 import { db } from "../src/lib/db";
 import { forSchool } from "../src/server/db/school-db";
 import { fillCertificateDemo } from "../src/server/demo/certificate-demo";
+import { demoSchool } from "./demo-target";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -15,21 +16,8 @@ const arg = (name: string) => {
 };
 const code = arg("school") || "demo";
 
-const host = (() => {
-  try {
-    return new URL(process.env.DATABASE_URL ?? "").hostname;
-  } catch {
-    return "";
-  }
-})();
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
-  console.error(`Refused: only a database on this computer (DATABASE_URL host is "${host || "?"}"). This tool writes made-up certificates.`);
-  process.exit(1);
-}
-
 async function main() {
-  const school = await db.school.findUnique({ where: { code }, select: { id: true, nameBn: true } });
-  if (!school) throw new Error(`No school with the code "${code}" (the subdomain, e.g. demo)`);
+  const school = await demoSchool(db, code);
   const admin = await db.user.findFirst({ where: { schoolId: school.id, isActive: true, roles: { some: { role: "ADMIN" } } }, orderBy: { id: "asc" }, select: { id: true } });
   if (!admin) throw new Error("This school has no active admin to give the certificates as.");
   const r = await fillCertificateDemo(forSchool(school.id), school.id, admin.id);

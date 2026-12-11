@@ -12,6 +12,7 @@ import { themeOf } from "@/lib/site-themes";
 import { popupForPage } from "@/server/school/site-popup";
 import { siteNav } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
+import { DemoBanner } from "@/components/demo/demo-banner";
 import { SiteNav, type SiteNavKey } from "./site-nav";
 
 export type SiteSchool = {
@@ -35,6 +36,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
   const logo = fileUrl(school.logoUrl);
   return (
     <>
+      <DemoBanner />
       <header className="border-b border-[#E2E6EA] bg-white print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">

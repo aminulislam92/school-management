@@ -174,6 +174,7 @@ export function listSchools(filter: SchoolFilter = {}) {
       nameBn: true,
       nameEn: true,
       status: true,
+      isDemo: true,
       createdAt: true,
       _count: { select: { students: true } },
       subscriptions: {

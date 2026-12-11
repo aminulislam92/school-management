@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { SchoolDb } from "@/server/db/school-db";
+import { DEMO_REFUSAL, isDemoSchool } from "@/server/demo/demo-guard";
 import { admissionSms, tryAutoSms } from "@/server/sms/auto";
 import { parsePaySettings } from "./pay-schema";
 import { acceptApplication, paySettings, recordCash, rejectApplication, rejectPayment, reopenApplication, savePaySettings, verifyPayment, type Decided } from "./payments";
@@ -27,6 +28,10 @@ export async function savePaySettingsAction(_prev: PayState, formData: FormData)
   const before = await paySettings(sdb);
   const p = parsePaySettings(formData, { sslPass: !!before?.hasPass, bkashSecret: !!before?.hasBkashSecret, bkashPassword: !!before?.hasBkashPassword, spgPassword: !!before?.hasSpgPassword });
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };
+  const d = p.data;
+  if ((d.sslEnabled || d.feeSslEnabled || d.bkashEnabled || d.feeBkashEnabled || d.spgEnabled || d.feeSpgEnabled) && (await isDemoSchool(sdb))) {
+    return { errors: { ways: DEMO_REFUSAL }, values, at: Date.now() }; // T22.2: cash only in a demo school
+  }
   await savePaySettings(sdb, school.id, p.data, user.id);
   revalidatePath("/admin/settings/payments");
   return { done: true, at: Date.now() };

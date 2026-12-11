@@ -6,12 +6,13 @@
 // every student — two sections of the annual exam as Excel files to upload instead — plus a
 // README with the students whose result is known in advance and a checklist
 // (src/server/demo/results-fill.ts). The results themselves are made on the results page.
-// Run again: the marks of these two exams are replaced. Refuses a database that isn't on this computer.
+// Run again: the marks of these two exams are replaced. Live server: only with --live, into a demo school (T22.1).
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "../src/lib/db";
 import { forSchool } from "../src/server/db/school-db";
 import { fillResultsDemo, resultsReadme } from "../src/server/demo/results-fill";
+import { demoSchool } from "./demo-target";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -21,21 +22,8 @@ const code = arg("school") || "demo";
 const seed = Number(arg("seed") || 2026);
 const out = path.resolve(arg("out") || path.join("demo-data", "results", code));
 
-const host = (() => {
-  try {
-    return new URL(process.env.DATABASE_URL ?? "").hostname;
-  } catch {
-    return "";
-  }
-})();
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
-  console.error(`Refused: only a database on this computer (DATABASE_URL host is "${host || "?"}"). This tool replaces marks.`);
-  process.exit(1);
-}
-
 async function main() {
-  const school = await db.school.findUnique({ where: { code }, select: { id: true, nameBn: true } });
-  if (!school) throw new Error(`No school with the code "${code}"`);
+  const school = await demoSchool(db, code);
   const admin = await db.user.findFirst({ where: { schoolId: school.id, isActive: true, roles: { some: { role: "ADMIN" } } }, orderBy: { id: "asc" }, select: { id: true } });
   if (!admin) throw new Error("The school has no admin user");
   const d = await fillResultsDemo(forSchool(school.id), school.id, { id: admin.id, roles: ["ADMIN"] }, { seed });

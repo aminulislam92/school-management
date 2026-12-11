@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Plus, Search } from "lucide-react";
 import type { SchoolStatus } from "@prisma/client";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +39,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 async function Schools({ searchParams }: { searchParams: SearchParams }) {
   await requirePermission("super.manage");
   const t = await getTranslations("schools");
+  const tdemo = await getTranslations("demoSchool");
   const format = await getFormatter();
   const params = await searchParams;
   const q = one(params.q).trim().slice(0, 100);
@@ -116,6 +118,7 @@ async function Schools({ searchParams }: { searchParams: SearchParams }) {
                     <TableCell className="text-right tabular-nums">{format.number(s._count.students)}</TableCell>
                     <TableCell>
                       <SchoolStatusBadge status={s.status} label={t(`schoolStatus.${s.status}`)} />
+                      {s.isDemo && <Badge className="ml-1 bg-amber-500 text-white hover:bg-amber-500">{tdemo("badge")}</Badge>}
                     </TableCell>
                   </TableRow>
                 );
