@@ -79,7 +79,7 @@ export async function StudentAttendanceView({ data, bn, href }: { data: StudentA
               <div key={`b${i}`} />
             ))}
             {data.calendar.map((d) => {
-              const title = d.status ? ts(`status.${d.status}`) : d.off ? (d.off.kind === "holiday" ? d.off.title : t("weeklyOff")) : undefined;
+              const title = d.status ? `${ts(`status.${d.status}`)}${d.inAt ? ` · ${t("machineIn", { time: format.dateTime(d.inAt, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" }) })}` : ""}` : d.off ? (d.off.kind === "holiday" ? d.off.title : t("weeklyOff")) : undefined;
               return (
                 <div
                   key={d.date}
