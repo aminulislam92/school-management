@@ -49,7 +49,8 @@ export async function mySections(sdb: SchoolDb, user: Taker, today: string) {
   const ids = withSession.map((s) => s.id);
   const [counts, taken] = await Promise.all([
     sdb.enrollment.groupBy({ by: ["sectionId"], where: { sectionId: { in: ids }, status: "ACTIVE", session: { isCurrent: true }, student: { status: "ACTIVE" } }, _count: { _all: true } }),
-    sdb.attendance.findMany({ where: { date: dateOnly(today), enrollment: { sectionId: { in: ids } } }, select: { enrollment: { select: { sectionId: true } } } }),
+    // taken = a teacher saved it; the machines' rows (T23.6) don't count
+    sdb.attendance.findMany({ where: { date: dateOnly(today), source: "MANUAL", enrollment: { sectionId: { in: ids } } }, select: { enrollment: { select: { sectionId: true } } } }),
   ]);
   const takenIn = new Set(taken.map((t) => t.enrollment.sectionId));
   return withSession.map((s) => ({
@@ -77,18 +78,19 @@ export async function attendanceSheet(sdb: SchoolDb, section: { id: number; sess
       select: {
         id: true, roll: true,
         student: { select: { id: true, nameBn: true, nameEn: true, studentCode: true } },
-        attendances: { where: { date }, select: { status: true, updatedAt: true, takenBy: { select: { staff: { select: { nameBn: true, nameEn: true } }, email: true, phone: true } } } },
+        attendances: { where: { date }, select: { status: true, source: true, inAt: true, updatedAt: true, takenBy: { select: { staff: { select: { nameBn: true, nameEn: true } }, email: true, phone: true } } } },
       },
     }),
   ]);
   const leave = await approvedStudentLeaveDays(sdb, rows.map((r) => r.id), ymd, ymd);
-  const saved = rows.flatMap((r) => r.attendances);
-  const last = saved.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+  // taken / last saved: a teacher's save, not the machines' rows (T23.6)
+  const saved = rows.flatMap((r) => r.attendances).filter((a) => a.source === "MANUAL");
+  const last = saved.filter((a) => a.takenBy).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
   return {
     off: off.get(ymd) ?? null,
     taken: saved.length > 0,
-    lastSaved: last ? { at: last.updatedAt, by: last.takenBy.staff ?? { nameBn: null, nameEn: last.takenBy.email ?? last.takenBy.phone ?? "—" } } : null,
-    students: rows.map((r) => ({ enrollmentId: r.id, roll: r.roll, ...r.student, status: r.attendances[0]?.status ?? null, onLeave: leave.has(r.id) })),
+    lastSaved: last?.takenBy ? { at: last.updatedAt, by: last.takenBy.staff ?? { nameBn: null, nameEn: last.takenBy.email ?? last.takenBy.phone ?? "—" } } : null,
+    students: rows.map((r) => ({ enrollmentId: r.id, roll: r.roll, ...r.student, status: r.attendances[0]?.status ?? null, onLeave: leave.has(r.id), inAt: r.attendances[0]?.inAt ?? null })),
     tally: tally(rows.map((r) => r.attendances[0]?.status ?? null)),
   };
 }
@@ -148,7 +150,7 @@ export async function saveAttendance(
       await tx.attendance.upsert({
         where: { enrollmentId_date: { enrollmentId: c.enrollmentId, date } },
         create: { schoolId, enrollmentId: c.enrollmentId, date, status: c.status, takenById: user.id },
-        update: { status: c.status, takenById: user.id },
+        update: { status: c.status, takenById: user.id, source: "MANUAL" }, // the teacher decides; the machines leave it alone (T23.6)
       });
     }
   });

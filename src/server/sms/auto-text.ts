@@ -31,6 +31,17 @@ export function smsDateTime(at: Date, l: SmsLocale): string {
   return `${smsDate(local.toISOString().slice(0, 10), l)}, ${part} ${digits(`${h12}:${m}`)}`;
 }
 
+/** The time alone (T23.6): "সকাল ৮:০৫" / "8:05 am". */
+export function smsTime(at: Date, l: SmsLocale): string {
+  const local = new Date(at.getTime() + 6 * 3600_000);
+  const h = local.getUTCHours();
+  const m = String(local.getUTCMinutes()).padStart(2, "0");
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (l === "en") return `${h12}:${m} ${h < 12 ? "am" : "pm"}`;
+  const part = h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত";
+  return `${part} ${`${h12}:${m}`.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}`;
+}
+
 /** "1500.00" → "১,৫০০"; "1500.50" → "১,৫০০.৫০". Money comes as a string (Decimal), never a float. */
 export function smsAmount(amount: string, l: SmsLocale): string {
   const [whole, frac = ""] = amount.split(".");
@@ -61,6 +72,9 @@ export const absentKey = (enrollmentId: number, ymd: string) => `absent:${enroll
 export const absentStreakKey = (enrollmentId: number, since: string) => `absent-streak:${enrollmentId}:${since}`;
 export const absentStreakPrefix = (enrollmentId: number) => `absent-streak:${enrollmentId}:`;
 export const receiptKey = (paymentId: number) => `receipt:${paymentId}`;
+// T23.6: reached school / left, once a day each
+export const arrivedKey = (enrollmentId: number, ymd: string) => `arrived:${enrollmentId}:${ymd}`;
+export const departedKey = (enrollmentId: number, ymd: string) => `departed:${enrollmentId}:${ymd}`;
 /** GPA and position are in it: a result corrected and published again sends one new SMS; the same result never twice. */
 export const resultKey = (batchId: number, enrollmentId: number, gpa: string, position: number | null) => `result:${batchId}:${enrollmentId}:${Number(gpa).toFixed(2)}:${position ?? "-"}`;
 export const resultPrefix = (batchId: number) => `result:${batchId}:`;

@@ -31,7 +31,7 @@ import { schoolFeaturesAt } from "@/server/school/plan-access";
 import type { Prisma, SmsPurpose } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { DEFAULT_SMS_TEMPLATES } from "@/server/school-defaults";
-import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, absentStreakKey, absentStreakPrefix, finalResultName, leaveDecisionKey, leaveRequestKey, studentLeaveDecisionKey, studentLeaveRequestKey, marksDecisionKey, marksRequestKey, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, smsNote, tidySms, type SmsLocale } from "./auto-text";
+import { type AutoSms, ABSENT_DELAY_MINUTES, absentKey, arrivedKey, departedKey, smsTime, absentStreakKey, absentStreakPrefix, finalResultName, leaveDecisionKey, leaveRequestKey, studentLeaveDecisionKey, studentLeaveRequestKey, marksDecisionKey, marksRequestKey, receiptKey, resultKey, resultPrefix, smsAmount, smsClass, smsDate, smsDateTime, smsGpa, smsInt, smsLocale, smsNote, tidySms, type SmsLocale } from "./auto-text";
 import { normalizeBdPhone } from "@/lib/bangla";
 import { daytime } from "./admin-notice";
 import { absenceStreaks, streakLimit } from "@/server/attendance/streaks";
@@ -56,7 +56,7 @@ export async function tryAutoSms(work: () => Promise<AutoSms>): Promise<AutoSms>
 
 type Toggle = "smsOnAbsent" | "smsOnPayment" | "smsOnResult" | "smsOnMarksRequest" | "smsOnLeaveRequest" | "smsOnStudentLeave" | "smsOnProfileChange";
 
-type TemplateKey = "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED" | "LEAVE_REQUEST" | "LEAVE_APPROVED" | "LEAVE_DECLINED" | "STUDENT_LEAVE_REQUEST" | "STUDENT_LEAVE_APPROVED" | "STUDENT_LEAVE_DECLINED" | "PROFILE_REQUEST" | "PROFILE_APPROVED" | "PROFILE_DECLINED" | "BANK_CHANGED";
+type TemplateKey = "ARRIVED" | "DEPARTED" | "ABSENT" | "ABSENT_STREAK" | "RECEIPT" | "RESULT" | "MARKS_REQUEST" | "MARKS_APPROVED" | "MARKS_DECLINED" | "LEAVE_REQUEST" | "LEAVE_APPROVED" | "LEAVE_DECLINED" | "STUDENT_LEAVE_REQUEST" | "STUDENT_LEAVE_APPROVED" | "STUDENT_LEAVE_DECLINED" | "PROFILE_REQUEST" | "PROFILE_APPROVED" | "PROFILE_DECLINED" | "BANK_CHANGED";
 async function templateBody(sdb: SchoolDb, key: TemplateKey, locale: SmsLocale) {
   const t = (await sdb.smsTemplate.findFirst({ where: { key }, select: { bodyBn: true, bodyEn: true } })) ?? DEFAULT_SMS_TEMPLATES.find((d) => d.key === key)!;
   return locale === "bn" ? t.bodyBn : t.bodyEn;
@@ -527,4 +527,40 @@ export async function bankChangedSms(sdb: SchoolDb, school: SmsSchool, staffId: 
   const account = st.bankAccountLast4 ? `••••${st.bankAccountLast4}` : p.locale === "bn" ? "মুছে ফেলা হয়েছে" : "removed";
   const body = tidySms(fillTemplate(p.body, { staff_name: staffName(st, p.locale), account, school_name: nameIn(school, p.locale) }).text);
   return send(sdb, school.id, "STAFF", to.map((x) => ({ to: x, body, refKey: `bank:${staffId}:${stamp}:${x}` })), count - phones.length + (own ? 0 : 1), null);
+}
+
+/**
+ * T23.6 time attendance: the child reached school / left, from the machines' punches. The caller
+ * (the scheduler's job) checks the school's switch (TimeAttendanceSetting.smsArrival /
+ * smsDeparture) and passes today's first / last punch per enrollment; each goes once a day
+ * (refKey), at once, with the school's template and credits as always. A demo school sends none
+ * (the queue refuses).
+ */
+export async function punchSms(sdb: SchoolDb, school: SmsSchool, kind: "ARRIVED" | "DEPARTED", ymd: string, list: readonly { enrollmentId: number; at: Date }[]): Promise<AutoSms> {
+  if (!list.length) return { status: "nothing" };
+  const keyOf = kind === "ARRIVED" ? arrivedKey : departedKey;
+  // the ones already queued or sent aren't looked up again (send() checks too)
+  const had = new Set((await sdb.smsMessage.findMany({ where: { refKey: { in: list.map((x) => keyOf(x.enrollmentId, ymd)) }, status: { not: "CANCELLED" } }, select: { refKey: true } })).map((h) => h.refKey));
+  const due = list.filter((x) => !had.has(keyOf(x.enrollmentId, ymd)));
+  if (!due.length) return { status: "nothing" };
+  const setting = await sdb.schoolSetting.findFirst({ select: { defaultLocale: true } });
+  const locale = smsLocale(setting?.defaultLocale);
+  const body = await templateBody(sdb, kind, locale);
+  const rows = await sdb.enrollment.findMany({
+    where: { id: { in: due.map((x) => x.enrollmentId) } },
+    select: { id: true, class: { select: { nameBn: true, nameEn: true } }, section: { select: { name: true } }, student: { select: studentSelect } },
+  });
+  const atOf = new Map(due.map((x) => [x.enrollmentId, x.at]));
+  let noPhone = 0;
+  const items: SmsItem[] = [];
+  for (const e of rows) {
+    const to = guardianPhone(e.student);
+    if (!to || e.student.status !== "ACTIVE") {
+      noPhone += to ? 0 : 1;
+      continue;
+    }
+    const vars = { student_name: nameIn(e.student, locale), class: smsClass(nameIn(e.class, locale), e.section.name), time: smsTime(atOf.get(e.id)!, locale), date: smsDate(ymd, locale), school_name: nameIn(school, locale) };
+    items.push({ to, body: fillTemplate(body, vars).text, refKey: keyOf(e.id, ymd) });
+  }
+  return send(sdb, school.id, "ATTENDANCE", items, noPhone, null);
 }

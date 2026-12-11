@@ -60,3 +60,12 @@ describe("marks request SMS (T4.19)", () => {
     expect(tidySms("was declined.  - Demo School")).toBe("was declined. - Demo School");
   });
 });
+
+describe("smsTime (T23.6)", () => {
+  it("the Dhaka time alone, Bangla digits and the part of the day", async () => {
+    const { smsTime } = await import("./auto-text");
+    expect(smsTime(new Date("2026-11-12T08:05:00+06:00"), "bn")).toBe("সকাল ৮:০৫");
+    expect(smsTime(new Date("2026-11-12T14:00:00+06:00"), "bn")).toBe("দুপুর ২:০০");
+    expect(smsTime(new Date("2026-11-12T16:30:00+06:00"), "en")).toBe("4:30 pm");
+  });
+});

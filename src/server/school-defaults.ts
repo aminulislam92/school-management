@@ -162,6 +162,16 @@ export const DEFAULT_SMS_TEMPLATES = [
     bodyEn: "The salary bank account of {staff_name} was changed ({account}). If you didn't know, tell the office now. - {school_name}",
   },
   {
+    key: "ARRIVED",
+    bodyBn: "{student_name} ({class}) আজ {time}-এ স্কুলে পৌঁছেছে। - {school_name}",
+    bodyEn: "{student_name} ({class}) reached school today at {time}. - {school_name}",
+  },
+  {
+    key: "DEPARTED",
+    bodyBn: "{student_name} ({class}) আজ {time}-এ স্কুল থেকে বের হয়েছে। - {school_name}",
+    bodyEn: "{student_name} ({class}) left school today at {time}. - {school_name}",
+  },
+  {
     key: "OTP",
     bodyBn: "আপনার লগইন কোড {code}। {minutes} মিনিট বৈধ। কাউকে জানাবেন না।",
     bodyEn: "Your login code is {code}. Valid for {minutes} minutes. Do not share it.",
