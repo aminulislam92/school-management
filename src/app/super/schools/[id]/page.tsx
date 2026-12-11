@@ -29,6 +29,10 @@ import { SubscriptionForm } from "./subscription-form";
 import { SchoolStatusBadge } from "../school-status-badge";
 import { StatusForm } from "./status-form";
 import { DemoForm } from "./demo-form";
+import { DemoFillPanel } from "./demo-fill-panel";
+import { lastDemoRuns } from "@/server/super/demo-fill";
+import { fillDemoAction } from "@/server/super/demo-fill-actions";
+import { DEMO_STEPS } from "@/server/demo/demo-steps";
 import { demoBlockers } from "@/server/super/demo-school";
 import { EnterSchoolButton } from "./enter-school-button";
 import { recentImpersonations } from "@/server/super/impersonate";
@@ -330,6 +334,12 @@ async function SchoolDetail({ params }: { params: Params }) {
             </CardContent>
           </Card>
 
+          {school.isDemo && (
+            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <DemoFill schoolId={school.id} />
+            </Suspense>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>{t("changeStatus")}</CardTitle>
@@ -371,6 +381,29 @@ async function SchoolDetail({ params }: { params: Params }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** T22.3: fill a demo school, one demo at a time, with when each last ran. */
+async function DemoFill({ schoolId }: { schoolId: number }) {
+  const t = await getTranslations("demoFill");
+  const format = await getFormatter();
+  const runs = await lastDemoRuns(schoolId);
+  const line = (s: Record<string, unknown>) => Object.entries(s).map(([k, v]) => `${k}: ${String(v)}`).join(", ");
+  const rows = DEMO_STEPS.map((step) => {
+    const r = runs[step];
+    return { step, last: r ? { at: format.dateTime(r.at, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }), summary: r.summary ? line(r.summary) : null, error: r.error } : null };
+  });
+  return (
+    <Card id="demo-fill-card">
+      <CardHeader>
+        <CardTitle>{t("title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("intro")}</p>
+      </CardHeader>
+      <CardContent>
+        <DemoFillPanel action={fillDemoAction.bind(null, schoolId)} rows={rows} />
+      </CardContent>
+    </Card>
   );
 }
 
