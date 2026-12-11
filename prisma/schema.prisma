@@ -345,6 +345,7 @@ model School {
   website                SchoolWebsite?
   sitePopups             SitePopup[]
   demoSchedule           DemoSchedule?
+  timeAttendanceSetting  TimeAttendanceSetting?
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
@@ -1400,6 +1401,7 @@ model Staff {
   // the school's website (T6.8): teacher or other staff, shown at all, with the photo, with the
   // phone number (both off until the school ticks them: a photo and a number are personal), the order
   category      StaffCategory @default(TEACHER)
+  dutyShift     Shift         @default(MORNING) // T23.1: which duty hours (time attendance) apply
   onWebsite     Boolean   @default(true)
   sitePhoto     Boolean   @default(false)
   sitePhone     Boolean   @default(false)
@@ -3575,4 +3577,34 @@ model DemoSchedule {
   school School @relation(fields: [schoolId], references: [id])
 
   @@index([isOn, nextRunAt])
+}
+
+// T23.1: the time-attendance module's rules for one school (ZKTeco machines; module
+// `timeAttendance`). Times are Dhaka time "HH:MM". Staff work the duty hours of their shift
+// (Staff.dutyShift); students are late after their section's shift's time. `staffMethods` /
+// `studentMethods`: how each may punch (FINGER, FACE, CARD, PALM, PASSWORD; null = the defaults in
+// src/server/time-attendance/ta-rules.ts). A punch at least `exitAfterMinutes` after the first one
+// is the way out. `lateToAbsent`: so many late days in a month count as one day absent (0 = off).
+model TimeAttendanceSetting {
+  id                  Int      @id @default(autoincrement())
+  schoolId            Int      @unique
+  morningStart        String   @default("08:00") @db.VarChar(5)
+  morningEnd          String   @default("13:00") @db.VarChar(5)
+  dayStart            String   @default("12:30") @db.VarChar(5)
+  dayEnd              String   @default("17:30") @db.VarChar(5)
+  graceMinutes        Int      @default(10)
+  halfDayAfterMinutes Int      @default(0) // late by more than this = half a day; 0 = never
+  earlyLeaveMinutes   Int      @default(0) // leaving more than this before the end = early; 0 = any time before
+  lateToAbsent        Int      @default(0)
+  exitAfterMinutes    Int      @default(30)
+  studentMorningLate  String   @default("08:15") @db.VarChar(5)
+  studentDayLate      String   @default("12:45") @db.VarChar(5)
+  staffMethods        Json?
+  studentMethods      Json?
+  smsArrival          Boolean  @default(false)
+  smsDeparture        Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
 }

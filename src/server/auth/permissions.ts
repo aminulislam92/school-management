@@ -80,6 +80,7 @@ export const PERMISSIONS = {
 
   // T17 transport: vehicles, routes and stops, who rides (the transport fee itself is fee.setup)
   "transport.manage": ["ADMIN", "OFFICE_STAFF"],
+  "timeAttendance.setup": ["ADMIN"], // T23.1: duty hours, late rules, ways to punch, machines
 
   // Communication
   "notice.manage": ["ADMIN"],

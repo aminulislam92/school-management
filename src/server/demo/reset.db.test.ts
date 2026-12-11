@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { CHILD_MODELS, SCHOOL_MODELS, scopeWhere, type ModelName } from "@/server/db/tenant-scope";
 import { getFileStore } from "@/server/storage";
-import { RESET_KEEP } from "./reset-plan";
+import { relations, RESET_KEEP } from "./reset-plan";
 import { resetDemoSchool, wipeDemoSchool } from "./reset";
 
 const run = Date.now().toString(36);
@@ -58,17 +58,17 @@ afterAll(async () => {
   // clean up both through the wipe itself, then the kept tables (in passes, children first)
   await db.school.updateMany({ where: { id: { in: [D, N] } }, data: { isDemo: true } });
   for (const s of [D, N]) await wipeDemoSchool(s);
-  let left = [...RESET_KEEP, "User" as ModelName, "AuditLog" as ModelName, "StoredFile" as ModelName];
-  for (let pass = 0; pass < 6 && left.length; pass++) {
-    const next: ModelName[] = [];
-    for (const m of left) {
-      try {
-        for (const s of [D, N]) await of(m).deleteMany({ where: scopeWhere(m, s) });
-      } catch {
-        next.push(m);
-      }
+  // the kept tables, each before the tables it points at (as the wipe orders its own)
+  const kept = new Set<ModelName>([...RESET_KEEP, "AuditLog", "StoredFile", "User"]);
+  const rels = relations().filter((r) => r.from !== r.to && kept.has(r.from) && kept.has(r.to));
+  const left = new Set(kept);
+  while (left.size) {
+    const next = [...left].filter((m) => !rels.some((r) => r.to === m && left.has(r.from)));
+    if (!next.length) throw new Error(`cleanup: ${[...left].join(", ")}`);
+    for (const m of next) {
+      for (const s of [D, N]) await of(m).deleteMany({ where: scopeWhere(m, s) });
+      left.delete(m);
     }
-    left = next;
   }
   await db.school.deleteMany({ where: { id: { in: [D, N] } } });
   vi.unstubAllEnvs();

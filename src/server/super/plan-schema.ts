@@ -16,6 +16,7 @@ export const PLAN_FEATURES = [
   "lessonplan", // class plans and homework (T15)
   "library", // books, library cards, lending (T16)
   "transport", // school vehicles, routes, who rides (T17)
+  "timeAttendance", // ZKTeco machines, in/out times, late rules (T23)
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
