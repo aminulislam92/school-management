@@ -17,7 +17,7 @@ export const RESET_KEEP: readonly ModelName[] = [
   "AcademicSession", "SchoolClass", "Group", "Section", "Subject", "ClassSubject", "ElectiveRule",
   "Staff", "StaffEducation", "StaffTraining", "StaffExperience", "StaffDocument",
   "ClassTeacherAssignment", "TeacherSubjectAssignment", "RoutinePeriod",
-  "FeeType", "FeeStructure", "LateFeeRule", "BoardFeeRule", "GradeScale", "GradeScaleItem", "LeaveType", "DemoSchedule",
+  "FeeType", "FeeStructure", "LateFeeRule", "BoardFeeRule", "GradeScale", "GradeScaleItem", "LeaveType", "DemoSchedule", "TimeAttendanceSetting",
 ];
 
 export const RESET_SPECIAL: readonly ModelName[] = ["User", "UserRole", "AuditLog", "StoredFile"];

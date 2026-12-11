@@ -115,7 +115,8 @@
       "lessonPlans": "Lesson plans",
       "homework": "Homework",
       "library": "Library",
-      "transport": "Transport"
+      "transport": "Transport",
+      "timeAttendance": "Time attendance"
     },
     "upgradeBadge": "Upgrade"
   },
@@ -261,7 +262,8 @@
       "admission": "Online admission",
       "lessonplan": "Class plans and homework",
       "library": "Library",
-      "transport": "Transport"
+      "transport": "Transport",
+      "timeAttendance": "Time attendance (ZKTeco machines)"
     },
     "storageHint": "1 GB = 1024 MB (e.g. Basic 500, Standard 2048, Premium 10240). Leave empty for no limit. Files in the trash count too.",
     "noLimit": "No limit"
@@ -4325,7 +4327,9 @@
       "OtherIncome": "Other income",
       "FinanceGrant": "Grant",
       "FinanceBudget": "Budget",
-      "Demo": "Demo"
+      "Demo": "Demo",
+      "TimeAttendanceSetting": "Time attendance rules",
+      "StaffShift": "Staff shifts"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4630,7 +4634,8 @@
       "portal": "Parents' and students' own login: attendance, results, fees and notices on the phone.",
       "routine": "Class routines (stops a teacher being booked twice), the routine in the portal.",
       "certificates": "ID cards for students, teachers and staff; transfer, testimonial and studying certificates — with a register and a QR check.",
-      "admission": "Admission notices on the website, online applications, the application fee, lottery or test results."
+      "admission": "Admission notices on the website, online applications, the application fee, lottery or test results.",
+      "timeAttendance": "Punches on ZKTeco machines by fingerprint, face or card: when staff and students come and go, late rules, \"arrived / left\" SMS to guardians."
     },
     "yourPlan": "Your plan: {plan}. It has:",
     "noPlan": "The school has no current plan.",
@@ -4654,7 +4659,8 @@
       "admission": "Online admission",
       "lessonplan": "Class plans and homework",
       "library": "Library",
-      "transport": "Transport (school bus)"
+      "transport": "Transport (school bus)",
+      "timeAttendance": "Time attendance (ZKTeco machines)"
     },
     "portalOffTitle": "The portal isn't on",
     "portalOffText": "{school}'s plan has no parent and student portal. Please contact the school for news.",
@@ -10073,6 +10079,69 @@
       "weekday": "Choose a day.",
       "steps": "Choose at least one step.",
       "notDemo": "This isn't a demo school."
+    }
+  },
+  "timeAttendance": {
+    "title": "Time attendance: rules",
+    "hint": "Attendance fills itself in from the ZKTeco machines' punches. Set the duty hours, the late rules, how each may punch, and the guardians' SMS here. Bangladesh (Dhaka) time.",
+    "sections": {
+      "staff": "Teachers and staff",
+      "students": "Students",
+      "punches": "Punches"
+    },
+    "shiftNames": {
+      "MORNING": "Morning shift",
+      "DAY": "Day shift"
+    },
+    "fields": {
+      "morningStart": "Duty starts",
+      "morningEnd": "Duty ends",
+      "dayStart": "Duty starts",
+      "dayEnd": "Duty ends",
+      "graceMinutes": "Grace (minutes)",
+      "halfDayAfterMinutes": "Half a day: late by more than (minutes)",
+      "earlyLeaveMinutes": "Left early: more than this before the end (minutes)",
+      "lateToAbsent": "Late days that count as 1 absent",
+      "exitAfterMinutes": "A punch counts as leaving after (minutes)",
+      "studentMorningLate": "Morning shift: late after",
+      "studentDayLate": "Day shift: late after",
+      "staffMethods": "Teachers and staff may punch with",
+      "studentMethods": "Students may punch with",
+      "smsArrival": "SMS to the guardian: arrived at school",
+      "smsDeparture": "SMS to the guardian: left school"
+    },
+    "help": {
+      "graceMinutes": "Lateness up to this many minutes after the start isn't counted.",
+      "halfDayAfterMinutes": "0 = never half a day.",
+      "earlyLeaveMinutes": "0 = leaving any time before the end is \"left early\".",
+      "lateToAbsent": "This many late days in a month count as one day absent. 0 = rule off.",
+      "exitAfterMinutes": "A punch at least this long after the day's first one is the way out (the guardian's \"left\" SMS too). Punching again before that doesn't count.",
+      "smsArrival": "Once, at the day's first punch. Each SMS uses credits; with no credits no SMS goes, the attendance still counts.",
+      "smsDeparture": "Once a day, at the way out. Each SMS uses credits."
+    },
+    "methods": {
+      "FINGER": "Fingerprint",
+      "FACE": "Face",
+      "CARD": "Card",
+      "PALM": "Palm",
+      "PASSWORD": "Password"
+    },
+    "save": "Save the rules",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "fix": "Fix the boxes marked in red.",
+    "errors": {
+      "time": "Enter a valid time (like 08:00).",
+      "range": "Enter a whole number within the limits.",
+      "endBeforeStart": "The end must be after the start.",
+      "methods": "Choose at least one way."
+    },
+    "shifts": {
+      "title": "Who works which shift",
+      "hint": "Each staff member's duty hours come from their shift. A student's shift comes from their section.",
+      "none": "No active teachers or staff yet.",
+      "save": "Save the shifts",
+      "saved": "{n, plural, one {# shift} other {# shifts}} changed."
     }
   }
 }

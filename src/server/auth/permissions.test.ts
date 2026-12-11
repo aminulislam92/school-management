@@ -32,6 +32,7 @@ const EXPECTED: Record<string, Role[]> = {
   "library.manage": ["ADMIN", "LIBRARIAN"],
   "library.settings": ["ADMIN"],
   "transport.manage": ["ADMIN", "OFFICE_STAFF"],
+  "timeAttendance.setup": ["ADMIN"],
   "result.process": ["ADMIN"],
   "result.review": ["ADMIN", "CLASS_TEACHER"],
   "result.publish": ["ADMIN"],
