@@ -20,6 +20,7 @@ import { fillResultsDemo } from "./results-fill";
 import { fillStaffDemo } from "./staff-demo";
 import { fillStudentsDemo } from "./students-demo";
 import { fillTransportDemo } from "./transport-demo";
+import { ensureDemoLogins } from "./demo-logins";
 import { summary, type DemoStep, type DemoSummary } from "./demo-steps";
 
 export { DEMO_STEPS, isDemoStep, type DemoStep, type DemoSummary } from "./demo-steps";
@@ -29,6 +30,7 @@ export type DemoContext = { schoolId: number; adminId: number; now: Date };
 const RUN: Record<DemoStep, (c: DemoContext) => Promise<unknown>> = {
   students: (c) => fillStudentsDemo(c.schoolId, c.adminId),
   staff: (c) => fillStaffDemo(db, c.schoolId, { today: toDhakaYmd(c.now) }),
+  logins: (c) => ensureDemoLogins(c.schoolId),
   // every section's marks entered (none left for the Excel upload, as the command does)
   results: async (c) => {
     const r = await fillResultsDemo(forSchool(c.schoolId), c.schoolId, { id: c.adminId, roles: ["ADMIN"] }, { excelSections: 0 });

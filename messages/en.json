@@ -9943,6 +9943,10 @@
         "name": "Teachers and staff",
         "needs": "Made-up teachers and staff if there are few, and everyone's empty profile (PDS) filled."
       },
+      "logins": {
+        "name": "Demo logins",
+        "needs": "Admin, teacher, accountant, guardian, student: one password, shown on the login page. Students and staff first. Run again: the passwords are put back."
+      },
       "results": {
         "name": "Exams and marks",
         "needs": "Half-yearly and annual exams, rules and every section's marks. Needs students and subjects. Run again: the marks are replaced."
@@ -9987,6 +9991,18 @@
         "name": "Notifications",
         "needs": "A few on the bell, in the portal too. Run last."
       }
+    }
+  },
+  "demoLogins": {
+    "title": "Demo logins",
+    "hint": "The password for all of them: {password}. \"Use\" puts one into the form above.",
+    "use": "Use",
+    "roles": {
+      "ADMIN": "Admin",
+      "TEACHER": "Teacher",
+      "ACCOUNTANT": "Accountant",
+      "GUARDIAN": "Guardian",
+      "STUDENT": "Student"
     }
   }
 }

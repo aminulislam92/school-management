@@ -336,6 +336,8 @@ model School {
   status       SchoolStatus @default(ACTIVE)
   /// T22.1: a demo school (super admin): the demo tools may fill it on the live server; real SMS, e-mail and online payments stay off
   isDemo       Boolean      @default(false)
+  /// T22.4: the demo school's shared logins shown on its login page — [{ role, identifier }], never a password
+  demoLogins   Json?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
