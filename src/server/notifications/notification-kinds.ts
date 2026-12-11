@@ -40,6 +40,10 @@ export const NOTIFICATION_KINDS = {
   "storage.alert": "school",
   "expense.pending": "work", // T21.4: an expense waits for approval
   "expense.decided": "own", // T21.4: your expense was approved / refused
+  // T23.8 time attendance, to the admins
+  "ta.staffMissing": "work", // staff of a shift not in 30 minutes after it started
+  "ta.deviceOffline": "work", // a machine went silent during the school's day
+  "ta.lateSummary": "work", // last month's late days, on the 1st–3rd
   "budget.alert": "work", // T21.5: an expense head reached 90% / passed its year's budget // T18.2: files reached 80% / 100% of the plan's storage
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
