@@ -4330,7 +4330,9 @@
       "Demo": "Demo",
       "TimeAttendanceSetting": "Time attendance rules",
       "StaffShift": "Staff shifts",
-      "AttendanceDevice": "Attendance machine"
+      "AttendanceDevice": "Attendance machine",
+      "AttendanceIdentity": "Machine PIN and card",
+      "BiometricTemplate": "Biometric templates (count only)"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -10109,7 +10111,8 @@
       "staffMethods": "Teachers and staff may punch with",
       "studentMethods": "Students may punch with",
       "smsArrival": "SMS to the guardian: arrived at school",
-      "smsDeparture": "SMS to the guardian: left school"
+      "smsDeparture": "SMS to the guardian: left school",
+      "bioSync": "Fingers, faces and palms on every machine"
     },
     "help": {
       "graceMinutes": "Lateness up to this many minutes after the start isn't counted.",
@@ -10118,7 +10121,8 @@
       "lateToAbsent": "This many late days in a month count as one day absent. 0 = rule off.",
       "exitAfterMinutes": "A punch at least this long after the day's first one is the way out (the guardian's \"left\" SMS too). Punching again before that doesn't count.",
       "smsArrival": "Once, at the day's first punch. Each SMS uses credits; with no credits no SMS goes, the attendance still counts.",
-      "smsDeparture": "Once a day, at the way out. Each SMS uses credits."
+      "smsDeparture": "Once a day, at the way out. Each SMS uses credits.",
+      "bioSync": "Enrolled on one machine, it goes to the school's other machines. For that the templates are kept sealed on the server — never shown, downloaded or logged, sent only to this school's machines, deleted when the person leaves. Turning this off deletes every kept template at once (what the machines have stays on them)."
     },
     "methods": {
       "FINGER": "Fingerprint",
@@ -10147,7 +10151,8 @@
     "tabs": {
       "label": "Time attendance",
       "devices": "Machines",
-      "settings": "Rules"
+      "settings": "Rules",
+      "people": "People"
     },
     "devices": {
       "title": "ZKTeco machines",
@@ -10190,7 +10195,70 @@
       "setup2": "Enable Domain Name: on; Server Address: {host}",
       "setup3": "Server Port: 80; HTTPS and Proxy: off.",
       "setup4": "Save, and switch the machine off and on once. Within a minute it shows \"Online\" here.",
-      "setupNote": "Menu names differ a little between models. Our server sets the machine to Bangladesh time itself."
-    }
+      "setupNote": "Menu names differ a little between models. Our server sets the machine to Bangladesh time itself.",
+      "sent": "Sent by us: {n, plural, one {# person} other {# people}}",
+      "waiting": "{n, plural, one {# job} other {# jobs}} waiting for the machine",
+      "syncNow": "Send now",
+      "resend": "Send everything again",
+      "resendHint": "A machine emptied or replaced: everyone's name, PIN and card goes again (fingers and faces stay on the machine)."
+    },
+    "people": {
+      "title": "Who is on the machines",
+      "hint": "Every student and staff member gets a machine number (PIN) by itself, and name, PIN and card reach each machine (by its \"for whom\") by themselves. A finger, face or palm is enrolled once on a machine: look the PIN up there. A card tapped on a machine comes here too.",
+      "who": {
+        "students": "Students",
+        "staff": "Teachers and staff"
+      },
+      "class": "Class",
+      "section": "Section",
+      "allClasses": "All classes",
+      "allSections": "All sections",
+      "pendingOnly": "Not enrolled yet only (no finger, face, palm or card)",
+      "show": "Show",
+      "count": "{n, plural, one {# person} other {# people}}",
+      "none": "Nobody.",
+      "cols": {
+        "name": "Name",
+        "class": "Class · section",
+        "post": "Post",
+        "roll": "Roll",
+        "card": "Card"
+      },
+      "methods": {
+        "finger": "Finger",
+        "face": "Face",
+        "palm": "Palm"
+      },
+      "saveCard": "Save",
+      "excelHint": "Write card numbers in the \"Card\" column and upload the file on the \"Who is on the machines\" page. Don't change the PINs.",
+      "importTitle": "Card numbers at once",
+      "importHint": "Download the Excel above and fill in the \"Card\" column (or a CSV with PIN and Card columns), then upload it here. Saved only when every line is right; an empty card = no card.",
+      "import": "Upload",
+      "importing": "Uploading…",
+      "imported": "{n, plural, one {# card} other {# cards}} changed. They reach the machines within minutes.",
+      "lineError": "Line {line}: {why}",
+      "lineWhy": {
+        "pin": "not a PIN",
+        "card": "a card number is digits only (3–20)",
+        "twice": "this card twice in the list",
+        "unknownPin": "this PIN is nobody's in this school",
+        "taken": "this card is someone else's"
+      },
+      "unmatchedTitle": "Punches of unknown PINs",
+      "unmatchedHint": "These PINs are nobody's in this school — someone added on the machine by hand? They don't count as attendance.",
+      "unmatchedLine": "{n, plural, one {# punch} other {# punches}}, last {at}",
+      "errors": {
+        "card": "A card number is digits only (3–20).",
+        "taken": "This card is someone else's.",
+        "notFound": "Not found.",
+        "noFile": "Choose a file.",
+        "tooBig": "The file is too big (2 MB at most).",
+        "notReadable": "The file can't be read. Give an Excel (.xlsx) or a UTF-8 CSV.",
+        "columns": "No \"PIN\" and \"Card\" columns found.",
+        "empty": "The file has no lines.",
+        "lines": "Some lines aren't right; nothing was saved:"
+      }
+    },
+    "templatesKept": "Kept sealed now: {n, plural, one {# template} other {# templates}}."
   }
 }

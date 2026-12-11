@@ -349,6 +349,10 @@ model School {
   attendanceDevices      AttendanceDevice[]
   attendancePunches      AttendancePunch[]
   deviceCommands         DeviceCommand[]
+  deviceTemplates        DeviceTemplate[]
+  attendanceIdentities   AttendanceIdentity[]
+  deviceUsers            DeviceUser[]
+  biometricTemplates     BiometricTemplate[]
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
@@ -1237,6 +1241,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  attendanceIdentity AttendanceIdentity? // T23.3: the machine PIN and card
   bookLoans         BookLoan[] // T16.5
   libraryCards      LibraryCard[] // T16.2
   certificates     Certificate[]
@@ -1405,6 +1410,7 @@ model Staff {
   // phone number (both off until the school ticks them: a photo and a number are personal), the order
   category      StaffCategory @default(TEACHER)
   dutyShift     Shift         @default(MORNING) // T23.1: which duty hours (time attendance) apply
+  attendanceIdentity AttendanceIdentity? // T23.3: the machine PIN and card
   onWebsite     Boolean   @default(true)
   sitePhoto     Boolean   @default(false)
   sitePhone     Boolean   @default(false)
@@ -3606,6 +3612,7 @@ model TimeAttendanceSetting {
   studentMethods      Json?
   smsArrival          Boolean  @default(false)
   smsDeparture        Boolean  @default(false)
+  bioSync             Boolean  @default(true) // T23.4: fingers/faces enrolled on one machine go to the others (kept sealed); off = none kept
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
@@ -3644,6 +3651,8 @@ model AttendanceDevice {
   school   School            @relation(fields: [schoolId], references: [id])
   punches  AttendancePunch[]
   commands DeviceCommand[]
+  users    DeviceUser[]
+  sentTemplates DeviceTemplate[]
 
   @@index([schoolId])
 }
@@ -3686,4 +3695,89 @@ model DeviceCommand {
   device AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
   @@index([deviceId, doneAt, sentAt])
+}
+
+// T23.3: who is who on the machines: each staff member and student gets a number of their own
+// (PIN, staff from 10001, students from 200001 — never used again in the school), and maybe a card
+// number (unique in the school). What they enrolled on a machine (finger, face, palm) comes from
+// the machines. A punch's PIN is matched to its person here.
+model AttendanceIdentity {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  pin       Int
+  staffId   Int?     @unique
+  studentId Int?     @unique
+  cardNo    String?  @db.VarChar(20)
+  hasFinger Boolean  @default(false)
+  hasFace   Boolean  @default(false)
+  hasPalm   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school    School              @relation(fields: [schoolId], references: [id])
+  staff     Staff?              @relation(fields: [staffId], references: [id])
+  student   Student?            @relation(fields: [studentId], references: [id])
+  templates BiometricTemplate[]
+
+  @@unique([schoolId, pin])
+  @@unique([schoolId, cardNo])
+}
+
+// T23.3: what we have sent to each machine (name and card per PIN), so only changes go out.
+// "Send everything again" empties a machine's list.
+model DeviceUser {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  deviceId  Int
+  pin       Int
+  name      String   @db.VarChar(24)
+  cardNo    String?  @db.VarChar(20)
+  updatedAt DateTime @updatedAt
+
+  school School           @relation(fields: [schoolId], references: [id])
+  device AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, pin])
+}
+
+// T23.4: a finger, face or palm enrolled on one machine, so the school's other machines get it
+// too. The template itself is sealed (secret-box) and is never shown, downloaded, exported or
+// logged; it goes only to the same school's machines. `kind` is how the machine sent it (FP,
+// FACE, BIODATA) and `fields` the rest of its line as sent (versions included) so it goes out
+// exactly as it came. Gone when the person leaves, or when the school turns the sync off.
+model BiometricTemplate {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  identityId     Int
+  kind           String   @db.VarChar(10) // FP, FACE, BIODATA
+  slotKey        String   @db.VarChar(40) // which finger / face of the person
+  what           String   @db.VarChar(10) // finger, face, palm
+  fields         Json // the line's other fields in order: [[key, value], …]
+  sealed         String   @db.MediumText
+  hash           String   @db.Char(64)
+  sourceDeviceId Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school   School             @relation(fields: [schoolId], references: [id])
+  identity AttendanceIdentity @relation(fields: [identityId], references: [id], onDelete: Cascade)
+  sentTo   DeviceTemplate[]
+
+  @@unique([identityId, kind, slotKey])
+}
+
+// T23.4: which template (by its hash) a machine has, so only new or changed ones go.
+model DeviceTemplate {
+  id         Int      @id @default(autoincrement())
+  schoolId   Int
+  deviceId   Int
+  templateId Int
+  hash       String   @db.Char(64)
+  updatedAt  DateTime @updatedAt
+
+  school   School            @relation(fields: [schoolId], references: [id])
+  device   AttendanceDevice  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  template BiometricTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, templateId])
 }

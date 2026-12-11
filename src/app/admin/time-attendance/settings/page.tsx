@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { staffShifts, taSettings } from "@/server/time-attendance/ta-settings";
+import { templateCount } from "@/server/time-attendance/bio-sync";
 import { TaSettingsForm } from "./ta-settings-form";
 import { StaffShiftsForm } from "./staff-shifts-form";
 
@@ -31,10 +32,10 @@ async function Settings() {
   const t = await getTranslations("timeAttendance");
   const bn = (await getLocale()) === "bn";
   const { sdb } = await getSchoolDb();
-  const [settings, staff] = await Promise.all([taSettings(sdb), staffShifts(sdb)]);
+  const [settings, staff, templates] = await Promise.all([taSettings(sdb), staffShifts(sdb), templateCount(sdb)]);
   return (
     <div className="max-w-3xl space-y-6">
-      <TaSettingsForm saved={settings} />
+      <TaSettingsForm saved={settings} templates={templates} />
       <Card id="staff-shifts">
         <CardHeader>
           <CardTitle>{t("shifts.title")}</CardTitle>

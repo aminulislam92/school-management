@@ -16,6 +16,7 @@ export const JOBS = [
   { path: "/api/cron/gateway-health", every: 5 },
   { path: "/api/cron/payment-reconcile", every: 15 }, // Sonali Payment Gateway tries whose payer never came back
   { path: "/api/cron/demo-reset", every: 5 }, // demo schools whose automatic reset is due (T22.6; only demo schools)
+  { path: "/api/cron/ta-sync", every: 5 }, // ZKTeco machines up to date with students and staff (T23.3)
   { path: "/api/cron/subscriptions", at: [0, 15] }, // daily
   { path: "/api/cron/late-fees", at: [0, 30] },
   { path: "/api/cron/admission-reminders", at: [10, 0] }, // the chosen's last day to get admitted (T10.2): a daytime SMS

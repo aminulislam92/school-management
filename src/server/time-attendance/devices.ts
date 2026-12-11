@@ -30,8 +30,8 @@ export function parseDeviceForm(v: DeviceValues): { ok: true; data: DeviceInput 
 }
 
 export async function listDevices(sdb: SchoolDb, now = new Date()) {
-  const rows = await sdb.attendanceDevice.findMany({ orderBy: [{ isActive: "desc" }, { name: "asc" }], select: { id: true, serial: true, name: true, audience: true, isActive: true, lastSeenAt: true, lastIp: true, info: true, userCount: true, fpCount: true, faceCount: true } });
-  return rows.map((r) => ({ ...r, online: !!r.lastSeenAt && now.getTime() - r.lastSeenAt.getTime() < ONLINE_MS }));
+  const rows = await sdb.attendanceDevice.findMany({ orderBy: [{ isActive: "desc" }, { name: "asc" }], select: { id: true, serial: true, name: true, audience: true, isActive: true, lastSeenAt: true, lastIp: true, info: true, userCount: true, fpCount: true, faceCount: true, _count: { select: { users: true, commands: { where: { doneAt: null } } } } } });
+  return rows.map(({ _count, ...r }) => ({ ...r, sent: _count.users, waiting: _count.commands, online: !!r.lastSeenAt && now.getTime() - r.lastSeenAt.getTime() < ONLINE_MS }));
 }
 
 export type SaveDeviceResult = { ok: true; id: number } | { ok: false; errors: Record<string, string> };
