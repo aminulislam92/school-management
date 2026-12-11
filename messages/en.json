@@ -4324,7 +4324,8 @@
       "AccountTransfer": "Account transfer",
       "OtherIncome": "Other income",
       "FinanceGrant": "Grant",
-      "FinanceBudget": "Budget"
+      "FinanceBudget": "Budget",
+      "Demo": "Demo"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4381,7 +4382,8 @@
       "PURGE": "Delete for good",
       "APPROVE": "Approve",
       "REJECT": "Refuse",
-      "DEMO": "Demo school on/off"
+      "DEMO": "Demo school on/off",
+      "DEMO_FILL": "Demo data filled"
     }
   },
   "reportsHub": {
@@ -9916,5 +9918,75 @@
     },
     "banner": "This is a demo school: all data is made up. No SMS, e-mail or money really goes out from here, and everything goes back each night.",
     "smsNotSent": "Demo school: not sent"
+  },
+  "demoFill": {
+    "title": "Demo data",
+    "intro": "Only in this demo school, as the school's first admin, through the real rules. Run them in order. Running one again usually adds nothing. Every run is in the school's audit log.",
+    "run": "Run",
+    "running": "Running… this can take up to a minute.",
+    "never": "Not run yet.",
+    "lastRun": "Last run {at}: {what}",
+    "lastFailed": "Last time ({at}) it failed: {error}",
+    "done": "Done: {what}",
+    "errors": {
+      "notFound": "Not found.",
+      "notDemo": "This isn't a demo school.",
+      "noAdmin": "The school has no active admin.",
+      "failed": "Failed"
+    },
+    "steps": {
+      "students": {
+        "name": "Demo students",
+        "needs": "10 per section, through the real import. Set up sections and subjects first; does nothing if the school has students."
+      },
+      "staff": {
+        "name": "Teachers and staff",
+        "needs": "Made-up teachers and staff if there are few, and everyone's empty profile (PDS) filled."
+      },
+      "results": {
+        "name": "Exams and marks",
+        "needs": "Half-yearly and annual exams, rules and every section's marks. Needs students and subjects. Run again: the marks are replaced."
+      },
+      "exams": {
+        "name": "Exam dates and routine",
+        "needs": "Exam dates, the routine and seats. Run \"Exams and marks\" first."
+      },
+      "admission": {
+        "name": "Online admission",
+        "needs": "An open circular and applications (some paid, some refused). The admission module must be on."
+      },
+      "finance": {
+        "name": "Income, grants and expenses",
+        "needs": "A bank account, a grant, income, expenses, one waiting for approval, a budget."
+      },
+      "library": {
+        "name": "Library",
+        "needs": "Books, cards, six weeks of loans. Students first."
+      },
+      "transport": {
+        "name": "Transport",
+        "needs": "Vehicles, routes, stops, fees and riders. Students first."
+      },
+      "lessonPlans": {
+        "name": "Lesson plans and homework",
+        "needs": "This week's lesson plans and homework. Teachers and subjects first."
+      },
+      "certificates": {
+        "name": "Certificates",
+        "needs": "A few certificates and testimonials. Students first."
+      },
+      "files": {
+        "name": "Files",
+        "needs": "Student and staff photos, two unused files, one in the trash."
+      },
+      "popups": {
+        "name": "Website pop-ups",
+        "needs": "Admission, a health warning, a sports day."
+      },
+      "notifications": {
+        "name": "Notifications",
+        "needs": "A few on the bell, in the portal too. Run last."
+      }
+    }
   }
 }
