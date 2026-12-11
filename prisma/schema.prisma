@@ -346,6 +346,9 @@ model School {
   sitePopups             SitePopup[]
   demoSchedule           DemoSchedule?
   timeAttendanceSetting  TimeAttendanceSetting?
+  attendanceDevices      AttendanceDevice[]
+  attendancePunches      AttendancePunch[]
+  deviceCommands         DeviceCommand[]
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
@@ -3607,4 +3610,80 @@ model TimeAttendanceSetting {
   updatedAt           DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
+}
+
+// T23.2: a school's ZKTeco machines (ADMS / iClock push). A machine is known by its serial number
+// (one school's, platform-wide unique); only a registered, switched-on machine of a school with the
+// module is listened to. `audience`: whose names it gets (T23.3). The machine reports itself on
+// every call (lastSeenAt: online or not) and its counts; `attStamp` / `opStamp` tell it which of
+// its records we already have.
+enum DeviceAudience {
+  STAFF
+  STUDENTS
+  ALL
+}
+
+model AttendanceDevice {
+  id         Int            @id @default(autoincrement())
+  schoolId   Int
+  serial     String         @unique @db.VarChar(40)
+  name       String         @db.VarChar(60)
+  audience   DeviceAudience @default(ALL)
+  isActive   Boolean        @default(true)
+  lastSeenAt DateTime?
+  lastIp     String?        @db.VarChar(45)
+  info       String?        @db.VarChar(300) // firmware and counts as the machine sends them
+  userCount  Int?
+  fpCount    Int?
+  faceCount  Int?
+  attStamp   String         @default("0") @db.VarChar(20)
+  opStamp    String         @default("0") @db.VarChar(20)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  school   School            @relation(fields: [schoolId], references: [id])
+  punches  AttendancePunch[]
+  commands DeviceCommand[]
+
+  @@index([schoolId])
+}
+
+// T23.2: every punch a machine sent, as it sent it (who by the machine's PIN, when in Dhaka time,
+// how: `verify` the machine's number, `method` ours). The same record sent again is kept once.
+// Who it is and what the day comes to is worked out from these (T23.3, T23.5).
+model AttendancePunch {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  deviceId  Int
+  pin       String   @db.VarChar(20)
+  punchedAt DateTime
+  verify    Int
+  method    String?  @db.VarChar(10) // FINGER, FACE, CARD, PALM, PASSWORD; null = a number we don't know
+  state     Int      @default(0) // the machine's in/out key
+  createdAt DateTime @default(now())
+
+  school School           @relation(fields: [schoolId], references: [id])
+  device AttendanceDevice @relation(fields: [deviceId], references: [id])
+
+  @@unique([deviceId, pin, punchedAt])
+  @@index([schoolId, punchedAt])
+}
+
+// T23.2: what we ask a machine to do (names, cards, deleting — T23.3/T23.4), handed out when it
+// asks (getrequest) and done when it answers (devicecmd, Return=0 = done). Not answered within
+// 10 minutes: handed out again.
+model DeviceCommand {
+  id         Int       @id @default(autoincrement())
+  schoolId   Int
+  deviceId   Int
+  command    String    @db.Text
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+  doneAt     DateTime?
+  returnCode Int?
+
+  school School           @relation(fields: [schoolId], references: [id])
+  device AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, doneAt, sentAt])
 }

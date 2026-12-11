@@ -23,7 +23,7 @@ export const NAV: NavGroup[] = [
       { key: "homework", href: "/admin/homework", icon: "homework", permission: "lessonPlan.write", ready: true },
       { key: "library", href: "/admin/library", icon: "library", permission: "library.manage", ready: true },
       { key: "transport", href: "/admin/transport", icon: "transport", permission: "transport.manage", ready: true },
-      { key: "timeAttendance", href: "/admin/time-attendance/settings", also: ["/admin/time-attendance"], icon: "attendance", permission: "timeAttendance.setup", ready: true },
+      { key: "timeAttendance", href: "/admin/time-attendance/devices", also: ["/admin/time-attendance"], icon: "attendance", permission: "timeAttendance.setup", ready: true },
       { key: "notices", href: "/admin/notices", icon: "notices", permission: "notice.manage", ready: true },
       { key: "admission", href: "/admin/admission", icon: "admission", permission: "admission.manage", ready: true },
       { key: "sms", href: "/admin/sms/send", also: ["/admin/sms"], icon: "sms", permission: "sms.send", ready: true },
