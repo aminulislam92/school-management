@@ -8,7 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
-import { requirePermission } from "@/server/auth/dal";
+import { hasFeature, requirePermission } from "@/server/auth/dal";
+import { toDhakaYmd } from "@/lib/dates";
+import { hoursText } from "@/server/services/ta-month";
+import { myStaffMonth } from "@/server/time-attendance/reports";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { myChanges, ownStaff } from "@/server/staff/change-requests";
 import { askAddressAction, askContactAction, askRemoveRowAction, askRowAction, withdrawChangeAction } from "@/server/staff/change-request-actions";
 import { getProfile } from "@/server/staff/profile";
@@ -132,6 +136,50 @@ async function MyProfile() {
           </Card>
         );
       })}
+      {(await hasFeature(user, "timeAttendance")) && <MyMachineMonth staffId={p.id} />}
     </>
+  );
+}
+
+/** T23.7: the staff member's own days this month from the machines (only their own staff row). */
+async function MyMachineMonth({ staffId }: { staffId: number }) {
+  const t = await getTranslations("myProfile.machine");
+  const ts = await getTranslations("staffAttendance.status");
+  const format = await getFormatter();
+  const { sdb } = await getSchoolDb();
+  const m = await myStaffMonth(sdb, staffId, toDhakaYmd(new Date()).slice(0, 7));
+  if (!m.days.length) return null;
+  const time = (d: Date | null) => (d ? format.dateTime(d, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" }) : "—");
+  return (
+    <Card id="my-machine-month">
+      <CardHeader>
+        <CardTitle className="text-base">{t("title")}</CardTitle>
+        <CardDescription>{t("totals", { late: m.lateMinutes, early: m.earlyMinutes, worked: hoursText(m.workedMinutes), half: m.halfDays })}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("date")}</TableHead>
+              <TableHead>{t("in")}</TableHead>
+              <TableHead>{t("out")}</TableHead>
+              <TableHead>{t("late")}</TableHead>
+              <TableHead>{t("status")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {m.days.map((d) => (
+              <TableRow key={d.date}>
+                <TableCell>{format.dateTime(new Date(`${d.date}T00:00:00Z`), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}</TableCell>
+                <TableCell className="tabular-nums">{time(d.inAt)}</TableCell>
+                <TableCell className="tabular-nums">{time(d.outAt)}</TableCell>
+                <TableCell className="tabular-nums">{d.lateMinutes ? t("minutes", { n: d.lateMinutes }) : "—"}</TableCell>
+                <TableCell>{ts(d.status)}{d.halfDay && ` · ${t("halfDay")}`}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }

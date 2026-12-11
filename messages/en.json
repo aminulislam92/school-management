@@ -2040,7 +2040,8 @@
     "absentList": "Days absent",
     "noAbsent": "No absences this session.",
     "more": "{n, number} more days",
-    "notEnrolled": "Not enrolled in any session, so no attendance."
+    "notEnrolled": "Not enrolled in any session, so no attendance.",
+    "machineIn": "machine {time}"
   },
   "feeSetupTabs": {
     "label": "Fee setup",
@@ -7797,7 +7798,18 @@
     "keptHint": "The office changes these (the bank account too). Tell the office if something is wrong.",
     "requestsTitle": "My requests",
     "askHint": "Changes below are not saved directly: they go to the office as a request; you get an SMS when it is decided.",
-    "menuItem": "My profile"
+    "menuItem": "My profile",
+    "machine": {
+      "title": "My attendance (machines, this month)",
+      "totals": "Late {late, number} min in all · left early {early, number} min · worked {worked} · half days {half, number}",
+      "date": "Date",
+      "in": "In",
+      "out": "Out",
+      "late": "Late",
+      "status": "Status",
+      "minutes": "{n, number} min",
+      "halfDay": "Half day"
+    }
   },
   "staffIdCard": {
     "teacherTitle": "Teacher ID card",
@@ -10162,7 +10174,10 @@
       "devices": "Machines",
       "settings": "Rules",
       "people": "People",
-      "staffDays": "Staff days"
+      "staffDays": "Staff days",
+      "today": "Today",
+      "students": "Student days",
+      "monthly": "Monthly"
     },
     "devices": {
       "title": "ZKTeco machines",
@@ -10310,6 +10325,69 @@
         "reason": "Write a reason (3–200 characters).",
         "staff": "Staff member not found."
       }
+    },
+    "today": {
+      "title": "Today so far",
+      "hint": "From the machines' punches; refreshes every minute, counted every 5 minutes.",
+      "staff": "Teachers and staff ({n, number})",
+      "present": "Present",
+      "late": "Late",
+      "notYet": "Not in yet",
+      "leave": "On leave",
+      "absent": "Absent",
+      "staffDays": "See the staff days →",
+      "students": "Students ({n, number} with a PIN)",
+      "studentsIn": "In",
+      "devices": "Machines",
+      "online": "{on, number}/{all, number} online",
+      "offline": "Off or not reachable: {names}",
+      "latest": "Latest punches",
+      "noPunches": "No punches yet today.",
+      "time": "Time",
+      "who": "Who",
+      "way": "Way",
+      "device": "Machine",
+      "isStaff": "Staff",
+      "isStudent": "Student",
+      "unknown": "Unknown PIN",
+      "notCounted": "Not counted (way not allowed)"
+    },
+    "monthly": {
+      "title": "Staff month",
+      "hint": "Days of the month, half days, total minutes late and left early, total hours worked. Excel and PDF.",
+      "prev": "Previous month",
+      "next": "Next month",
+      "none": "No staff.",
+      "lateCutNote": "Every {n, number} late days count as 1 absent (\"Cut\" column).",
+      "cols": {
+        "name": "Name",
+        "post": "Post",
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "leave": "Leave",
+        "halfDays": "Half days",
+        "lateCut": "Cut",
+        "lateMinutes": "Late (min)",
+        "earlyMinutes": "Left early (min)",
+        "worked": "Worked (h:mm)"
+      }
+    },
+    "studentsDay": {
+      "title": "Student days (from the machines)",
+      "hint": "One section's day: in and out. The teacher can change the status on the attendance sheet.",
+      "section": "Section",
+      "date": "Date",
+      "show": "Show",
+      "noSections": "No sections.",
+      "counts": "{in, number} of {all, number} punched, {late, number} late.",
+      "roll": "Roll",
+      "name": "Name",
+      "in": "In",
+      "out": "Out",
+      "status": "Status",
+      "byTeacher": "Set by the teacher",
+      "noPunch": "No punch"
     }
   }
 }
