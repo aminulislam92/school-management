@@ -344,6 +344,7 @@ model School {
   setting                SchoolSetting?
   website                SchoolWebsite?
   sitePopups             SitePopup[]
+  demoSchedule           DemoSchedule?
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
@@ -3540,4 +3541,38 @@ model FinanceBudget {
 
   @@unique([schoolId, fiscalYear, headId])
   @@index([headId])
+}
+
+// T22.6: when a demo school resets itself (the super admin's "Automatic reset"). Times are Dhaka
+// time ("03:30"); EVERY_HOURS counts from `time` (every 6 or 12 hours). `steps`: the demo steps to
+// fill again (null = all). The scheduler (/api/cron/demo-reset) takes a due one (runningSince, so
+// never two at once), moves nextRunAt on, and writes how it went; a failure shows on the super
+// admin's bell until seen (alertSeenAt) and goes by e-mail.
+enum DemoScheduleMode {
+  DAILY
+  EVERY_HOURS
+  WEEKLY
+}
+
+model DemoSchedule {
+  id           Int              @id @default(autoincrement())
+  schoolId     Int              @unique
+  isOn         Boolean          @default(true)
+  mode         DemoScheduleMode @default(DAILY)
+  time         String           @default("03:30") @db.VarChar(5)
+  everyHours   Int              @default(12)
+  weekday      Int              @default(5) // 0 = Sunday … 6 = Saturday
+  steps        Json?
+  nextRunAt    DateTime?
+  runningSince DateTime?
+  lastRunAt    DateTime?
+  lastOk       Boolean?
+  lastNote     String?          @db.Text
+  alertSeenAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@index([isOn, nextRunAt])
 }
