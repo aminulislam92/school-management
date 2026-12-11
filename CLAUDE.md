@@ -35,7 +35,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 
 ## Rules
 - Multi-tenant: inside a school, always query through `const { school, sdb } = await getSchoolDb()` (`src/lib/tenant.ts`), never the plain `db`. `sdb` adds the school filter to every query and refuses cross-school writes (`src/server/db/school-db.ts`). Plain `db` is only for super-admin pages, seed and system jobs.
-- New Prisma model: give it `schoolId`, or add it to `CHILD_MODELS`/`GLOBAL_MODELS` in `src/server/db/tenant-scope.ts` — `npm test` fails until you do.
+- New Prisma model: give it `schoolId`, or add it to `CHILD_MODELS`/`GLOBAL_MODELS` in `src/server/db/tenant-scope.ts` — `npm test` fails until you do. A school's table also goes in `RESET_KEEP` or `RESET_WIPE` in `src/server/demo/reset-plan.ts` (what the demo school's reset keeps; `reset-plan.test.ts` fails until you decide).
 - `sdb` does not check ids inside nested writes (`connect`, nested `create`): when an action receives foreign ids (sectionId, subjectId ...), load them through `sdb` first. No raw SQL with school data.
 - Run `npm run test:db` (needs local MySQL) after touching `school-db.ts` or `tenant-scope.ts`.
 - Auth: every protected page/action starts with `await requireUser([roles])` from `src/server/auth/dal.ts` (proxy.ts only checks that a cookie exists). The session cookie is bound to one host; `getSession()` also checks it belongs to the current school and that the school is ACTIVE (a SUSPENDED/CLOSED school logs everyone out).

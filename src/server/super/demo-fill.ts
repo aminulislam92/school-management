@@ -5,6 +5,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { DEMO_STEPS, runDemoStep, type DemoStep, type DemoSummary } from "@/server/demo/registry";
+import { resetDemoSchool, type ResetReport } from "@/server/demo/reset";
 
 export type DemoFillResult = { ok: true; summary: DemoSummary } | { ok: false; error: "notFound" | "notDemo" | "noAdmin" | "failed"; message?: string };
 
@@ -40,4 +41,40 @@ export async function lastDemoRuns(schoolId: number): Promise<Partial<Record<Dem
     out[step] = { at: r.createdAt, summary: after.result ?? null, error: after.error ?? null };
   }
   return out;
+}
+
+// ── T22.5: reset now ─────────────────────────────────────────────────────
+
+export type DemoResetResult = { ok: true; report: ResetReport } | { ok: false; error: "notFound" | "notDemo" | "confirm" | "failed"; message?: string };
+
+/** Wipes the demo school back to its structure and fills it again; one "DEMO_RESET" line in its audit log. */
+export async function resetDemoNow(schoolId: number, confirmCode: string, actorId: number, now = new Date()): Promise<DemoResetResult> {
+  const school = await db.school.findUnique({ where: { id: schoolId }, select: { code: true, isDemo: true } });
+  if (!school) return { ok: false, error: "notFound" };
+  if (!school.isDemo) return { ok: false, error: "notDemo" };
+  if (confirmCode.trim().toLowerCase() !== school.code) return { ok: false, error: "confirm" };
+  try {
+    const report = await resetDemoSchool(schoolId, DEMO_STEPS, now);
+    await logReset(schoolId, actorId, { report });
+    return { ok: true, report };
+  } catch (e) {
+    const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    await logReset(schoolId, actorId, { error: message });
+    return { ok: false, error: "failed", message };
+  }
+}
+
+/** The line every reset leaves (by hand now, by the schedule later). Kept by the reset itself (entity School). */
+export function logReset(schoolId: number, actorId: number | null, r: { report?: ResetReport; error?: string }) {
+  const after = r.report
+    ? { rows: r.report.rows, files: r.report.files, seconds: Math.round(r.report.ms / 1000), failed: r.report.steps.filter((s) => !s.ok).map((s) => `${s.step}: ${s.ok ? "" : s.error}`) }
+    : { error: r.error };
+  return db.auditLog.create({ data: { schoolId, userId: actorId, action: "DEMO_RESET", entity: "School", entityId: String(schoolId), after } });
+}
+
+export type LastReset = { at: Date; rows?: number; files?: number; seconds?: number; failed?: string[]; error?: string };
+
+export async function lastDemoReset(schoolId: number): Promise<LastReset | null> {
+  const r = await db.auditLog.findFirst({ where: { schoolId, action: "DEMO_RESET" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, after: true } });
+  return r ? { at: r.createdAt, ...((r.after ?? {}) as Omit<LastReset, "at">) } : null;
 }
