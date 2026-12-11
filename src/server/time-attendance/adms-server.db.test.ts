@@ -58,7 +58,7 @@ describe("a ZKTeco machine calling (T23.2)", () => {
     expect(await hear(sn("D1"), null, NOW)).toEqual({ ok: false, why: "school" });
     expect((await db.attendanceDevice.findUniqueOrThrow({ where: { serial: sn("A2") } })).lastSeenAt).toEqual(NOW);
     const m = await machine(sn("A1").toLowerCase()); // the serial as the machine may send it
-    expect(hello(m).split("\n")[0]).toBe(`GET OPTION FROM: ${sn("A1")}`);
+    expect((await hello(m)).split("\n")[0]).toBe(`GET OPTION FROM: ${sn("A1")}`);
     expect((await db.attendanceDevice.findUniqueOrThrow({ where: { serial: sn("A1") } })).lastIp).toBe("203.0.113.7");
   });
 
@@ -72,9 +72,9 @@ describe("a ZKTeco machine calling (T23.2)", () => {
       ["20001", "2026-12-11T01:52:10.000Z", "FACE"],
       ["10002", "2026-12-11T01:58:00.000Z", "FINGER"],
     ]);
-    expect(hello(await machine(sn("A1")))).toContain("ATTLOGStamp=9002");
+    expect(await hello(await machine(sn("A1")))).toContain("ATTLOGStamp=9002");
     expect(await upload(m, "OPERLOG", "77", "USER PIN=1\tName=A")).toEqual({ text: "OK: 1", saved: 0 });
-    expect(hello(await machine(sn("A1")))).toContain("OPERLOGStamp=77");
+    expect(await hello(await machine(sn("A1")))).toContain("OPERLOGStamp=77");
   });
 
   it("commands: handed out a few at a time, answered (only its own), handed out again when unanswered", async () => {

@@ -10,6 +10,7 @@ export default async function TimeAttendanceLayout({ children }: { children: Rea
         label={t("label")}
         tabs={[
           { href: "/admin/time-attendance/devices", label: t("devices") },
+          { href: "/admin/time-attendance/people", label: t("people") },
           { href: "/admin/time-attendance/settings", label: t("settings") },
         ]}
       />

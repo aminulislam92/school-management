@@ -349,6 +349,8 @@ model School {
   attendanceDevices      AttendanceDevice[]
   attendancePunches      AttendancePunch[]
   deviceCommands         DeviceCommand[]
+  attendanceIdentities   AttendanceIdentity[]
+  deviceUsers            DeviceUser[]
   financeHeads           FinanceHead[]
   financeAccounts        FinanceAccount[]
   accountTransfers       AccountTransfer[]
@@ -1237,6 +1239,7 @@ model Holiday {
 
 model Student {
   id               Int           @id @default(autoincrement())
+  attendanceIdentity AttendanceIdentity? // T23.3: the machine PIN and card
   bookLoans         BookLoan[] // T16.5
   libraryCards      LibraryCard[] // T16.2
   certificates     Certificate[]
@@ -1405,6 +1408,7 @@ model Staff {
   // phone number (both off until the school ticks them: a photo and a number are personal), the order
   category      StaffCategory @default(TEACHER)
   dutyShift     Shift         @default(MORNING) // T23.1: which duty hours (time attendance) apply
+  attendanceIdentity AttendanceIdentity? // T23.3: the machine PIN and card
   onWebsite     Boolean   @default(true)
   sitePhoto     Boolean   @default(false)
   sitePhone     Boolean   @default(false)
@@ -3644,6 +3648,7 @@ model AttendanceDevice {
   school   School            @relation(fields: [schoolId], references: [id])
   punches  AttendancePunch[]
   commands DeviceCommand[]
+  users    DeviceUser[]
 
   @@index([schoolId])
 }
@@ -3686,4 +3691,46 @@ model DeviceCommand {
   device AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
   @@index([deviceId, doneAt, sentAt])
+}
+
+// T23.3: who is who on the machines: each staff member and student gets a number of their own
+// (PIN, staff from 10001, students from 200001 — never used again in the school), and maybe a card
+// number (unique in the school). What they enrolled on a machine (finger, face, palm) comes from
+// the machines. A punch's PIN is matched to its person here.
+model AttendanceIdentity {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  pin       Int
+  staffId   Int?     @unique
+  studentId Int?     @unique
+  cardNo    String?  @db.VarChar(20)
+  hasFinger Boolean  @default(false)
+  hasFace   Boolean  @default(false)
+  hasPalm   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school  School   @relation(fields: [schoolId], references: [id])
+  staff   Staff?   @relation(fields: [staffId], references: [id])
+  student Student? @relation(fields: [studentId], references: [id])
+
+  @@unique([schoolId, pin])
+  @@unique([schoolId, cardNo])
+}
+
+// T23.3: what we have sent to each machine (name and card per PIN), so only changes go out.
+// "Send everything again" empties a machine's list.
+model DeviceUser {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  deviceId  Int
+  pin       Int
+  name      String   @db.VarChar(24)
+  cardNo    String?  @db.VarChar(20)
+  updatedAt DateTime @updatedAt
+
+  school School           @relation(fields: [schoolId], references: [id])
+  device AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, pin])
 }

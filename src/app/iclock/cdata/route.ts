@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const heard = await hear(url.searchParams.get("SN"), callerIp(req), new Date());
   if (!heard.ok) return refused(heard.why);
-  return text(hello(heard.device));
+  return text(await hello(heard.device));
 }
 
 export async function POST(req: Request) {

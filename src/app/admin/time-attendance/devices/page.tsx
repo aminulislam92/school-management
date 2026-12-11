@@ -10,6 +10,8 @@ import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { listDevices } from "@/server/time-attendance/devices";
 import { saveDeviceAction } from "@/server/time-attendance/devices-actions";
+import { resendAllAction, syncDeviceAction } from "@/server/time-attendance/people-actions";
+import { Button } from "@/components/ui/button";
 import { DeviceForm } from "./device-form";
 
 export default async function DevicesPage() {
@@ -53,6 +55,17 @@ async function Devices() {
             </p>
             {(d.userCount !== null || d.fpCount !== null || d.faceCount !== null) && (
               <p>{t("counts", { users: d.userCount ?? 0, fps: d.fpCount ?? 0, faces: d.faceCount ?? 0 })}</p>
+            )}
+            <p>{t("sent", { n: d.sent })}{d.waiting > 0 ? ` · ${t("waiting", { n: d.waiting })}` : ""}</p>
+            {d.isActive && (
+              <div className="flex flex-wrap gap-2">
+                <form action={syncDeviceAction.bind(null, d.id)}>
+                  <Button type="submit" size="sm" variant="outline">{t("syncNow")}</Button>
+                </form>
+                <form action={resendAllAction.bind(null, d.id)}>
+                  <Button type="submit" size="sm" variant="ghost" title={t("resendHint")}>{t("resend")}</Button>
+                </form>
+              </div>
             )}
             <details>
               <summary className="cursor-pointer text-sm text-primary">{t("edit")}</summary>

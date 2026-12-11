@@ -8,7 +8,9 @@ import "server-only";
 import { db } from "@/lib/db";
 import { schoolFeaturesAt } from "@/server/school/plan-access";
 import { schoolSubscriptionAt } from "@/server/school/subscription-access";
+import { forSchool } from "@/server/db/school-db";
 import { cleanSerial, commandsReply, faceCountOf, helloReply, lineCount, parseAttLog, parseCommandResults, parseInfo } from "./adms";
+import { applyMachineRecords, ensureIdentities, syncDevice } from "./people";
 
 /** A command handed out and not answered for this long is handed out again. */
 export const RESEND_MS = 10 * 60_000;
@@ -26,14 +28,26 @@ export async function hear(serialRaw: string | null, ip: string | null, now: Dat
   if (!d) return { ok: false, why: "unknown" };
   await db.attendanceDevice.update({ where: { id: d.id }, data: { lastSeenAt: now, ...(ip ? { lastIp: ip.slice(0, 45) } : {}) } });
   if (!d.isActive) return { ok: false, why: "off" };
-  if (d.school.status !== "ACTIVE" || d.school.isDemo) return { ok: false, why: "school" };
-  if (!(await schoolFeaturesAt(d.schoolId, now)).has("timeAttendance")) return { ok: false, why: "module" };
-  if ((await schoolSubscriptionAt(d.schoolId, now)).readOnly) return { ok: false, why: "readOnly" };
+  const why = await schoolRefusal(d.schoolId, d.school, now);
+  if (why) return { ok: false, why };
   return { ok: true, device: { id: d.id, schoolId: d.schoolId, serial: d.serial, attStamp: d.attStamp, opStamp: d.opStamp } };
 }
 
-/** GET /iclock/cdata: the hello. */
-export const hello = (m: Machine) => helloReply(m.serial, { att: m.attStamp, op: m.opStamp });
+/** Why a school's machines aren't listened to now (null: they are): closed or demo, no module, view-only. */
+export async function schoolRefusal(schoolId: number, school: { status: string; isDemo: boolean }, now: Date): Promise<Exclude<Refusal, "unknown" | "off"> | null> {
+  if (school.status !== "ACTIVE" || school.isDemo) return "school";
+  if (!(await schoolFeaturesAt(schoolId, now)).has("timeAttendance")) return "module";
+  if ((await schoolSubscriptionAt(schoolId, now)).readOnly) return "readOnly";
+  return null;
+}
+
+/** GET /iclock/cdata: the hello. A machine saying hello (switched on, back online) is brought up to date (T23.3). */
+export async function hello(m: Machine) {
+  const sdb = forSchool(m.schoolId);
+  await ensureIdentities(sdb, m.schoolId);
+  await syncDevice(sdb, m.schoolId, m.id);
+  return helloReply(m.serial, { att: m.attStamp, op: m.opStamp });
+}
 
 /** POST /iclock/cdata: an upload. Punches are kept (each once); other tables are acknowledged
  *  (users and templates: T23.3/T23.4). The answer the machine expects: "OK: n". */
@@ -48,6 +62,8 @@ export async function upload(m: Machine, table: string, stamp: string | null, bo
     return { text: `OK: ${lineCount(body)}`, saved };
   }
   if (table === "OPERLOG" && goodStamp) await db.attendanceDevice.update({ where: { id: m.id }, data: { opStamp: goodStamp } });
+  // T23.3: people (a card tapped, a finger / face / palm enrolled) — in OPERLOG, or tables of their own on newer models
+  if (table !== "options") await applyMachineRecords(m.schoolId, m.id, body);
   if (table === "options") {
     const faces = faceCountOf(body);
     if (faces !== null) await db.attendanceDevice.update({ where: { id: m.id }, data: { faceCount: faces } });

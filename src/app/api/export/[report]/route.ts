@@ -19,6 +19,7 @@ import { admissionApplicationsWorkbook, attendanceMonthWorkbook, auditLogWorkboo
 import { feeCollectionWorkbook, feeDuesWorkbook, feeLateWorkbook } from "@/server/export/fees";
 import { resultSheetWorkbook } from "@/server/export/results";
 import { studentsWorkbook } from "@/server/export/students";
+import { taPeopleWorkbook } from "@/server/export/time-attendance";
 import { plain, tableFile } from "@/server/export/respond";
 import type { XlsxInput } from "@/server/export/xlsx";
 
@@ -46,6 +47,7 @@ const REPORTS = {
   "board-candidates": { permission: "student.write", build: boardCandidatesWorkbook }, // ?exam=&year=&kind=&stage=&fee=&q=
   certificates: { permission: "certificate.print", build: certificatesWorkbook, feature: "certificates" }, // ?kind=&year=&status=&q= (T13.8)
   library: { permission: "library.manage", build: libraryReportWorkbook },
+  "ta-people": { permission: "timeAttendance.setup", build: taPeopleWorkbook, feature: "timeAttendance" }, // ?who=&class=&section=&pending= (T23.3: PIN, card to fill in)
   "transport-riders": { permission: "transport.manage", build: transportRidersWorkbook }, // ?route= (T17.5: the route's list for the bus) // ?kind=&scope=&cards=&from=&to= (T16.7; dues only with report.finance, inside)
 } satisfies Record<string, { permission: Permission; build: Build; feature?: PlanFeature }>;
 
