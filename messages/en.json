@@ -1910,7 +1910,9 @@
     "name": "Name",
     "missed": "{n, number} school days this month without attendance:",
     "legend": "P = present, L = late, A = absent, Lv = leave, · = day off. Rate = (present + late) ÷ (present + late + absent); leave is not counted. Click a date to open that day.",
-    "onLeave": "On approved leave"
+    "onLeave": "On approved leave",
+    "lateAbsentShort": "Cut",
+    "lateAbsentTitle": "Every {n, number} late days count as 1 absent (\"Cut\" column). The rate (%) is unchanged."
   },
   "studentLogin": {
     "title": "Portal login",
@@ -10152,7 +10154,8 @@
       "label": "Time attendance",
       "devices": "Machines",
       "settings": "Rules",
-      "people": "People"
+      "people": "People",
+      "staffDays": "Staff days"
     },
     "devices": {
       "title": "ZKTeco machines",
@@ -10259,6 +10262,47 @@
         "lines": "Some lines aren't right; nothing was saved:"
       }
     },
-    "templatesKept": "Kept sealed now: {n, plural, one {# template} other {# templates}}."
+    "templatesKept": "Kept sealed now: {n, plural, one {# template} other {# templates}}.",
+    "staffDays": {
+      "title": "Staff days (from the machines)",
+      "hint": "First punch = in; the last punch at least the set minutes after it = out. Late and early go by each person's shift. Counted every 5 minutes; a corrected day is never changed by the machines. No punch by the end of the day = absent (if the machines worked that day).",
+      "date": "Date",
+      "show": "Show",
+      "prevDay": "Previous day",
+      "nextDay": "Next day",
+      "recompute": "Count now",
+      "offDay": "A day off.",
+      "none": "No staff.",
+      "name": "Name",
+      "shift": "Shift",
+      "in": "In",
+      "out": "Out",
+      "late": "Late",
+      "early": "Left early",
+      "worked": "Worked",
+      "status": "Status",
+      "minutes": "{n, number} min",
+      "hours": "{h, number} h {m, number} m",
+      "noPin": "No PIN",
+      "noPunch": "No punch yet",
+      "halfDay": "Half day",
+      "corrected": "Corrected",
+      "rejected": "{n, plural, one {# punch} other {# punches}} by a way not allowed (not counted)",
+      "correct": "Correct",
+      "reason": "Reason (kept in the log)",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "backToMachine": "Back to the machines' count",
+      "errors": {
+        "date": "Not for this date.",
+        "offDay": "No attendance on a day off.",
+        "status": "Choose a status.",
+        "time": "Give the time in.",
+        "outTime": "Out must be after in.",
+        "reason": "Write a reason (3–200 characters).",
+        "staff": "Staff member not found."
+      }
+    }
   }
 }

@@ -1627,12 +1627,29 @@ model StaffChangeRequest {
   @@index([staffId])
 }
 
+// T23.5: a day from the machines (source MACHINE: first punch = in, last punch at least
+// `exitAfterMinutes` later = out, late/early against the person's duty shift) or marked/corrected
+// by a person (MANUAL, with the reason in `note`) — the machines never overwrite a MANUAL day.
+enum AttendanceSource {
+  MANUAL
+  MACHINE
+}
+
 model StaffAttendance {
-  id       Int              @id @default(autoincrement())
-  schoolId Int
-  staffId  Int
-  date     DateTime         @db.Date
-  status   AttendanceStatus
+  id            Int              @id @default(autoincrement())
+  schoolId      Int
+  staffId       Int
+  date          DateTime         @db.Date
+  status        AttendanceStatus
+  source        AttendanceSource @default(MANUAL)
+  inAt          DateTime?
+  outAt         DateTime?
+  lateMinutes   Int              @default(0)
+  earlyMinutes  Int              @default(0)
+  workedMinutes Int?
+  halfDay       Boolean          @default(false)
+  rejected      Int              @default(0) // punches that day by a way the school doesn't allow for staff
+  note          String?          @db.VarChar(200)
 
   school School @relation(fields: [schoolId], references: [id])
   staff  Staff  @relation(fields: [staffId], references: [id])

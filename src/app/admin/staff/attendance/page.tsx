@@ -203,6 +203,11 @@ async function MonthView({ ym, today }: { ym: string; today: string }) {
                     {t(`short.${k.toUpperCase()}`)}
                   </th>
                 ))}
+                {m.lateToAbsent > 0 && (
+                  <th className="border-r p-1 text-center font-medium" title={t("lateAbsentTitle", { n: m.lateToAbsent })}>
+                    {t("lateAbsentShort")}
+                  </th>
+                )}
                 {m.days.map((d) => (
                   <th key={d.date} className={cn("min-w-6 p-1 text-center font-normal tabular-nums", d.off && "bg-muted text-muted-foreground")} title={d.off ? (d.off.kind === "holiday" ? d.off.title : undefined) : undefined}>
                     <Link href={`/admin/staff/attendance?date=${d.date}`} className={cn("hover:underline", d.future && "pointer-events-none opacity-50")}>
@@ -226,6 +231,7 @@ async function MonthView({ ym, today }: { ym: string; today: string }) {
                       {num(s.tally[k])}
                     </td>
                   ))}
+                  {m.lateToAbsent > 0 && <td className={cn("border-r p-1 text-center tabular-nums", s.lateAbsent > 0 && "font-semibold text-red-700 dark:text-red-300")}>{num(s.lateAbsent)}</td>}
                   {s.statuses.map((st, i) => {
                     const d = m.days[i];
                     return (
@@ -241,6 +247,7 @@ async function MonthView({ ym, today }: { ym: string; today: string }) {
         </div>
       )}
       <p className="text-xs text-muted-foreground">{t("legend")}</p>
+      {m.lateToAbsent > 0 && <p className="text-xs text-muted-foreground">{t("lateAbsentTitle", { n: m.lateToAbsent })}</p>}
     </div>
   );
 }

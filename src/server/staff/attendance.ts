@@ -11,6 +11,7 @@ import { dateOnly, isYmd, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
 import { daysOfMonth, isAttendanceStatus, tally } from "@/server/services/attendance";
+import { lateAbsentDays } from "@/server/services/staff-day";
 import { offDays } from "@/server/school/off-days";
 import { approvedLeaveDays } from "./leave";
 
@@ -75,7 +76,7 @@ export async function saveStaffAttendance(
       await tx.staffAttendance.upsert({
         where: { staffId_date: { staffId: c.staffId, date } },
         create: { schoolId, staffId: c.staffId, date, status: c.status },
-        update: { status: c.status },
+        update: { status: c.status, source: "MANUAL" }, // a person marked it: the machines leave it alone (T23.5)
       });
     }
     await audit(tx, {
@@ -92,12 +93,14 @@ export async function staffAttendanceMonth(sdb: SchoolDb, ym: string, today: str
   const days = daysOfMonth(ym);
   const from = days[0];
   const to = days.at(-1)!;
-  const [off, rows, first, leave] = await Promise.all([
+  const [off, rows, first, leave, ta] = await Promise.all([
     offDays(sdb, from, to),
     sdb.staffAttendance.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) } }, select: { staffId: true, date: true, status: true } }),
     sdb.staffAttendance.findFirst({ orderBy: { date: "asc" }, select: { date: true } }),
     approvedLeaveDays(sdb, from, to),
+    sdb.timeAttendanceSetting.findFirst({ select: { lateToAbsent: true } }), // T23.5
   ]);
+  const lateToAbsent = ta?.lateToAbsent ?? 0;
   const staff = await sdb.staff.findMany({
     where: { OR: [{ isActive: true, OR: [{ joiningDate: null }, { joiningDate: { lte: dateOnly(to) } }] }, { id: { in: [...new Set([...rows.map((r) => r.staffId), ...leave.keys()])] } }] },
     orderBy: [{ nameEn: "asc" }],
@@ -112,11 +115,13 @@ export async function staffAttendanceMonth(sdb: SchoolDb, ym: string, today: str
   return {
     days: days.map((d) => ({ date: d, off: off.get(d) ?? null, future: d > today })),
     missed,
+    lateToAbsent, // "N late days = 1 absent" (0 = off)
     staff: staff.map((s) => {
       // nobody marked the day, but the leave was approved: LEAVE (school days up to today)
       const onLeave = leave.get(s.id);
       const statuses = days.map((d) => cell.get(`${s.id}:${d}`) ?? (onLeave?.has(d) && d <= today && !off.has(d) ? ("LEAVE" as const) : null));
-      return { ...s, statuses, tally: tally(statuses) };
+      const t = tally(statuses);
+      return { ...s, statuses, tally: t, lateAbsent: lateAbsentDays(t.late, lateToAbsent) };
     }),
   };
 }
