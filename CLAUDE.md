@@ -31,6 +31,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 - Requirements: `docs/01-PRD.md`
 - Pages, actions, API, permissions: `docs/03-routes.md`
 - Task list (tick when done): `docs/04-tasks.md`
+- Demo schools (phase 22): `docs/demo.md`
 - Schema (source of truth): `prisma/schema.prisma`; default master data: `src/server/school-defaults.ts`
 
 ## Rules
