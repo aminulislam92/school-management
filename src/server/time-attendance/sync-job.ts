@@ -6,13 +6,21 @@ import "server-only";
 import { db } from "@/lib/db";
 import { schoolRefusal } from "./adms-server";
 import { syncSchool } from "./people";
+import { computeStaffDays, daysToCompute } from "./staff-days";
+import { forSchool } from "@/server/db/school-db";
+import { toDhakaYmd } from "@/lib/dates";
 
 export async function runMachineSync(now = new Date()) {
   const schools = await db.school.findMany({ where: { attendanceDevices: { some: { isActive: true } } }, select: { id: true, status: true, isDemo: true } });
-  const out: { schoolId: number; given: number; put: number; removed: number }[] = [];
+  const out: { schoolId: number; given: number; put: number; removed: number; staffDays: number }[] = [];
   for (const s of schools) {
     if (await schoolRefusal(s.id, s, now)) continue;
-    out.push({ schoolId: s.id, ...(await syncSchool(s.id)) });
+    const synced = await syncSchool(s.id);
+    // T23.5: the staff's days from the punches (today, yesterday, and days a late upload touched)
+    const sdb = forSchool(s.id);
+    let staffDays = 0;
+    for (const d of await daysToCompute(sdb, now)) staffDays += await computeStaffDays(sdb, s.id, d, toDhakaYmd(now));
+    out.push({ schoolId: s.id, ...synced, staffDays });
   }
   return out;
 }
