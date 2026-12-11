@@ -24,6 +24,7 @@ describe("what maintenance stops", () => {
     for (const path of ["/", "/login", "/super", "/super/settings"]) expect(stoppedByMaintenance(path, false)).toBe(false);
     expect(stoppedByMaintenance("/api/cron/sms-queue", false)).toBe(true);
     expect(stoppedByMaintenance("/api/cron/late-fees", true)).toBe(true);
+    expect(stoppedByMaintenance("/iclock/cdata", false)).toBe(true); // T23.2: the machines send again later
   });
 
   it("reads MAINTENANCE_MODE", () => {

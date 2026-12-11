@@ -36,6 +36,7 @@ export const RESET_WIPE: readonly ModelName[] = [
   "Vehicle", "TransportRoute", "RouteStop", "TransportAssignment", "TransportNotice",
   "ScanPairing", "ScanPhone", "ScanEvent", "SitePopup",
   "Expense", "FinanceHead", "FinanceAccount", "AccountTransfer", "FinanceGrant", "OtherIncome", "FinanceBudget",
+  "AttendanceDevice", "AttendancePunch", "DeviceCommand",
 ];
 
 type Rel = { from: ModelName; to: ModelName; fk: string; required: boolean };

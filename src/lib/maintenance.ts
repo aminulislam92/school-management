@@ -33,10 +33,11 @@ const OPEN = [
 
 /**
  * Does maintenance stop this request? Only on schools' sites, and the scheduled jobs
- * (/api/cron/*) on any host: they would save things too. They run again next time.
+ * (/api/cron/*) on any host: they would save things too. They run again next time. The ZKTeco
+ * machines (/iclock/*, T23.2) on any host too: they keep their punches and send them again later.
  */
 export function stoppedByMaintenance(path: string, onSchoolSite: boolean): boolean {
-  if (path.startsWith("/api/cron/")) return true;
+  if (path.startsWith("/api/cron/") || path.startsWith("/iclock/")) return true;
   if (!onSchoolSite) return false;
   return !OPEN.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 }

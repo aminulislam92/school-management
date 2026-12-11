@@ -132,6 +132,13 @@ scripts/restore.sh /opt/backups/school-backup-YYYYMMDD-HHMM.tar     # RESTORE �
 Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` ৩০ দিন পরে মুছে দিন।
 ব্যাকআপ লগ: `tail -50 /var/log/school-backup.log`।
 
+## হাজিরার মেশিন (ZKTeco, T23.2)
+
+অনেক ZKTeco মেশিন শুধু সাধারণ `http`-এ কথা বলে, `https`-এ নয়। তাই `deploy/Caddyfile`-এ শুধু `/iclock/` পথ http-এ খোলা,
+বাকি সব আগের মতো https-এ। Caddyfile বদলালে নতুন ভার্সনের পরে একবার: `docker compose restart caddy`। মেশিনে সার্ভারের
+ঠিকানা: মূল ডোমেইন (`ROOT_DOMAIN`), পোর্ট ৮০ — স্কুলের পাতা `/admin/time-attendance/devices`-এ ধাপগুলো লেখা আছে।
+সার্ভারের ফায়ারওয়ালে ৮০ খোলা থাকতে হবে (সেটআপে আগেই খোলা)।
+
 ## ডেমো স্কুল (ফেজ ২২)
 
 আসল স্কুলের পাশে একটি ডেমো স্কুল: ডেমো চিহ্ন, ডেমো ডাটা, ডেমো লগইন, নিজে থেকে রিসেট (`cron` সার্ভিস,

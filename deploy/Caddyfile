@@ -45,7 +45,14 @@ https:// {
 	}
 }
 
-# plain http → https (Let's Encrypt's http check is answered by Caddy before this)
+# plain http → https (Let's Encrypt's http check is answered by Caddy before this). Except the
+# ZKTeco attendance machines (T23.2): many can only speak plain http, and don't follow a redirect.
+# Only their /iclock/ path is served over http; the app knows them by their serial numbers.
 http:// {
-	redir https://{host}{uri} permanent
+	handle /iclock/* {
+		reverse_proxy app:3000
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
 }

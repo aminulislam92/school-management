@@ -4329,7 +4329,8 @@
       "FinanceBudget": "Budget",
       "Demo": "Demo",
       "TimeAttendanceSetting": "Time attendance rules",
-      "StaffShift": "Staff shifts"
+      "StaffShift": "Staff shifts",
+      "AttendanceDevice": "Attendance machine"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -10142,6 +10143,54 @@
       "none": "No active teachers or staff yet.",
       "save": "Save the shifts",
       "saved": "{n, plural, one {# shift} other {# shifts}} changed."
+    },
+    "tabs": {
+      "label": "Time attendance",
+      "devices": "Machines",
+      "settings": "Rules"
+    },
+    "devices": {
+      "title": "ZKTeco machines",
+      "hint": "The school's attendance machines. A machine sends its punches to our server over the internet by itself; only registered, switched-on machines are listened to. Add as many as you like.",
+      "none": "No machine added yet.",
+      "online": "Online",
+      "offline": "Offline",
+      "off": "Off",
+      "lastSeen": "Last heard: {at}",
+      "neverSeen": "Not heard yet — give the machine our server's address as below.",
+      "counts": "On the machine: {users, number} people, {fps, number} fingerprints, {faces, number} faces",
+      "edit": "Change",
+      "add": "Add a machine",
+      "serial": "Serial number",
+      "serialHint": "In the machine's menu → System Info → Device Info, or on the sticker at its back.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Main gate",
+      "audience": "For whom",
+      "audiences": {
+        "ALL": "Everyone (staff and students)",
+        "STAFF": "Staff only",
+        "STUDENTS": "Students only"
+      },
+      "isActive": "On (a machine that is off isn't listened to)",
+      "save": "Save",
+      "addButton": "Add",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "errors": {
+        "serial": "Enter a valid serial number (letters and digits, at least 4).",
+        "taken": "A machine with this serial number is already registered. Check the number, or contact support.",
+        "name": "Enter a name.",
+        "audience": "Choose for whom.",
+        "demo": "A demo school can't add machines.",
+        "notFound": "Machine not found."
+      },
+      "setupTitle": "What to set on the machine",
+      "setupIntro": "The machine must be on the internet (LAN or Wi-Fi). Then in its menu:",
+      "setup1": "COMM (communication) → Cloud Server Setting, or ADMS.",
+      "setup2": "Enable Domain Name: on; Server Address: {host}",
+      "setup3": "Server Port: 80; HTTPS and Proxy: off.",
+      "setup4": "Save, and switch the machine off and on once. Within a minute it shows \"Online\" here.",
+      "setupNote": "Menu names differ a little between models. Our server sets the machine to Bangladesh time itself."
     }
   }
 }
