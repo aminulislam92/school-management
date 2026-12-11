@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getLocale } from "next-intl/server";
 import { School } from "lucide-react";
+import { DemoBanner } from "@/components/demo/demo-banner";
 import { ImpersonationBanner } from "@/components/impersonation/impersonation-banner";
 import { NotificationBell } from "@/components/notifications/bell";
 import { MobileScanner } from "@/components/scanner/mobile-scanner";
@@ -24,6 +25,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       Brand={SchoolName}
       banner={
         <>
+          <Suspense fallback={null}>
+            <DemoBanner />
+          </Suspense>
           <Suspense fallback={null}>
             <ImpersonationBanner />
           </Suspense>

@@ -14,6 +14,7 @@ import "server-only";
 import type { SmsPurpose } from "@prisma/client";
 import { normalizeBdPhone } from "@/lib/bangla";
 import type { SchoolDb } from "@/server/db/school-db";
+import { DEMO_REFUSAL, isDemoSchool } from "@/server/demo/demo-guard";
 import { creditsFor, driverOrder } from "./adapter";
 import { smsRouting } from "./routing";
 import { MAX_PARTS, smsParts } from "./parts";
@@ -68,6 +69,11 @@ export async function enqueueSms(sdb: SchoolDb, schoolId: number, items: readonl
   if (items.length > MAX_BATCH) return { ok: false, error: "tooMany", skipped: [] };
   const plan = await planSms(sdb, items, purpose);
   if (plan.messages.length === 0) return { ok: false, error: "nothing", skipped: plan.skipped };
+  // T22.2: a demo school never sends — the messages are in the log as cancelled, no credits used
+  if (await isDemoSchool(sdb)) {
+    const n = await sdb.smsMessage.createMany({ data: plan.messages.map((m) => ({ schoolId, to: m.to, body: m.body, parts: m.parts, credits: 0, purpose, refKey: m.refKey, status: "CANCELLED" as const, error: DEMO_REFUSAL })) });
+    return { ok: true, queued: n.count, credits: 0, parts: plan.parts, skipped: plan.skipped };
+  }
   if (plan.credits > plan.balance) return { ok: false, error: "credits", needed: plan.credits, balance: plan.balance, skipped: plan.skipped };
 
   try {

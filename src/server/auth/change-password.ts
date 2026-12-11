@@ -2,12 +2,13 @@
 // id + schoolId filter, because it serves both the super admin (no school)
 // and school users.
 import { db } from "@/lib/db";
+import { isDemoSchoolId } from "@/server/demo/demo-guard";
 import { hashPassword, verifyPassword } from "./password";
 import { checkNewPassword, type PasswordProblem } from "./password-policy";
 
 export type ChangePasswordResult =
   | { ok: true; sessionVersion: number }
-  | { ok: false; problem: PasswordProblem | "wrongCurrent" | "noUser" };
+  | { ok: false; problem: PasswordProblem | "wrongCurrent" | "noUser" | "demo" };
 
 export async function changePassword(input: {
   userId: number;
@@ -16,6 +17,8 @@ export async function changePassword(input: {
   next: string;
   confirm: string;
 }): Promise<ChangePasswordResult> {
+  // T22.2: the demo logins are shared — nobody may lock the others out
+  if (await isDemoSchoolId(input.schoolId)) return { ok: false, problem: "demo" };
   const user = await db.user.findFirst({
     where: { id: input.userId, schoolId: input.schoolId, isActive: true },
     select: { id: true, passwordHash: true },

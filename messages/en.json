@@ -181,7 +181,8 @@
       "tooCommon": "That password is too easy to guess. Choose another.",
       "sameAsOld": "The new password must differ from the old one.",
       "mismatch": "The two new passwords don't match.",
-      "noUser": "Account not found. Please sign in again."
+      "noUser": "Account not found. Please sign in again.",
+      "demo": "Passwords can't be changed in a demo school (everyone uses the same demo logins)."
     }
   },
   "forgotPassword": {
@@ -1820,7 +1821,8 @@
     "phone": "Enter a valid mobile number.",
     "required": "An email or a mobile — at least one.",
     "taken": "Another login of this school uses this email or mobile.",
-    "name": "Enter a name (up to 80 characters)."
+    "name": "Enter a name (up to 80 characters).",
+    "demo": "In a demo school logins can't be switched off and passwords can't be reset (everyone uses the same demo logins)."
   },
   "teachersPage": {
     "title": "Teacher assignments",
@@ -4587,7 +4589,8 @@
       "ours": "That is our own domain; give the school's own one.",
       "taken": "This domain belongs to another school.",
       "notFound": "School not found.",
-      "nothing": "Save a domain first."
+      "nothing": "Save a domain first.",
+      "demo": "A demo school can't have its own domain."
     },
     "saved": {
       "saved": "Saved. Now follow the steps below.",
@@ -5330,7 +5333,8 @@
         "username": "Enter a valid username.",
         "noneOn": "Keep at least one way on (cash, SSLCommerz, bKash or Sonali Gateway), or parents can't pay the fee.",
         "noneOnFee": "Keep at least one way on for monthly and other fees (cash, SSLCommerz, bKash or Sonali Gateway).",
-        "accountNo": "The account number needs 10 to 20 digits."
+        "accountNo": "The account number needs 10 to 20 digits.",
+        "demo": "Online payments (SSLCommerz, bKash, Sonali Gateway) can't be switched on in a demo school: cash only."
       },
       "bkashTitle": "bKash payment gateway (merchant)",
       "bkashHint": "Enter the Tokenized Checkout App Key, App Secret, Username and Password from bKash (ask bKash for them with a merchant account). Parents pay on bKash's page; the money goes straight to the school's merchant account.",
@@ -9909,6 +9913,8 @@
       "credits": "This school bought SMS credits with money: a paying customer's school can't be a demo.",
       "domain": "This school has its own domain: remove the domain first.",
       "notFound": "School not found."
-    }
+    },
+    "banner": "This is a demo school: all data is made up. No SMS, e-mail or money really goes out from here, and everything goes back each night.",
+    "smsNotSent": "Demo school: not sent"
   }
 }

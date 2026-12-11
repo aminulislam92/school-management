@@ -3,6 +3,7 @@
 // the school comes from the domain).
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { isDemoSchoolId } from "@/server/demo/demo-guard";
 import { parseIdentifier } from "./authenticate";
 import { hashPassword } from "./password";
 import { checkNewPassword, type PasswordProblem } from "./password-policy";
@@ -61,6 +62,7 @@ export async function requestPasswordReset(
   const now = deps.now ?? new Date();
   const minutes = (await codeMinutes()).reset;
   const answer = { minutes };
+  if (await isDemoSchoolId(input.schoolId)) return answer; // T22.2: no code (no SMS, no e-mail) in a demo school
   const user = await findResettableUser(input.identifier, input.schoolId);
   if (!user) return answer;
 

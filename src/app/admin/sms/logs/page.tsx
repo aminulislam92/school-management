@@ -53,6 +53,7 @@ async function Logs({ searchParams }: { searchParams: SearchParams }) {
   const q = parseLogParams(await searchParams);
   await connection(); // the monthly use depends on today
   const tu = await getTranslations("creditUsage");
+  const tdemo = await getTranslations("demoSchool");
   const [log, credits, usage] = await Promise.all([smsLog(sdb, q), creditHistory(sdb), creditUsage(sdb, new Date(), 6)]);
   // notes are written by the code ("ABSENT × 3", "refund: SMS #12 failed"); show them in words
   const noteText = (note: string | null) => {
@@ -135,7 +136,7 @@ async function Logs({ searchParams }: { searchParams: SearchParams }) {
                           : m.sentAt ? when(m.sentAt)
                           : m.status === "QUEUED" && m.sendAfter ? t("after", { when: when(m.sendAfter) }) : null}
                       </div>
-                      {(m.status === "FAILED" || m.status === "CANCELLED") && m.error && <div className="max-w-48 text-muted-foreground" title={m.error}>{m.error.slice(0, 80)}</div>}
+                      {(m.status === "FAILED" || m.status === "CANCELLED") && m.error && (m.error === "demo" ? <div className="max-w-48 text-amber-700 dark:text-amber-400">{tdemo("smsNotSent")}</div> : <div className="max-w-48 text-muted-foreground" title={m.error}>{m.error.slice(0, 80)}</div>)}
                     </TableCell>
                   </TableRow>
                 ))}
