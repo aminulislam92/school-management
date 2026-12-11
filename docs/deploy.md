@@ -137,7 +137,7 @@ Cloudflare R2-তে bucket → Settings → Object lifecycle rules: `backups/` 
 অনেক ZKTeco মেশিন শুধু সাধারণ `http`-এ কথা বলে, `https`-এ নয়। তাই `deploy/Caddyfile`-এ শুধু `/iclock/` পথ http-এ খোলা,
 বাকি সব আগের মতো https-এ। Caddyfile বদলালে নতুন ভার্সনের পরে একবার: `docker compose restart caddy`। মেশিনে সার্ভারের
 ঠিকানা: মূল ডোমেইন (`ROOT_DOMAIN`), পোর্ট ৮০ — স্কুলের পাতা `/admin/time-attendance/devices`-এ ধাপগুলো লেখা আছে।
-সার্ভারের ফায়ারওয়ালে ৮০ খোলা থাকতে হবে (সেটআপে আগেই খোলা)।
+সার্ভারের ফায়ারওয়ালে ৮০ খোলা থাকতে হবে (সেটআপে আগেই খোলা)। মেশিনে কী কী বসাতে হয়, সমস্যা হলে কী দেখবেন: [`docs/time-attendance.md`](time-attendance.md)।
 
 ## ডেমো স্কুল (ফেজ ২২)
 

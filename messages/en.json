@@ -10028,6 +10028,10 @@
         "name": "Website pop-ups",
         "needs": "Admission, a health warning, a sports day."
       },
+      "timeAttendance": {
+        "name": "Time attendance",
+        "needs": "Two made-up machines, everyone's PIN and enrolment, the last 10 school days' punches and days. Students and staff first; the plan needs the module."
+      },
       "notifications": {
         "name": "Notifications",
         "needs": "A few on the bell, in the portal too. Run last."

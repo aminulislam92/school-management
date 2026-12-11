@@ -20,6 +20,7 @@ import { fillResultsDemo } from "./results-fill";
 import { fillStaffDemo } from "./staff-demo";
 import { fillStudentsDemo } from "./students-demo";
 import { fillTransportDemo } from "./transport-demo";
+import { fillTimeAttendanceDemo } from "./time-attendance-demo";
 import { ensureDemoLogins } from "./demo-logins";
 import { summary, type DemoStep, type DemoSummary } from "./demo-steps";
 
@@ -45,6 +46,7 @@ const RUN: Record<DemoStep, (c: DemoContext) => Promise<unknown>> = {
   certificates: (c) => fillCertificateDemo(forSchool(c.schoolId), c.schoolId, c.adminId, c.now),
   files: (c) => fillFilesDemo(c.schoolId),
   popups: (c) => fillPopupsDemo(c.schoolId, c.now),
+  timeAttendance: (c) => fillTimeAttendanceDemo(c.schoolId, c.now), // T23.9
   notifications: (c) => fillNotificationsDemo(c.schoolId, c.now),
 };
 
