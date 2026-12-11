@@ -4,7 +4,7 @@
 
 export type DemoSummary = Record<string, number | string | boolean>;
 
-export const DEMO_STEPS = ["students", "staff", "results", "exams", "admission", "finance", "library", "transport", "lessonPlans", "certificates", "files", "popups", "notifications"] as const;
+export const DEMO_STEPS = ["students", "staff", "logins", "results", "exams", "admission", "finance", "library", "transport", "lessonPlans", "certificates", "files", "popups", "notifications"] as const;
 export type DemoStep = (typeof DEMO_STEPS)[number];
 export const isDemoStep = (v: string): v is DemoStep => (DEMO_STEPS as readonly string[]).includes(v);
 

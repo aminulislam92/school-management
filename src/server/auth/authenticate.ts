@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 import { studentLoginAllowed } from "@/server/services/student-login";
 import { burnPasswordCheck, verifyPassword } from "./password";
+import { isDemoSchoolId } from "@/server/demo/demo-guard";
 
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
@@ -67,6 +68,8 @@ export async function authenticate(
   }
 
   if (!(await verifyPassword(input.password, user.passwordHash))) {
+    // T22.4: a demo school's logins are public — a wrong password never locks them for the others
+    if (await isDemoSchoolId(user.schoolId)) return { ok: false, reason: "invalid" };
     const failed = user.failedLoginCount + 1;
     if (failed >= MAX_FAILED_LOGINS) {
       const lockedUntil = new Date(now.getTime() + LOCK_MINUTES * 60_000);

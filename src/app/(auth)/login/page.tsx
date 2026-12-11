@@ -9,6 +9,9 @@ import { fileUrl } from "@/server/storage";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { LoginForm } from "./login-form";
+import { DemoLoginPicker } from "./demo-logins";
+import { db } from "@/lib/db";
+import { DEMO_PASSWORD, readDemoLogins } from "@/server/demo/demo-logins";
 
 export default function LoginPage() {
   return (
@@ -19,6 +22,9 @@ export default function LoginPage() {
         </Suspense>
         <CardContent className="space-y-4">
           <LoginForm />
+          <Suspense fallback={null}>
+            <DemoLogins />
+          </Suspense>
           <Suspense fallback={null}>
             <GuardianLink />
           </Suspense>
@@ -68,6 +74,16 @@ async function LoginHeader() {
       )}
     </CardHeader>
   );
+}
+
+/** A demo school only (T22.4): its shared logins and their one password. */
+async function DemoLogins() {
+  const school = await getCurrentSchool();
+  if (!school?.isDemo) return null;
+  const row = await db.school.findUnique({ where: { id: school.id }, select: { demoLogins: true } });
+  const logins = readDemoLogins(row?.demoLogins);
+  if (!logins.length) return null;
+  return <DemoLoginPicker logins={logins} password={DEMO_PASSWORD} />;
 }
 
 /** School sites only: guardians log in with a code by SMS (T5.11). */
