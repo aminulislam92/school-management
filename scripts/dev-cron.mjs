@@ -16,6 +16,7 @@ const jobs = [
   { path: "/api/cron/sms-queue", everyMin: 1 },
   { path: "/api/cron/gateway-health", everyMin: 5 },
   { path: "/api/cron/payment-reconcile", everyMin: 15 },
+  { path: "/api/cron/demo-reset", everyMin: 5 },
 ];
 
 let base = bases[0];

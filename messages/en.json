@@ -4384,7 +4384,8 @@
       "REJECT": "Refuse",
       "DEMO": "Demo school on/off",
       "DEMO_FILL": "Demo data filled",
-      "DEMO_RESET": "Demo reset"
+      "DEMO_RESET": "Demo reset",
+      "DEMO_SCHEDULE": "Demo reset schedule"
     }
   },
   "reportsHub": {
@@ -9919,7 +9920,10 @@
     },
     "banner": "This is a demo school: all data is made up. No SMS, e-mail or money really goes out from here, and everything goes back each night.",
     "smsNotSent": "Demo school: not sent",
-    "historyReset": "Demo reset"
+    "historyReset": "Demo reset",
+    "resetSoon": "This demo school resets in {n, plural, one {# minute} other {# minutes}}: everything goes back, and you will be logged out.",
+    "resetRunning": "The demo school is being reset now. Try again in a few minutes.",
+    "historySchedule": "Automatic reset changed"
   },
   "demoFill": {
     "title": "Demo data",
@@ -10022,6 +10026,53 @@
       "notDemo": "This isn't a demo school.",
       "confirm": "The code doesn't match.",
       "failed": "The reset failed"
+    }
+  },
+  "demoSchedule": {
+    "title": "Automatic reset",
+    "intro": "At the set times this demo school goes back to its start and is filled again by itself (like \"Reset now\"). From 10 minutes before, every page of the demo school shows a warning. A reset that fails is on your bell and in your e-mail.",
+    "isOn": "Automatic reset on",
+    "how": "How often",
+    "modes": {
+      "DAILY": "Once a day",
+      "EVERY_HOURS": "Every few hours",
+      "WEEKLY": "One day a week"
+    },
+    "time": "Time",
+    "from": "From (then every …)",
+    "every": "Every",
+    "hours": "{n, number} hours",
+    "day": "Day",
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "zone": "Bangladesh (Dhaka) time. 2 to 3 at night is the backup's hour: no reset then.",
+    "steps": "Steps filled again after the reset",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "next": "Next reset: {at}",
+    "running": "Resetting (since {at}).",
+    "off": "Automatic reset is off.",
+    "lastOk": "Last reset {at}: fine.",
+    "lastFailed": "Last reset {at}: didn't finish.",
+    "seen": "Seen (off the bell)",
+    "bell": "{n, plural, one {# demo reset} other {# demo resets}} failed",
+    "bellItem": "{school}: the demo reset failed",
+    "errors": {
+      "mode": "Choose how often.",
+      "time": "Enter a valid time (like 03:30).",
+      "backup": "No reset between 2 and 3 at night (the backup's hour). Choose another time.",
+      "everyHours": "Choose 6 or 12 hours.",
+      "weekday": "Choose a day.",
+      "steps": "Choose at least one step.",
+      "notDemo": "This isn't a demo school."
     }
   }
 }

@@ -33,6 +33,9 @@ import { DemoFillPanel } from "./demo-fill-panel";
 import { lastDemoReset, lastDemoRuns } from "@/server/super/demo-fill";
 import { fillDemoAction, resetDemoAction } from "@/server/super/demo-fill-actions";
 import { DemoResetForm } from "./demo-reset-form";
+import { DemoScheduleForm } from "./demo-schedule-form";
+import { demoSchedule } from "@/server/demo/demo-schedule";
+import { saveDemoScheduleAction, seenDemoAlertAction } from "@/server/super/demo-fill-actions";
 import { DEMO_STEPS } from "@/server/demo/demo-steps";
 import { demoBlockers } from "@/server/super/demo-school";
 import { EnterSchoolButton } from "./enter-school-button";
@@ -337,6 +340,7 @@ async function SchoolDetail({ params }: { params: Params }) {
 
           {school.isDemo && (
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <DemoScheduleCard schoolId={school.id} />
               <DemoFill schoolId={school.id} code={school.code} />
             </Suspense>
           )}
@@ -368,6 +372,8 @@ async function SchoolDetail({ params }: { params: Params }) {
                             ? tdemo(after.isDemo ? "historyOn" : "historyOff")
                             : h.action === "DEMO_RESET"
                               ? tdemo("historyReset")
+                              : h.action === "DEMO_SCHEDULE"
+                                ? tdemo("historySchedule")
                             : t(`historyAction.${h.action === "CREATE" ? "CREATE" : "OTHER"}`)}
                       </div>
                       {after.reason && <div className="text-muted-foreground">{after.reason}</div>}
@@ -384,6 +390,41 @@ async function SchoolDetail({ params }: { params: Params }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** T22.6: the automatic reset — when, what, and how the last one went. */
+async function DemoScheduleCard({ schoolId }: { schoolId: number }) {
+  const t = await getTranslations("demoSchedule");
+  const tf = await getTranslations("demoFill");
+  const format = await getFormatter();
+  const s = await demoSchedule(schoolId);
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const unseen = s.lastOk === false && s.lastRunAt && (!s.alertSeenAt || s.alertSeenAt < s.lastRunAt);
+  return (
+    <Card id="demo-schedule">
+      <CardHeader>
+        <CardTitle>{t("title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("intro")}</p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <ul className="space-y-1 text-sm">
+          <li>{s.runningSince ? t("running", { at: when(s.runningSince) }) : s.isOn && s.nextRunAt ? t("next", { at: when(s.nextRunAt) }) : t("off")}</li>
+          {s.lastRunAt && <li className={s.lastOk ? "text-muted-foreground" : "text-destructive"}>{t(s.lastOk ? "lastOk" : "lastFailed", { at: when(s.lastRunAt) })}</li>}
+          {s.lastNote && !s.lastOk && <li className="whitespace-pre-wrap text-xs text-destructive">{s.lastNote}</li>}
+        </ul>
+        {unseen && (
+          <form action={seenDemoAlertAction.bind(null, schoolId)}>
+            <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })} id="demo-alert-seen">{t("seen")}</button>
+          </form>
+        )}
+        <DemoScheduleForm
+          action={saveDemoScheduleAction.bind(null, schoolId)}
+          saved={{ isOn: s.isOn, mode: s.mode, time: s.time, everyHours: s.everyHours, weekday: s.weekday, steps: s.steps }}
+          steps={DEMO_STEPS.map((k) => ({ key: k, name: tf(`steps.${k}.name`) }))}
+        />
+      </CardContent>
+    </Card>
   );
 }
 
