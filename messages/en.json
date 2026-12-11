@@ -4383,7 +4383,8 @@
       "APPROVE": "Approve",
       "REJECT": "Refuse",
       "DEMO": "Demo school on/off",
-      "DEMO_FILL": "Demo data filled"
+      "DEMO_FILL": "Demo data filled",
+      "DEMO_RESET": "Demo reset"
     }
   },
   "reportsHub": {
@@ -9917,7 +9918,8 @@
       "notFound": "School not found."
     },
     "banner": "This is a demo school: all data is made up. No SMS, e-mail or money really goes out from here, and everything goes back each night.",
-    "smsNotSent": "Demo school: not sent"
+    "smsNotSent": "Demo school: not sent",
+    "historyReset": "Demo reset"
   },
   "demoFill": {
     "title": "Demo data",
@@ -10003,6 +10005,23 @@
       "ACCOUNTANT": "Accountant",
       "GUARDIAN": "Guardian",
       "STUDENT": "Student"
+    }
+  },
+  "demoReset": {
+    "title": "Reset now",
+    "hint": "This demo school's students, marks, fees, income and expenses, library, transport, notices, SMS log and so on are all deleted, then every step below is filled again. Kept: the school's structure (sessions, classes, sections, subjects, routine, fee setup), settings, website, teachers and staff, and the admin logins. Everyone is logged out. No other school is touched.",
+    "confirm": "Type the school's code to confirm: {code}",
+    "submit": "Reset",
+    "running": "Resetting… this can take a few minutes.",
+    "done": "Reset: {rows, number} rows deleted, {files, number} files, {seconds, number} seconds.",
+    "stepFailed": "Step {step} failed: {error}",
+    "last": "Last reset {at} ({seconds, number} s, {failed, number} steps failed)",
+    "lastFailed": "The last reset ({at}) failed: {error}",
+    "errors": {
+      "notFound": "Not found.",
+      "notDemo": "This isn't a demo school.",
+      "confirm": "The code doesn't match.",
+      "failed": "The reset failed"
     }
   }
 }

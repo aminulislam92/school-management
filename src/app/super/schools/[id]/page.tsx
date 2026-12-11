@@ -30,8 +30,9 @@ import { SchoolStatusBadge } from "../school-status-badge";
 import { StatusForm } from "./status-form";
 import { DemoForm } from "./demo-form";
 import { DemoFillPanel } from "./demo-fill-panel";
-import { lastDemoRuns } from "@/server/super/demo-fill";
-import { fillDemoAction } from "@/server/super/demo-fill-actions";
+import { lastDemoReset, lastDemoRuns } from "@/server/super/demo-fill";
+import { fillDemoAction, resetDemoAction } from "@/server/super/demo-fill-actions";
+import { DemoResetForm } from "./demo-reset-form";
 import { DEMO_STEPS } from "@/server/demo/demo-steps";
 import { demoBlockers } from "@/server/super/demo-school";
 import { EnterSchoolButton } from "./enter-school-button";
@@ -336,7 +337,7 @@ async function SchoolDetail({ params }: { params: Params }) {
 
           {school.isDemo && (
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <DemoFill schoolId={school.id} />
+              <DemoFill schoolId={school.id} code={school.code} />
             </Suspense>
           )}
 
@@ -365,6 +366,8 @@ async function SchoolDetail({ params }: { params: Params }) {
                           ? t("historyStatus", { status: t(`schoolStatus.${after.status}`) })
                           : h.action === "DEMO"
                             ? tdemo(after.isDemo ? "historyOn" : "historyOff")
+                            : h.action === "DEMO_RESET"
+                              ? tdemo("historyReset")
                             : t(`historyAction.${h.action === "CREATE" ? "CREATE" : "OTHER"}`)}
                       </div>
                       {after.reason && <div className="text-muted-foreground">{after.reason}</div>}
@@ -385,10 +388,13 @@ async function SchoolDetail({ params }: { params: Params }) {
 }
 
 /** T22.3: fill a demo school, one demo at a time, with when each last ran. */
-async function DemoFill({ schoolId }: { schoolId: number }) {
+async function DemoFill({ schoolId, code }: { schoolId: number; code: string }) {
   const t = await getTranslations("demoFill");
+  const tr = await getTranslations("demoReset");
   const format = await getFormatter();
-  const runs = await lastDemoRuns(schoolId);
+  const [runs, reset] = await Promise.all([lastDemoRuns(schoolId), lastDemoReset(schoolId)]);
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const lastReset = reset ? (reset.error ? tr("lastFailed", { at: when(reset.at), error: reset.error }) : tr("last", { at: when(reset.at), seconds: reset.seconds ?? 0, failed: reset.failed?.length ?? 0 })) : null;
   const line = (s: Record<string, unknown>) => Object.entries(s).map(([k, v]) => `${k}: ${String(v)}`).join(", ");
   const rows = DEMO_STEPS.map((step) => {
     const r = runs[step];
@@ -400,7 +406,8 @@ async function DemoFill({ schoolId }: { schoolId: number }) {
         <CardTitle>{t("title")}</CardTitle>
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <DemoResetForm action={resetDemoAction.bind(null, schoolId)} code={code} last={lastReset} />
         <DemoFillPanel action={fillDemoAction.bind(null, schoolId)} rows={rows} />
       </CardContent>
     </Card>
