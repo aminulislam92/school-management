@@ -5,7 +5,7 @@ import { DEFAULT_TA, methodsOf, parseTaForm, type TaValues } from "./ta-rules";
 const good: TaValues = {
   morningStart: "08:00", morningEnd: "13:00", dayStart: "12:30", dayEnd: "17:30", studentMorningLate: "08:15", studentDayLate: "12:45",
   graceMinutes: "10", halfDayAfterMinutes: "0", earlyLeaveMinutes: "0", lateToAbsent: "3", exitAfterMinutes: "30",
-  staffMethods: ["FACE", "FINGER", "x"], studentMethods: ["CARD"], smsArrival: "on", smsDeparture: "",
+  staffMethods: ["FACE", "FINGER", "x"], studentMethods: ["CARD"], smsArrival: "on", smsDeparture: "", bioSync: "on",
 };
 
 describe("time attendance settings (T23.1)", () => {

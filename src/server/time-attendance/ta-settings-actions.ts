@@ -20,6 +20,7 @@ export async function saveTaSettingsAction(_prev: TaState, formData: FormData): 
     studentMethods: formData.getAll("studentMethods").map(String),
     smsArrival: formData.get("smsArrival") === "on" ? "on" : "",
     smsDeparture: formData.get("smsDeparture") === "on" ? "on" : "",
+    bioSync: formData.get("bioSync") === "on" ? "on" : "",
   } as TaValues;
   const p = parseTaForm(values);
   if (!p.ok) return { errors: p.errors, values, at: Date.now() };

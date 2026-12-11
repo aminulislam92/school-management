@@ -46,3 +46,29 @@ describe("people on the machines (T23.3)", () => {
     expect(readCardSheet([["PIN", "Card"]])).toEqual({ ok: false, error: "empty" });
   });
 });
+
+describe("templates between machines (T23.4)", () => {
+  it("kept as they came; out again unchanged; broken ones skipped", async () => {
+    const { parseTemplates, templateCommand } = await import("./people-rules");
+    const body = [
+      "FP PIN=10001\tFID=6\tSize=1340\tValid=1\tTMP=TVNTUzIxAAAD",
+      "BIODATA Pin=200001\tNo=0\tIndex=0\tValid=1\tDuress=0\tType=9\tMajorVer=58\tMinorVer=12\tFormat=0\tTmp=apQx+/=",
+      "BIODATA Pin=200002\tNo=0\tIndex=0\tValid=1\tType=8\tMajorVer=1\tMinorVer=0\tFormat=0\tTmp=palm",
+      "FACE PIN=10002\tFID=0\tSIZE=2048\tVALID=1\tTMP=ZmFjZQ",
+      "BIODATA Pin=200003\tType=7\tTmp=xx", // a type we don't sync
+      "FP PIN=10003\tFID=1\tTMP=", // empty
+      "FP PIN=10004\tFID=1\tTMP=<script>", // not a template
+      "USER PIN=1\tName=A",
+    ].join("\n");
+    const t = parseTemplates(body);
+    expect(t.map((x) => [x.pin, x.kind, x.what, x.slotKey])).toEqual([
+      [10001, "FP", "finger", "fid:6"],
+      [200001, "BIODATA", "face", "t9:0:0"],
+      [200002, "BIODATA", "palm", "t8:0:0"],
+      [10002, "FACE", "face", "fid:0"],
+    ]);
+    expect(templateCommand(t[0])).toBe("DATA UPDATE FINGERTMP PIN=10001\tFID=6\tSize=1340\tValid=1\tTMP=TVNTUzIxAAAD");
+    expect(templateCommand(t[1])).toBe("DATA UPDATE BIODATA Pin=200001\tNo=0\tIndex=0\tValid=1\tDuress=0\tType=9\tMajorVer=58\tMinorVer=12\tFormat=0\tTmp=apQx+/=");
+    expect(templateCommand(t[3])).toBe("DATA UPDATE FACE PIN=10002\tFID=0\tSIZE=2048\tVALID=1\tTMP=ZmFjZQ");
+  });
+});

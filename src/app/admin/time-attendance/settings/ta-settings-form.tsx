@@ -10,7 +10,7 @@ import { saveTaSettingsAction, type TaState } from "@/server/time-attendance/ta-
 import { METHODS, type TaSettings } from "@/server/time-attendance/ta-rules";
 
 /** T23.1: the rules. Uncontrolled fields keyed by the result; after a failed save the typed values come back. */
-export function TaSettingsForm({ saved }: { saved: TaSettings }) {
+export function TaSettingsForm({ saved, templates }: { saved: TaSettings; templates: number }) {
   const t = useTranslations("timeAttendance");
   const [state, action, pending] = useActionState<TaState, FormData>(saveTaSettingsAction, {});
   const v = state.values;
@@ -48,7 +48,7 @@ export function TaSettingsForm({ saved }: { saved: TaSettings }) {
       </fieldset>
     );
   };
-  const box = (k: "smsArrival" | "smsDeparture") => (
+  const box = (k: "smsArrival" | "smsDeparture" | "bioSync") => (
     <label className="flex items-start gap-2">
       <input type="checkbox" name={k} defaultChecked={v ? v[k] === "on" : saved[k]} className="mt-0.5 size-4 accent-primary" />
       <span>
@@ -95,7 +95,11 @@ export function TaSettingsForm({ saved }: { saved: TaSettings }) {
       </Card>
       <Card>
         <CardHeader><CardTitle>{t("sections.punches")}</CardTitle></CardHeader>
-        <CardContent>{num("exitAfterMinutes")}</CardContent>
+        <CardContent className="space-y-4">
+          {num("exitAfterMinutes")}
+          {box("bioSync")}
+          {templates > 0 && <p className="text-xs text-muted-foreground">{t("templatesKept", { n: templates })}</p>}
+        </CardContent>
       </Card>
       {state.saved && <p role="status" className="text-emerald-700 dark:text-emerald-400">{t("saved")}</p>}
       {state.errors && <p role="alert" className="text-destructive">{t("fix")}</p>}

@@ -4,6 +4,7 @@ import "server-only";
 import type { Shift } from "@prisma/client";
 import { audit } from "@/server/audit";
 import type { SchoolDb } from "@/server/db/school-db";
+import { dropAllTemplates } from "./bio-sync";
 import { DEFAULT_STAFF_METHODS, DEFAULT_STUDENT_METHODS, DEFAULT_TA, methodsOf, type TaSettings } from "./ta-rules";
 
 export async function taSettings(sdb: SchoolDb): Promise<TaSettings & { saved: boolean }> {
@@ -14,7 +15,7 @@ export async function taSettings(sdb: SchoolDb): Promise<TaSettings & { saved: b
     graceMinutes: s.graceMinutes, halfDayAfterMinutes: s.halfDayAfterMinutes, earlyLeaveMinutes: s.earlyLeaveMinutes, lateToAbsent: s.lateToAbsent, exitAfterMinutes: s.exitAfterMinutes,
     studentMorningLate: s.studentMorningLate, studentDayLate: s.studentDayLate,
     staffMethods: methodsOf(s.staffMethods, DEFAULT_STAFF_METHODS), studentMethods: methodsOf(s.studentMethods, DEFAULT_STUDENT_METHODS),
-    smsArrival: s.smsArrival, smsDeparture: s.smsDeparture, saved: true,
+    smsArrival: s.smsArrival, smsDeparture: s.smsDeparture, bioSync: s.bioSync, saved: true,
   };
 }
 
@@ -36,6 +37,8 @@ export async function saveTaSettings(sdb: SchoolDb, schoolId: number, input: TaS
     else await tx.timeAttendanceSetting.create({ data: { schoolId, ...input } });
     await audit(tx, { schoolId, userId: actorId, action: row ? "UPDATE" : "CREATE", entity: "TimeAttendanceSetting", entityId: schoolId, before: row ? shown(before) : undefined, after: shown(input) });
   });
+  // T23.4: the sync turned off — none kept any more (what the machines have stays on them)
+  if (!input.bioSync) await dropAllTemplates(sdb, schoolId, actorId);
 }
 
 /** The active staff and their shift, by name. */

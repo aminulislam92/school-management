@@ -453,7 +453,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/sms/gateway/[token]` | POST | গেটওয়ে সার্ভিস (SMS Gateway for Android) | URL-এর গোপন টোকেন + HMAC স্বাক্ষর (`X-Signature`, `X-Timestamp`) | `sms:sent`, `sms:delivered`, `sms:failed`, `system:ping` (সিদ্ধান্ত ১৫) |
 | `/api/cron/monthly-invoices` | POST | Scheduler | `CRON_SECRET` | প্রতি মাসের ১ তারিখে ইনভয়েস; T17.3 যাতায়াত মডিউল থাকলে যাতায়াত ফি-ও (বরাদ্দ অনুযায়ী) |
 | `/api/cron/late-fees` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন জরিমানা হিসাব |
-| `/api/cron/ta-sync` | POST | Scheduler | `CRON_SECRET` | প্রতি ৫ মিনিটে: মেশিন আছে এমন প্রতিটি স্কুলের (খোলা, মডিউল, শুধু-দেখা নয়, ডেমো নয়) নতুনদের PIN, মেশিনে বদল ও চলে যাওয়াদের মোছা (T23.3) |
+| `/api/cron/ta-sync` | POST | Scheduler | `CRON_SECRET` | প্রতি ৫ মিনিটে: মেশিন আছে এমন প্রতিটি স্কুলের (খোলা, মডিউল, শুধু-দেখা নয়, ডেমো নয়) নতুনদের PIN, মেশিনে বদল ও চলে যাওয়াদের মোছা (T23.3); চলে যাওয়াদের টেমপ্লেট মোছা, বাকি মেশিনে নতুন/বদলানো টেমপ্লেট (T23.4) |
 | `/api/cron/demo-reset` | POST | Scheduler | `CRON_SECRET` | প্রতি ৫ মিনিটে: যে ডেমো স্কুলের স্বয়ংক্রিয় রিসেটের সময় হয়েছে (শুধু ডেমো স্কুল), একটির পর একটি (T22.6) |
 | `/api/cron/admission-reminders` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন সকাল ১০টা: নির্বাচিতদের ভর্তির শেষ তারিখের ২ দিন আগে ও শেষ দিনে SMS (T10.2) |
 | `/api/cron/lesson-plans` | POST | Scheduler | `CRON_SECRET` | প্রতিদিন সন্ধ্যা ৬টা: সেকশনের পাঠ পরিকল্পনা প্রকাশিত হলে শিক্ষার্থী ও অভিভাবকের বেলে `lessonPlan.week` (শুক্রবার: আগামী সপ্তাহ, অন্য দিন: চলতি সপ্তাহ; প্রতি সন্তান-সপ্তাহে একবার) (T15.4) |

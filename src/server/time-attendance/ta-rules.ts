@@ -21,19 +21,19 @@ export type TaSettings = {
   morningStart: string; morningEnd: string; dayStart: string; dayEnd: string;
   graceMinutes: number; halfDayAfterMinutes: number; earlyLeaveMinutes: number; lateToAbsent: number; exitAfterMinutes: number;
   studentMorningLate: string; studentDayLate: string;
-  staffMethods: Method[]; studentMethods: Method[]; smsArrival: boolean; smsDeparture: boolean;
+  staffMethods: Method[]; studentMethods: Method[]; smsArrival: boolean; smsDeparture: boolean; bioSync: boolean;
 };
 
 export const DEFAULT_TA: TaSettings = {
   morningStart: "08:00", morningEnd: "13:00", dayStart: "12:30", dayEnd: "17:30",
   graceMinutes: 10, halfDayAfterMinutes: 0, earlyLeaveMinutes: 0, lateToAbsent: 0, exitAfterMinutes: 30,
   studentMorningLate: "08:15", studentDayLate: "12:45",
-  staffMethods: [...DEFAULT_STAFF_METHODS], studentMethods: [...DEFAULT_STUDENT_METHODS], smsArrival: false, smsDeparture: false,
+  staffMethods: [...DEFAULT_STAFF_METHODS], studentMethods: [...DEFAULT_STUDENT_METHODS], smsArrival: false, smsDeparture: false, bioSync: true,
 };
 
 export const TA_TIMES = ["morningStart", "morningEnd", "dayStart", "dayEnd", "studentMorningLate", "studentDayLate"] as const;
 export const TA_NUMBERS = { graceMinutes: [0, 120], halfDayAfterMinutes: [0, 600], earlyLeaveMinutes: [0, 240], lateToAbsent: [0, 31], exitAfterMinutes: [5, 600] } as const;
-export type TaValues = Record<(typeof TA_TIMES)[number] | keyof typeof TA_NUMBERS, string> & { staffMethods: string[]; studentMethods: string[]; smsArrival: string; smsDeparture: string };
+export type TaValues = Record<(typeof TA_TIMES)[number] | keyof typeof TA_NUMBERS, string> & { staffMethods: string[]; studentMethods: string[]; smsArrival: string; smsDeparture: string; bioSync: string };
 
 /** The settings form, every problem at once (field → message key). */
 export function parseTaForm(v: TaValues): { ok: true; data: TaSettings } | { ok: false; errors: Record<string, string> } {
@@ -58,7 +58,7 @@ export function parseTaForm(v: TaValues): { ok: true; data: TaSettings } | { ok:
     data: {
       morningStart: v.morningStart, morningEnd: v.morningEnd, dayStart: v.dayStart, dayEnd: v.dayEnd,
       studentMorningLate: v.studentMorningLate, studentDayLate: v.studentDayLate, ...nums,
-      staffMethods, studentMethods, smsArrival: v.smsArrival === "on", smsDeparture: v.smsDeparture === "on",
+      staffMethods, studentMethods, smsArrival: v.smsArrival === "on", smsDeparture: v.smsDeparture === "on", bioSync: v.bioSync === "on",
     },
   };
 }

@@ -11,6 +11,7 @@ import { schoolSubscriptionAt } from "@/server/school/subscription-access";
 import { forSchool } from "@/server/db/school-db";
 import { cleanSerial, commandsReply, faceCountOf, helloReply, lineCount, parseAttLog, parseCommandResults, parseInfo } from "./adms";
 import { applyMachineRecords, ensureIdentities, syncDevice } from "./people";
+import { storeTemplates } from "./bio-sync";
 
 /** A command handed out and not answered for this long is handed out again. */
 export const RESEND_MS = 10 * 60_000;
@@ -63,7 +64,10 @@ export async function upload(m: Machine, table: string, stamp: string | null, bo
   }
   if (table === "OPERLOG" && goodStamp) await db.attendanceDevice.update({ where: { id: m.id }, data: { opStamp: goodStamp } });
   // T23.3: people (a card tapped, a finger / face / palm enrolled) — in OPERLOG, or tables of their own on newer models
-  if (table !== "options") await applyMachineRecords(m.schoolId, m.id, body);
+  if (table !== "options") {
+    await applyMachineRecords(m.schoolId, m.id, body);
+    await storeTemplates(m.schoolId, m.id, body); // T23.4: for the school's other machines
+  }
   if (table === "options") {
     const faces = faceCountOf(body);
     if (faces !== null) await db.attendanceDevice.update({ where: { id: m.id }, data: { faceCount: faces } });

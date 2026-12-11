@@ -109,3 +109,48 @@ export function readCardSheet(cells: readonly (readonly string[])[]): { ok: true
   if (!rows.length) return { ok: false, error: "empty" };
   return { ok: true, rows };
 }
+
+// ── T23.4: templates (a finger, face or palm enrolled on one machine, for the others) ──────
+
+export type TemplateKind = "FP" | "FACE" | "BIODATA";
+export type MachineTemplate = { pin: number; kind: TemplateKind; what: "finger" | "face" | "palm"; slotKey: string; fields: [string, string][]; tmp: string };
+const TMP_MAX = 200_000;
+
+/** The template lines a machine uploads, kept as they came (the fields in order, the version
+ *  numbers too) so they go to the other machines unchanged:
+ *  "FP PIN=… FID=… Size=… Valid=… TMP=…", "FACE PIN=… FID=… … TMP=…",
+ *  "BIODATA Pin=… No=… Index=… Valid=… Duress=… Type=… MajorVer=… MinorVer=… Format=… Tmp=…"
+ *  (Type 1 finger, 2/9 face, 8 palm). Anything else, an empty or broken template: skipped. */
+export function parseTemplates(body: string): MachineTemplate[] {
+  const out: MachineTemplate[] = [];
+  for (const raw of body.split(/\r?\n/)) {
+    const m = /^(FP|FACE|BIODATA)\s+(.*)$/i.exec(raw.trim());
+    if (!m) continue;
+    const kind = m[1].toUpperCase() as TemplateKind;
+    const pairs = m[2].split("\t").map((p) => {
+      const i = p.indexOf("=");
+      return i > 0 ? ([p.slice(0, i).trim(), p.slice(i + 1).trim()] as [string, string]) : null;
+    }).filter((p): p is [string, string] => !!p);
+    const get = (k: string) => pairs.find(([key]) => key.toLowerCase() === k)?.[1] ?? "";
+    const pin = Number(get("pin"));
+    const tmp = get("tmp");
+    if (!Number.isInteger(pin) || pin <= 0 || !tmp || tmp.length > TMP_MAX || !/^[A-Za-z0-9+/=_-]+$/.test(tmp)) continue;
+    const fields = pairs.filter(([k]) => !["pin", "tmp"].includes(k.toLowerCase()));
+    if (kind === "BIODATA") {
+      const type = Number(get("type"));
+      const what = type === 1 ? "finger" : type === 2 || type === 9 ? "face" : type === 8 ? "palm" : null;
+      if (!what) continue;
+      out.push({ pin, kind, what, slotKey: `t${type}:${get("no") || "0"}:${get("index") || "0"}`.slice(0, 40), fields, tmp });
+    } else {
+      out.push({ pin, kind, what: kind === "FP" ? "finger" : "face", slotKey: `fid:${get("fid") || "0"}`.slice(0, 40), fields, tmp });
+    }
+  }
+  return out;
+}
+
+/** The command that puts a kept template on a machine, in the way it came. */
+export function templateCommand(t: { kind: TemplateKind; pin: number; fields: readonly (readonly [string, string])[]; tmp: string }): string {
+  const rest = t.fields.map(([k, v]) => `\t${k}=${v}`).join("");
+  if (t.kind === "BIODATA") return `DATA UPDATE BIODATA Pin=${t.pin}${rest}\tTmp=${t.tmp}`;
+  return `DATA UPDATE ${t.kind === "FP" ? "FINGERTMP" : "FACE"} PIN=${t.pin}${rest}\tTMP=${t.tmp}`;
+}

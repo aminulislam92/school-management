@@ -4331,7 +4331,8 @@
       "TimeAttendanceSetting": "Time attendance rules",
       "StaffShift": "Staff shifts",
       "AttendanceDevice": "Attendance machine",
-      "AttendanceIdentity": "Machine PIN and card"
+      "AttendanceIdentity": "Machine PIN and card",
+      "BiometricTemplate": "Biometric templates (count only)"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -10110,7 +10111,8 @@
       "staffMethods": "Teachers and staff may punch with",
       "studentMethods": "Students may punch with",
       "smsArrival": "SMS to the guardian: arrived at school",
-      "smsDeparture": "SMS to the guardian: left school"
+      "smsDeparture": "SMS to the guardian: left school",
+      "bioSync": "Fingers, faces and palms on every machine"
     },
     "help": {
       "graceMinutes": "Lateness up to this many minutes after the start isn't counted.",
@@ -10119,7 +10121,8 @@
       "lateToAbsent": "This many late days in a month count as one day absent. 0 = rule off.",
       "exitAfterMinutes": "A punch at least this long after the day's first one is the way out (the guardian's \"left\" SMS too). Punching again before that doesn't count.",
       "smsArrival": "Once, at the day's first punch. Each SMS uses credits; with no credits no SMS goes, the attendance still counts.",
-      "smsDeparture": "Once a day, at the way out. Each SMS uses credits."
+      "smsDeparture": "Once a day, at the way out. Each SMS uses credits.",
+      "bioSync": "Enrolled on one machine, it goes to the school's other machines. For that the templates are kept sealed on the server — never shown, downloaded or logged, sent only to this school's machines, deleted when the person leaves. Turning this off deletes every kept template at once (what the machines have stays on them)."
     },
     "methods": {
       "FINGER": "Fingerprint",
@@ -10255,6 +10258,7 @@
         "empty": "The file has no lines.",
         "lines": "Some lines aren't right; nothing was saved:"
       }
-    }
+    },
+    "templatesKept": "Kept sealed now: {n, plural, one {# template} other {# templates}}."
   }
 }

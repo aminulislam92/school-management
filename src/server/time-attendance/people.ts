@@ -9,6 +9,7 @@ import type { DeviceAudience } from "@prisma/client";
 import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { deleteCommand, diffUsers, machineName, nextPin, parseMachineRecords, userCommand, type MachineUser } from "./people-rules";
+import { dropLeavers, forgetOnDevice, templateCommandsFor } from "./bio-sync";
 
 /** A PIN for every studying student and active staff member who has none yet. How many were given. */
 export async function ensureIdentities(sdb: SchoolDb, schoolId: number): Promise<number> {
@@ -41,25 +42,30 @@ export async function wantedOn(sdb: SchoolDb, audience: DeviceAudience): Promise
 }
 
 /** One machine brought up to date: the changes queued as commands, and noted as sent. */
-export async function syncDevice(sdb: SchoolDb, schoolId: number, deviceId: number): Promise<{ put: number; removed: number }> {
+export async function syncDevice(sdb: SchoolDb, schoolId: number, deviceId: number): Promise<{ put: number; removed: number; templates: number }> {
   const device = await sdb.attendanceDevice.findFirst({ where: { id: deviceId, isActive: true }, select: { id: true, audience: true } });
-  if (!device) return { put: 0, removed: 0 };
+  if (!device) return { put: 0, removed: 0, templates: 0 };
   const [want, sent] = await Promise.all([wantedOn(sdb, device.audience), sdb.deviceUser.findMany({ where: { deviceId }, select: { pin: true, name: true, cardNo: true } })]);
   const { put, remove } = diffUsers(want, sent);
-  if (!put.length && !remove.length) return { put: 0, removed: 0 };
+  // T23.4: people taken off drop their templates with them; the others get the ones they lack (after the users)
+  await forgetOnDevice(sdb, deviceId, remove);
+  const bio = await templateCommandsFor(sdb, schoolId, deviceId, want.map((w) => w.pin));
+  if (!put.length && !remove.length && !bio.commands.length) return { put: 0, removed: 0, templates: 0 };
   await sdb.$transaction(async (tx) => {
-    const cmds = [...put.map(userCommand), ...remove.map(deleteCommand)];
+    const cmds = [...put.map(userCommand), ...remove.map(deleteCommand), ...bio.commands];
     for (let i = 0; i < cmds.length; i += 500) await tx.deviceCommand.createMany({ data: cmds.slice(i, i + 500).map((command) => ({ schoolId, deviceId, command })) });
     for (const u of put) await tx.deviceUser.upsert({ where: { deviceId_pin: { deviceId, pin: u.pin } }, create: { schoolId, deviceId, ...u }, update: { name: u.name, cardNo: u.cardNo } });
     if (remove.length) await tx.deviceUser.deleteMany({ where: { deviceId, pin: { in: remove } } });
   });
-  return { put: put.length, removed: remove.length };
+  await bio.mark();
+  return { put: put.length, removed: remove.length, templates: bio.commands.length };
 }
 
 /** Every switched-on machine of a school (new PINs first). */
 export async function syncSchool(schoolId: number) {
   const sdb = forSchool(schoolId);
   const given = await ensureIdentities(sdb, schoolId);
+  await dropLeavers(sdb); // T23.4: the templates of people who left go
   const devices = await sdb.attendanceDevice.findMany({ where: { isActive: true }, select: { id: true } });
   let put = 0;
   let removed = 0;
@@ -76,6 +82,7 @@ export async function resendAll(sdb: SchoolDb, schoolId: number, deviceId: numbe
   const device = await sdb.attendanceDevice.findFirst({ where: { id: deviceId }, select: { id: true, name: true } });
   if (!device) return null;
   await sdb.deviceUser.deleteMany({ where: { deviceId } });
+  await sdb.deviceTemplate.deleteMany({ where: { deviceId } }); // T23.4: its fingers and faces go again too
   await sdb.deviceCommand.deleteMany({ where: { deviceId, doneAt: null } }); // old ones would only repeat
   await audit(sdb, { schoolId, userId: actorId, action: "RESET", entity: "AttendanceDevice", entityId: deviceId, after: { name: device.name, sent: "all again" } });
   await ensureIdentities(sdb, schoolId);

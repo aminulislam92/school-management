@@ -54,13 +54,13 @@ describe("people on the machines (T23.3)", () => {
   });
 
   it("each machine its people, only the changes; someone who left taken off", async () => {
-    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 4, removed: 0 });
-    expect(await syncDevice(sdb(), S, staffOnly)).toEqual({ put: 2, removed: 0 });
-    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 0, removed: 0 });
+    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 4, removed: 0, templates: 0 });
+    expect(await syncDevice(sdb(), S, staffOnly)).toEqual({ put: 2, removed: 0, templates: 0 });
+    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 0, removed: 0, templates: 0 });
     expect((await commands(staffOnly))[0]).toBe("DATA UPDATE USERINFO PIN=10001\tName=Karim Uddin\tPri=0\tPasswd=\tCard=\tGrp=1");
     await db.student.update({ where: { id: id.st2 }, data: { status: "LEFT" } });
     await db.staff.update({ where: { id: id.sf1 }, data: { nameEn: "Karim Uddin Ahmed" } });
-    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 1, removed: 1 });
+    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 1, removed: 1, templates: 0 });
     expect((await commands(all)).slice(-2)).toEqual(["DATA UPDATE USERINFO PIN=10001\tName=Karim Uddin Ahmed\tPri=0\tPasswd=\tCard=\tGrp=1", "DATA DELETE USERINFO PIN=200002"]);
   });
 
@@ -70,7 +70,7 @@ describe("people on the machines (T23.3)", () => {
     const rahim = await db.attendanceIdentity.findFirstOrThrow({ where: { studentId: id.st1 } });
     expect(rahim.cardNo).toBe("55555");
     expect((await db.attendanceIdentity.findFirstOrThrow({ where: { staffId: id.sf1 } })).hasFinger).toBe(true);
-    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 0, removed: 0 }); // that machine has the card already
+    expect(await syncDevice(sdb(), S, all)).toEqual({ put: 0, removed: 0, templates: 0 }); // that machine has the card already
   });
 
   it("cards by hand and as a list; swapping two people's cards; unknown PINs; send everything again", async () => {
@@ -90,6 +90,6 @@ describe("people on the machines (T23.3)", () => {
     await db.attendancePunch.create({ data: { schoolId: S, deviceId: all, pin: "4242", punchedAt: new Date(), verify: 1 } });
     expect((await unmatchedPunches(sdb())).map((u) => [u.pin, u.count])).toEqual([["4242", 1]]);
 
-    expect(await resendAll(sdb(), S, staffOnly, admin)).toEqual({ put: 2, removed: 0 });
+    expect(await resendAll(sdb(), S, staffOnly, admin)).toEqual({ put: 2, removed: 0, templates: 0 });
   });
 });
