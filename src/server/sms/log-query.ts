@@ -2,7 +2,7 @@
 // Pure: never throws, anything odd is ignored.
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
 
-export const LOG_PURPOSES = ["ABSENT", "RECEIPT", "RESULT", "DUE_REMINDER", "BULK", "NOTICE", "ADMISSION", "STAFF", "OTP", "SYSTEM"] as const;
+export const LOG_PURPOSES = ["ABSENT", "RECEIPT", "RESULT", "DUE_REMINDER", "BULK", "NOTICE", "ADMISSION", "STAFF", "ATTENDANCE", "OTP", "SYSTEM"] as const;
 export const LOG_STATUSES = ["QUEUED", "SENDING", "SENT", "DELIVERED", "FAILED", "CANCELLED"] as const;
 export const LOG_PAGE_SIZE = 50;
 

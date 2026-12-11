@@ -48,7 +48,7 @@ export type RoutingSettings = { primary: SmsDriverKind; otp: SmsDriverKind; fall
 const OTHER: Record<SmsDriverKind, SmsDriverKind> = { PROVIDER_API: "MOBILE_GATEWAY", MOBILE_GATEWAY: "PROVIDER_API" };
 
 /** These can't wait: when no SIM can send them now, they go by the provider (if fallback is on). */
-export const URGENT_PURPOSES: readonly SmsPurpose[] = ["OTP", "ABSENT", "RECEIPT", "RESULT", "SYSTEM", "STAFF", "LEAVE"];
+export const URGENT_PURPOSES: readonly SmsPurpose[] = ["OTP", "ABSENT", "RECEIPT", "RESULT", "SYSTEM", "STAFF", "LEAVE", "ATTENDANCE"];
 export const isUrgent = (p: SmsPurpose) => URGENT_PURPOSES.includes(p);
 
 /**

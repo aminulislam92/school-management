@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import type { AttendanceState } from "@/server/attendance/attendance-actions";
 import { ATTENDANCE_STATUSES } from "@/server/services/attendance";
 
-type Row = { enrollmentId: number; roll: number; name: string; studentCode: string; status: string | null; onLeave: boolean };
+type Row = { enrollmentId: number; roll: number; name: string; studentCode: string; status: string | null; onLeave: boolean; inAt?: Date | null };
 type Counts = Record<string, number>;
 
 const CHECKED: Record<string, string> = {
@@ -84,6 +84,7 @@ export function AttendanceSheetForm({
               <p className="font-mono text-xs text-muted-foreground">
                 {r.studentCode}
                 {r.onLeave && <span className="ml-2 rounded bg-sky-100 px-1.5 py-0.5 font-sans text-sky-800 dark:bg-sky-950 dark:text-sky-200">{ts("onLeave")}</span>}
+                {r.inAt && <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 font-sans text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{t("punchedAt", { time: format.dateTime(r.inAt, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" }) })}</span>}
               </p>
             </div>
             <fieldset key={`${state.at ?? 0}:${r.status ?? ""}`} className="flex shrink-0 gap-1">

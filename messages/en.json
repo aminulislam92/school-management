@@ -2001,7 +2001,8 @@
     "nextDay": "Next day",
     "today": "Today",
     "pastNote": "You are looking at an earlier day. Changes here are written to the change log: who, when, and from what to what.",
-    "report": "Monthly report"
+    "report": "Monthly report",
+    "punchedAt": "Machine {time}"
   },
   "attendanceReport": {
     "back": "Attendance",
@@ -3711,7 +3712,8 @@
     "SYSTEM": "System",
     "ADMISSION": "Admission",
     "STAFF": "Staff",
-    "LEAVE": "Leave"
+    "LEAVE": "Leave",
+    "ATTENDANCE": "Arrived / left"
   },
   "smsLogs": {
     "title": "SMS log",
@@ -3780,7 +3782,9 @@
       "PROFILE_REQUEST": "Profile change request (to admins)",
       "PROFILE_APPROVED": "Profile change approved (to the staff member)",
       "PROFILE_DECLINED": "Profile change declined (to the staff member)",
-      "BANK_CHANGED": "Salary bank account changed (to them and admins)"
+      "BANK_CHANGED": "Salary bank account changed (to them and admins)",
+      "ARRIVED": "Reached school (machine)",
+      "DEPARTED": "Left school (machine)"
     },
     "hints": {
       "ABSENT": "When marked absent today, 10 minutes later.",
@@ -3800,7 +3804,9 @@
       "PROFILE_REQUEST": "When a teacher or staff member asks to change their profile, to every admin.",
       "PROFILE_APPROVED": "When the office approves, to the person who asked.",
       "PROFILE_DECLINED": "When declined, to the person who asked, with the reason.",
-      "BANK_CHANGED": "When the account number is changed or removed, at once (even at night). Only its last 4 digits go."
+      "BANK_CHANGED": "When the account number is changed or removed, at once (even at night). Only its last 4 digits go.",
+      "ARRIVED": "After the first punch on the attendance machine, once a day. When switched on in time attendance's rules.",
+      "DEPARTED": "At a punch the set minutes after the first, once a day. When switched on in time attendance's rules."
     },
     "vars": {
       "student_name": "Student's name",
@@ -3825,7 +3831,8 @@
       "to": "To",
       "leave_days": "How many days (school days)",
       "change": "What changes (address, training …)",
-      "account": "Last 4 digits of the account"
+      "account": "Last 4 digits of the account",
+      "time": "Time"
     },
     "errors": {
       "required": "Write the text.",

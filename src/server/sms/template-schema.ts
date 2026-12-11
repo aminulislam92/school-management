@@ -4,7 +4,7 @@
 // every school (security), and only the platform sets it.
 import { VARS_BY_GROUP } from "./bulk-schema";
 
-export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER", "MARKS_REQUEST", "MARKS_APPROVED", "MARKS_DECLINED", "LEAVE_REQUEST", "LEAVE_APPROVED", "LEAVE_DECLINED", "STUDENT_LEAVE_REQUEST", "STUDENT_LEAVE_APPROVED", "STUDENT_LEAVE_DECLINED", "PROFILE_REQUEST", "PROFILE_APPROVED", "PROFILE_DECLINED", "BANK_CHANGED"] as const;
+export const TEMPLATE_KEYS = ["ABSENT", "ABSENT_STREAK", "RECEIPT", "RESULT", "DUE_REMINDER", "MARKS_REQUEST", "MARKS_APPROVED", "MARKS_DECLINED", "LEAVE_REQUEST", "LEAVE_APPROVED", "LEAVE_DECLINED", "STUDENT_LEAVE_REQUEST", "STUDENT_LEAVE_APPROVED", "STUDENT_LEAVE_DECLINED", "PROFILE_REQUEST", "PROFILE_APPROVED", "PROFILE_DECLINED", "BANK_CHANGED", "ARRIVED", "DEPARTED"] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
 export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
@@ -31,6 +31,9 @@ export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
   PROFILE_APPROVED: ["staff_name", "change", "school_name"],
   PROFILE_DECLINED: ["staff_name", "change", "note", "school_name"],
   BANK_CHANGED: ["staff_name", "account", "school_name"],
+  // time attendance (T23.6): the child punched in / out on the school's machine
+  ARRIVED: ["student_name", "class", "time", "date", "school_name"],
+  DEPARTED: ["student_name", "class", "time", "date", "school_name"],
 };
 
 export const TEMPLATE_MAX = 400; // characters (a Bangla SMS of ~6 parts)

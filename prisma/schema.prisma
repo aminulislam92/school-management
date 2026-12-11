@@ -292,6 +292,7 @@ enum SmsPurpose {
   ADMISSION // online admission: fee received, rejected (T6.10)
   STAFF // to the school's own staff: marks entry requests and the admin's answer (T4.19)
   LEAVE // to a guardian: the answer to a student leave application (T8.6)
+  ATTENDANCE // to a guardian: the child reached school / left (T23.6, time attendance)
 }
 
 enum SmsCreditType {
@@ -1695,13 +1696,16 @@ model Attendance {
   enrollmentId Int
   date         DateTime         @db.Date
   status       AttendanceStatus
-  takenById    Int
+  takenById    Int? // null: written by the machines (T23.6)
+  source       AttendanceSource @default(MANUAL) // T23.6: MACHINE = from the punches; a teacher's save makes it MANUAL
+  inAt         DateTime? // T23.6: the first punch that day
+  outAt        DateTime? // T23.6: the last punch, at least exitAfterMinutes later
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
   school     School     @relation(fields: [schoolId], references: [id])
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
-  takenBy    User       @relation("AttendanceTakenBy", fields: [takenById], references: [id])
+  takenBy    User?      @relation("AttendanceTakenBy", fields: [takenById], references: [id], onDelete: Restrict)
 
   @@unique([enrollmentId, date])
   @@index([schoolId, date])
