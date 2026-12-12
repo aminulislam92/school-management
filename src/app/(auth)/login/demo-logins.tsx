@@ -1,34 +1,51 @@
 "use client";
 
+// T22.4: a demo school's shared logins. One click signs in as that role: the form above is
+// filled and sent through the same login action (the same checks, the same session) — nothing
+// skips the login. The password is shown too, for anyone who'd rather type.
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Calculator, Crown, GraduationCap, Loader2, Presentation, Users, type LucideIcon } from "lucide-react";
 
-/** T22.4: a demo school's shared logins; a click puts one into the form above. */
+const ICON: Record<string, LucideIcon> = { ADMIN: Crown, TEACHER: Presentation, ACCOUNTANT: Calculator, GUARDIAN: Users, STUDENT: GraduationCap };
+
 export function DemoLoginPicker({ logins, password }: { logins: { role: string; identifier: string }[]; password: string }) {
   const t = useTranslations("demoLogins");
-  const fill = (identifier: string) => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const signIn = (role: string, identifier: string) => {
     const id = document.getElementById("identifier") as HTMLInputElement | null;
     const pw = document.getElementById("password") as HTMLInputElement | null;
-    if (id) id.value = identifier;
-    if (pw) pw.value = password;
-    pw?.focus();
+    if (!id || !pw) return;
+    id.value = identifier;
+    pw.value = password;
+    setBusy(role);
+    id.form?.requestSubmit();
+    setTimeout(() => setBusy(null), 8000); // a wrong turn (e.g. reset in progress): the buttons come back
   };
   return (
-    <div id="demo-logins" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
+    <div id="demo-logins" className="space-y-2 rounded-md border border-dashed bg-muted/40 p-3 text-sm">
       <p className="font-medium">{t("title")}</p>
-      <p className="text-xs text-muted-foreground">{t("hint", { password })}</p>
       <ul className="space-y-1.5">
-        {logins.map((l) => (
-          <li key={l.role} className="flex items-center justify-between gap-2">
-            <span>
-              {t(`roles.${l.role}`)} <span className="font-mono text-xs text-muted-foreground">{l.identifier}</span>
-            </span>
-            <Button type="button" size="sm" variant="outline" onClick={() => fill(l.identifier)} data-role={l.role}>
-              {t("use")}
-            </Button>
-          </li>
-        ))}
+        {logins.map((l) => {
+          const Icon = ICON[l.role] ?? Users;
+          return (
+            <li key={l.role}>
+              <button
+                type="button"
+                data-role={l.role}
+                disabled={busy !== null}
+                onClick={() => signIn(l.role, l.identifier)}
+                className="flex w-full items-center gap-2 rounded-md border bg-background px-3 py-2 text-left hover:bg-accent disabled:opacity-60"
+              >
+                {busy === l.role ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Icon className="size-4 shrink-0" />}
+                <span className="font-medium">{t(`roles.${l.role}`)}</span>
+                <span className="ml-auto truncate font-mono text-xs text-muted-foreground">{l.identifier}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
+      <p className="text-xs text-muted-foreground">{t("hint", { password })}</p>
     </div>
   );
 }

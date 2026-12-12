@@ -31,6 +31,7 @@
     "demo:files": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-files.ts",
     "demo:popups": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-popups.ts",
     "demo:finance": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-finance.ts",
+    "demo:time-attendance": "node --conditions=react-server --env-file=.env --import tsx scripts/demo-time-attendance.ts",
     "e2e": "playwright test",
     "storage:check": "node --env-file=.env --import tsx scripts/storage-copy.ts check",
     "storage:copy": "node --env-file=.env --import tsx scripts/storage-copy.ts",
