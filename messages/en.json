@@ -10039,9 +10039,8 @@
     }
   },
   "demoLogins": {
-    "title": "Demo logins",
-    "hint": "The password for all of them: {password}. \"Use\" puts one into the form above.",
-    "use": "Use",
+    "title": "Try the demo — sign in with one click",
+    "hint": "Or type above; every login's password is {password}. Sample data only — it goes back to the start every few hours.",
     "roles": {
       "ADMIN": "Admin",
       "TEACHER": "Teacher",
