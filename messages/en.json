@@ -8,7 +8,17 @@
     "today": "Today",
     "mainSite": "Main site: super admin and product info",
     "schoolSite": "School site",
-    "welcomeUser": "Welcome, {name}"
+    "welcomeUser": "Welcome, {name}",
+    "routinePrint": {
+      "title": "Print the class routine",
+      "hint": "Choose a section and print — A4 landscape, a PDF in a new tab.",
+      "none": "No section has a routine yet.",
+      "section": "Section",
+      "print": "Print",
+      "all": "All sections ({n, number})",
+      "mine": "My routine",
+      "edit": "Make / change routines"
+    }
   },
   "common": {
     "save": "Save",
@@ -4200,7 +4210,9 @@
       "saved": "The routine was saved.",
       "unchanged": "Nothing changed."
     },
-    "gridHint": "Choosing a subject fills in the section's subject teacher (when set on the Teachers page). Empty periods need no time. Weekly days off are not shown."
+    "gridHint": "Choosing a subject fills in the section's subject teacher (when set on the Teachers page). Empty periods need no time. Weekly days off are not shown.",
+    "print": "Print (PDF)",
+    "printAll": "Print every section's routine (PDF)"
   },
   "exportFiles": {
     "made": "Made: {when}",
@@ -10409,5 +10421,25 @@
       "byTeacher": "Set by the teacher",
       "noPunch": "No punch"
     }
+  },
+  "classRoutinePdf": {
+    "title": "Weekly class routine",
+    "teacherTitle": "Teacher's weekly classes",
+    "day": "Day",
+    "period": "Period {n, number}",
+    "break": "Break",
+    "shift": {
+      "MORNING": "Morning shift",
+      "DAY": "Day shift"
+    },
+    "classTeacher": "Class teacher",
+    "head": "Head teacher",
+    "printed": "Printed",
+    "room": "Room",
+    "free": "No classes",
+    "noStaff": "Your teacher profile was not found.",
+    "choose": "Choose a section.",
+    "empty": "No routine made yet.",
+    "noEngine": "This server can't make PDFs."
   }
 }
