@@ -13,7 +13,8 @@ export type MemberWindowData = {
 };
 export type MemberWindowLabels = { open: string; close: string; phone: string; presentAddress: string; permanentAddress: string; qualification: string; occupation: string };
 
-export function MemberWindow({ m, labels, id }: { m: MemberWindowData; labels: MemberWindowLabels; id: string }) {
+/** `copy`: the card's second showing in the home page row's endless loop — out of the keyboard's way. */
+export function MemberWindow({ m, labels, id, copy }: { m: MemberWindowData; labels: MemberWindowLabels; id: string; copy?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rows: [React.ReactNode, string, React.ReactNode][] = [
     ...(m.phone ? [[<Phone key="i" className="size-4" />, labels.phone, <a key="v" href={`tel:${m.phone}`} className="text-[var(--site-main)] hover:underline">{m.phone}</a>] as [React.ReactNode, string, React.ReactNode]] : []),
@@ -25,7 +26,7 @@ export function MemberWindow({ m, labels, id }: { m: MemberWindowData; labels: M
   return (
     <>
       {/* the whole card opens it (the phone link on the card stays above, z-10) */}
-      <button type="button" onClick={() => dialog.current?.showModal()} className="text-center font-semibold leading-snug after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-[var(--site-main)]" aria-haspopup="dialog" title={labels.open}>
+      <button type="button" onClick={() => dialog.current?.showModal()} tabIndex={copy ? -1 : undefined} className="text-center font-semibold leading-snug after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-[var(--site-main)]" aria-haspopup="dialog" title={labels.open}>
         {m.name}
       </button>
       <dialog
