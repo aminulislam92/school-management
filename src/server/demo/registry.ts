@@ -17,6 +17,7 @@ import { fillLibraryDemo } from "./library-demo";
 import { fillNotificationsDemo } from "./notifications-demo";
 import { fillPopupsDemo } from "./popups-demo";
 import { fillResultsDemo } from "./results-fill";
+import { fillRoutineDemo } from "./routine-demo";
 import { fillStaffDemo } from "./staff-demo";
 import { fillStudentsDemo } from "./students-demo";
 import { fillTransportDemo } from "./transport-demo";
@@ -31,6 +32,7 @@ export type DemoContext = { schoolId: number; adminId: number; now: Date };
 const RUN: Record<DemoStep, (c: DemoContext) => Promise<unknown>> = {
   students: (c) => fillStudentsDemo(c.schoolId, c.adminId),
   staff: (c) => fillStaffDemo(db, c.schoolId, { today: toDhakaYmd(c.now) }),
+  routine: (c) => fillRoutineDemo(c.schoolId, c.adminId), // every section's week, its subject teachers and a class teacher
   logins: (c) => ensureDemoLogins(c.schoolId),
   // every section's marks entered (none left for the Excel upload, as the command does)
   results: async (c) => {
