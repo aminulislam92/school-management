@@ -5143,6 +5143,36 @@
         "tooMany": "At most 10 pop-ups.",
         "notFound": "Pop-up not found."
       }
+    },
+    "slider": {
+      "title": "Slider animation",
+      "hint": "How the home page pictures change and how long each stays.",
+      "effect": "Effect",
+      "effects": {
+        "FADE": {
+          "name": "Fade",
+          "hint": "One picture fades into the next. Suits every picture."
+        },
+        "SLIDE": {
+          "name": "Slide",
+          "hint": "The next picture slides in from the right and pushes the old one out. Good for banners with words."
+        },
+        "ZOOM": {
+          "name": "Slow zoom",
+          "hint": "The picture slowly grows a little while it shows, then fades. Good for buildings and events; words at the edges may be cut a little."
+        },
+        "ZOOM_SLIDE": {
+          "name": "Zoom and slide",
+          "hint": "A slow zoom, and sliding to the next. Good for pictures without words."
+        }
+      },
+      "seconds": "Each picture stays",
+      "secondsN": "{n, number} seconds",
+      "motionNote": "Visitors whose device asks for less motion always see a slow fade. The slider stops while a mouse or finger is on it.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "error": "Choose an effect and a time."
     }
   },
   "onlineAdmission": {

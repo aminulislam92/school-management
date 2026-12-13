@@ -210,3 +210,40 @@ input[type="password"]::-ms-clear {
 @media (prefers-reduced-motion: no-preference) {
   .site-rise { animation: site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both; }
 }
+
+/* The home page slider (site-slider.tsx, the school picks the effect: slider-settings.ts). The time
+   each picture stays runs as the active dot filling up (site-slider-fill): when it is full the next
+   picture comes, so pausing it (pointer, finger, keyboard, a hidden tab: .site-slider-held) pauses
+   the slider exactly where it was. The slow zoom (Ken Burns) runs a little longer than the picture
+   stays, so it is still moving while it fades out. Visitors who asked for less motion: no zoom, no
+   sliding (the component falls back to a slow fade), no caption rise. */
+@keyframes site-slider-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+.site-slider-zoom {
+  transform-origin: center;
+  animation: site-slider-zoom var(--slide-ms) linear forwards;
+}
+@keyframes site-slider-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.site-slider-fill {
+  transform-origin: left;
+  animation: site-slider-fill var(--slide-ms) linear forwards;
+}
+.site-slider-held .site-slider-zoom,
+.site-slider-held .site-slider-fill {
+  animation-play-state: paused;
+}
+@keyframes site-slider-caption {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.site-slider-caption {
+  animation: site-slider-caption 0.6s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-slider-zoom, .site-slider-caption { animation: none; }
+}
