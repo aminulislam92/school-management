@@ -11,10 +11,12 @@
 // while the cards don't all fit, the row is on the screen, the tab is visible and no pointer,
 // finger or keyboard is on it; never for visitors who asked their device for less motion. Once the
 // visitor moves it themselves (a swipe, the wheel, a key, ‹ ›, a dot) it stops moving by itself
-// for good — it still goes round under their hand. Dots under it show the first card in view and
+// for good — it still goes round under their hand. It also holds still while a window opened from
+// one of its cards is up (RowPause, facility-window.tsx). Dots under it show the first card in view and
 // move to a card.
-import { Children, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Children, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { RowPause } from "./row-pause";
 
 type Auto = { seconds: number; dot: string; dots: string };
 
@@ -41,6 +43,7 @@ export function ScrollRow({ children, copy, label, prev, next, auto }: { childre
   const reduce = useSyncExternalStore(onMotion, () => window.matchMedia(REDUCE).matches, () => true);
   const hidden = useSyncExternalStore(onVisibility, () => document.visibilityState !== "visible", () => true);
   const loop = !!copy && !fits;
+  const paused = useContext(RowPause); // a window opened from a card is on the screen
 
   /** The width of the real cards, gap included: how far the copy is from them. 0 before it is drawn. */
   const loopWidth = useCallback(() => {
@@ -89,7 +92,7 @@ export function ScrollRow({ children, copy, label, prev, next, auto }: { childre
     el.scrollTo({ left: items[i].offsetLeft - items[0].offsetLeft, behavior: "smooth" });
   }, []);
 
-  const moving = !!auto && !stopped && !held && inView && !hidden && !reduce && !fits;
+  const moving = !!auto && !stopped && !held && !paused && inView && !hidden && !reduce && !fits;
   useEffect(() => {
     if (!moving) return;
     const timer = window.setInterval(() => {

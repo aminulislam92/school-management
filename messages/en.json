@@ -4854,7 +4854,11 @@
       "prev": "Previous",
       "next": "Next",
       "dot": "Facility {n}",
-      "dots": "Go to a facility"
+      "dots": "Go to a facility",
+      "close": "Close",
+      "prevOne": "Previous facility",
+      "nextOne": "Next facility",
+      "counter": "{n, number} / {total, number}"
     },
     "profile": {
       "all": "All teachers and staff",
