@@ -86,10 +86,13 @@ docker compose run --rm -e SUPER_ADMIN_EMAIL=you@example.com -e SUPER_ADMIN_PASS
 cd /opt/school-management
 git pull
 docker compose up -d --build       # নতুন মাইগ্রেশন নিজে থেকেই চলে
+docker compose restart cron caddy  # cron নতুন কাজের তালিকা (scripts/cron.mjs) পড়ে, caddy নতুন Caddyfile — দুটোই চালু অবস্থায় বদল দেখে না
 docker image prune -f              # পুরনো ইমেজ মুছে জায়গা খালি
 docker builder prune -f --reserved-space 5GB  # পুরনো build cache মুছে, শেষ ৫ GB রেখে (পরের build দ্রুত থাকে; পুরনো Docker-এ নাম ছিল --keep-storage)
 ```
 
+- **cron আর caddy কেন রিস্টার্ট:** `--build` শুধু app আর migrate নতুন বানায়। `cron` সার্ভিস `scripts/cron.mjs` একবারই পড়ে, তাই নতুন
+  কাজ (যেমন `/api/cron/ta-sync`, `/api/cron/demo-reset`) রিস্টার্ট না করলে চলেই না; `caddy` তেমনই `deploy/Caddyfile`। রিস্টার্ট কয়েক সেকেন্ডের।
 - **build cache কেন মুছতে হয়:** প্রতিটা `--build` npm install, Next.js build আর Chromium-এর ধাপ cache-এ রাখে, পুরনোগুলো নিজে
   থেকে মোছে না। না মুছলে কয়েক মাসে ২০ GB-র বেশি জমে (একবার ২৬ GB হয়েছিল)। কতটা জমেছে দেখতে: `docker system df`
   (Build Cache-এর RECLAIMABLE)। একবারে সবটা খালি করতে: `docker builder prune -a -f` — চলতি অ্যাপ বা ডেটায় হাত দেয় না,
