@@ -1,12 +1,12 @@
-// The pop-up a visitor of the school's website sees (T20.2). The school's switched-on pop-ups are
+// The pop-ups a visitor of the school's website sees (T20.2), one after another. The school's switched-on pop-ups are
 // cached per school (every public page asks; the school's id is the cache key and the data is
 // public), tagged so saving one clears it (updateTag in popups-actions.ts, revalidateTag after a
-// picture upload). Which one shows is decided per request, by the time now (activePopup).
+// picture upload). Which ones show is decided per request, by the time now (activePopups).
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { forSchool } from "@/server/db/school-db";
 import { fileUrl } from "@/server/storage";
-import { activePopup } from "./popup-rules";
+import { activePopups, popupHasContent } from "./popup-rules";
 
 export const popupTag = (schoolId: number) => `site-popups-${schoolId}`;
 
@@ -22,12 +22,12 @@ export async function livePopups(schoolId: number) {
   });
 }
 
-/** The one to show on this page now (the home page, or a page every-page pop-ups appear on), ready for the browser. */
-export async function popupForPage(schoolId: number, onHome: boolean, now: Date) {
-  const p = activePopup(await livePopups(schoolId), now, onHome);
-  if (!p) return null;
+/** The ones to show on this page now, in order (the home page: all; other pages: the every-page ones), ready for the browser. */
+export async function popupsForPage(schoolId: number, onHome: boolean, now: Date) {
+  const rows = activePopups(await livePopups(schoolId), now, onHome).filter(popupHasContent);
+  if (!rows.length) return null;
   return {
-    key: `${p.id}-${new Date(p.updatedAt).getTime()}`,
-    view: { title: p.title, body: p.body, image: fileUrl(p.imageUrl), linkLabel: p.linkLabel, linkUrl: p.linkUrl, autoCloseSec: p.autoCloseSec },
+    key: rows.map((p) => `${p.id}-${new Date(p.updatedAt).getTime()}`).join("."), // a change to any shows them again
+    views: rows.map((p) => ({ title: p.title, body: p.body, image: fileUrl(p.imageUrl), linkLabel: p.linkLabel, linkUrl: p.linkUrl, autoCloseSec: p.autoCloseSec })),
   };
 }

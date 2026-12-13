@@ -30,12 +30,12 @@ const STATE_STYLE: Record<PopupState, string> = { on: "bg-emerald-600 text-white
 export function PopupsEditor({ rows, max }: { rows: PopupCardRow[]; max: number }) {
   const t = useTranslations("websiteSettings.popups");
   const [preview, setPreview] = useState<PopupView | null>(null);
-  const firstOn = rows.find((r) => r.state === "on");
+  const showing = rows.filter((r) => r.state === "on" && (r.title || r.body || r.image)).length;
   return (
     <div className="max-w-4xl space-y-6">
       <datalist id="popup-links">{["/admission", "/notices", "/gallery", "/facilities", "/teachers"].map((x) => <option key={x} value={x} />)}</datalist>
       {rows.length === 0 && <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{t("empty")}</p>}
-      {firstOn && <p className="text-sm text-muted-foreground" id="popup-now">{t("showingNow", { title: firstOn.title })}</p>}
+      {showing > 0 && <p className="text-sm text-muted-foreground" id="popup-now">{t("showingNow", { n: showing })}</p>}
       <ol className="space-y-4">
         {rows.map((r, i) => <li key={r.id}><PopupCard r={r} n={i + 1} first={i === 0} last={i === rows.length - 1} onPreview={setPreview} /></li>)}
       </ol>
@@ -50,7 +50,8 @@ function viewOf(form: HTMLFormElement | null, image: string | null): PopupView |
   if (!form) return null;
   const f = new FormData(form);
   const s = (k: string) => String(f.get(k) ?? "").trim();
-  return { title: s("title") || "…", body: s("body") || null, image, linkLabel: s("linkLabel") || null, linkUrl: s("linkUrl") || null, autoCloseSec: Number(s("autoCloseSec")) || 0 };
+  const title = s("title"), body = s("body");
+  return { title: title || (image || body ? "" : "…"), body: body || null, image, linkLabel: s("linkLabel") || null, linkUrl: s("linkUrl") || null, autoCloseSec: Number(s("autoCloseSec")) || 0 };
 }
 
 function Fields({ v, errors, idp }: { v: Values; errors?: Record<string, string>; idp: string }) {
@@ -62,7 +63,7 @@ function Fields({ v, errors, idp }: { v: Values; errors?: Record<string, string>
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor={`${idp}-title`}>{t("fields.title")}</Label>
         <Input id={`${idp}-title`} name="title" defaultValue={v.title} maxLength={100} placeholder={t("ph.title")} aria-invalid={!!errors?.title} />
-        {err("title")}
+        {err("title") || <p className="text-xs text-muted-foreground">{t("titleHint")}</p>}
       </div>
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor={`${idp}-body`}>{t("fields.body")}</Label>
@@ -145,7 +146,7 @@ function PopupCard({ r, n, first, last, onPreview }: { r: PopupCardRow; n: numbe
     <Card id={`popup-${r.id}`} data-state={r.state}>
       <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 pb-2">
         <span className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">{n}</span>
-        <CardTitle className="min-w-0 flex-1 truncate text-base">{r.title}</CardTitle>
+        <CardTitle className={`min-w-0 flex-1 truncate text-base ${r.title ? "" : "font-normal italic text-muted-foreground"}`}>{r.title || t("noTitle")}</CardTitle>
         <Badge className={STATE_STYLE[r.state]} data-badge={r.state}>{t(`states.${r.state}`)}</Badge>
         <form action={togglePopupAction}>
           <input type="hidden" name="id" value={r.id} />
@@ -153,6 +154,8 @@ function PopupCard({ r, n, first, last, onPreview }: { r: PopupCardRow; n: numbe
           <Button type="submit" variant="outline" size="sm">{r.isActive ? t("turnOff") : t("turnOn")}</Button>
         </form>
       </CardHeader>
+      {/* saved without a title and words: it waits for its picture (the website skips it until then) */}
+      {!r.title && !r.body && !r.image && <p className="px-6 pb-2 text-sm text-amber-700" id={`popup-${r.id}-empty`}>{t("needsPicture")}</p>}
       <CardContent className="grid gap-4 md:grid-cols-[12rem_1fr]">
         <div className="space-y-2">
           <div className="grid aspect-square place-items-center overflow-hidden rounded-lg border bg-muted">
@@ -186,7 +189,7 @@ function PopupCard({ r, n, first, last, onPreview }: { r: PopupCardRow; n: numbe
                 <Button type="submit" variant="ghost" size="icon-sm" disabled={first} aria-label={t("up")} title={t("up")}><ArrowUp className="size-4" /></Button></form>
               <form action={movePopupAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="step" value="down" />
                 <Button type="submit" variant="ghost" size="icon-sm" disabled={last} aria-label={t("down")} title={t("down")}><ArrowDown className="size-4" /></Button></form>
-              <form action={removePopupAction} onSubmit={(e) => { if (!window.confirm(t("removeAsk", { title: r.title }))) e.preventDefault(); }}>
+              <form action={removePopupAction} onSubmit={(e) => { if (!window.confirm(t("removeAsk", { title: r.title || t("noTitle") }))) e.preventDefault(); }}>
                 <input type="hidden" name="id" value={r.id} />
                 <Button type="submit" variant="ghost" size="icon-sm" className="text-destructive" aria-label={t("remove")} title={t("remove")}><Trash2 className="size-4" /></Button>
               </form>

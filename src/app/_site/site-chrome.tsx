@@ -9,7 +9,7 @@ import { LogIn } from "lucide-react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SitePopupMount } from "@/components/site/site-popup";
 import { themeOf } from "@/lib/site-themes";
-import { popupForPage } from "@/server/school/site-popup";
+import { popupsForPage } from "@/server/school/site-popup";
 import { siteNavNow } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { DemoBanner } from "@/components/demo/demo-banner";
@@ -31,7 +31,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
   const t = await getTranslations("site");
   await connection(); // the notices that are out now
   const now = new Date();
-  const [nav, popup] = await Promise.all([siteNavNow(schoolId), popupForPage(schoolId, active === "home", now)]);
+  const [nav, popup] = await Promise.all([siteNavNow(schoolId), popupsForPage(schoolId, active === "home", now)]);
   const bn = (await getLocale()) === "bn";
   const logo = fileUrl(school.logoUrl);
   return (
@@ -60,7 +60,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
         </div>
       </header>
       <SiteNav nav={nav} active={active} />
-      {popup && <SitePopupMount key={popup.key} popup={popup.view} />}
+      {popup && <SitePopupMount key={popup.key} popups={popup.views} />}
     </>
   );
 }

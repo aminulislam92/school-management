@@ -26,7 +26,8 @@ const oneLine = (max: number, message: string) => z.string().transform((s) => s.
 
 export const PopupInput = z
   .object({
-    title: oneLine(100, "title").pipe(z.string().min(2, { message: "title" })),
+    // may be empty: a pop-up can be a picture alone (the picture goes up after the first save)
+    title: oneLine(100, "title").refine((s) => s === "" || s.length >= 2, { message: "title" }),
     body: z.string().transform((s) => s.split(/\r?\n/).map((l) => l.trim().replace(/\s+/g, " ")).filter(Boolean).join("\n")).pipe(z.string().max(400, { message: "body" })).transform((s) => s || null),
     linkLabel: oneLine(40, "linkLabel").transform((s) => s || null),
     linkUrl: z.string().trim().refine((s) => s === "" || isLink(s), { message: "linkUrl" }).transform((s) => s || null),
@@ -64,7 +65,15 @@ export function popupState(p: Timed, now: Date): PopupState {
   return "on";
 }
 
-/** The one to show on this page now: the first showing one in the school's order (home page, or one for every page). */
-export function activePopup<T extends Timed & { everyPage: boolean }>(rows: readonly T[], now: Date, onHome: boolean): T | null {
-  return rows.find((p) => popupState(p, now) === "on" && (onHome || p.everyPage)) ?? null;
+/** The ones to show on this page now, in the school's order — one after another (home page: all showing ones; other pages: those for every page). */
+export function activePopups<T extends Timed & { everyPage: boolean }>(rows: readonly T[], now: Date, onHome: boolean): T[] {
+  return rows.filter((p) => popupState(p, now) === "on" && (onHome || p.everyPage));
 }
+
+/** The first of them (null: none). */
+export function activePopup<T extends Timed & { everyPage: boolean }>(rows: readonly T[], now: Date, onHome: boolean): T | null {
+  return activePopups(rows, now, onHome)[0] ?? null;
+}
+
+/** Has it anything to show? (a title, words or a picture: one saved without a title waits for its picture) */
+export const popupHasContent = (p: { title: string; body: string | null; imageUrl: string | null }) => !!(p.title || p.body || p.imageUrl);
