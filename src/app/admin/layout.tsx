@@ -6,6 +6,7 @@ import { ImpersonationBanner } from "@/components/impersonation/impersonation-ba
 import { NotificationBell } from "@/components/notifications/bell";
 import { MobileScanner } from "@/components/scanner/mobile-scanner";
 import { AppShell } from "@/components/shell/app-shell";
+import { PanelSearch } from "@/components/shell/panel-search";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
@@ -39,6 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
       tools={
         <>
+          <PanelSearch />
           <Suspense fallback={null}>
             <SiteLink />
           </Suspense>

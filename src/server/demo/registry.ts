@@ -9,6 +9,7 @@ import { forSchool } from "@/server/db/school-db";
 import { toDhakaYmd } from "@/lib/dates";
 import { fillAdmissionDemo } from "./admission-demo";
 import { fillCertificateDemo } from "./certificate-demo";
+import { fillCommitteeDemo } from "./committee-demo";
 import { fillExamsDemo } from "./exams-fill";
 import { fillFilesDemo } from "./files-demo";
 import { fillFinanceDemo } from "./finance-demo";
@@ -33,6 +34,7 @@ export type DemoContext = { schoolId: number; adminId: number; now: Date };
 const RUN: Record<DemoStep, (c: DemoContext) => Promise<unknown>> = {
   students: (c) => fillStudentsDemo(c.schoolId, c.adminId),
   staff: (c) => fillStaffDemo(db, c.schoolId, { today: toDhakaYmd(c.now) }),
+  committee: (c) => fillCommitteeDemo(c.schoolId, c.adminId), // the website's managing committee (the head's name from the staff)
   routine: (c) => fillRoutineDemo(c.schoolId, c.adminId), // every section's week, its subject teachers and a class teacher
   logins: (c) => ensureDemoLogins(c.schoolId),
   // every section's marks entered (none left for the Excel upload, as the command does)
