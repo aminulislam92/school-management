@@ -27,6 +27,7 @@ import { LOW_CREDITS } from "@/server/sms/usage";
 import type { PlanFeature } from "@/server/super/plan-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { can, STAFF_ROLES } from "@/server/auth/permissions";
+import { RoutinePrintCard } from "./_components/routine-print-card";
 
 // School panel home (US-10.1), cards by what the user may see: the school's numbers and the
 // subscription (admin, T5.18), money (report.finance), today's attendance still to take
@@ -121,6 +122,11 @@ async function Welcome() {
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <LatestNotices />
       </Suspense>
+      {on("routine") && can(user.roles, "student.read") && (
+        <Suspense fallback={null}>
+          <RoutinePrintCard userId={user.id} canEdit={can(user.roles, "academic.manage")} />
+        </Suspense>
+      )}
       {can(user.roles, "attendance.take") && on("attendance") && (
         <Suspense fallback={<Skeleton className="h-32 w-full" />}>
           <LongAbsent user={{ id: user.id, roles: user.roles }} />

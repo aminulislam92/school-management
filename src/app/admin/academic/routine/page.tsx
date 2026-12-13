@@ -46,6 +46,8 @@ async function Routine({ searchParams }: { searchParams: SearchParams }) {
     const classes = await routineSections(sdb);
     if (classes.length === 0) return <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">{t("noSections")}</p>;
     return (
+      <>
+      <a href="/api/pdf/class-routine?all=1" target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-primary hover:underline" id="routine-print-all">{t("printAll")}</a>
       <div className="grid max-w-4xl gap-3 sm:grid-cols-2" id="routine-sections">
         {classes.map((c) => (
           <Card key={c.id}>
@@ -60,6 +62,7 @@ async function Routine({ searchParams }: { searchParams: SearchParams }) {
           </Card>
         ))}
       </div>
+      </>
     );
   }
 
@@ -77,6 +80,7 @@ async function Routine({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-4">
       <Link href="/admin/academic/routine" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{t("allSections")}</Link>
+      <a href={`/api/pdf/class-routine?section=${sectionId}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-primary hover:underline" id="routine-print">{t("print")}</a>
       <h2 className="text-lg font-semibold" id="routine-of">{t("of", { cls: bn ? ed.section.class.nameBn : ed.section.class.nameEn, section: ed.section.name, session: ed.session.name })}</h2>
       <RoutineGrid
         action={saveRoutineAction.bind(null, ed.section.id)}
