@@ -4821,7 +4821,9 @@
       "all": "See all ({n, number})",
       "prev": "Previous",
       "next": "Next",
-      "subject": "Subject"
+      "subject": "Subject",
+      "dot": "Card {n}",
+      "dots": "Go to a card"
     },
     "committee": {
       "title": "Managing committee",
