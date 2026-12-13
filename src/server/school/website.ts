@@ -25,7 +25,7 @@ const FIELD = { head: "headPhotoUrl", chair: "chairPhotoUrl" } as const;
 
 export function getWebsite(sdb: SchoolDb) {
   return sdb.schoolWebsite.findFirst({
-    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true },
+    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true, facilitiesAuto: true },
   });
 }
 

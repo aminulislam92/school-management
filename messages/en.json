@@ -4852,7 +4852,9 @@
       "title": "Facilities",
       "more": "See all",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "dot": "Facility {n}",
+      "dots": "Go to a facility"
     },
     "profile": {
       "all": "All teachers and staff",
@@ -5080,7 +5082,10 @@
         "name": "Enter a name (2–80 letters).",
         "tooLong": "Keep the description under 600 letters.",
         "tooMany": "The list is full."
-      }
+      },
+      "auto": "The facilities move by themselves on the home page",
+      "autoHint": "One card every 4 seconds; it stops under a mouse or finger and for good once the visitor moves it. It doesn't move when every card fits.",
+      "autoSave": "Save"
     },
     "popups": {
       "title": "Pop-up messages",

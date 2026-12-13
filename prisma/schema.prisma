@@ -689,6 +689,7 @@ model SchoolWebsite {
   // (a slow zoom while the picture shows) or ZOOM_SLIDE; how many seconds each picture stays
   sliderEffect  String   @default("FADE") @db.VarChar(12)
   sliderSeconds Int      @default(5)
+  facilitiesAuto Boolean @default(true) // the home page's facilities row moves by itself, a card every 4 seconds
   updatedAt     DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
