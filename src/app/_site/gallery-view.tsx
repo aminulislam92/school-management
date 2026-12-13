@@ -3,13 +3,17 @@
 // The gallery on a school's public pages: photos (a sliding row on the home page, a grid on
 // /gallery) that open big in a viewer — ‹ ›, the arrow keys, a swipe, Esc to close — and YouTube
 // videos that play in the same kind of viewer (youtube-nocookie: no YouTube cookies until played).
+// The home page's photo row moves by itself, a photo every 4 seconds, round and round (the same
+// ScrollRow as the facilities: it stops for good once the visitor moves it, and holds still while
+// the viewer is open).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { ScrollRow } from "./scroll-row";
+import { RowPause } from "./row-pause";
 
 export type ViewPhoto = { id: number; thumb: string; full: string; caption: string | null; album: string | null; day: string };
 export type ViewVideo = { id: number; thumb: string; embed: string; title: string; day: string };
-export type GalleryLabels = { close: string; prev: string; next: string; of: string; open: string; play: string; row: string };
+export type GalleryLabels = { close: string; prev: string; next: string; of: string; open: string; play: string; row: string; dot: string; dots: string };
 
 function Viewer({ open, onClose, children, labels, onPrev, onNext, count }: {
   open: boolean; onClose: () => void; children: React.ReactNode; labels: GalleryLabels; onPrev?: () => void; onNext?: () => void; count?: string;
@@ -51,8 +55,9 @@ const ofText = (t: string, n: number, all: number) => t.replace("{n}", String(n)
 export function PhotoGallery({ photos, layout, labels }: { photos: ViewPhoto[]; layout: "row" | "grid"; labels: GalleryLabels }) {
   const [at, setAt] = useState<number | null>(null);
   const go = useCallback((step: number) => setAt((i) => (i === null ? i : (i + step + photos.length) % photos.length)), [photos.length]);
-  const tile = (p: ViewPhoto, i: number) => (
-    <button type="button" onClick={() => setAt(i)} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]" aria-label={`${labels.open}: ${p.caption ?? p.day}`}>
+  // copy: the same tile once more for the endless loop — hidden from screen readers and the keyboard, but a click still opens it
+  const tile = (p: ViewPhoto, i: number, copy?: boolean) => (
+    <button type="button" onClick={() => setAt(i)} tabIndex={copy ? -1 : undefined} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]" aria-label={`${labels.open}: ${p.caption ?? p.day}`}>
       <span className="block aspect-[4/3] overflow-hidden bg-[var(--site-tint)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- the school's own small thumbnail */}
         <img src={p.thumb} alt={p.caption ?? ""} loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
@@ -62,11 +67,13 @@ export function PhotoGallery({ photos, layout, labels }: { photos: ViewPhoto[]; 
     </button>
   );
   const p = at === null ? null : photos[at];
+  const item = "w-[70%] shrink-0 snap-start sm:w-[40%] md:w-[31%] lg:w-[23.5%]";
   return (
-    <>
+    <RowPause value={at !== null}>
       {layout === "row" ? (
-        <ScrollRow label={labels.row} prev={labels.prev} next={labels.next}>
-          {photos.map((ph, i) => <li key={ph.id} className="w-[70%] shrink-0 snap-start sm:w-[40%] md:w-[31%] lg:w-[23.5%]">{tile(ph, i)}</li>)}
+        <ScrollRow label={labels.row} prev={labels.prev} next={labels.next} auto={{ seconds: 4, dot: labels.dot, dots: labels.dots }}
+          copy={photos.map((ph, i) => <li key={`copy-${ph.id}`} aria-hidden className={item}>{tile(ph, i, true)}</li>)}>
+          {photos.map((ph, i) => <li key={ph.id} className={item}>{tile(ph, i)}</li>)}
         </ScrollRow>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{photos.map((ph, i) => <li key={ph.id}>{tile(ph, i)}</li>)}</ul>
@@ -84,7 +91,7 @@ export function PhotoGallery({ photos, layout, labels }: { photos: ViewPhoto[]; 
           </figure>
         )}
       </Viewer>
-    </>
+    </RowPause>
   );
 }
 

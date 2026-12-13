@@ -4846,7 +4846,9 @@
       "open": "View larger",
       "play": "Play video",
       "albums": "Albums",
-      "allAlbums": "All photos"
+      "allAlbums": "All photos",
+      "dot": "Photo {n}",
+      "dots": "Go to a photo"
     },
     "facilities": {
       "title": "Facilities",
