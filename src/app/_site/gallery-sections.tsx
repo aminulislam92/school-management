@@ -1,5 +1,5 @@
 // The photo and video galleries on a school's public pages: the home page's two sliding rows
-// (newest first, "see all" to /gallery) and /gallery's grids. Server side: dates written out here.
+// (newest first, "see all" to /gallery; the photos move by themselves) and /gallery's grids. Server side: dates written out here.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { GalleryPhotoRow, GalleryVideoRow } from "@/server/school/gallery";
@@ -14,7 +14,7 @@ export async function GallerySections({ photos, videos, layout, counts, headingL
   const t = await getTranslations("site.gallery");
   const format = await getFormatter();
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });
-  const labels = (row: string): GalleryLabels => ({ close: t("close"), prev: t("prev"), next: t("next"), of: t("of", { n: "{n}", all: "{all}" }), open: t("open"), play: t("play"), row });
+  const labels = (row: string): GalleryLabels => ({ close: t("close"), prev: t("prev"), next: t("next"), of: t("of", { n: "{n}", all: "{all}" }), open: t("open"), play: t("play"), row, dot: t.raw("dot") as string, dots: t("dots") }); // "dot" kept raw: each dot puts its own number in {n}
   const H = headingLevel;
   const head = (title: string, n: number | undefined, shown: number, id: string) => (
     <div className="mb-5 flex items-end justify-between gap-4">
