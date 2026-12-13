@@ -4877,6 +4877,33 @@
       "close": "Close",
       "more": "Details",
       "autoClose": "This message closes by itself in {n, number} seconds."
+    },
+    "side": {
+      "left": "Quick links",
+      "right": "Important links",
+      "newTab": "(opens in a new tab)",
+      "item": {
+        "admission": "Admission",
+        "notices": "Notices",
+        "results": "Results",
+        "routine": "Class routine",
+        "teachers": "Teachers",
+        "committee": "Managing committee",
+        "facilities": "Facilities",
+        "gallery": "Gallery",
+        "login": "Log in",
+        "guardianLogin": "Guardian login",
+        "contact": "Contact",
+        "dshe": "Directorate of Secondary and Higher Education (DSHE)",
+        "dme": "Directorate of Madrasah Education",
+        "dte": "Directorate of Technical Education",
+        "moedu": "Ministry of Education",
+        "board": "Education board",
+        "boardResults": "Board exam results",
+        "teachersPortal": "Teachers' Portal",
+        "nctb": "National Curriculum and Textbook Board (NCTB)",
+        "portal": "National Portal"
+      }
     }
   },
   "websiteSettings": {
@@ -5184,6 +5211,40 @@
       "saving": "Saving…",
       "saved": "Saved.",
       "error": "Choose an effect and a time."
+    },
+    "sideLinks": {
+      "title": "Side link columns",
+      "short": "Quick and important links on both sides of wide screens",
+      "back": "Website settings",
+      "hint": "On wide screens (1760px and more) every page of the site shows two link columns beside it, staying in place as the page scrolls: the site's own pages on the left, government education sites on the right. Arrange the lists your way, or keep the defaults.",
+      "on": "Show the side link columns",
+      "onHint": "Smaller screens (laptops, phones) don't show them; the same links are in the menu and the footer there.",
+      "left": "Left column: quick links",
+      "right": "Right column: important links",
+      "isDefault": "Default list",
+      "reset": "Back to default",
+      "empty": "No links: no column on this side.",
+      "addBuiltIn": "Add from the list",
+      "pick": "Choose…",
+      "add": "Add",
+      "addOwn": "Your own link",
+      "label": "Link name",
+      "url": "Address",
+      "urlHint": "https://… for another site, or / for a page of your site (e.g. /notices/12). Save below to keep the changes.",
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove",
+      "notNow": "Not on the site now; shows by itself once it is",
+      "boardMissing": "Shows once the school's profile has its education board",
+      "full": "At most {max, number} links a side",
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "label": "Give the link a name (up to 60 characters)",
+        "url": "That address doesn't look right: start with https://… or /",
+        "tooMany": "At most {max, number} links a side",
+        "form": "The lists couldn't be read; open the page again and retry"
+      }
     }
   },
   "onlineAdmission": {
