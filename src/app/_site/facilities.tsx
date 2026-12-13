@@ -6,10 +6,10 @@ import type { FacilityRow } from "@/server/school/facilities";
 import { fileUrl } from "@/server/storage";
 import { ScrollRow } from "./scroll-row";
 
-function FacilityCard({ f, full }: { f: FacilityRow; full?: boolean }) {
+function FacilityCard({ f, full, copy }: { f: FacilityRow; full?: boolean; copy?: boolean }) {
   const img = fileUrl(f.imageUrl);
   return (
-    <article className="group flex h-full flex-col border border-[#E2E6EA] bg-white transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={`facility-${f.id}`}>
+    <article className="group flex h-full flex-col border border-[#E2E6EA] bg-white transition duration-200 hover:border-[var(--site-main)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-1" id={copy ? undefined : `facility-${f.id}`}>
       <div className="aspect-[4/3] overflow-hidden bg-[var(--site-tint)]">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element -- the school's own resized picture
@@ -26,13 +26,20 @@ function FacilityCard({ f, full }: { f: FacilityRow; full?: boolean }) {
   );
 }
 
-/** The home page's sliding row; `auto`: it also moves by itself, a card every 4 seconds (the school's choice). */
+const ITEM = "w-[78%] shrink-0 sm:w-[45%] md:w-[31%] lg:w-[23.5%]";
+
+/** The home page's sliding row; `auto`: it also moves by itself, a card every 4 seconds, round and round (the school's choice). */
 export async function FacilitiesRow({ rows, auto = true }: { rows: FacilityRow[]; auto?: boolean }) {
   const t = await getTranslations("site.facilities");
   return (
-    <ScrollRow label={t("title")} prev={t("prev")} next={t("next")} auto={auto ? { seconds: 4, dot: t("dot"), dots: t("dots") } : undefined}>
+    <ScrollRow
+      label={t("title")} prev={t("prev")} next={t("next")}
+      auto={auto ? { seconds: 4, dot: t("dot"), dots: t("dots") } : undefined}
+      // the same cards once more, for the endless loop: not for screen readers or the keyboard
+      copy={auto ? rows.map((f) => <li key={`copy-${f.id}`} aria-hidden inert className={`${ITEM} snap-start`}><FacilityCard f={f} copy /></li>) : undefined}
+    >
       {rows.map((f) => (
-        <li key={f.id} className="w-[78%] shrink-0 snap-start sm:w-[45%] md:w-[31%] lg:w-[23.5%]"><FacilityCard f={f} /></li>
+        <li key={f.id} className={`${ITEM} snap-start`}><FacilityCard f={f} /></li>
       ))}
     </ScrollRow>
   );
