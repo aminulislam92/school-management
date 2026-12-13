@@ -128,7 +128,9 @@
       "transport": "Transport",
       "timeAttendance": "Time attendance"
     },
-    "upgradeBadge": "Upgrade"
+    "upgradeBadge": "Upgrade",
+    "openSite": "School site",
+    "openSiteHint": "Open the school's website in a new tab"
   },
   "dashboard": {
     "longAbsentTitle": "Absent {days, number} days or more in a row",
