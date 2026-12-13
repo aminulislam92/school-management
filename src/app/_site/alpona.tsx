@@ -66,3 +66,18 @@ export function SectionHeading({ id, children, as: H = "h2", className = "" }: {
     </div>
   );
 }
+
+/**
+ * The empty sides of a wide screen (wider than the content, 96rem+): a big, very faint alpona on
+ * each side, fixed while the page scrolls. Behind everything: the page's root makes a stacking
+ * context (`isolate`), so the decoration shows only on the page's own white and is covered by the
+ * slider, the coloured sections and the footer. Not on phones or laptops, not in print.
+ */
+export function SideAlpona() {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden min-[96rem]:block print:hidden">
+      <AlponaFlower className="absolute -left-44 top-[18%] size-[28rem] text-[var(--site-main)] opacity-[0.07]" />
+      <AlponaFlower className="absolute -right-44 top-[58%] size-[28rem] text-[var(--site-main)] opacity-[0.07]" />
+    </div>
+  );
+}

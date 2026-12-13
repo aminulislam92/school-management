@@ -30,7 +30,7 @@ export async function SiteFooter({ school, schoolId }: { school: SiteSchool; sch
   return (
     <footer className="mt-auto bg-[var(--site-deep)] text-[0.95rem] text-white/80">
       <div className="bg-[var(--site-main)] py-1.5 text-white/35"><AlponaBorder className="block" /></div>
-      <div className={`mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 ${f.mapQuery ? "lg:grid-cols-[1.25fr_1fr_1.15fr_1.2fr]" : "lg:grid-cols-[1.4fr_1fr_1.2fr]"}`}>
+      <div className={`mx-auto grid site-wide gap-10 px-4 py-12 sm:grid-cols-2 ${f.mapQuery ? "lg:grid-cols-[1.25fr_1fr_1.15fr_1.2fr]" : "lg:grid-cols-[1.4fr_1fr_1.2fr]"}`}>
         <div>
           <p className="text-lg font-semibold leading-snug text-white">{name}</p>
           <p className="text-sm">{bn ? school.nameEn : school.nameBn}</p>
@@ -87,7 +87,7 @@ export async function SiteFooter({ school, schoolId }: { school: SiteSchool; sch
       </div>
 
       <div className="bg-black/25">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex site-wide flex-col gap-1 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>{t("copyright", { year: new Date().getFullYear(), school: name })}</p>
           {f.credit && (
             <p id="site-credit">

@@ -38,7 +38,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
     <>
       <DemoBanner />
       <header className="border-b border-[#E2E6EA] bg-white print:hidden">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-16 site-wide items-center gap-3 px-4">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element
