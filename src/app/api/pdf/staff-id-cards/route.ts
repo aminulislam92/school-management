@@ -13,6 +13,7 @@ import { forSchool } from "@/server/db/school-db";
 import { getPdfCredit } from "@/server/pdf/credit";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { staffIdCardsHtml } from "@/server/pdf/templates/staff-id-cards";
+import { cardLayoutOf } from "@/server/pdf/templates/id-cards";
 import { staffIdCardData, type StaffIdCardWhich } from "@/server/staff/id-cards";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -27,6 +28,7 @@ export async function GET(request: Request) {
   if (off) return off;
 
   const url = new URL(request.url);
+  const layout = cardLayoutOf(url.searchParams.get("layout")); // "pvc": one face per card-sized page, for a PVC card printer
   const id = Number(url.searchParams.get("staffId"));
   const category = url.searchParams.get("category");
   const which: StaffIdCardWhich | null =
@@ -46,6 +48,7 @@ export async function GET(request: Request) {
   try {
     const pdf = await htmlToPdf(
       staffIdCardsHtml({
+        layout,
         data,
         bn,
         today,
@@ -58,14 +61,15 @@ export async function GET(request: Request) {
           info: t("info"), dateOfBirth: t("dateOfBirth"), mobile: t("mobile"), emergency: t("emergency"), address: t("address"), ifFound: t("ifFound"), phone: t("phone"),
         },
       }),
-      { landscape: true, credit: null },
+      { landscape: layout === "sheet", credit: null },
     );
     await audit(sdb, {
       schoolId: school.id, userId: user.id, action: "PRINT", entity: "StaffIdCard",
       entityId: "staffId" in which ? `staff:${which.staffId}` : `group:${which.category}`,
       after: { cards: data.cards.length },
     });
-    const name = "staffId" in which ? `id-card-${data.cards[0].cardNo}` : `staff-id-cards-${today}`;
+    const base = "staffId" in which ? `id-card-${data.cards[0].cardNo}` : `staff-id-cards-${today}`;
+    const name = layout === "pvc" ? `${base}-pvc` : base;
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

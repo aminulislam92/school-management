@@ -69,3 +69,22 @@ describe.skipIf(!hasChrome)("ID card PDF (real browser)", () => {
     expect(pdf).toMatch(/\/MediaBox \[0 0 84[12][.\d]* 59[45]/); // 297 × 210 mm
   }, 60_000);
 });
+
+describe("ID cards for a PVC card printer", () => {
+  it("one face per page, front then back; no cutting sheets; the card-sized page", () => {
+    const h = idCardsHtml({ data: data([card(1), card(2)]), labels, bn: true, fontCss: "", formatDate: String, formatNumber: String, credit: null, layout: "pvc" });
+    expect(h).not.toContain('class="sheet"');
+    expect(h).toContain("size: 54mm 85.6mm");
+    const faces = [...h.matchAll(/class="card (front|back)"/g)].map((m) => m[1]);
+    expect(faces).toEqual(["front", "back", "front", "back"]); // duplex: each card's back right after its front
+  });
+});
+
+describe.skipIf(!hasChrome)("ID card PDF for a PVC printer (real browser)", () => {
+  afterAll(() => closePdfBrowser(), 30_000);
+  it("3 cards: six pages, each 54 × 85.6 mm", async () => {
+    const pdf = (await htmlToPdf(idCardsHtml({ data: data([card(1), card(2), card(3)]), labels, bn: true, fontCss: await pdfFontCss(), formatDate: String, formatNumber: String, credit: null, layout: "pvc" }))).toString("latin1");
+    expect(pdf.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(6);
+    expect(pdf).toMatch(/\/MediaBox \[0 0 15[23][.\d]* 24[23]/); // 54 × 85.6 mm = 153.1 × 242.6 pt
+  }, 60_000);
+});

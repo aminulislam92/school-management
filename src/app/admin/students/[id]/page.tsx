@@ -129,6 +129,11 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                       {t("idCard")}
                     </a>
                   )}
+                  {p.status === "ACTIVE" && canPrint && (
+                    <a id="id-card-pvc" href={`/api/pdf/id-cards?studentId=${p.id}&layout=pvc`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })} title={t("idCardPvcHint")}>
+                      PVC
+                    </a>
+                  )}
                   {canPrint && (
                     <Link href={`/admin/students/${p.id}/attestation`} className={buttonVariants({ variant: "ghost", size: "sm" })} id="give-attestation">
                       <FileBadge className="size-4" />
