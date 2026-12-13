@@ -4880,7 +4880,12 @@
     "popup": {
       "close": "Close",
       "more": "Details",
-      "autoClose": "This message closes by itself in {n, number} seconds."
+      "autoClose": "This message closes by itself in {n, number} seconds.",
+      "label": "Notice",
+      "prev": "Previous message",
+      "next": "Next message",
+      "count": "{n, number} / {total, number}",
+      "closeAll": "Close all"
     },
     "side": {
       "left": "Quick links",
@@ -5128,12 +5133,12 @@
       "title": "Pop-up messages",
       "short": "A message that pops up when the website opens: admission, warnings, events",
       "back": "Website settings",
-      "hint": "When someone opens the school's website, a message pops up after a moment and closes by itself after a few seconds. One shows a visit: the first in this list that is on and within its dates. It shows again on every new visit.",
+      "hint": "A moment after someone opens the school's website a message pops up and closes by itself after a few seconds. With several switched on they come one after another in the list's order (closing one brings the next); visitors can go back and forth with ‹ › or close them all. They show again on every new visit.",
       "empty": "No pop-ups yet. Add one below.",
-      "showingNow": "On the website now: {title}",
+      "showingNow": "{n, number} messages are showing on the website now, one after another in the list's order.",
       "full": "At most {max, number} pop-ups. Remove one to add another.",
       "fields": {
-        "title": "Title",
+        "title": "Title (optional)",
         "body": "Text (optional)",
         "linkLabel": "Button text",
         "linkUrl": "Button link",
@@ -5173,7 +5178,7 @@
       "adding": "Adding…",
       "addHint": "Add a picture after adding. The preview works without saving.",
       "errors": {
-        "title": "Title: 2 to 100 characters.",
+        "title": "A title, if given, needs 2 to 100 characters (leave it empty for a picture-only pop-up).",
         "body": "Text: at most 400 characters.",
         "linkLabel": "Button text: at most 40 characters.",
         "linkUrl": "Link: a page of this site (e.g. /admission) or a full address (https://…).",
@@ -5184,7 +5189,10 @@
         "autoCloseSec": "Pick a time from the list.",
         "tooMany": "At most 10 pop-ups.",
         "notFound": "Pop-up not found."
-      }
+      },
+      "noTitle": "(no title: picture only)",
+      "needsPicture": "No title or words: it shows on the website only once it has a picture.",
+      "titleHint": "Leave it empty for a picture-only pop-up, and add the picture after saving."
     },
     "slider": {
       "title": "Slider animation",

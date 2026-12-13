@@ -1,6 +1,6 @@
 // npm test — the website pop-ups' rules (T20): the form, where one stands, which one shows.
 import { describe, expect, it } from "vitest";
-import { activePopup, parsePopupForm, popupLocalInput, popupState } from "./popup-rules";
+import { activePopup, activePopups, parsePopupForm, popupHasContent, popupLocalInput, popupState } from "./popup-rules";
 
 const form = (v: Record<string, string>) => {
   const f = new FormData();
@@ -24,6 +24,7 @@ describe("parsePopupForm", () => {
       return r.success ? [] : r.error.issues.map((i) => i.message);
     };
     expect(err({ title: "x" })).toEqual(["title"]);
+    expect(form({ title: "" }).success).toBe(true); // a picture alone: no title needed
     expect(err({ linkUrl: "evil.com" })).toEqual(["linkUrl"]);
     expect(err({ linkUrl: "//evil.com" })).toEqual(["linkUrl"]);
     expect(err({ linkUrl: "javascript:alert(1)" })).toEqual(["linkUrl"]);
@@ -49,5 +50,9 @@ describe("which pop-up shows", () => {
     expect(activePopup(rows, now, true)?.id).toBe(3);
     expect(activePopup(rows, now, false)?.id).toBe(4);
     expect(activePopup([p(1, { isActive: false })], now, true)).toBeNull();
+    expect(activePopups(rows, now, true).map((x) => x.id)).toEqual([3, 4]); // all showing ones, one after another
+    expect(activePopups(rows, now, false).map((x) => x.id)).toEqual([4]);
+    expect(popupHasContent({ title: "", body: null, imageUrl: null })).toBe(false);
+    expect(popupHasContent({ title: "", body: null, imageUrl: "schools/1/site-popup-a.jpg" })).toBe(true);
   });
 });
