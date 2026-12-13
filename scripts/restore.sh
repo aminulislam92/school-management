@@ -4,6 +4,9 @@
 #   scripts/restore.sh --check <backup>   SAFE: loads the database into a throwaway MySQL and
 #                                         counts the rows; the site is not touched (T7.6)
 #   scripts/restore.sh <backup>           REPLACES the site's database and uploaded files
+#   scripts/restore.sh --no-jobs <backup> the same, but the scheduler (cron) stays stopped: no SMS,
+#                                         reminders or other jobs until `docker compose up -d cron`
+#                                         (moving to a new server, or practising it: docs/hosting-migration.md)
 # <backup> is a .tar from /opt/backups, or a .tar.enc copy from the bucket (asks for the
 # BACKUP_PASSPHRASE, or takes it from .env). Before replacing anything a fresh backup of the
 # current state is made, so a wrong restore can be undone.
@@ -11,9 +14,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 check=0
-if [ "${1:-}" = "--check" ]; then check=1; shift; fi
+no_jobs=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) check=1; shift ;;
+    --no-jobs) no_jobs=1; shift ;;
+    *) break ;;
+  esac
+done
 src="${1:-}"
-[ -f "$src" ] || { echo "usage: scripts/restore.sh [--check] <backup.tar | backup.tar.enc>"; exit 1; }
+[ -f "$src" ] || { echo "usage: scripts/restore.sh [--check] [--no-jobs] <backup.tar | backup.tar.enc>"; exit 1; }
 src="$(realpath "$src")"
 
 # a setting from .env without quotes; empty when it isn't there
@@ -74,6 +84,11 @@ docker compose run --rm --no-deps -T --entrypoint sh app -c 'find /app/storage -
 echo "  ✓ files"
 
 # migrate runs again first: a backup from older code gets the newer migrations
-docker compose up -d
+if [ "$no_jobs" = 1 ]; then
+  docker compose up -d --scale cron=0
+  echo "  ! the scheduler is stopped (--no-jobs): start it with  docker compose up -d cron"
+else
+  docker compose up -d
+fi
 echo "✓ restored. Rows now:"
 docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root -N "$MYSQL_DATABASE"' <<<"$count_sql" | sed 's/^/  /'
