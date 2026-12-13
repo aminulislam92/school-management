@@ -11,6 +11,8 @@
 // picture follows the finger. Only the first picture loads with the page; each next one loads just
 // before its turn (or when asked for), so a phone on mobile data doesn't pay for all of them.
 // One picture: no controls (a zoom effect still zooms it slowly once).
+// `isolate`: the pictures' and buttons' z-index stay inside the slider — the signboard that rises
+// over the slider's lower part (school-home.tsx) must stay on top.
 import { useCallback, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { slides as slidesWith, zooms as zoomsWith, type SliderEffect } from "@/server/school/slider-settings";
@@ -97,7 +99,7 @@ export function SiteSlider({ slides, labels, effect = "FADE", seconds = 5 }: { s
 
   return (
     <div
-      className={`group/slider relative size-full overflow-hidden ${paused ? "site-slider-held" : ""}`}
+      className={`group/slider relative isolate size-full overflow-hidden ${paused ? "site-slider-held" : ""}`}
       style={{ "--slide-ms": `${ms}ms` } as CSSProperties}
       role="region"
       aria-roledescription="carousel"
