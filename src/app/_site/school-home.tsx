@@ -12,7 +12,7 @@ import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
-import { AlponaFlower, AlponaMark, SectionHeading } from "./alpona";
+import { AlponaFlower, AlponaMark, SectionHeading, SideAlpona } from "./alpona";
 import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
 import { FacilitiesRow } from "./facilities";
@@ -58,10 +58,11 @@ export async function SchoolHome({
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-white text-[#17212B]"
+      className="isolate flex min-h-screen flex-col bg-white text-[#17212B]"
       style={themeStyle(site?.theme)}
       id="school-home"
     >
+      <SideAlpona />
       <SiteHeader school={school} schoolId={schoolId} active="home" />
 
       {/* The picture slider, and the signboard over its lower left */}
@@ -88,7 +89,7 @@ export async function SchoolHome({
             />
           )}
         </div>
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto site-wide px-4">
           <div className="site-rise relative -mt-6 max-w-2xl overflow-hidden border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20">
             <AlponaFlower className="pointer-events-none absolute -right-12 -top-12 size-48 text-white/15 sm:-right-10 sm:-top-10 sm:size-56" />
             <div className="border border-white/40 px-5 py-6 sm:px-8 sm:py-8">
@@ -137,7 +138,7 @@ export async function SchoolHome({
       {admission.length > 0 && (
         <section
           aria-labelledby="admission-title"
-          className="mx-auto mt-8 w-full max-w-6xl px-4"
+          className="mx-auto mt-8 w-full site-wide px-4"
           id="site-admission"
         >
           <h2 id="admission-title" className="sr-only">
@@ -212,7 +213,7 @@ export async function SchoolHome({
       )}
 
       {/* About + notice board */}
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1fr_24rem]">
+      <div className="mx-auto grid w-full site-wide gap-10 px-4 py-12 lg:grid-cols-[1fr_24rem]">
         <section aria-labelledby="about-title" className="min-w-0">
           <SectionHeading id="about-title">{t("aboutTitle")}</SectionHeading>
           <div className="mt-4 max-w-[68ch] text-[1.05rem] leading-8 text-[#2E3A46]">
@@ -339,7 +340,7 @@ export async function SchoolHome({
           <AlponaFlower className="pointer-events-none absolute -left-24 -top-24 size-72 text-[var(--site-main)] opacity-[0.07]" />
           <AlponaFlower className="pointer-events-none absolute -bottom-28 -right-20 size-80 text-[var(--site-main)] opacity-[0.07]" />
           <div
-            className={`relative mx-auto grid w-full max-w-6xl items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
+            className={`relative mx-auto grid w-full site-wide items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
           >
             {site.chairMessage && (
               <Message
@@ -377,7 +378,7 @@ export async function SchoolHome({
 
       {/* The managing committee / governing body: a sliding row */}
       {home.committee.members.length > 0 && (
-        <section aria-labelledby="committee-title" className="mx-auto w-full max-w-6xl px-4 pt-12" id="site-committee">
+        <section aria-labelledby="committee-title" className="mx-auto w-full site-wide px-4 pt-12" id="site-committee">
           <div className="mb-5 flex items-end justify-between gap-4">
             <SectionHeading id="committee-title">{home.committee.title || t("committee.title")}</SectionHeading>
             {home.committee.members.length > 12 && (
@@ -392,7 +393,7 @@ export async function SchoolHome({
 
       {/* Teachers, then other staff: sliding rows (a photo / phone number only where the school ticked it) */}
       {showTeachers && (
-        <section aria-label={t("staffTitle")} className="mx-auto w-full max-w-6xl space-y-12 px-4 py-12" id="site-staff">
+        <section aria-label={t("staffTitle")} className="mx-auto w-full site-wide space-y-12 px-4 py-12" id="site-staff">
           {(["teachers", "staff"] as const).map((group) =>
             people[group].length > 0 ? (
               <div key={group} id={`site-${group}`}>
@@ -413,7 +414,7 @@ export async function SchoolHome({
 
       {/* The facilities: a sliding row of pictures with a few lines */}
       {home.facilities.length > 0 && (
-        <section aria-labelledby="facilities-title" className="mx-auto w-full max-w-6xl px-4 pb-12" id="site-facilities">
+        <section aria-labelledby="facilities-title" className="mx-auto w-full site-wide px-4 pb-12" id="site-facilities">
           <div className="mb-5 flex items-end justify-between gap-4">
             <SectionHeading id="facilities-title">{t("facilities.title")}</SectionHeading>
             <Link href="/facilities" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">{t("facilities.more")}</Link>
@@ -425,7 +426,7 @@ export async function SchoolHome({
       {/* The photo and video galleries: newest first, sliding rows */}
       {(home.gallery.photos.length > 0 || home.gallery.videos.length > 0) && (
         <div className="bg-[var(--site-tint)]" id="site-gallery">
-          <div className="mx-auto w-full max-w-6xl px-4 py-12">
+          <div className="mx-auto w-full site-wide px-4 py-12">
             <GallerySections photos={home.gallery.photos} videos={home.gallery.videos} layout="row" counts={home.gallery.counts} />
           </div>
         </div>

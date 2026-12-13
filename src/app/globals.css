@@ -247,3 +247,13 @@ input[type="password"]::-ms-clear {
 @media (prefers-reduced-motion: reduce) {
   .site-slider-zoom, .site-slider-caption { animation: none; }
 }
+
+/* A school's public pages: the content's width — 72rem, and 82.5rem on screens wider than 96rem so
+   a big monitor isn't mostly empty sides (the lines stay short enough to read: long text has its
+   own 68ch). The header, the menu, every home page section and the footer use it, so they line up. */
+@utility site-wide {
+  max-width: 72rem;
+  @media (width >= 96rem) {
+    max-width: 82.5rem;
+  }
+}

@@ -36,7 +36,7 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
       {/* sticky: works because SiteHeader's pieces sit straight in the page's own column (site-frame.tsx) */}
       <div className="sticky top-0 z-40 shadow-[0_2px_8px_-4px_rgb(0_0_0/0.35)] print:hidden" id="site-nav">
       <nav aria-label={t("label")} className="bg-[var(--site-deep)]">
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto site-wide px-4">
           <div className="hidden h-11 items-stretch lg:flex">{items.map((i) => link(i, "flex items-center px-4 text-[0.95rem]"))}</div>
           <details className="group lg:hidden">
             <summary className="flex h-11 cursor-pointer list-none items-center gap-2 font-medium text-white [&::-webkit-details-marker]:hidden">
