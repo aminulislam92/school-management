@@ -339,7 +339,7 @@ export async function SchoolHome({
           <AlponaFlower className="pointer-events-none absolute -left-24 -top-24 size-72 text-[var(--site-main)] opacity-[0.07]" />
           <AlponaFlower className="pointer-events-none absolute -bottom-28 -right-20 size-80 text-[var(--site-main)] opacity-[0.07]" />
           <div
-            className={`relative mx-auto grid max-w-8xl items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
+            className={`relative mx-auto grid w-full max-w-6xl items-start gap-12 px-4 py-12 ${site.chairMessage && site.headMessage ? "lg:grid-cols-2 lg:gap-10" : ""}`}
           >
             {site.chairMessage && (
               <Message

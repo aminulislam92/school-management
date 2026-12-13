@@ -10082,6 +10082,10 @@
         "name": "Website pop-ups",
         "needs": "Admission, a health warning, a sports day."
       },
+      "notices": {
+        "name": "Notices",
+        "needs": "8 notices — for everyone (most on the website too), staff, families, a class; one with a PDF, one draft. Classes and sections first."
+      },
       "timeAttendance": {
         "name": "Time attendance",
         "needs": "Two made-up machines, everyone's PIN and enrolment, the last 10 school days' punches and days. Students and staff first; the plan needs the module."
