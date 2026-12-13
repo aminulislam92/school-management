@@ -115,7 +115,8 @@ export function ScrollRow({ children, copy, label, prev, next, auto }: { childre
     <div className="relative" onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <ul ref={list} aria-label={label} tabIndex={0}
         onTouchStart={auto ? stop : undefined} onWheel={auto ? stop : undefined} onKeyDown={auto ? stop : undefined} onPointerDown={auto ? (e) => e.pointerType !== "mouse" && stop() : undefined}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pt-2 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-main)]">
+        // with dots (auto) the browser's own scrollbar is left out: the dots and ‹ › say where it is
+        className={`flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-main)] ${auto ? "pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "pb-4 [scrollbar-width:thin]"}`}>
         {children}
         {loop && copy}
       </ul>

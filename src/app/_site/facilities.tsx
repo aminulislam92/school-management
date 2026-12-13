@@ -34,7 +34,7 @@ export async function FacilitiesRow({ rows, auto = true }: { rows: FacilityRow[]
   return (
     <ScrollRow
       label={t("title")} prev={t("prev")} next={t("next")}
-      auto={auto ? { seconds: 4, dot: t("dot"), dots: t("dots") } : undefined}
+      auto={auto ? { seconds: 4, dot: t.raw("dot") as string, dots: t("dots") } : undefined} // "dot" kept raw: each dot puts its own number in {n}
       // the same cards once more, for the endless loop: not for screen readers or the keyboard
       copy={auto ? rows.map((f) => <li key={`copy-${f.id}`} aria-hidden inert className={`${ITEM} snap-start`}><FacilityCard f={f} copy /></li>) : undefined}
     >
