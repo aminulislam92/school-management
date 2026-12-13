@@ -14,6 +14,7 @@ import { SiteSlider } from "./site-slider";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { AlponaFlower, AlponaMark, SectionHeading, SideAlpona } from "./alpona";
 import { SideLinks } from "./side-links";
+import { signboardBorderOf } from "@/server/school/signboard";
 import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
 import { FacilitiesRow } from "./facilities";
@@ -91,7 +92,9 @@ export async function SchoolHome({
           )}
         </div>
         <div className="mx-auto site-wide px-4">
-          <div className="site-rise relative -mt-6 max-w-2xl overflow-hidden border-4 border-white bg-[var(--site-main)] p-1.5 text-white shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20">
+          {/* the frame round the board: its border is drawn by globals.css (.site-signboard), as the school picked it */}
+          <div className="site-rise site-signboard -mt-6 max-w-2xl shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] sm:-mt-14 lg:-mt-20" data-border={signboardBorderOf(site?.signboardBorder)}>
+          <div className="relative overflow-hidden bg-[var(--site-main)] p-1.5 text-white">
             <AlponaFlower className="pointer-events-none absolute -right-12 -top-12 size-48 text-white/15 sm:-right-10 sm:-top-10 sm:size-56" />
             <div className="border border-white/40 px-5 py-6 sm:px-8 sm:py-8">
               <h1
@@ -131,6 +134,7 @@ export async function SchoolHome({
                 )}
               </dl>
             </div>
+          </div>
           </div>
         </div>
       </section>
