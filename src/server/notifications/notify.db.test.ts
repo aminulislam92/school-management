@@ -44,7 +44,7 @@ describe("notifications (T14.1)", () => {
   it("by permission: the school's active admins, not the one who did it, not another school's", async () => {
     const n = await sdb().$transaction((tx) => notify(tx, { schoolId: S, to: { permission: "leave.approve", except: u.admin2 }, kind: "leave.requested", params: { name: "রহিম" }, link: "/admin/leave/requests", refKey: "leave:1" }));
     expect(n).toBe(1);
-    const rows = await db.notification.findMany({ where: { kind: "leave.requested" }, select: { userId: true, schoolId: true, params: true, link: true } });
+    const rows = await db.notification.findMany({ where: { kind: "leave.requested", schoolId: { in: [S, other] } }, select: { userId: true, schoolId: true, params: true, link: true } });
     expect(rows).toEqual([{ userId: u.admin, schoolId: S, params: { name: "রহিম" }, link: "/admin/leave/requests" }]);
     // the same event again: nobody twice
     expect(await sdb().$transaction((tx) => notify(tx, { schoolId: S, to: { permission: "leave.approve" }, kind: "leave.requested", refKey: "leave:1" }))).toBe(1); // only admin2 is new
