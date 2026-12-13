@@ -4,6 +4,8 @@
 // Front: the student code as a barcode (a scanner types it into the website's search); back: the
 // QR to the profile, the school's website under its phone, the platform's credit in the bottom border.
 // Thin grey lines to cut along. Print at 100% ("actual size").
+// layout "pvc": for a PVC card printer (Zebra, Evolis …) — each page is one face of one card, exactly
+// 54 × 85.6 mm (front, back, front, back …: duplex), without cutting lines or drawn corners.
 import "server-only";
 import type { IdCardData } from "@/server/students/id-cards";
 import { html, trusted, type SafeHtml } from "../html";
@@ -42,9 +44,34 @@ type Options = {
   formatNumber: (n: number) => string;
   /** the platform's line ("Software developed by …") for the back's bottom border; null = none */
   credit?: string | null;
+  /** "sheet" (default): 5 cards on A4 to cut; "pvc": one face per card-sized page */
+  layout?: CardLayout;
 };
 
 type Card = IdCardData["cards"][number];
+
+/** Cards on one A4 landscape page: front above back. */
+export const ID_CARDS_PER_PAGE = 5;
+
+export type CardLayout = "sheet" | "pvc";
+export const cardLayoutOf = (v: string | null | undefined): CardLayout => (v === "pvc" ? "pvc" : "sheet");
+
+/** After ID_CARD_CSS, for the PVC layout: the page is the card; nothing drawn around it. */
+export const ID_CARD_PVC_CSS = `
+@page { size: 54mm 85.6mm; margin: 0; }
+.pvc .card { border: 0; border-radius: 0; break-after: page; }
+.pvc .card:last-child { break-after: auto; }
+`;
+
+/** The body for either layout: cards (front + back) laid out on sheets, or one face per page. */
+export function cardPages<C>(cards: readonly C[], face: (c: C) => [SafeHtml, SafeHtml], layout: CardLayout): SafeHtml {
+  if (layout === "pvc") return html`<div class="pvc">${cards.map((c) => face(c))}</div>`;
+  const pages: SafeHtml[] = [];
+  for (let i = 0; i < cards.length; i += ID_CARDS_PER_PAGE) {
+    pages.push(html`<div class="sheet">${cards.slice(i, i + ID_CARDS_PER_PAGE).map((c) => html`<div class="pair">${face(c)}</div>`)}</div>`);
+  }
+  return html`${pages}`;
+}
 
 /** Shared with the staff cards (staff-id-cards.ts): the same size, colours and parts. */
 export const ID_CARD_CSS = `
@@ -163,16 +190,10 @@ function back(c: Card, o: Options): SafeHtml {
 </div>`;
 }
 
-/** Cards on one A4 landscape page: front above back. */
-export const ID_CARDS_PER_PAGE = 5;
 
 export function idCardsHtml(o: Options): string {
-  const pages: SafeHtml[] = [];
-  for (let i = 0; i < o.data.cards.length; i += ID_CARDS_PER_PAGE) {
-    const batch = o.data.cards.slice(i, i + ID_CARDS_PER_PAGE);
-    pages.push(html`<div class="sheet">${batch.map((c) => html`<div class="pair">${front(c, o)}${back(c, o)}</div>`)}</div>`);
-  }
+  const layout = o.layout ?? "sheet";
   return String(html`<!doctype html>
-<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(ID_CARD_CSS)}</style></head>
-<body>${pages}</body></html>`);
+<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(ID_CARD_CSS)}${trusted(layout === "pvc" ? ID_CARD_PVC_CSS : "")}</style></head>
+<body>${cardPages(o.data.cards, (c) => [front(c, o), back(c, o)], layout)}</body></html>`);
 }

@@ -82,6 +82,13 @@ async function IdCards() {
                   ))}
                 </select>
               </label>
+              <label className="block space-y-2 text-sm font-medium">
+                {t("layout")}
+                <select id="layout" name="layout" defaultValue="sheet" className={selectClass}>
+                  <option value="sheet">{t("layouts.sheet")}</option>
+                  <option value="pvc">{t("layouts.pvc")}</option>
+                </select>
+              </label>
               <Button type="submit">
                 <IdCard className="size-4" />
                 {t("make")}

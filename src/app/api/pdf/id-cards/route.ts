@@ -11,7 +11,7 @@ import { can } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
 import { getPdfCredit } from "@/server/pdf/credit";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
-import { idCardsHtml } from "@/server/pdf/templates/id-cards";
+import { cardLayoutOf, idCardsHtml } from "@/server/pdf/templates/id-cards";
 import { idCardData, type IdCardWhich } from "@/server/students/id-cards";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
   if (off) return off;
 
   const url = new URL(request.url);
+  const layout = cardLayoutOf(url.searchParams.get("layout")); // "pvc": one face per card-sized page, for a PVC card printer
   const studentId = posInt(url.searchParams.get("studentId"));
   const sectionId = posInt(url.searchParams.get("sectionId"));
   const which: IdCardWhich | null = studentId ? { studentId } : sectionId ? { sectionId } : null;
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
   try {
     const pdf = await htmlToPdf(
       idCardsHtml({
+        layout,
         data,
         bn,
         fontCss: await pdfFontCss(),
@@ -63,14 +65,15 @@ export async function GET(request: Request) {
           relations: { FATHER: t("relations.FATHER"), MOTHER: t("relations.MOTHER"), OTHER: t("relations.OTHER") },
         },
       }),
-      { landscape: true, credit: null },
+      { landscape: layout === "sheet", credit: null },
     );
     await audit(sdb, {
       schoolId: school.id, userId: user.id, action: "PRINT", entity: "IdCard",
       entityId: "studentId" in which ? `student:${which.studentId}` : `section:${which.sectionId}`,
       after: { cards: data.cards.length },
     });
-    const name = "studentId" in which ? `id-card-${data.cards[0].studentCode}` : `id-cards-${toDhakaYmd(new Date())}`;
+    const base = "studentId" in which ? `id-card-${data.cards[0].studentCode}` : `id-cards-${toDhakaYmd(new Date())}`;
+    const name = layout === "pvc" ? `${base}-pvc` : base;
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

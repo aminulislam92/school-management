@@ -64,6 +64,11 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
             <IdCard className="size-4" />
             {t("idCardsStaff")}
           </a>
+          {/* the same cards for a PVC card printer: one face per card-sized page */}
+          <a href="/api/pdf/staff-id-cards?category=ALL&layout=pvc" target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost" })} id="staff-id-cards-pvc" title={t("idCardsPvcHint")}>
+            <IdCard className="size-4" />
+            {t("idCardsPvc")}
+          </a>
           <Link href="/admin/staff/attendance" className={buttonVariants({ variant: "outline" })}>
             <CalendarCheck className="size-4" />
             {t("attendance")}

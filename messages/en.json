@@ -1399,7 +1399,8 @@
     "certificatePrint": "Print",
     "certificateCancelled": "Cancelled (printed with \"cancelled\")",
     "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below.",
-    "giveAttestation": "Studying / character"
+    "giveAttestation": "Studying / character",
+    "idCardPvcHint": "For a PVC card printer: one face per page, the card's own size"
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1627,7 +1628,12 @@
     "count": "{n, number} students",
     "make": "Make PDF",
     "empty": "No section has students in the current session.",
-    "printTip": "When printing choose “Actual size / 100%” (not Fit to page). {perPage} cards per A4 page (landscape), each with its front on top and its back right below. Cut both parts along the grey lines, put them back to back and laminate."
+    "printTip": "When printing choose “Actual size / 100%” (not Fit to page). {perPage} cards per A4 page (landscape), each with its front on top and its back right below. Cut both parts along the grey lines, put them back to back and laminate.",
+    "layout": "Where to print",
+    "layouts": {
+      "sheet": "A4 paper — 5 per page, cut and laminate",
+      "pvc": "PVC card printer — one face per page (54 × 85.6 mm)"
+    }
   },
   "staffPage": {
     "title": "Teachers & staff",
@@ -1670,7 +1676,9 @@
     "importCsv": "Add from CSV",
     "leaveRegister": "Leave register",
     "idCardsTeachers": "Teachers' ID cards",
-    "idCardsStaff": "Staff ID cards"
+    "idCardsStaff": "Staff ID cards",
+    "idCardsPvc": "For a PVC printer",
+    "idCardsPvcHint": "Every teacher's and staff member's card for a PVC card printer: one face per page, the card's own size"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",

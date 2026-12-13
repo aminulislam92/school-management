@@ -50,12 +50,18 @@ export async function ProfileHead({ p }: { p: Profile }) {
   );
 }
 
-/** Their ID card (front above back, A4 landscape), opened in a new tab; active staff only. */
+/** Their ID card (front above back, A4 landscape; or for a PVC card printer), opened in a new tab; active staff only. */
 export function IdCardLink({ staffId, label }: { staffId: number; label: string }) {
   return (
-    <a href={`/api/pdf/staff-id-cards?staffId=${staffId}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="staff-id-card">
-      <IdCard className="size-4" />{label}
-    </a>
+    <>
+      <a href={`/api/pdf/staff-id-cards?staffId=${staffId}`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "outline" })} id="staff-id-card">
+        <IdCard className="size-4" />{label}
+      </a>
+      {/* the same card for a PVC card printer: one face per card-sized page */}
+      <a href={`/api/pdf/staff-id-cards?staffId=${staffId}&layout=pvc`} target="_blank" rel="noopener" className={buttonVariants({ size: "sm", variant: "ghost" })} id="staff-id-card-pvc">
+        PVC
+      </a>
+    </>
   );
 }
 

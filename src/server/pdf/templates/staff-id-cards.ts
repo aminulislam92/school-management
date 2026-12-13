@@ -6,7 +6,7 @@
 import "server-only";
 import type { StaffIdCardData } from "@/server/staff/id-cards";
 import { html, trusted, type SafeHtml } from "../html";
-import { ID_CARD_CSS, ID_CARDS_PER_PAGE } from "./id-cards";
+import { cardPages, ID_CARD_CSS, ID_CARD_PVC_CSS, type CardLayout } from "./id-cards";
 
 export type StaffIdCardLabels = {
   teacherTitle: string;
@@ -39,6 +39,8 @@ type Options = {
   /** the day the cards are printed, "YYYY-MM-DD" */
   today: string;
   credit?: string | null;
+  /** "sheet" (default) or "pvc" — see id-cards.ts */
+  layout?: CardLayout;
 };
 
 type Card = StaffIdCardData["cards"][number];
@@ -120,12 +122,8 @@ function back(c: Card, o: Options): SafeHtml {
 }
 
 export function staffIdCardsHtml(o: Options): string {
-  const pages: SafeHtml[] = [];
-  for (let i = 0; i < o.data.cards.length; i += ID_CARDS_PER_PAGE) {
-    const batch = o.data.cards.slice(i, i + ID_CARDS_PER_PAGE);
-    pages.push(html`<div class="sheet">${batch.map((c) => html`<div class="pair">${front(c, o)}${back(c, o)}</div>`)}</div>`);
-  }
+  const layout = o.layout ?? "sheet";
   return String(html`<!doctype html>
-<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(ID_CARD_CSS)}${trusted(CSS)}</style></head>
-<body>${pages}</body></html>`);
+<html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(ID_CARD_CSS)}${trusted(CSS)}${trusted(layout === "pvc" ? ID_CARD_PVC_CSS : "")}</style></head>
+<body>${cardPages(o.data.cards, (c) => [front(c, o), back(c, o)], layout)}</body></html>`);
 }
