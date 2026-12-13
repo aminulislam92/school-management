@@ -10587,5 +10587,45 @@
     "choose": "Choose a section.",
     "empty": "No routine made yet.",
     "noEngine": "This server can't make PDFs."
+  },
+  "panelSearch": {
+    "open": "Search…",
+    "label": "Search the panel",
+    "placeholder": "Name, Student ID, mobile, receipt number or a page…",
+    "hint": "Type a student's name, Student ID, roll or guardian's mobile, a teacher or staff member, a receipt number, or a page's name (e.g. \"late fee\").",
+    "searching": "Searching…",
+    "failed": "The search didn't work. Try again.",
+    "none": "Nothing found for “{q}”.",
+    "results": "Search results",
+    "keys": "↑ ↓ choose · Enter open · Esc close · Ctrl K or / from any page",
+    "kinds": {
+      "page": "Pages",
+      "student": "Students",
+      "guardian": "Guardians",
+      "staff": "Teachers & staff",
+      "receipt": "Receipts"
+    },
+    "badge": {
+      "student": "TC / left",
+      "staff": "former",
+      "receipt": "void"
+    },
+    "actions": {
+      "collect": "Take fees",
+      "idCard": "ID card"
+    },
+    "pages": {
+      "newStudent": "Admit a new student",
+      "idCards": "ID cards",
+      "promotion": "Promotion",
+      "payments": "Receipts & payments",
+      "feeTypes": "Fee types",
+      "discounts": "Discounts & stipends",
+      "invoices": "Make invoices",
+      "lateFees": "Late fee",
+      "website": "Website settings",
+      "schoolProfile": "School profile",
+      "newStaff": "New teacher/staff"
+    }
   }
 }
