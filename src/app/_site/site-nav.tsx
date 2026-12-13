@@ -5,15 +5,17 @@
 // who asked their device for less motion (globals.css). Colours come from the school's theme.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Menu } from "lucide-react";
 import type { SiteNavData } from "@/server/school/website";
 import { NavLink } from "./nav-link";
 import { SiteSearch } from "./site-search";
+import { SiteMenu, type MenuLink } from "./site-menu";
 
 export type SiteNavKey = "home" | "notices" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
 
-export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: SiteNavKey }) {
+/** `school`, `links`: for the phone menu's drawer (site-menu.tsx): its top, and the school's important links. */
+export async function SiteNav({ nav, active, school, links }: { nav: SiteNavData; active?: SiteNavKey; school: { name: string; logo: string | null }; links: MenuLink[] }) {
   const t = await getTranslations("site.nav");
+  const ts = await getTranslations("site");
   const items: { key: string; href: string; label: string }[] = [
     { key: "home", href: "/", label: t("home") },
     ...(nav.messages ? [{ key: "messages", href: "/#site-messages", label: t("messages") }] : []),
@@ -40,14 +42,11 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
         {/* the search's bar opens under the whole menu (it is placed against the sticky wrapper above) */}
         <div className="mx-auto flex site-wide items-start px-4">
           <div className="hidden h-11 flex-1 items-stretch lg:flex">{items.map((i) => link(i, "flex items-center px-4 text-[0.95rem]"))}</div>
-          <details className="group min-w-0 flex-1 lg:hidden">
-            <summary className="flex h-11 cursor-pointer list-none items-center gap-2 font-medium text-white [&::-webkit-details-marker]:hidden">
-              <Menu className="size-5" aria-hidden />
-              {t("menu")}
-            </summary>
-            {/* a long menu on a short phone screen scrolls inside itself */}
+          <SiteMenu items={items} active={active} school={school} links={links}
+            labels={{ menu: t("menu"), close: t("closeMenu"), drawer: t("label"), important: ts("side.right"), guardianLogin: ts("guardianLogin") }}>
+            {/* without JavaScript: the menu opens under the bar, as before (a long one scrolls inside itself) */}
             <div className="-mx-4 flex max-h-[70vh] flex-col overflow-y-auto border-t border-white/15 pb-2">{items.map((i) => link(i, "px-4 py-2.5"))}</div>
-          </details>
+          </SiteMenu>
           <SiteSearch />
         </div>
       </nav>

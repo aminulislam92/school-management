@@ -1,14 +1,15 @@
 // The "important links" columns beside a school's public pages (rules: side-links.ts): reading them
 // for the site and the settings page, and saving the school's lists (audited, in readable words).
 import "server-only";
+import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { isDefaultSide, sideList, type SideItem, type SideSide } from "./side-links";
 
-/** On or off, both lists (the default where the school hasn't set its own), and the school's board. */
-export async function sideColumns(schoolId: number) {
+/** On or off, both lists (the default where the school hasn't set its own), and the school's board. Read once a request (the side columns and the phone menu both ask). */
+export const sideColumns = cache(async (schoolId: number) => {
   const [site, school] = await Promise.all([
     forSchool(schoolId).schoolWebsite.findFirst({ select: { sideLinks: true, sideLeft: true, sideRight: true } }),
     db.school.findUnique({ where: { id: schoolId }, select: { board: true } }),
@@ -21,7 +22,7 @@ export async function sideColumns(schoolId: number) {
     rightOwn: site?.sideRight != null,
     board: school?.board ?? null,
   };
-}
+});
 
 export type SideLinksInput = { on: boolean; left: SideItem[]; right: SideItem[] };
 
