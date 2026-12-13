@@ -21,11 +21,11 @@ const as = (roles: Role[], userId = actor, schoolId = S) => ({ id: userId, schoo
 const found = async (who: ReturnType<typeof as>, q: string, kind?: string) =>
   (await panelSearch(who, q, words)).filter((h) => !kind || h.kind === kind).map((h) => h.title);
 
-async function admit(schoolId: number, nameBn: string, sectionId: number, roll: number, phone: string, sessionId: number) {
+async function admit(schoolId: number, nameBn: string, nameEn: string, sectionId: number, roll: number, phone: string, sessionId: number) {
   const r = await admitStudent(
     forSchool(schoolId), schoolId,
     AdmissionInput.parse({
-      student: { nameBn, nameEn: nameBn, dateOfBirth: "2014-03-15", gender: "MALE", religion: "ISLAM", bloodGroup: "", birthRegNo: "", presentAddress: "", permanentAddress: "", sameAddress: false, previousSchool: "", admissionDate: `${year}-01-05` },
+      student: { nameBn, nameEn, dateOfBirth: "2014-03-15", gender: "MALE", religion: "ISLAM", bloodGroup: "", birthRegNo: "", presentAddress: "", permanentAddress: "", sameAddress: false, previousSchool: "", admissionDate: `${year}-01-05` },
       guardians: [{ relation: "FATHER", name: `${nameBn}র বাবা`, phone, nid: "", occupation: "", isPrimary: true }],
       enrollment: { sessionId: String(sessionId), sectionId: String(sectionId), roll: String(roll), groupId: "", electiveSubjectIds: [], optionalSubjectId: "" },
     }),
@@ -61,9 +61,9 @@ beforeAll(async () => {
   const s = await setup(S);
   const o = await setup(O);
   id.session = s.session;
-  id.rahim = await admit(S, "রহিম উদ্দিন", s.a, 1, "01711111111", s.session);
-  id.rahima = await admit(S, "রহিমা খাতুন", s.b, 1, "01722222222", s.session);
-  await admit(O, "রহিম অন্য", o.a, 1, "01733333333", o.session);
+  id.rahim = await admit(S, "রহিম উদ্দিন", "Rahim Uddin", s.a, 1, "01711111111", s.session);
+  id.rahima = await admit(S, "রহিমা খাতুন", "Rahima Khatun", s.b, 1, "01722222222", s.session);
+  await admit(O, "রহিম অন্য", "Rahim Other", o.a, 1, "01733333333", o.session);
   // a class teacher of Six A only
   id.teacher = (await db.user.create({ data: { schoolId: S, email: `ft-${run}@x.test` } })).id;
   id.staff = (await db.staff.create({ data: { schoolId: S, userId: id.teacher, nameBn: "সালমা শিক্ষক", nameEn: "Salma", designation: "সহকারী শিক্ষক", phone: "01799999999" } })).id;
