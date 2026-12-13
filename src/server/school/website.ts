@@ -19,6 +19,7 @@ import { listPhotos, listVideos } from "./gallery";
 import { listFacilities } from "./facilities";
 import type { WebsiteInput } from "./website-schema";
 import type { SliderEffect } from "./slider-settings";
+import type { SignboardBorder } from "./signboard";
 
 export * from "./website-schema";
 
@@ -27,7 +28,7 @@ const FIELD = { head: "headPhotoUrl", chair: "chairPhotoUrl" } as const;
 
 export function getWebsite(sdb: SchoolDb) {
   return sdb.schoolWebsite.findFirst({
-    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true, facilitiesAuto: true },
+    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true, facilitiesAuto: true, signboardBorder: true },
   });
 }
 
@@ -47,6 +48,20 @@ const pick = (w: Partial<WebsiteInput>) => ({ theme: w.theme, tagline: w.tagline
 export async function saveSliderSettings(sdb: SchoolDb, schoolId: number, input: { effect: SliderEffect; seconds: number }, actorId: number): Promise<{ changed: boolean }> {
   const before = await sdb.schoolWebsite.findFirst({ select: { sliderEffect: true, sliderSeconds: true } });
   const data = { sliderEffect: input.effect, sliderSeconds: input.seconds };
+  let changed = false;
+  await sdb.$transaction(async (tx) => {
+    changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? undefined, after: data });
+    if (!changed) return;
+    if (before) await tx.schoolWebsite.updateMany({ data });
+    else await tx.schoolWebsite.create({ data: { schoolId, ...data } });
+  });
+  return { changed };
+}
+
+/** The home page signboard's border (signboard.ts); audited, nothing written when it is the same. */
+export async function saveSignboardBorder(sdb: SchoolDb, schoolId: number, border: SignboardBorder, actorId: number): Promise<{ changed: boolean }> {
+  const before = await sdb.schoolWebsite.findFirst({ select: { signboardBorder: true } });
+  const data = { signboardBorder: border };
   let changed = false;
   await sdb.$transaction(async (tx) => {
     changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? undefined, after: data });

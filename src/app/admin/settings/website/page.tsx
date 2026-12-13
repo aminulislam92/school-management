@@ -12,6 +12,9 @@ import { fileUrl } from "@/server/storage";
 import { ImageUpload } from "../school/image-upload";
 import { SlidesManager } from "./slides-manager";
 import { SliderSettingsForm } from "./slider-settings-form";
+import { SignboardForm } from "./signboard-form";
+import { signboardBorderOf } from "@/server/school/signboard";
+import { themeStyle } from "@/app/_site/site-chrome";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { WebsiteForm } from "./website-form";
 
@@ -92,6 +95,7 @@ async function Website() {
         </Link>
         <SlidesManager slides={slides.map((x) => ({ id: x.id, url: fileUrl(x.imageUrl)!, caption: x.caption ?? "" }))} max={MAX_SLIDES} />
         <SliderSettingsForm effect={sliderEffectOf(w?.sliderEffect)} seconds={sliderSecondsOf(w?.sliderSeconds)} />
+        <SignboardForm border={signboardBorderOf(w?.signboardBorder)} theme={themeStyle(w?.theme)} />
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
         <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />
       </div>

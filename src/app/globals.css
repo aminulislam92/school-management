@@ -248,6 +248,106 @@ input[type="password"]::-ms-clear {
   .site-slider-zoom, .site-slider-caption { animation: none; }
 }
 
+/* The home page signboard's frame (school-home.tsx; the school picks it: signboard.ts). The frame is
+   the board's padding: a layer behind the board (::before) shows through it as the border, so the
+   board itself covers the middle and nothing touches the words. Except STATIC, the border draws
+   itself round the board once as the page opens (a clock-wise wipe: --sb-draw), then:
+   LIGHT  a golden light runs round the white border (--sb-angle), a round every 8 seconds;
+   BULBS  a dark frame with little lights chasing round (each side's row shifts half a step);
+   GLINT  a glint crosses the border every 10 seconds (::after).
+   Registered properties animate smoothly; a browser without @property just jumps — still fine.
+   Visitors who asked for less motion get the border whole and still (no animation at all). */
+@property --sb-draw {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@property --sb-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.site-signboard {
+  position: relative;
+  isolation: isolate;
+  padding: var(--sb-ring, 4px);
+}
+.site-signboard > * {
+  position: relative;
+}
+.site-signboard::before,
+.site-signboard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.site-signboard::before {
+  background: #fff;
+}
+.site-signboard::after {
+  display: none;
+}
+.site-signboard:not([data-border="STATIC"])::before {
+  mask-image: conic-gradient(#000 var(--sb-draw), transparent 0);
+  animation: sb-draw 1.4s ease-in-out 0.7s both;
+}
+.site-signboard[data-border="LIGHT"] {
+  --sb-ring: 5px;
+}
+.site-signboard[data-border="LIGHT"]::before {
+  background: conic-gradient(from var(--sb-angle), #fff 0deg 190deg, #ffe08a 240deg, #f2a900 295deg, #ffcf33 318deg, #fff6d6 338deg, #fff 360deg);
+  animation: sb-draw 1.4s ease-in-out 0.7s both, sb-spin 8s linear 2.1s infinite;
+}
+.site-signboard[data-border="BULBS"] {
+  --sb-ring: 7px;
+}
+.site-signboard[data-border="BULBS"]::before {
+  background: var(--site-deep, #1f2933);
+}
+.site-signboard[data-border="BULBS"]::after {
+  --sb-bulb: radial-gradient(circle, #fff6c2 0 1.6px, #ffc61a 2.2px, rgb(255 198 26 / 0.35) 3px, transparent 3.5px);
+  display: block;
+  background:
+    var(--sb-bulb) 0 0 / 14px 7px repeat-x,
+    var(--sb-bulb) 7px 100% / 14px 7px repeat-x,
+    var(--sb-bulb) 0 7px / 7px 14px repeat-y,
+    var(--sb-bulb) 100% 0 / 7px 14px repeat-y;
+  animation: sb-show 0.4s ease-out 2.1s both, sb-bulbs 1.2s steps(2, jump-none) 2.1s infinite;
+}
+.site-signboard[data-border="GLINT"]::after {
+  display: block;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 214 90 / 0.95) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+  animation: sb-glint 10s ease-in-out 2.1s infinite;
+}
+@keyframes sb-draw {
+  from { --sb-draw: 0deg; }
+  to { --sb-draw: 360deg; }
+}
+@keyframes sb-spin {
+  to { --sb-angle: 360deg; }
+}
+@keyframes sb-show {
+  from { opacity: 0; }
+}
+@keyframes sb-bulbs {
+  to { background-position: 7px 0, 14px 100%, 0 14px, 100% 7px; }
+}
+@keyframes sb-glint {
+  0% { background-position: 100% 0; }
+  14%, 100% { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-signboard::before,
+  .site-signboard::after {
+    animation: none !important;
+  }
+  .site-signboard[data-border="GLINT"]::after {
+    display: none;
+  }
+}
+
 /* A school's public pages: the content's width — 72rem, and 82.5rem on screens wider than 96rem so
    a big monitor isn't mostly empty sides (the lines stay short enough to read: long text has its
    own 68ch). The header, the menu, every home page section and the footer use it, so they line up. */

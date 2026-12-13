@@ -5285,6 +5285,34 @@
         "tooMany": "At most {max, number} links a side",
         "form": "The lists couldn't be read; open the page again and retry"
       }
+    },
+    "signboard": {
+      "title": "Signboard border",
+      "hint": "The frame round the school's name board on the home page. Except Still, the border draws itself round the board once as the page opens.",
+      "sample": "School name",
+      "borders": {
+        "STATIC": {
+          "name": "Still",
+          "hint": "A white border that doesn't move (as before)."
+        },
+        "LIGHT": {
+          "name": "Running light",
+          "hint": "A golden light runs slowly round the white border. Tasteful, for all year."
+        },
+        "BULBS": {
+          "name": "Fair lights",
+          "hint": "A dark frame with little lights chasing round. Suits festivals or the admission season."
+        },
+        "GLINT": {
+          "name": "Glint",
+          "hint": "A glint of light crosses the border once every 10 seconds."
+        }
+      },
+      "motionNote": "Visitors whose device asks for less motion see the border still.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Pick a border from the list."
     }
   },
   "onlineAdmission": {

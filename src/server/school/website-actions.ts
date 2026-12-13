@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parsePeopleForm, savePeopleSettings } from "./site-people";
-import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
+import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveSignboardBorder, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
 import { parseSliderForm } from "./slider-settings";
+import { parseSignboardForm } from "./signboard";
 
 export type WebsiteFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
 
@@ -37,6 +38,21 @@ export async function saveSliderSettingsAction(_prev: SliderFormState, formData:
   if (!p.ok) return { error: true, values, at: Date.now() };
   const { school, sdb } = await getSchoolDb();
   await saveSliderSettings(sdb, school.id, p.data, user.id);
+  revalidatePath("/admin/settings/website");
+  revalidatePath("/");
+  return { saved: true, at: Date.now() };
+}
+
+export type SignboardFormState = { error?: boolean; saved?: boolean; values?: { border: string }; at?: number };
+
+/** The home page signboard's border (signboard.ts). */
+export async function saveSignboardAction(_prev: SignboardFormState, formData: FormData): Promise<SignboardFormState> {
+  const user = await assertPermission("settings.manage");
+  const values = { border: String(formData.get("border") ?? "") };
+  const border = parseSignboardForm(values.border);
+  if (!border) return { error: true, values, at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  await saveSignboardBorder(sdb, school.id, border, user.id);
   revalidatePath("/admin/settings/website");
   revalidatePath("/");
   return { saved: true, at: Date.now() };

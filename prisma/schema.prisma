@@ -690,6 +690,7 @@ model SchoolWebsite {
   sliderEffect  String   @default("FADE") @db.VarChar(12)
   sliderSeconds Int      @default(5)
   facilitiesAuto Boolean @default(true) // the home page's facilities row moves by itself, a card every 4 seconds
+  signboardBorder String @default("LIGHT") @db.VarChar(12) // the home page signboard's border: STATIC, LIGHT, BULBS, GLINT (src/server/school/signboard.ts)
   // the "important links" columns beside every public page on wide screens (src/server/school/side-links.ts):
   // shown or not, and each side's list — null = the default list, else JSON items { key } or { label, url }
   sideLinks     Boolean  @default(true)
