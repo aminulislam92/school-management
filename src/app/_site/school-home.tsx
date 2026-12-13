@@ -13,6 +13,7 @@ import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { AlponaFlower, AlponaMark, SectionHeading, SideAlpona } from "./alpona";
+import { SideLinks } from "./side-links";
 import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
 import { FacilitiesRow } from "./facilities";
@@ -133,6 +134,10 @@ export async function SchoolHome({
           </div>
         </div>
       </section>
+
+      {/* from under the slider to the footer: the side link columns (wide screens) run down beside it */}
+      <div className="relative flex flex-1 flex-col">
+      <SideLinks schoolId={schoolId} />
 
       {/* Admission: a notice nailed under the signboard while a circular is open or coming (T6.9) */}
       {admission.length > 0 && (
@@ -431,6 +436,8 @@ export async function SchoolHome({
           </div>
         </div>
       )}
+
+      </div>
 
       <SiteFooter school={school} schoolId={schoolId} />
     </div>

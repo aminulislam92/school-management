@@ -10,7 +10,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SitePopupMount } from "@/components/site/site-popup";
 import { themeOf } from "@/lib/site-themes";
 import { popupForPage } from "@/server/school/site-popup";
-import { siteNav } from "@/server/school/website";
+import { siteNavNow } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { SiteNav, type SiteNavKey } from "./site-nav";
@@ -31,7 +31,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
   const t = await getTranslations("site");
   await connection(); // the notices that are out now
   const now = new Date();
-  const [nav, popup] = await Promise.all([siteNav(schoolId, now), popupForPage(schoolId, active === "home", now)]);
+  const [nav, popup] = await Promise.all([siteNavNow(schoolId), popupForPage(schoolId, active === "home", now)]);
   const bn = (await getLocale()) === "bn";
   const logo = fileUrl(school.logoUrl);
   return (

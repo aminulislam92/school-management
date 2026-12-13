@@ -690,6 +690,11 @@ model SchoolWebsite {
   sliderEffect  String   @default("FADE") @db.VarChar(12)
   sliderSeconds Int      @default(5)
   facilitiesAuto Boolean @default(true) // the home page's facilities row moves by itself, a card every 4 seconds
+  // the "important links" columns beside every public page on wide screens (src/server/school/side-links.ts):
+  // shown or not, and each side's list — null = the default list, else JSON items { key } or { label, url }
+  sideLinks     Boolean  @default(true)
+  sideLeft      Json?
+  sideRight     Json?
   updatedAt     DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])

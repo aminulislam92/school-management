@@ -4,6 +4,8 @@
 // staff names and designations (a photo or phone number only where the school ticked it: site-people.ts).
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { cache } from "react";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
@@ -234,6 +236,11 @@ export async function siteNav(schoolId: number, now: Date) {
   };
 }
 export type SiteNavData = Awaited<ReturnType<typeof siteNav>>;
+/** siteNav for this request, read once: the header and the side columns (side-links.tsx) both use it. */
+export const siteNavNow = cache(async (schoolId: number) => {
+  await connection(); // the notices that are out now
+  return siteNav(schoolId, new Date());
+});
 
 /** The footer of every public page: the school's board, office hours, map, social pages, tagline, and the platform's credit line. */
 export async function siteFooter(schoolId: number) {
