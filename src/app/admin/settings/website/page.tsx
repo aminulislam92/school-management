@@ -11,6 +11,8 @@ import { getWebsite, listSlides, MAX_SLIDES } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
 import { ImageUpload } from "../school/image-upload";
 import { SlidesManager } from "./slides-manager";
+import { SliderSettingsForm } from "./slider-settings-form";
+import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { WebsiteForm } from "./website-form";
 
 export default async function WebsiteSettingsPage() {
@@ -82,6 +84,7 @@ async function Website() {
           <ChevronRight className="size-4 shrink-0" />
         </Link>
         <SlidesManager slides={slides.map((x) => ({ id: x.id, url: fileUrl(x.imageUrl)!, caption: x.caption ?? "" }))} max={MAX_SLIDES} />
+        <SliderSettingsForm effect={sliderEffectOf(w?.sliderEffect)} seconds={sliderSecondsOf(w?.sliderSeconds)} />
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
         <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />
       </div>

@@ -685,6 +685,10 @@ model SchoolWebsite {
   committeeTitle String? @db.VarChar(60) // the committee's heading: "ম্যানেজিং কমিটি", "গভর্নিং বডি"; empty = the default
   showTeachers  Boolean  @default(true)
   showStats     Boolean  @default(true)
+  // the home page slider's animation (src/server/school/slider-settings.ts): FADE, SLIDE, ZOOM
+  // (a slow zoom while the picture shows) or ZOOM_SLIDE; how many seconds each picture stays
+  sliderEffect  String   @default("FADE") @db.VarChar(12)
+  sliderSeconds Int      @default(5)
   updatedAt     DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])

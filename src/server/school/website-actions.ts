@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parsePeopleForm, savePeopleSettings } from "./site-people";
-import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveWebsite, setSlideCaption } from "./website";
+import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
+import { parseSliderForm } from "./slider-settings";
 
 export type WebsiteFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
 
@@ -21,6 +22,21 @@ export async function saveWebsiteAction(_prev: WebsiteFormState, formData: FormD
     return { errors, values, at: Date.now() };
   }
   await saveWebsite(sdb, school.id, parsed.data, user.id);
+  revalidatePath("/admin/settings/website");
+  revalidatePath("/");
+  return { saved: true, at: Date.now() };
+}
+
+export type SliderFormState = { error?: boolean; saved?: boolean; values?: { effect: string; seconds: string }; at?: number };
+
+/** The slider's animation and time (slider-settings.ts). */
+export async function saveSliderSettingsAction(_prev: SliderFormState, formData: FormData): Promise<SliderFormState> {
+  const user = await assertPermission("settings.manage");
+  const values = { effect: String(formData.get("effect") ?? ""), seconds: String(formData.get("seconds") ?? "") };
+  const p = parseSliderForm(values.effect, values.seconds);
+  if (!p.ok) return { error: true, values, at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  await saveSliderSettings(sdb, school.id, p.data, user.id);
   revalidatePath("/admin/settings/website");
   revalidatePath("/");
   return { saved: true, at: Date.now() };

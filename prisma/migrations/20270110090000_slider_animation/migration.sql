@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `SchoolWebsite` ADD COLUMN `sliderEffect` VARCHAR(12) NOT NULL DEFAULT 'FADE',
+    ADD COLUMN `sliderSeconds` INTEGER NOT NULL DEFAULT 5;

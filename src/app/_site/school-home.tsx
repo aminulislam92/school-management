@@ -11,6 +11,7 @@ import type { PublicHome } from "@/server/school/website";
 import { ReadMore } from "./read-more";
 import { address, SiteFooter, SiteHeader, themeStyle } from "./site-chrome";
 import { SiteSlider } from "./site-slider";
+import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { AlponaFlower, AlponaMark, SectionHeading } from "./alpona";
 import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
@@ -70,6 +71,8 @@ export async function SchoolHome({
           {slides.length > 0 ? (
             <SiteSlider
               slides={slides}
+              effect={sliderEffectOf(site?.sliderEffect)}
+              seconds={sliderSecondsOf(site?.sliderSeconds)}
               labels={{
                 slider: t("slider.label", { school: name }),
                 prev: t("slider.prev"),

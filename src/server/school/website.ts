@@ -16,6 +16,7 @@ import { publicCommittee } from "./committee";
 import { listPhotos, listVideos } from "./gallery";
 import { listFacilities } from "./facilities";
 import type { WebsiteInput } from "./website-schema";
+import type { SliderEffect } from "./slider-settings";
 
 export * from "./website-schema";
 
@@ -24,7 +25,7 @@ const FIELD = { head: "headPhotoUrl", chair: "chairPhotoUrl" } as const;
 
 export function getWebsite(sdb: SchoolDb) {
   return sdb.schoolWebsite.findFirst({
-    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true },
+    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true },
   });
 }
 
@@ -39,6 +40,20 @@ export async function saveWebsite(sdb: SchoolDb, schoolId: number, input: Websit
   return { changed: true };
 }
 const pick = (w: Partial<WebsiteInput>) => ({ theme: w.theme, tagline: w.tagline, about: w.about, foundedYear: w.foundedYear, headName: w.headName, headTitle: w.headTitle, headMessage: w.headMessage, chairName: w.chairName, chairTitle: w.chairTitle, chairMessage: w.chairMessage, officeHours: w.officeHours, mapQuery: w.mapQuery, facebookUrl: w.facebookUrl, youtubeUrl: w.youtubeUrl, showTeachers: w.showTeachers, showStats: w.showStats });
+
+/** The slider's animation (slider-settings.ts); audited. */
+export async function saveSliderSettings(sdb: SchoolDb, schoolId: number, input: { effect: SliderEffect; seconds: number }, actorId: number): Promise<{ changed: boolean }> {
+  const before = await sdb.schoolWebsite.findFirst({ select: { sliderEffect: true, sliderSeconds: true } });
+  const data = { sliderEffect: input.effect, sliderSeconds: input.seconds };
+  let changed = false;
+  await sdb.$transaction(async (tx) => {
+    changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? undefined, after: data });
+    if (!changed) return;
+    if (before) await tx.schoolWebsite.updateMany({ data });
+    else await tx.schoolWebsite.create({ data: { schoolId, ...data } });
+  });
+  return { changed };
+}
 
 /** Cleans and stores the head's / president's photo (3:4), then removes the old file. */
 export async function setWebsiteImage(sdb: SchoolDb, schoolId: number, kind: WebsiteImage, upload: Buffer, actorId: number) {
