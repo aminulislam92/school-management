@@ -4913,6 +4913,34 @@
         "nctb": "National Curriculum and Textbook Board (NCTB)",
         "portal": "National Portal"
       }
+    },
+    "search": {
+      "open": "Search",
+      "close": "Close search",
+      "label": "Search the site",
+      "placeholder": "Search notices, teachers, facilities…",
+      "go": "Search",
+      "title": "Search the site",
+      "searching": "Searching…",
+      "suggestions": "Search suggestions",
+      "none": "Nothing found for “{q}”.",
+      "tips": "Try other or shorter words, or look on the notices page in the menu.",
+      "short": "Type at least 2 letters.",
+      "found": "{n, number} results for “{q}”",
+      "all": "See all results ({n, number})",
+      "tooMany": "Too many searches: try again in a minute.",
+      "untitled": "(no title)",
+      "applyBy": "Apply by",
+      "kinds": {
+        "page": "Page",
+        "admission": "Admission",
+        "notice": "Notice",
+        "person": "Teachers & staff",
+        "member": "Committee",
+        "facility": "Facility",
+        "photo": "Photo",
+        "video": "Video"
+      }
     }
   },
   "websiteSettings": {

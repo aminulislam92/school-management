@@ -8,6 +8,7 @@ import { getTranslations } from "next-intl/server";
 import { Menu } from "lucide-react";
 import type { SiteNavData } from "@/server/school/website";
 import { NavLink } from "./nav-link";
+import { SiteSearch } from "./site-search";
 
 export type SiteNavKey = "home" | "notices" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
 
@@ -36,9 +37,10 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
       {/* sticky: works because SiteHeader's pieces sit straight in the page's own column (site-frame.tsx) */}
       <div className="sticky top-0 z-40 shadow-[0_2px_8px_-4px_rgb(0_0_0/0.35)] print:hidden" id="site-nav">
       <nav aria-label={t("label")} className="bg-[var(--site-deep)]">
-        <div className="mx-auto site-wide px-4">
-          <div className="hidden h-11 items-stretch lg:flex">{items.map((i) => link(i, "flex items-center px-4 text-[0.95rem]"))}</div>
-          <details className="group lg:hidden">
+        {/* the search's bar opens under the whole menu (it is placed against the sticky wrapper above) */}
+        <div className="mx-auto flex site-wide items-start px-4">
+          <div className="hidden h-11 flex-1 items-stretch lg:flex">{items.map((i) => link(i, "flex items-center px-4 text-[0.95rem]"))}</div>
+          <details className="group min-w-0 flex-1 lg:hidden">
             <summary className="flex h-11 cursor-pointer list-none items-center gap-2 font-medium text-white [&::-webkit-details-marker]:hidden">
               <Menu className="size-5" aria-hidden />
               {t("menu")}
@@ -46,6 +48,7 @@ export async function SiteNav({ nav, active }: { nav: SiteNavData; active?: Site
             {/* a long menu on a short phone screen scrolls inside itself */}
             <div className="-mx-4 flex max-h-[70vh] flex-col overflow-y-auto border-t border-white/15 pb-2">{items.map((i) => link(i, "px-4 py-2.5"))}</div>
           </details>
+          <SiteSearch />
         </div>
       </nav>
       </div>
