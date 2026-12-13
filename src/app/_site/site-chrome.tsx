@@ -11,6 +11,8 @@ import { SitePopupMount } from "@/components/site/site-popup";
 import { themeOf } from "@/lib/site-themes";
 import { popupsForPage } from "@/server/school/site-popup";
 import { siteNavNow } from "@/server/school/website";
+import { sideColumns } from "@/server/school/side-columns";
+import { resolveSide } from "@/server/school/side-links";
 import { fileUrl } from "@/server/storage";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { SiteNav, type SiteNavKey } from "./site-nav";
@@ -31,9 +33,13 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
   const t = await getTranslations("site");
   await connection(); // the notices that are out now
   const now = new Date();
-  const [nav, popup] = await Promise.all([siteNavNow(schoolId), popupsForPage(schoolId, active === "home", now)]);
+  const [nav, popup, cols] = await Promise.all([siteNavNow(schoolId), popupsForPage(schoolId, active === "home", now), sideColumns(schoolId)]);
   const bn = (await getLocale()) === "bn";
   const logo = fileUrl(school.logoUrl);
+  // the phone menu's "important links": the school's right side column (wide screens show it beside the page)
+  const phoneLinks = cols.on
+    ? resolveSide(cols.right, { ...nav, board: cols.board }).map((l) => ({ id: l.id, href: l.href, external: l.external, label: l.label ?? t(l.labelKey as Parameters<typeof t>[0]) }))
+    : [];
   return (
     <>
       <DemoBanner />
@@ -59,7 +65,7 @@ export async function SiteHeader({ school, schoolId, active }: { school: SiteSch
           </div>
         </div>
       </header>
-      <SiteNav nav={nav} active={active} />
+      <SiteNav nav={nav} active={active} school={{ name: bn ? school.nameBn : school.nameEn, logo }} links={phoneLinks} />
       {popup && <SitePopupMount key={popup.key} popups={popup.views} />}
     </>
   );
