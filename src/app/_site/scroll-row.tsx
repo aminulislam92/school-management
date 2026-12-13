@@ -10,7 +10,7 @@
 // the cards' width at once, to the same picture: nobody sees it. ‹ › go round too. It moves only
 // while the cards don't all fit, the row is on the screen, the tab is visible and no pointer,
 // finger or keyboard is on it; never for visitors who asked their device for less motion. Once the
-// visitor moves it themselves (a swipe, the wheel, a key, ‹ ›, a dot) it stops moving by itself
+// visitor moves it themselves (a sideways swipe or wheel, a key, ‹ ›, a dot) it stops moving by itself
 // for good — it still goes round under their hand. It also holds still while a window opened from
 // one of its cards is up (RowPause, facility-window.tsx). Dots under it show the first card in view and
 // move to a card.
@@ -33,6 +33,7 @@ const onVisibility = (cb: () => void) => {
 
 export function ScrollRow({ children, copy, label, prev, next, auto }: { children: React.ReactNode; copy?: React.ReactNode; label: string; prev: string; next: string; auto?: Auto }) {
   const list = useRef<HTMLUListElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null); // where a finger came down on the row
   const n = Children.count(children); // the real cards (the copy comes after them)
   const [ends, setEnds] = useState({ start: true, end: true });
   const [fits, setFits] = useState(true); // all the real cards fit: nothing to slide, no copy shown
@@ -117,7 +118,17 @@ export function ScrollRow({ children, copy, label, prev, next, auto }: { childre
   return (
     <div className="relative" onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <ul ref={list} aria-label={label} tabIndex={0}
-        onTouchStart={auto ? stop : undefined} onWheel={auto ? stop : undefined} onKeyDown={auto ? stop : undefined} onPointerDown={auto ? (e) => e.pointerType !== "mouse" && stop() : undefined}
+        // only a sideways move is the visitor's own: scrolling the page up and down over the row (the
+        // wheel, or a finger going up the screen) leaves it moving by itself
+        onWheel={auto ? (e) => (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) && stop() : undefined}
+        onTouchStart={auto ? (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; } : undefined}
+        onTouchMove={auto ? (e) => {
+          const s = touch.current;
+          if (!s) return;
+          const dx = Math.abs(e.touches[0].clientX - s.x), dy = Math.abs(e.touches[0].clientY - s.y);
+          if (dx > 10 && dx > dy) { touch.current = null; stop(); }
+        } : undefined}
+        onKeyDown={auto ? stop : undefined}
         // with dots (auto) the browser's own scrollbar is left out: the dots and ‹ › say where it is
         className={`flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-main)] ${auto ? "pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "pb-4 [scrollbar-width:thin]"}`}>
         {children}
