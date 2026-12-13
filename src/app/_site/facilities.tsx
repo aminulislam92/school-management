@@ -1,5 +1,6 @@
 // The school's facilities on its public pages: a card each (the 4:3 picture, the name, a few
-// lines), a sliding row on the home page and a list on /facilities.
+// lines), a sliding row on the home page (moving by itself unless the school switched it off) and a
+// list on /facilities.
 import { getTranslations } from "next-intl/server";
 import type { FacilityRow } from "@/server/school/facilities";
 import { fileUrl } from "@/server/storage";
@@ -25,10 +26,11 @@ function FacilityCard({ f, full }: { f: FacilityRow; full?: boolean }) {
   );
 }
 
-export async function FacilitiesRow({ rows }: { rows: FacilityRow[] }) {
+/** The home page's sliding row; `auto`: it also moves by itself, a card every 4 seconds (the school's choice). */
+export async function FacilitiesRow({ rows, auto = true }: { rows: FacilityRow[]; auto?: boolean }) {
   const t = await getTranslations("site.facilities");
   return (
-    <ScrollRow label={t("title")} prev={t("prev")} next={t("next")}>
+    <ScrollRow label={t("title")} prev={t("prev")} next={t("next")} auto={auto ? { seconds: 4, dot: t("dot"), dots: t("dots") } : undefined}>
       {rows.map((f) => (
         <li key={f.id} className="w-[78%] shrink-0 snap-start sm:w-[45%] md:w-[31%] lg:w-[23.5%]"><FacilityCard f={f} /></li>
       ))}

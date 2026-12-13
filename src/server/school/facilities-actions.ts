@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { addFacility, moveFacility, parseFacilityForm, removeFacility, updateFacility } from "./facilities";
+import { addFacility, moveFacility, parseFacilityForm, removeFacility, setFacilitiesAuto, updateFacility } from "./facilities";
 
 export type FacilityFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at: number };
 
@@ -55,5 +55,13 @@ export async function moveFacilityAction(formData: FormData) {
   if (!id) return;
   const { school, sdb } = await getSchoolDb();
   await moveFacility(sdb, school.id, id, formData.get("step") === "up" ? -1 : 1, user.id);
+  refresh();
+}
+
+/** The home page row moving by itself, on or off (a checkbox). */
+export async function setFacilitiesAutoAction(formData: FormData) {
+  const user = await assertPermission("settings.manage");
+  const { school, sdb } = await getSchoolDb();
+  await setFacilitiesAuto(sdb, school.id, formData.get("auto") === "on", user.id);
   refresh();
 }

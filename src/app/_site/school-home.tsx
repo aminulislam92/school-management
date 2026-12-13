@@ -419,7 +419,7 @@ export async function SchoolHome({
             <SectionHeading id="facilities-title">{t("facilities.title")}</SectionHeading>
             <Link href="/facilities" className="shrink-0 text-sm font-medium text-[var(--site-main)] underline-offset-4 hover:underline">{t("facilities.more")}</Link>
           </div>
-          <FacilitiesRow rows={home.facilities} />
+          <FacilitiesRow rows={home.facilities} auto={site?.facilitiesAuto ?? true} />
         </section>
       )}
 

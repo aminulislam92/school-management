@@ -24,6 +24,23 @@ export function listFacilities(sdb: SchoolDb) {
 }
 export type FacilityRow = Awaited<ReturnType<typeof listFacilities>>[number];
 
+/** Does the home page's row move by itself? (on unless the school switched it off) */
+export async function facilitiesAuto(sdb: SchoolDb): Promise<boolean> {
+  return (await sdb.schoolWebsite.findFirst({ select: { facilitiesAuto: true } }))?.facilitiesAuto ?? true;
+}
+
+/** Switch the home page row's moving on or off; audited. */
+export async function setFacilitiesAuto(sdb: SchoolDb, schoolId: number, on: boolean, actorId: number) {
+  const before = await sdb.schoolWebsite.findFirst({ select: { facilitiesAuto: true } });
+  if ((before?.facilitiesAuto ?? true) === on) return { changed: false };
+  await sdb.$transaction(async (tx) => {
+    if (before) await tx.schoolWebsite.updateMany({ data: { facilitiesAuto: on } });
+    else await tx.schoolWebsite.create({ data: { schoolId, facilitiesAuto: on } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "SchoolWebsite", entityId: schoolId, before: { facilitiesAuto: before?.facilitiesAuto ?? true }, after: { facilitiesAuto: on } });
+  });
+  return { changed: true };
+}
+
 export async function addFacility(sdb: SchoolDb, schoolId: number, input: FacilityInput, actorId: number): Promise<{ ok: true; id: number } | { ok: false; error: "tooMany" }> {
   return sdb.$transaction(async (tx) => {
     if ((await tx.facility.count()) >= MAX_FACILITIES) return { ok: false as const, error: "tooMany" as const };
