@@ -85,7 +85,7 @@ src/
 | `/super/plans` | প্ল্যান তালিকা ও এডিট; T18.2 ফাইল রাখার জায়গা (MB, খালি = সীমা নেই) | 0.2 |
 | `/super/storage` | T18.5 ফাইল স্টোরেজ: প্রতি স্কুলের ব্যবহার প্ল্যানের সীমার তুলনায় (ট্র্যাশসহ, বার ও %), সবচেয়ে ভরা আগে; "সীমার কাছে" (৮০%+) ছাঁকনি; ট্র্যাশ ও অব্যবহৃত ফাইলের জায়গা; মোট হিসাব (`src/server/super/storage.ts`) | — |
 | `/super/subscriptions` | মেয়াদ শেষের পথে ও GRACE অবস্থার স্কুল | 0.3 |
-| `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS | 8.3 |
+| `/super/sms` | প্ল্যাটফর্মের SMS: প্রোভাইডার অ্যাকাউন্ট (API কী এনক্রিপ্ট), রাউটিং (প্রথম পথ, OTP-র পথ, জরুরিতে ফলব্যাক), টেস্ট SMS; সব আসল স্কুলের ক্রেডিট শূন্য (RESET লিখে; ডেমো বাদ; অপেক্ষার SMS বাতিল, ফেরত নয়; ইতিহাসে একটা সংশোধন) | 8.3 |
 | `/super/sms/devices` | গেটওয়ে ফোন যোগ (টোকেন/QR), প্রতিটি সিম: নম্বর, অপারেটর, দৈনিক সীমা (১৯০), প্রতি মিনিট, খরচ; আজ কত গেছে, অনলাইন কিনা | 8.3 |
 | `/super/schools/[id]/users` | একটি স্কুলের সব লগইন (সুপার অ্যাডমিন): খোঁজা (সবাই/অ্যাডমিন/স্টাফ/শিক্ষার্থী/অভিভাবক), চালু/বন্ধ, সব ডিভাইস থেকে লগআউট, অস্থায়ী পাসওয়ার্ড, লগইনের ইমেল/ফোন, অ্যাডমিন ভূমিকা দেওয়া/সরানো (স্টাফ, শেষ অ্যাডমিন নয়), নতুন অ্যাডমিন; স্পর্শকাতর কাজে আবার পাসওয়ার্ড (১০ মিনিট, `super_reauth` কুকি); স্কুলের অডিট লগে "প্ল্যাটফর্ম", স্কুলের অ্যাডমিনের বেলে `platform.userChanged` | 6.15 |
 | `/super/users?q=` | সব স্কুলে ইমেল/মোবাইল/লগইন নাম/স্টাফের নাম দিয়ে খোঁজা (৫০টি), স্কুলের ইউজার পাতার লিংক | 6.15 |
@@ -111,6 +111,7 @@ src/
 | `createSubscription(schoolId, planId, dates)` / `recordSubscriptionPayment(...)` | সাবস্ক্রিপশন ও পেমেন্ট এন্ট্রি |
 | `addSmsCredits(schoolId, credits, amount)` | SMS ক্রেডিট যোগ |
 | `saveSmsProvider`, `saveSmsRouting`, `sendTestSms` | `/super/sms` (`server/super/sms-actions.ts`) |
+| `zeroAllCreditsAction`, `zeroSchoolCreditsAction` (স্কুলের পাতায়, টিক দিয়ে) | `/super/sms`, `/super/schools/[id]` (`server/super/sms-report-actions.ts`, নিয়ম `server/super/sms-zero.ts`) |
 | `registerGatewayDevice`, `saveGatewaySim`, `revokeGatewayDevice`, `removeDeviceAction`, `removeSimAction` (শুধু যে ফোন/সিম দিয়ে কোনো SMS যায়নি; ইতিহাস থাকলে বন্ধ করুন) | `/super/sms/devices` |
 | `savePdfCreditAction`, `saveFooterCreditAction` | `/super/settings` |
 | `saveMaintenanceAction` | `/super/settings` |
