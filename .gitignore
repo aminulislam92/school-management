@@ -53,3 +53,6 @@ next-env.d.ts
 
 # backups made by scripts/backup.sh on a computer (never commit)
 /backups/
+
+# scripts/manual-videos.ts: unfinished recordings
+/public/manual/videos/.recording/

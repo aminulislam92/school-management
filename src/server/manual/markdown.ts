@@ -12,6 +12,7 @@
 //   1. numbered steps   - points
 //   > **খেয়াল রাখুন:** a note      (a quote line: a coloured box)
 //   ![picture](/manual/x.png)     **bold**, `code`, [a link](/admin/…)
+//   ![ভিডিও: ফি আদায়](/manual/videos/fee-collect.webm)   a short video (only from /manual/videos/)
 //   ```tour                        the "দেখিয়ে দিন" steps on its page: an element's id, a "|", what to say
 //   fee-search | এখানে শিক্ষার্থীর নাম লিখুন
 //   ```
@@ -23,7 +24,8 @@ export type Block =
   | { t: "p"; v: Inline[] }
   | { t: "ol" | "ul"; items: Inline[][] }
   | { t: "note"; v: Inline[] }
-  | { t: "img"; src: string; alt: string };
+  | { t: "img"; src: string; alt: string }
+  | { t: "video"; src: string; alt: string };
 export type TourStep = { target: string; text: string };
 export type Chapter = {
   slug: string; title: string; books: string[]; order: number;
@@ -33,6 +35,9 @@ export type Chapter = {
 
 /** "[a, b]" → ["a", "b"]; "a" → ["a"]. */
 const list = (v: string) => v.replace(/^\[|\]$/g, "").split(",").map((s) => s.trim()).filter(Boolean);
+
+/** A manual video: only our own files in public/manual/videos (made by scripts/manual-videos.ts). */
+export const isManualVideo = (src: string) => /^\/manual\/videos\/[\w-]+\.(webm|mp4)$/.test(src);
 
 /** Only our own pages, web addresses and the manual's pictures: never javascript: or the like. */
 export const safeHref = (href: string) => (/^(\/(?!\/)|https?:\/\/|#)/i.test(href) ? href : null);
@@ -89,7 +94,13 @@ export function parseChapter(slug: string, raw: string): Chapter {
     const h = /^(#{2,3})\s+(.*)$/.exec(line);
     if (h) { flush(); blocks.push({ t: h[1].length === 2 ? "h2" : "h3", id: anchor(h[2]), v: inline(h[2]) }); continue; }
     const img = /^!\[([^\]]*)\]\((\S+)\)$/.exec(line); // a picture whose address isn't safe is left out altogether
-    if (img) { flush(); const src = safeHref(img[2]); if (src) blocks.push({ t: "img", src, alt: img[1] }); continue; }
+    if (img) {
+      flush();
+      if (/\.(webm|mp4)$/i.test(img[2])) { if (isManualVideo(img[2])) blocks.push({ t: "video", src: img[2], alt: img[1] }); continue; }
+      const src = safeHref(img[2]);
+      if (src) blocks.push({ t: "img", src, alt: img[1] });
+      continue;
+    }
     if (line.startsWith(">")) { flush(); blocks.push({ t: "note", v: inline(line.replace(/^>\s?/, "")) }); continue; }
     const li = /^(\d+[.)]|[-*])\s+(.*)$/.exec(line);
     if (li) {
