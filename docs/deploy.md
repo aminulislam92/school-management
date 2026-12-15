@@ -32,9 +32,14 @@ SSH শুধু key দিয়ে: key দিয়ে ঢুকতে পা
 (key হারালে Hostinger প্যানেলের Browser terminal দিয়ে ঢোকা যায়):
 
 ```bash
-printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/99-keys-only.conf
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-keys-only.conf
 sshd -t && systemctl reload ssh
+sshd -T | grep -iE '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
 ```
+
+শেষ লাইনে `passwordauthentication no` আসতে হবে। ফাইলের নাম `00-` দিয়ে শুরু, কারণ `sshd_config.d`-এর ফাইলগুলো নামের
+ক্রমে পড়া হয় আর **প্রথম মানটাই টেকে**। Hostinger-এর `50-cloud-init.conf`-এ `PasswordAuthentication yes` থাকে।
+আমাদের ফাইল `99-` নামে থাকলে সেটা পরে পড়া হয়, ফলে পাসওয়ার্ড দিয়ে ঢোকা খোলাই থেকে যায়।
 
 GitHub থেকে কোড আনার জন্য সার্ভারের নিজের **deploy key** (শুধু পড়ার, শুধু এই রিপোর):
 
