@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileDown } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/dal";
 import { STAFF_ROLES } from "@/server/auth/permissions";
@@ -33,6 +34,7 @@ async function Book({ params }: { params: Promise<{ book: string }> }) {
         {several && <Link href="/admin/manual" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{t("allBooks")}</Link>}
         <h1 className="mt-2 text-2xl font-semibold">{t(`books.${book}.name`)}</h1>
         <p className="text-sm text-muted-foreground">{t(`books.${book}.about`)}</p>
+        <div className="mt-3"><a href={`/api/pdf/manual/${book}`} target="_blank" rel="noopener" id="manual-pdf" className={buttonVariants({ variant: "outline", size: "sm", className: "gap-2" })} title={t("pdfHint")}><FileDown className="size-4" aria-hidden />{t("pdf")}</a></div>
       </div>
       <ol className="divide-y rounded-xl border bg-card" id="manual-chapters">
         {chapters.map((c, i) => (

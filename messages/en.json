@@ -10660,6 +10660,7 @@
     "keys": "↑ ↓ choose · Enter open · Esc close · Ctrl K or / from any page",
     "kinds": {
       "page": "Pages",
+      "manual": "Manual",
       "student": "Students",
       "guardian": "Guardians",
       "staff": "Teachers & staff",
@@ -10692,6 +10693,10 @@
     "title": "User manual",
     "hint": "Each task step by step, in plain words. “Show me” points things out one by one on the real page; “Try it in the demo” lets you practise in the demo school without fear.",
     "portalHint": "For guardians and students: every part of the portal, step by step. On any page, the ? at the top opens the chapter for that page.",
+    "pdf": "The whole manual (PDF)",
+    "pdfHint": "To print and keep beside the computer: every chapter together.",
+    "pdfContents": "Contents",
+    "pdfPrinted": "Printed on",
     "empty": "No manual has been written for you yet.",
     "yours": "Yours",
     "chapters": "{n, number} chapters",

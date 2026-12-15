@@ -12,11 +12,11 @@ import { Marked } from "@/app/_site/marked";
 import { buttonVariants } from "@/components/ui/button";
 
 type Hit = {
-  kind: "page" | "student" | "guardian" | "staff" | "receipt"; id: string; title: string; sub?: string; href: string;
+  kind: "page" | "manual" | "student" | "guardian" | "staff" | "receipt"; id: string; title: string; sub?: string; href: string;
   badge?: "left"; actions?: { key: "collect" | "idCard"; href: string; newTab?: boolean }[];
 };
 type Found = { q: string; hits: Hit[]; terms: string[] } | null;
-const ORDER: Hit["kind"][] = ["page", "student", "guardian", "staff", "receipt"];
+const ORDER: Hit["kind"][] = ["page", "manual", "student", "guardian", "staff", "receipt"];
 const noSubscribe = () => () => {};
 
 export function PanelSearch() {

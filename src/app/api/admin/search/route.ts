@@ -15,11 +15,12 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get("q") ?? "";
   const terms = searchTerms(q);
   if (!terms) return NextResponse.json({ hits: [], terms: [] }, { headers: NO_STORE });
-  const [bn, en, nav, inner, format] = await Promise.all([
+  const [bn, en, nav, inner, manual, format] = await Promise.all([
     getTranslations({ locale: "bn", namespace: "nav" }),
     getTranslations({ locale: "en", namespace: "nav" }),
     getTranslations("nav"),
     getTranslations("panelSearch.pages"),
+    getTranslations("manual.books"),
     getFormatter(),
   ]);
   const item = (key: string) => `items.${key}` as Parameters<typeof nav>[0];
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
     innerTitle: (key) => inner(key as Parameters<typeof inner>[0]),
     num: (n) => format.number(n),
     money: (m) => `৳${format.number(Number(m), { maximumFractionDigits: 2 })}`,
+    bookName: (b) => manual(`${b}.name` as Parameters<typeof manual>[0]),
   };
   const hits = await panelSearch({ id: user.id, schoolId: user.schoolId, roles: user.roles }, q, words);
   return NextResponse.json({ hits, terms }, { headers: NO_STORE });
