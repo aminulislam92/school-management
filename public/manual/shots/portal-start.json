@@ -1,0 +1,28 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "child-bar",
+   "box": {
+    "x": 0,
+    "y": 89,
+    "w": 1280,
+    "h": 52
+   }
+  },
+  {
+   "target": "summary",
+   "box": {
+    "x": 280,
+    "y": 351,
+    "w": 720,
+    "h": 168
+   }
+  },
+  {
+   "target": "portal-tabs",
+   "box": null
+  }
+ ]
+}

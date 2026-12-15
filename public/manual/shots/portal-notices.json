@@ -1,0 +1,15 @@
+{
+ "width": 1280,
+ "height": 1171,
+ "steps": [
+  {
+   "target": "notices-list",
+   "box": {
+    "x": 280,
+    "y": 255,
+    "w": 720,
+    "h": 856
+   }
+  }
+ ]
+}

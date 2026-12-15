@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "student-leave-filter",
+   "box": {
+    "x": 280,
+    "y": 226,
+    "w": 976,
+    "h": 56
+   }
+  },
+  {
+   "target": "student-leave-requests",
+   "box": null
+  }
+ ]
+}

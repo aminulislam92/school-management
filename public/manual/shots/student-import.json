@@ -1,0 +1,42 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "template-xlsx",
+   "box": {
+    "x": 297,
+    "y": 352,
+    "w": 111,
+    "h": 28
+   }
+  },
+  {
+   "target": "imp-session",
+   "box": {
+    "x": 280,
+    "y": 443,
+    "w": 224,
+    "h": 36
+   }
+  },
+  {
+   "target": "imp-file",
+   "box": {
+    "x": 520,
+    "y": 443,
+    "w": 736,
+    "h": 36
+   }
+  },
+  {
+   "target": "import-check",
+   "box": {
+    "x": 280,
+    "y": 503,
+    "w": 150,
+    "h": 32
+   }
+  }
+ ]
+}

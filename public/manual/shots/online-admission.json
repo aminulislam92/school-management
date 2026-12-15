@@ -1,0 +1,24 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "new-circular",
+   "box": {
+    "x": 582,
+    "y": 234,
+    "w": 135,
+    "h": 32
+   }
+  },
+  {
+   "target": "circulars-table",
+   "box": {
+    "x": 281,
+    "y": 291,
+    "w": 974,
+    "h": 93
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "homework-new",
+   "box": {
+    "x": 1139,
+    "y": 113,
+    "w": 117,
+    "h": 28
+   }
+  },
+  {
+   "target": "homework-list",
+   "box": {
+    "x": 280,
+    "y": 189,
+    "w": 976,
+    "h": 541
+   }
+  }
+ ]
+}

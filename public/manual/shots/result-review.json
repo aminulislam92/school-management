@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "r-session",
+   "box": {
+    "x": 280,
+    "y": 246,
+    "w": 71,
+    "h": 32
+   }
+  },
+  {
+   "target": "review-batches",
+   "box": null
+  }
+ ]
+}

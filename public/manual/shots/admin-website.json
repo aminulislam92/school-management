@@ -1,0 +1,60 @@
+{
+ "width": 1280,
+ "height": 932,
+ "steps": [
+  {
+   "target": "people-link",
+   "box": {
+    "x": 968,
+    "y": 798,
+    "w": 288,
+    "h": 74
+   }
+  },
+  {
+   "target": "committee-link",
+   "box": {
+    "x": 968,
+    "y": 700,
+    "w": 288,
+    "h": 74
+   }
+  },
+  {
+   "target": "gallery-link",
+   "box": {
+    "x": 968,
+    "y": 602,
+    "w": 288,
+    "h": 74
+   }
+  },
+  {
+   "target": "facilities-link",
+   "box": {
+    "x": 968,
+    "y": 406,
+    "w": 288,
+    "h": 74
+   }
+  },
+  {
+   "target": "popups-link",
+   "box": {
+    "x": 968,
+    "y": 288,
+    "w": 288,
+    "h": 94
+   }
+  },
+  {
+   "target": "side-links-link",
+   "box": {
+    "x": 968,
+    "y": 504,
+    "w": 288,
+    "h": 74
+   }
+  }
+ ]
+}
