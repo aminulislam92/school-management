@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // PDF fonts are read from disk at run time, so tell the build to ship them too.
   // The user manual's chapters (src/content/manual) are read from disk too, by every school panel page.
-  outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"], "/admin/**": ["./src/content/manual/**"], "/portal/**": ["./src/content/manual/**"] },
+  outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"], "/admin/**": ["./src/content/manual/**"], "/portal/**": ["./src/content/manual/**"], "/super/**": ["./src/content/manual/**"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

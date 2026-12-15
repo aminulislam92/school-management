@@ -28,7 +28,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <DemoBanner />
         </Suspense>
         <Suspense fallback={null}>
-          <ManualTourRunner portal />
+          <ManualTourRunner frame="portal" />
         </Suspense>
         <div className="flex h-14 items-center gap-2 px-3 md:px-6">
           <School className="size-5 shrink-0" />
@@ -40,7 +40,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <NotificationBell listHref="/portal/notifications" />
             </Suspense>
             <Suspense fallback={null}>
-              <ManualHelpButton portal />
+              <ManualHelpButton frame="portal" />
             </Suspense>
             <LocaleSwitcher />
             <Suspense fallback={<Skeleton className="h-8 w-20" />}>
