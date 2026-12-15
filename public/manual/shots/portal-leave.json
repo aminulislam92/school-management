@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "child-leave-apply",
+   "box": {
+    "x": 280,
+    "y": 275,
+    "w": 720,
+    "h": 324
+   }
+  },
+  {
+   "target": "child-leaves",
+   "box": null
+  }
+ ]
+}
