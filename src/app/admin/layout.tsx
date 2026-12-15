@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/notifications/bell";
 import { MobileScanner } from "@/components/scanner/mobile-scanner";
 import { AppShell } from "@/components/shell/app-shell";
 import { PanelSearch } from "@/components/shell/panel-search";
+import { ManualHelpButton, ManualTourRunner } from "@/components/manual/manual-tools";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
@@ -36,11 +37,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Suspense fallback={null}>
             <SubscriptionBanner />
           </Suspense>
+          <Suspense fallback={null}>
+            <ManualTourRunner />
+          </Suspense>
         </>
       }
       tools={
         <>
           <PanelSearch />
+          <Suspense fallback={null}>
+            <ManualHelpButton />
+          </Suspense>
           <Suspense fallback={null}>
             <SiteLink />
           </Suspense>

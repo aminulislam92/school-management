@@ -7,7 +7,10 @@ import { filterNav, type NavGroup } from "@/components/shell/nav-types";
 export const NAV: NavGroup[] = [
   {
     key: "main",
-    items: [{ key: "dashboard", href: "/admin", icon: "home", permission: null, ready: true }],
+    items: [
+      { key: "dashboard", href: "/admin", icon: "home", permission: null, ready: true },
+      { key: "manual", href: "/admin/manual", icon: "help", permission: null, ready: true }, // the user manual (T24): each role its own book
+    ],
   },
   {
     key: "daily",

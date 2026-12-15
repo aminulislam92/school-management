@@ -21,7 +21,8 @@ const nextConfig: NextConfig = {
   // uses — what the Docker image runs (T7.8, Dockerfile). `npm run start` works as before.
   output: "standalone",
   // PDF fonts are read from disk at run time, so tell the build to ship them too.
-  outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"] },
+  // The user manual's chapters (src/content/manual) are read from disk too, by every school panel page.
+  outputFileTracingIncludes: { "/api/pdf/**": ["./src/server/pdf/fonts/**"], "/admin/**": ["./src/content/manual/**"] },
   partialPrefetching: true,
   turbopack: {
     rules: {
