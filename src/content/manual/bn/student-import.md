@@ -1,6 +1,6 @@
 ---
 title: Excel থেকে একসাথে অনেক শিক্ষার্থী যোগ
-books: [office, admin]
+books: [office]
 order: 15
 page: /admin/students/import
 permission: student.write

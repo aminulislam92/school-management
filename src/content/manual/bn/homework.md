@@ -1,6 +1,6 @@
 ---
 title: হোমওয়ার্ক দেওয়া
-books: [teacher, classTeacher, admin]
+books: [teacher, classTeacher]
 order: 31
 page: /admin/homework
 permission: lessonPlan.write

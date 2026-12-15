@@ -1,6 +1,6 @@
 ---
 title: হাজিরা নেওয়া
-books: [teacher, classTeacher, admin]
+books: [teacher, classTeacher]
 order: 10
 page: /admin/attendance
 permission: attendance.take

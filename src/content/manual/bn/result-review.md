@@ -1,6 +1,6 @@
 ---
 title: রেজাল্ট দেখা আর মন্তব্য লেখা
-books: [classTeacher, admin]
+books: [classTeacher]
 order: 42
 page: /admin/results
 permission: result.review

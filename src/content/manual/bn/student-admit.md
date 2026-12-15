@@ -1,6 +1,6 @@
 ---
 title: নতুন শিক্ষার্থী ভর্তি
-books: [office, admin]
+books: [office]
 order: 10
 page: /admin/students/new
 permission: student.write

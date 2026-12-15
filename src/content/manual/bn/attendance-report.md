@@ -1,6 +1,6 @@
 ---
 title: মাসিক হাজিরা রিপোর্ট
-books: [classTeacher, admin]
+books: [classTeacher]
 order: 41
 page: /admin/attendance/report
 permission: attendance.report

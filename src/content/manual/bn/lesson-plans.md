@@ -1,6 +1,6 @@
 ---
 title: পাঠ পরিকল্পনা
-books: [teacher, classTeacher, admin]
+books: [teacher, classTeacher]
 order: 30
 page: /admin/lesson-plans
 permission: lessonPlan.write

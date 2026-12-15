@@ -1,6 +1,6 @@
 ---
 title: আইডি কার্ড প্রিন্ট
-books: [office, admin]
+books: [office]
 order: 14
 page: /admin/students/id-cards
 permission: student.read

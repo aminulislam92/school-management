@@ -1,6 +1,6 @@
 ---
 title: শিক্ষার্থীর ছুটির আবেদন মঞ্জুর করা
-books: [classTeacher, admin]
+books: [classTeacher]
 order: 40
 page: /admin/student-leave
 permission: studentLeave.decide
