@@ -3,7 +3,7 @@
 // may open — their books, a book's chapters in order, the chapter a panel page's "?" opens, the
 // "দেখিয়ে দিন" tours, and the link to practise in the demo school.
 import "server-only";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -11,6 +11,7 @@ import { booksFor, expandBooks, type Book } from "./books";
 import { chapterForPath, parseChapter, type Chapter } from "./markdown";
 
 export const MANUAL_DIR = path.join(process.cwd(), "src/content/manual/bn");
+const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 let loaded: (Chapter & { inBooks: Book[] })[] | null = null;
 
@@ -20,6 +21,8 @@ export function allChapters() {
   loaded = readdirSync(MANUAL_DIR)
     .filter((f) => f.endsWith(".md"))
     .map((f) => parseChapter(f.replace(/\.md$/, ""), readFileSync(path.join(MANUAL_DIR, f), "utf8")))
+    // a video not recorded yet (scripts/manual-videos.ts) is left out until its file is there
+    .map((c) => ({ ...c, blocks: c.blocks.filter((b) => b.t !== "video" || existsSync(path.join(PUBLIC_DIR, b.src))) }))
     .map((c) => ({ ...c, inBooks: expandBooks(c.books) }))
     .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
   return loaded;

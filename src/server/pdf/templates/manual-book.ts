@@ -23,7 +23,8 @@ function block(b: Block, bn: boolean): SafeHtml | string {
     case "ul": return html`<ul>${b.items.map((x) => html`<li>${inline(x)}</li>`)}</ul>`;
     case "ol": return html`<ol class="steps">${b.items.map((x, j) => html`<li><span class="n">${stepNo(j + 1, bn)}</span><span>${inline(x)}</span></li>`)}</ol>`;
     case "note": return html`<p class="note">${inline(b.v)}</p>`;
-    case "img": return "";
+    case "img":
+    case "video": return "";
   }
 }
 

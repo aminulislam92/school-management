@@ -44,6 +44,13 @@ export function ManualBody({ blocks }: { blocks: Block[] }) {
               <span><Text v={b.v} /></span>
             </p>
           );
+          case "video": return (
+            <figure key={i} className="space-y-1">
+              {/* preload="none": nothing is downloaded until they press play (phones, data) */}
+              <video src={b.src} controls preload="none" playsInline className="w-full rounded-lg border bg-black shadow-sm" aria-label={b.alt} />
+              <figcaption className="text-sm text-muted-foreground">{b.alt}</figcaption>
+            </figure>
+          );
           case "img": return (
             // eslint-disable-next-line @next/next/no-img-element -- the manual's own pictures (public/manual)
             <img key={i} src={b.src} alt={b.alt} loading="lazy" className="w-full rounded-lg border shadow-sm" />

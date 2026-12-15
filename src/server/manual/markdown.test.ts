@@ -45,6 +45,13 @@ describe("manual markdown", () => {
     expect(inline("[খ](javascript:alert(1))")[0]).toEqual({ t: "text", v: "খ" });
   });
 
+  it("a video only from /manual/videos (any other video line is dropped)", () => {
+    const v = (line: string) => parseChapter("v", `---\ntitle: ভ\nbooks: [office]\n---\n${line}\n`).blocks;
+    expect(v("![ভিডিও: ভর্তি](/manual/videos/student-admit.webm)")).toEqual([{ t: "video", src: "/manual/videos/student-admit.webm", alt: "ভিডিও: ভর্তি" }]);
+    expect(v("![x](https://evil.example/a.mp4)")).toEqual([]);
+    expect(v("![x](/manual/videos/../a.webm)")).toEqual([]);
+  });
+
   it("the chapter for a page: the longest match", () => {
     const list = [{ page: "/admin/fees" }, { page: "/admin/fees/collect" }, { page: null }];
     expect(chapterForPath(list, "/admin/fees/collect")).toBe(list[1]);
