@@ -72,7 +72,18 @@ async function sessionFor(browser: Browser, role: string) {
     throw new Stop(`${SITE} ডেমো স্কুল নয় (লগইন পাতায় ডেমোর এক-ক্লিক লগইন নেই)। শুধু ডেমো স্কুলে ছবি তোলা হয়।`);
   }
   await button.click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+  // logged in (left the login page), or the login form said why not (e.g. "student login is off")
+  const refused = page.locator('[role="alert"]').filter({ hasText: /\S/ });
+  const quiet = () => undefined; // the one that loses the race fails later: nothing to report
+  await Promise.race([
+    page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 }).catch(quiet),
+    refused.first().waitFor({ timeout: 30_000 }).catch(quiet),
+  ]);
+  if (page.url().includes("/login")) {
+    const why = (await refused.first().innerText().catch(() => "")).trim();
+    await context.close();
+    throw new Error(`${role} হিসেবে লগইন হয়নি${why ? `: ${why}` : ""}`);
+  }
   await page.close();
   sessions.set(role, context);
   return context;
