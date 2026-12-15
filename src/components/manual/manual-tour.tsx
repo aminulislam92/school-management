@@ -6,7 +6,7 @@
 // end it (the ?tour= goes from the address). A part that isn't on the page yet (e.g. before a
 // student is chosen) is said so, in the middle of the screen. It saves nothing: the real "save"
 // is the user's own click.
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
@@ -27,13 +27,16 @@ export function ManualTour({ items }: { items: HelpItem[] }) {
   const [box, setBox] = useState<Box>(null);
   const step = steps[Math.min(at, steps.length - 1)];
 
-  const end = useCallback(() => {
+  // a plain function: the React Compiler memoizes it (a hand-written useCallback here failed lint)
+  const end = () => {
     const p = new URLSearchParams(params.toString());
     p.delete("tour");
     const q = p.toString();
     setAt(0);
     router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-  }, [params, pathname, router]);
+  };
+  // Esc reads the latest `end` without re-adding the key listener on every render
+  const onEscape = useEffectEvent(() => end());
 
   // where the step's part is now (it moves as the page scrolls or the window changes)
   useEffect(() => {
@@ -62,10 +65,10 @@ export function ManualTour({ items }: { items: HelpItem[] }) {
 
   useEffect(() => {
     if (!step) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") end(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [step, end]);
+  }, [step]);
 
   if (!tour || !step) return null;
   const last = at >= steps.length - 1;
