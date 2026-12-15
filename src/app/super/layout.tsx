@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
+import { ManualHelpButton, ManualTourRunner } from "@/components/manual/manual-tools";
 import { SUPER_NAV } from "./_nav/nav-items";
 import { NO_INDEX } from "@/server/school/seo-text";
 import { DemoAlerts } from "./_components/demo-alerts";
@@ -16,10 +17,20 @@ export default function SuperLayout({ children }: { children: React.ReactNode })
       nav={SUPER_NAV}
       icon={<ShieldCheck className="size-5 shrink-0" />}
       Brand={SuperBrand}
-      tools={
+      banner={
         <Suspense fallback={null}>
-          <DemoAlerts />
+          <ManualTourRunner frame="super" />
         </Suspense>
+      }
+      tools={
+        <>
+          <Suspense fallback={null}>
+            <DemoAlerts />
+          </Suspense>
+          <Suspense fallback={null}>
+            <ManualHelpButton frame="super" />
+          </Suspense>
+        </>
       }
     >
       {children}

@@ -5,7 +5,10 @@ import type { NavGroup } from "@/components/shell/nav-types";
 export const SUPER_NAV: NavGroup[] = [
   {
     key: "main",
-    items: [{ key: "superDashboard", href: "/super", icon: "home", permission: "super.manage", ready: true }],
+    items: [
+      { key: "superDashboard", href: "/super", icon: "home", permission: "super.manage", ready: true },
+      { key: "superManual", href: "/super/manual", icon: "help", permission: "super.manage", ready: true }, // the super admin's own manual (T24.7)
+    ],
   },
   {
     key: "saas",
