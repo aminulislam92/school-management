@@ -1,0 +1,24 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "register-filter",
+   "box": {
+    "x": 280,
+    "y": 226,
+    "w": 976,
+    "h": 68
+   }
+  },
+  {
+   "target": "register-count",
+   "box": {
+    "x": 280,
+    "y": 310,
+    "w": 976,
+    "h": 20
+   }
+  }
+ ]
+}

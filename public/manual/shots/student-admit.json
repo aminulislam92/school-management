@@ -1,0 +1,24 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "admission-steps",
+   "box": {
+    "x": 280,
+    "y": 262,
+    "w": 896,
+    "h": 36
+   }
+  },
+  {
+   "target": "step-next",
+   "box": {
+    "x": 1082,
+    "y": 487,
+    "w": 94,
+    "h": 36
+   }
+  }
+ ]
+}

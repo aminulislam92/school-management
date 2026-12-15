@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 2400,
+ "steps": [
+  {
+   "target": "audit-filters",
+   "box": {
+    "x": 280,
+    "y": 226,
+    "w": 976,
+    "h": 92
+   }
+  },
+  {
+   "target": "audit-table",
+   "box": null
+  }
+ ]
+}

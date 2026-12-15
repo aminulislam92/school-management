@@ -1,0 +1,42 @@
+{
+ "width": 1280,
+ "height": 1349,
+ "steps": [
+  {
+   "target": "book-new",
+   "box": {
+    "x": 1175,
+    "y": 212,
+    "w": 81,
+    "h": 28
+   }
+  },
+  {
+   "target": "books-import-link",
+   "box": {
+    "x": 1074,
+    "y": 212,
+    "w": 93,
+    "h": 28
+   }
+  },
+  {
+   "target": "books-labels-link",
+   "box": {
+    "x": 966,
+    "y": 212,
+    "w": 100,
+    "h": 28
+   }
+  },
+  {
+   "target": "books-list",
+   "box": {
+    "x": 280,
+    "y": 388,
+    "w": 976,
+    "h": 901
+   }
+  }
+ ]
+}

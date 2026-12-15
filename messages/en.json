@@ -10212,7 +10212,7 @@
       },
       "logins": {
         "name": "Demo logins",
-        "needs": "Admin, teacher, accountant, guardian, student: one password, shown on the login page. Students and staff first. Run again: the passwords are put back."
+        "needs": "Admin, teacher, accountant, guardian, student: one password, shown on the login page. Students and staff first. Run again: the passwords are put back. The student comes from a class whose students may log in (settings); with none, there is no student button."
       },
       "results": {
         "name": "Exams and marks",
@@ -10744,6 +10744,17 @@
         "name": "Super admin's manual",
         "about": "Schools, plans, subscriptions, SMS and the demo."
       }
+    },
+    "mock": {
+      "title": "Practise on a picture",
+      "hint": "Below is a picture of the real page. Read the step and press the place on the picture where you would press on the real page. A wrong press shows the right place.",
+      "step": "Step {n, number} / {total, number}:",
+      "wrong": "Not here: press the place ringed in orange.",
+      "done": "Well done! Every step was right. Now try it on the real page.",
+      "again": "Start again",
+      "alt": "A picture of the real page",
+      "pressHere": "Press here: {text}",
+      "note": "This is only a picture: pressing here changes nothing in the real software. {n} steps in all."
     },
     "tour": {
       "next": "Next",

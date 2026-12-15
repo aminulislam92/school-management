@@ -55,12 +55,18 @@ export async function ensureDemoLogins(schoolId: number): Promise<{ logins: Demo
   if (await staffLogin("accountant", "ACCOUNTANT", () => db.staff.findFirst({ where: free, orderBy: [{ category: "desc" }, { id: "asc" }], select: { id: true } }))) logins.push({ role: "ACCOUNTANT", identifier: "accountant" });
   else missing.push("ACCOUNTANT");
 
-  // the student: the one saved before if still studying, else the first studying student with a guardian
+  // the student: the one saved before if still studying, else the first studying student with a
+  // guardian — one whose class may log in ("students log in from class X", authenticate.ts) first,
+  // else the student's own button would only say "student login is off for your class"
   const saved = readDemoLogins(school.demoLogins).find((l) => l.role === "STUDENT")?.identifier;
   const studying = { schoolId, status: "ACTIVE" as const, guardians: { some: {} } };
-  const student =
-    (saved ? await db.student.findFirst({ where: { ...studying, studentCode: saved }, select: { id: true, studentCode: true, userId: true } }) : null) ??
-    (await db.student.findFirst({ where: studying, orderBy: { id: "asc" }, select: { id: true, studentCode: true, userId: true } }));
+  const fromOrder = (await db.schoolSetting.findUnique({ where: { schoolId }, select: { studentLoginFromOrder: true } }))?.studentLoginFromOrder ?? null;
+  const mayLogIn =
+    fromOrder === null ? null : { ...studying, enrollments: { some: { status: "ACTIVE" as const, session: { isCurrent: true }, class: { order: { gte: fromOrder } } } } };
+  const pick = (where: typeof studying | NonNullable<typeof mayLogIn>, code?: string) =>
+    db.student.findFirst({ where: code ? { ...where, studentCode: code } : where, orderBy: { id: "asc" }, select: { id: true, studentCode: true, userId: true } });
+  const allowed = mayLogIn ? ((saved ? await pick(mayLogIn, saved) : null) ?? (await pick(mayLogIn))) : null;
+  const student = allowed ?? (saved ? await pick(studying, saved) : null) ?? (await pick(studying));
   if (student) {
     if (student.userId) await put(student.userId, "STUDENT");
     else {
@@ -69,7 +75,9 @@ export async function ensureDemoLogins(schoolId: number): Promise<{ logins: Demo
       if (taken) await put(taken.id, "STUDENT");
       await db.student.update({ where: { id: student.id }, data: { userId: u.id } });
     }
-    logins.push({ role: "STUDENT", identifier: student.studentCode });
+    // the button only for a student who can log in (the guardian below works either way)
+    if (allowed) logins.push({ role: "STUDENT", identifier: student.studentCode });
+    else missing.push("STUDENT");
 
     // the guardian: that student's guardian (the main one first)
     const g = await byName("guardian");

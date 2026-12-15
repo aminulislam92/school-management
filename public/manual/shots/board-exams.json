@@ -1,0 +1,28 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "add-candidate",
+   "box": {
+    "x": 1102,
+    "y": 210,
+    "w": 154,
+    "h": 32
+   }
+  },
+  {
+   "target": "board-filter",
+   "box": {
+    "x": 280,
+    "y": 320,
+    "w": 976,
+    "h": 56
+   }
+  },
+  {
+   "target": "board-table",
+   "box": null
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "balances",
+   "box": {
+    "x": 280,
+    "y": 241,
+    "w": 976,
+    "h": 200
+   }
+  },
+  {
+   "target": "my-requests",
+   "box": null
+  }
+ ]
+}

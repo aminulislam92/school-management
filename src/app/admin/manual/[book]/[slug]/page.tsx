@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, ChevronLeft, ChevronRight, FlaskConical, MousePointerClick } from "lucide-react";
 import { ManualBody } from "@/components/manual/manual-body";
+import { ManualMock } from "@/components/manual/manual-mock";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentSchool } from "@/lib/tenant";
@@ -15,6 +16,7 @@ import { requireUser } from "@/server/auth/dal";
 import { can, STAFF_ROLES, type Permission } from "@/server/auth/permissions";
 import { isBook } from "@/server/manual/books";
 import { bookChapters, demoLoginHref, readableChapter } from "@/server/manual/manual";
+import { mockScreen } from "@/server/manual/shots";
 
 export default function ManualChapterPage({ params }: { params: Promise<{ book: string; slug: string }> }) {
   return (
@@ -39,6 +41,8 @@ async function Chapter({ params }: { params: Promise<{ book: string; slug: strin
   // "show me" only where this user can do it (an admin reading another book can)
   const mayDo = !c.permission || can(user.roles, c.permission as Permission);
   const tourHref = c.page && c.tour.length && mayDo ? `${c.page}?tour=${c.slug}` : null;
+  // T24.2: a picture of the page to practise on (npm run manual:shots), when one was taken
+  const mock = mockScreen(c.slug, c.tour);
   const h = await headers();
   const school = await getCurrentSchool();
   const demo = c.demo && school ? await demoLoginHref(h.get("host") ?? "", h.get("x-forwarded-proto") ?? "http", school.id, c.demo) : null;
@@ -64,6 +68,7 @@ async function Chapter({ params }: { params: Promise<{ book: string; slug: strin
         </div>
       )}
       <article className="rounded-xl border bg-card p-5 sm:p-7"><ManualBody blocks={c.blocks} /></article>
+      {mock && <ManualMock screen={mock} />}
       <nav className="flex justify-between gap-3 text-sm" aria-label={t("chaptersNav")}>
         {prev ? <Link href={`/admin/manual/${book}/${prev.slug}`} className="inline-flex items-center gap-1 hover:underline"><ChevronLeft className="size-4" />{prev.title}</Link> : <span />}
         {next && <Link href={`/admin/manual/${book}/${next.slug}`} className="inline-flex items-center gap-1 text-right hover:underline">{next.title}<ChevronRight className="size-4" /></Link>}

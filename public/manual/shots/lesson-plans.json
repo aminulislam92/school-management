@@ -1,0 +1,19 @@
+{
+ "width": 1280,
+ "height": 2400,
+ "steps": [
+  {
+   "target": "week",
+   "box": {
+    "x": 316,
+    "y": 191,
+    "w": 192,
+    "h": 24
+   }
+  },
+  {
+   "target": "lesson-plan-board",
+   "box": null
+  }
+ ]
+}

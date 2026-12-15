@@ -1,0 +1,24 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "new-notice",
+   "box": {
+    "x": 1147,
+    "y": 170,
+    "w": 109,
+    "h": 32
+   }
+  },
+  {
+   "target": "notices-table",
+   "box": {
+    "x": 281,
+    "y": 271,
+    "w": 974,
+    "h": 337
+   }
+  }
+ ]
+}

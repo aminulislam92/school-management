@@ -1,0 +1,15 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "library-lookup",
+   "box": {
+    "x": 280,
+    "y": 288,
+    "w": 576,
+    "h": 32
+   }
+  }
+ ]
+}

@@ -40,7 +40,7 @@ async function Leave() {
         <p className="text-sm text-muted-foreground">{guardian ? t("portalHint", { past: STUDENT_LEAVE_PAST_DAYS }) : t("portalHintStudent")}</p>
       </div>
       {guardian && p.child.enrollmentId && (
-        <Card>
+        <Card id="child-leave-apply">
           <CardHeader>
             <CardTitle className="text-base">{t("applyTitle")}</CardTitle>
             <CardDescription>{t("applyHint")}</CardDescription>
