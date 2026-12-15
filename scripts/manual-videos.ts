@@ -7,6 +7,8 @@
 //   npm run manual:videos -- --site http://demo.localhost:3000
 //   npm run manual:videos -- --only fee-collect,attendance
 //   npm run manual:videos -- --show                         watch the browser while it records
+//   npm run manual:videos -- --show --at 1920,0             …on a second screen (its top-left corner)
+// The video is the page itself, not the screen: without --show nothing opens and it is the same.
 //
 // Safety: it refuses any site that is not a demo school (the login page must offer the demo's
 // one-click logins). What it saves there (a new student, a receipt, attendance, marks) is the demo
@@ -24,6 +26,7 @@ const arg = (name: string) => {
 const SITE = (arg("site") ?? "https://test.edu.diverceit.com").replace(/\/+$/, "");
 const ONLY = arg("only")?.split(",").map((s) => s.trim()).filter(Boolean);
 const SHOW = args.includes("--show");
+const AT = arg("at")?.match(/^-?\d+,-?\d+$/)?.[0]; // where the shown window opens: "x,y"
 const OUT = path.join(process.cwd(), "public/manual/videos");
 const TMP = path.join(OUT, ".recording");
 const SIZE = { width: 1280, height: 720 };
@@ -39,7 +42,7 @@ const OVERLAY = `(() => {
   css.textContent = \`
     #mv-cap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 1000px; z-index: 2147483646;
       background: rgba(17,24,39,.92); color: #fff; font: 600 24px/1.45 "Hind Siliguri","Noto Sans Bengali",sans-serif;
-      padding: 12px 22px; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.3); text-align: center; transition: opacity .25s; }
+      padding: 12px 22px; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.3); text-align: center; transition: opacity .25s; pointer-events: none; }
     #mv-cap:empty { opacity: 0; }
     #mv-dot { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; z-index: 2147483647; pointer-events: none;
       background: rgba(245,158,11,.35); border: 2px solid #f59e0b; transition: transform .12s; left: -50px; top: -50px; }
@@ -72,7 +75,7 @@ async function say(page: Page, text: string, min = 1800) {
 /** Ring a part of the page (or none) and bring it into view. */
 async function ring(page: Page, target: Locator | null) {
   if (target) {
-    await target.scrollIntoViewIfNeeded();
+    await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await target.evaluate((el) => (window as unknown as { __mv: { ring: (e: Element) => void } }).__mv.ring(el));
   } else {
     await page.evaluate(() => (window as unknown as { __mv: { ring: (e: null) => void } }).__mv.ring(null));
@@ -91,7 +94,9 @@ async function need(target: Locator, why: string, timeout = 15_000) {
 
 /** Move the pointer there like a hand would, then click. */
 async function press(page: Page, target: Locator) {
-  await target.scrollIntoViewIfNeeded();
+  // to the middle of the screen: at the bottom edge the caption bar would sit over it
+  await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await wait(300);
   const box = await target.boundingBox();
   if (!box) throw new Stop("একটা বোতাম পাতায় দেখা যাচ্ছে না।");
   const x = box.x + box.width / 2;
@@ -246,7 +251,8 @@ const VIDEOS: Video[] = [
       await ring(page, page.locator("#sheet-list"));
       await say(page, "বাঁ দিক থেকে শাখা আর বিষয় বাছুন", 1200);
       await press(page, sheetLink);
-      const form = await need(page.locator("#mark-sheet"), "নম্বরের শিট খোলেনি।");
+      await page.waitForURL((u) => u.search.includes("subject="), { timeout: 20_000 }).catch(() => {});
+      const form = await need(page.locator("#mark-sheet"), `নম্বরের শিট খোলেনি (${page.url()})।`, 30_000);
       await say(page, "প্রতিটা শিক্ষার্থীর পাশে নম্বর লিখুন। Enter চাপলে নিচের ঘরে যায়");
       const cells = form.locator("input[data-col]:not([disabled])");
       const col = await cells.first().getAttribute("data-col");
@@ -362,7 +368,7 @@ async function make(browser: Browser, v: Video) {
   } finally {
     await login.context.close();
   }
-  const context: BrowserContext = await browser.newContext({ viewport: SIZE, locale: "bn-BD", storageState: state, recordVideo: { dir: TMP, size: SIZE } });
+  const context: BrowserContext = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 1, locale: "bn-BD", storageState: state, recordVideo: { dir: TMP, size: SIZE } });
   await context.addInitScript(OVERLAY);
   const page = await context.newPage();
   const video = page.video();
@@ -385,7 +391,13 @@ async function make(browser: Browser, v: Video) {
 async function launch() {
   for (const channel of ["chrome", "msedge"] as const) {
     try {
-      return await chromium.launch({ channel, headless: !SHOW });
+      return await chromium.launch({
+        channel,
+        headless: !SHOW,
+        // one CSS pixel = one video pixel: with Windows' display scaling (125%, 150%) a shown window
+        // otherwise draws the page smaller and the video gets a grey band below it
+        args: ["--force-device-scale-factor=1", ...(SHOW && AT ? [`--window-position=${AT}`] : [])],
+      });
     } catch {
       // the next one
     }
