@@ -1,6 +1,6 @@
 ---
 title: ফাইল ম্যানেজার
-books: [office, admin]
+books: [office]
 order: 40
 page: /admin/files
 permission: file.manage

@@ -1,6 +1,6 @@
 ---
 title: TC দেওয়া (স্কুল ছেড়ে যাওয়া)
-books: [office, admin]
+books: [office]
 order: 12
 permission: student.write
 demo: ADMIN

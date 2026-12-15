@@ -1,6 +1,6 @@
 ---
 title: অনলাইনে আসা ফি
-books: [accountant, admin]
+books: [accountant]
 order: 30
 page: /admin/fees/online
 permission: fee.collect

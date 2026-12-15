@@ -1,6 +1,6 @@
 ---
 title: অনলাইন ভর্তি: বিজ্ঞপ্তি, আবেদন, বাছাই
-books: [office, admin]
+books: [office]
 order: 20
 page: /admin/admission
 permission: admission.manage

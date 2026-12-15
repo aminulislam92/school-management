@@ -1,6 +1,6 @@
 ---
 title: আয়ের রিপোর্ট: আদায়, বকেয়া আর জরিমানা
-books: [accountant, admin]
+books: [accountant]
 order: 50
 page: /admin/fees/reports
 permission: report.finance

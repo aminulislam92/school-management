@@ -1,6 +1,6 @@
 ---
 title: যাতায়াত: গাড়ি, রুট আর যারা যায়
-books: [office, admin]
+books: [office]
 order: 30
 page: /admin/transport/routes
 permission: transport.manage

@@ -1,6 +1,6 @@
 ---
 title: রসিদ খোঁজা আর আবার প্রিন্ট করা
-books: [accountant, admin]
+books: [accountant]
 order: 20
 page: /admin/fees/payments
 permission: fee.collect

@@ -1,6 +1,6 @@
 ---
 title: প্রত্যয়নপত্র, প্রশংসাপত্র ও সনদ রেজিস্টার
-books: [office, admin]
+books: [office]
 order: 13
 page: /admin/certificates
 permission: certificate.print

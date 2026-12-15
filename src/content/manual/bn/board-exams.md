@@ -1,6 +1,6 @@
 ---
 title: বোর্ড পরীক্ষার অনিয়মিত পরীক্ষার্থী
-books: [office, admin]
+books: [office]
 order: 31
 page: /admin/board-exams
 permission: student.write

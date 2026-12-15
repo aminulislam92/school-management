@@ -1,6 +1,6 @@
 ---
 title: ফি আদায় করা
-books: [accountant, admin]
+books: [accountant]
 order: 10
 page: /admin/fees/collect
 permission: fee.collect

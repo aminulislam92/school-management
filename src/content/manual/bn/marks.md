@@ -1,6 +1,6 @@
 ---
 title: পরীক্ষার নম্বর দেওয়া
-books: [teacher, classTeacher, admin]
+books: [teacher, classTeacher]
 order: 20
 page: /admin/marks
 permission: marks.enter

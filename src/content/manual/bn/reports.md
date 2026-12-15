@@ -1,6 +1,6 @@
 ---
 title: রিপোর্ট আর তালিকা নামানো
-books: [office, admin, accountant]
+books: [office, accountant]
 order: 60
 page: /admin/reports
 permission: student.read

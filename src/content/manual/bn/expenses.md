@@ -1,6 +1,6 @@
 ---
 title: খরচ লেখা আর মাসের আয়-ব্যয়
-books: [accountant, admin]
+books: [accountant]
 order: 40
 page: /admin/expenses
 permission: expense.manage

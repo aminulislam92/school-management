@@ -1,6 +1,6 @@
 ---
 title: শিক্ষার্থী খোঁজা, তথ্য বদল ও ছবি
-books: [office, admin]
+books: [office]
 order: 11
 page: /admin/students
 permission: student.read
