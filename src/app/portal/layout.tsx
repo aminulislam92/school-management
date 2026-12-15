@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeftRight, School } from "lucide-react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ManualHelpButton, ManualTourRunner } from "@/components/manual/manual-tools";
 import { NotificationBell } from "@/components/notifications/bell";
 import { UserMenu } from "@/components/shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +27,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         <Suspense fallback={null}>
           <DemoBanner />
         </Suspense>
+        <Suspense fallback={null}>
+          <ManualTourRunner portal />
+        </Suspense>
         <div className="flex h-14 items-center gap-2 px-3 md:px-6">
           <School className="size-5 shrink-0" />
           <Suspense fallback={<Skeleton className="h-4 w-32" />}>
@@ -34,6 +38,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <div className="ml-auto flex items-center gap-1">
             <Suspense fallback={null}>
               <NotificationBell listHref="/portal/notifications" />
+            </Suspense>
+            <Suspense fallback={null}>
+              <ManualHelpButton portal />
             </Suspense>
             <LocaleSwitcher />
             <Suspense fallback={<Skeleton className="h-8 w-20" />}>
