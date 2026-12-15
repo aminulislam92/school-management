@@ -179,7 +179,7 @@
 - [x] **T7.9** ফাইল স্টোরেজ S3-সামঞ্জস্যপূর্ণ API দিয়ে (endpoint, bucket, key সব `.env`-এ), যাতে প্রোভাইডার বদলানো যায় (`STORAGE_DRIVER=s3`, `src/server/storage/s3.ts` + নিজস্ব SigV4 `sigv4.ts`, SDK ছাড়া; `npm run storage:check`, `npm run storage:copy`)
 - [x] **T7.10** মেইনটেন্যান্স মোড: `.env` বা সুপার অ্যাডমিন থেকে চালু করলে সব স্কুলে "রক্ষণাবেক্ষণ চলছে" পেজ, নতুন এন্ট্রি বন্ধ — `src/proxy.ts` + `src/lib/maintenance.ts` (503 page, Bangla and English; payment callbacks, SMS webhooks and TLS stay open; cron waits), switch on `/super/settings`, `MAINTENANCE_MODE`, Caddy's `deploy/maintenance.html` while the app is stopped
 - [x] **T7.11** ব্যাকআপ ও রিস্টোর স্ক্রিপ্ট: `scripts/backup.sh` (mysqldump + ফাইল), `scripts/restore.sh` — `scripts/backup.sh` (DB + uploads, checksums, 14 days, encrypted off-server copy with `BACKUP_S3_*`), `scripts/restore.sh`
-- [ ] **T7.12** `docs/hosting-migration.md`: সার্ভার বদলের ধাপে ধাপে চেকলিস্ট; একবার টেস্ট সার্ভারে পুরো মাইগ্রেশন অনুশীলন
+- [x] **T7.12** `docs/hosting-migration.md`: সার্ভার বদলের ধাপে ধাপে চেকলিস্ট; একবার টেস্ট সার্ভারে পুরো মাইগ্রেশন অনুশীলন (১৫ ডিসে ২০২৬: নতুন সার্ভারে অনুশীলন, তারপর আসল বদল; লগ ডকের শেষে)
 - [ ] **T7.7** আসল একটা স্কুলে পাইলট শুরু; ফিডব্যাক `docs/feedback.md`-এ
 
 ## ফেজ ৮ — ছুটি ব্যবস্থাপনা
@@ -387,7 +387,7 @@
 | ৪ পরীক্ষা ও রেজাল্ট | 22 | 22 |
 | ৫ SMS, পোর্টাল, ড্যাশবোর্ড | 21 | 21 |
 | ৬ SaaS | 17 | 17 |
-| ৭ টেস্ট ও ডিপ্লয় | 12 | 10 |
+| ৭ টেস্ট ও ডিপ্লয় | 12 | 11 |
 | ৮ ছুটি ও অনিয়মিত | 8 | 8 |
 | ৯ পরীক্ষার বিষয় ও রুটিন | 2 | 2 |
 | ১০ অনলাইন ভর্তি ব্যবস্থাপনা | 12 | 12 |
@@ -404,4 +404,4 @@
 | ২২ ডেমো স্কুল | 7 | 7 |
 | ২৩ টাইম অ্যাটেনড্যান্স | 9 | 9 |
 | ২৪ ব্যবহারের সহায়িকা | 8 | 1 |
-| **মোট** | **244** | **235** |
+| **মোট** | **244** | **236** |
