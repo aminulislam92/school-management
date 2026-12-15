@@ -5,7 +5,7 @@ import type { Role } from "@prisma/client";
 import { can, type Permission } from "@/server/auth/permissions";
 import { seesAllStudents } from "@/server/students/list-query";
 
-export type PanelKind = "page" | "student" | "guardian" | "staff" | "receipt";
+export type PanelKind = "page" | "manual" | "student" | "guardian" | "staff" | "receipt";
 
 /** The kinds this user may search: students (teachers: own classes, checked in the query), guardians and staff (the office), receipts (who takes fees). */
 export function panelKinds(roles: readonly Role[]): PanelKind[] {
@@ -47,4 +47,9 @@ const lower = (s: string) => s.toLowerCase();
 export function pageMatches(names: string[], terms: string[]): boolean {
   const hay = names.map(lower);
   return terms.every((t) => hay.some((h) => h.includes(lower(t))));
+}
+
+/** Does a manual chapter answer the query? Every word in its title or one of its headings (T24.8). */
+export function chapterMatches(c: { title: string; headings: string[] }, terms: string[]): boolean {
+  return pageMatches([c.title, ...c.headings], terms);
 }

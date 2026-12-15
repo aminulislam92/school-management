@@ -3,6 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { FileDown } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { booksFor } from "@/server/manual/books";
 import { bookChapters } from "@/server/manual/manual";
@@ -33,7 +35,10 @@ async function Books() {
     <div className="space-y-6">
       {books.map((b) => (
         <section key={b} className="space-y-2">
-          {books.length > 1 && <h2 className="font-medium">{t(`books.${b}.name`)}</h2>}
+          <div className="flex flex-wrap items-center gap-3">
+            {books.length > 1 && <h2 className="font-medium">{t(`books.${b}.name`)}</h2>}
+            <a href={`/api/pdf/manual/${b}`} target="_blank" rel="noopener" id={`manual-pdf-${b}`} className={buttonVariants({ variant: "outline", size: "sm", className: "gap-2" })} title={t("pdfHint")}><FileDown className="size-4" aria-hidden />{t("pdf")}</a>
+          </div>
           <ol className="divide-y rounded-xl border bg-card" id={`manual-chapters-${b}`}>
             {bookChapters(b).map((c, i) => (
               <li key={c.slug}>

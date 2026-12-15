@@ -14,7 +14,9 @@ import { searchTerms, termVariants } from "@/server/school/site-search-rules";
 import { featureFor } from "@/server/services/plan-features";
 import { listSessions, studentListWhere, studentScope } from "@/server/students/list";
 import { parseStudentListParams } from "@/server/students/list-query";
-import { INNER_PAGES, pageMatches, panelKinds, studentActions, type PanelKind } from "./panel-search-rules";
+import { booksFor } from "@/server/manual/books";
+import { bookChapters } from "@/server/manual/manual";
+import { chapterMatches, INNER_PAGES, pageMatches, panelKinds, studentActions, type PanelKind } from "./panel-search-rules";
 
 export type PanelUser = { id: number; schoolId: number; roles: readonly Role[] };
 export type PanelHit = {
@@ -26,6 +28,8 @@ export type PanelHit = {
 export type PanelWords = {
   navNames: (key: string) => string[]; navTitle: (key: string) => string; innerTitle: (key: string) => string;
   num: (n: number) => string; money: (amount: string) => string;
+  /** A manual book's name, shown under a chapter found (T24.8); without it the chapter shows alone. */
+  bookName?: (book: string) => string;
 };
 
 /** Every word in one of the fields (or its other-digit twin). */
@@ -68,6 +72,7 @@ export async function panelSearch(user: PanelUser, raw: string, words: PanelWord
   ]);
   return [
     ...pages,
+    ...manualFor(user.roles, terms, words),
     ...students,
     ...guardians.map((g): PanelHit => ({ kind: "guardian", id: `guardian-${g.id}`, title: g.name, sub: g.phone, href: `/admin/guardians/${g.id}` })),
     ...staff.map((s): PanelHit => ({ kind: "staff", id: `staff-${s.id}`, title: s.nameBn || s.nameEn, sub: s.designation, href: `/admin/staff/${s.id}`, badge: s.isActive ? undefined : "left" })),
@@ -91,6 +96,24 @@ async function pagesFor(user: PanelUser, terms: string[], words: PanelWords): Pr
     if (pageMatches([...p.words], terms)) hits.push({ kind: "page", id: `page-${p.key}`, title: words.innerTitle(p.key), href: p.href });
   }
   return hits.slice(0, 6);
+}
+
+/** The manual's chapters this user may read whose title or a heading matches: their own book first, each chapter once. */
+function manualFor(roles: readonly Role[], terms: string[], words: PanelWords, per = 4): PanelHit[] {
+  const seen = new Set<string>();
+  const hits: PanelHit[] = [];
+  for (const book of booksFor(roles)) {
+    for (const c of bookChapters(book)) {
+      if (hits.length >= per) return hits;
+      if (seen.has(c.slug)) continue;
+      seen.add(c.slug);
+      const headings = c.blocks.flatMap((b) => (b.t === "h2" || b.t === "h3" ? [b.v.map((x) => x.v).join("")] : []));
+      if (chapterMatches({ title: c.title, headings }, terms)) {
+        hits.push({ kind: "manual", id: `manual-${c.slug}`, title: c.title, sub: words.bookName?.(book), href: `/admin/manual/${book}/${c.slug}` });
+      }
+    }
+  }
+  return hits;
 }
 
 /** Students through the student list's own search (Student ID, guardian phone, roll, name) and the user's limit; the current session(s). */
