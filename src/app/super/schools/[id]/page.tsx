@@ -20,8 +20,10 @@ import { creditUsage, LOW_CREDITS } from "@/server/sms/usage";
 import { getSchoolDetail, listActivePlans } from "@/server/super/schools";
 import { nextSubscriptionDefaults } from "@/server/super/subscriptions";
 import { listPackages } from "@/server/super/sms-report";
-import { sellCreditsAction } from "@/server/super/sms-report-actions";
+import { sellCreditsAction, zeroSchoolCreditsAction } from "@/server/super/sms-report-actions";
+import { zeroPreview } from "@/server/super/sms-zero";
 import { SellCreditsForm } from "../../sms/report/money-forms";
+import { ZeroSchoolForm } from "../../sms/zero-forms";
 import { DomainForm } from "./domain-form";
 import { LevelsForm } from "./levels-form";
 import { PaymentForm } from "./payment-form";
@@ -60,7 +62,7 @@ async function SchoolDetail({ params }: { params: Params }) {
 
   await connection(); // this month's credit use depends on today
   const sdb = forSchool(school.id);
-  const [t, ts, tp, tm, tu, td, tlv, tdemo, plans, next, packages, usage, credits, levelRows, blockers] = await Promise.all([
+  const [t, ts, tp, tm, tu, td, tlv, tdemo, tz, plans, next, packages, usage, credits, levelRows, blockers, zero] = await Promise.all([
     getTranslations("schools"),
     getTranslations("subs"),
     getTranslations("plans"),
@@ -69,6 +71,7 @@ async function SchoolDetail({ params }: { params: Params }) {
     getTranslations("customDomain"),
     getTranslations("schoolLevels"),
     getTranslations("demoSchool"),
+    getTranslations("smsZero"),
     listActivePlans(),
     nextSubscriptionDefaults(school.id),
     listPackages(true),
@@ -76,6 +79,7 @@ async function SchoolDetail({ params }: { params: Params }) {
     creditHistory(sdb, 10),
     schoolLevels(school.id),
     demoBlockers(school.id),
+    zeroPreview(school.id),
   ]);
   const format = await getFormatter();
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
@@ -307,6 +311,18 @@ async function SchoolDetail({ params }: { params: Params }) {
               <SellCreditsForm action={sellCreditsAction.bind(null, school.id)} packages={packages.map((p) => ({ id: p.id, name: p.name, credits: p.credits, pricePaisa: p.pricePaisa }))} />
             </CardContent>
           </Card>
+
+          {!school.isDemo && (
+            <Card id="zero-card">
+              <CardHeader>
+                <CardTitle>{tz("oneTitle")}</CardTitle>
+                <p className="text-sm text-muted-foreground">{tz("oneHint")}</p>
+              </CardHeader>
+              <CardContent>
+                <ZeroSchoolForm action={zeroSchoolCreditsAction.bind(null, school.id)} preview={zero} />
+              </CardContent>
+            </Card>
+          )}
 
           <Card id="levels-card">
             <CardHeader>

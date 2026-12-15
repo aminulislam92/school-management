@@ -3544,6 +3544,30 @@
       }
     }
   },
+  "smsZero": {
+    "oneTitle": "Set credits to zero",
+    "oneHint": "This school's SMS credits become 0, and SMS still waiting to go out are cancelled (their credits are not given back). Past purchases and use stay in the history; one \"correction\" row is added.",
+    "allTitle": "Set every school's SMS credits to zero",
+    "allHint": "Every real school's SMS credits become 0, and SMS still waiting to go out are cancelled. Demo schools are left out. The history is kept; each school gets one \"correction\" row. It cannot be undone: to give credits again, use the school's page.",
+    "previewSchools": "{n, plural, =0 {No school has credits} one {# school has credits} other {# schools have credits}}",
+    "previewCredits": "{n, number} credits now, all going to 0",
+    "previewQueued": "{n, plural, =0 {No SMS waiting to go out} one {# SMS waiting to go out: it will be cancelled} other {# SMS waiting to go out: they will be cancelled}}",
+    "previewSending": "{n, number} SMS going out right now: they cannot be stopped; if one fails, its credits come back as before",
+    "previewHistory": "Past purchases and use stay as they are",
+    "sure": "I am sure: this school's credits become 0",
+    "typeWord": "Type {word} to confirm",
+    "zeroOne": "Set credits to zero",
+    "zeroAll": "Set every school's credits to zero",
+    "done": "Done: {schools, number} schools, {credits, number} credits taken, {cancelled, number} SMS cancelled",
+    "nothing": "There was nothing to set to zero",
+    "errors": {
+      "sure": "Tick the box first",
+      "word": "Type exactly {word} (capital letters)",
+      "demo": "A demo school's credits are not set to zero here",
+      "notFound": "School not found",
+      "busy": "The balance is changing right now; try again in a moment"
+    }
+  },
   "smsMoney": {
     "back": "SMS settings",
     "title": "SMS revenue and profit",
@@ -4401,6 +4425,7 @@
       "SET_CURRENT": "Made current",
       "SMS_CREDITS": "SMS credits bought",
       "SMS_CREDITS_ADJUST": "SMS credits adjusted",
+      "SMS_CREDITS_ZERO": "SMS credits set to zero",
       "STATUS": "Status changed",
       "TC": "TC / left",
       "TC_UNDO": "TC undone",

@@ -10,8 +10,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/server/auth/dal";
 import { saveGatewayAction, saveProviderAction, saveRoutingAction, sendTestSmsAction } from "@/server/super/sms-actions";
+import { zeroAllCreditsAction } from "@/server/super/sms-report-actions";
+import { ZERO_WORD, zeroPreview } from "@/server/super/sms-zero";
 import { smsSettings } from "@/server/super/sms-settings";
 import { DeliveryUrlBox, GatewayForm, ProviderForm, RoutingForm, TestSmsForm } from "./sms-forms";
+import { ZeroAllForm } from "./zero-forms";
 
 export default async function SuperSmsPage() {
   const t = await getTranslations("superSms");
@@ -31,8 +34,9 @@ export default async function SuperSmsPage() {
 async function Settings() {
   await requirePermission("super.manage");
   const t = await getTranslations("superSms");
+  const tz = await getTranslations("smsZero");
   const format = await getFormatter();
-  const s = await smsSettings();
+  const [s, zero] = await Promise.all([smsSettings(), zeroPreview()]);
   const p = s.provider;
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -86,6 +90,16 @@ async function Settings() {
         </CardHeader>
         <CardContent>
           <TestSmsForm action={sendTestSmsAction} />
+        </CardContent>
+      </Card>
+
+      <Card id="zero-all-card" className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="text-base">{tz("allTitle")}</CardTitle>
+          <p className="text-sm text-muted-foreground">{tz("allHint")}</p>
+        </CardHeader>
+        <CardContent>
+          <ZeroAllForm action={zeroAllCreditsAction} preview={zero} word={ZERO_WORD} />
         </CardContent>
       </Card>
     </div>
