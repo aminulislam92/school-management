@@ -126,7 +126,8 @@
       "homework": "Homework",
       "library": "Library",
       "transport": "Transport",
-      "timeAttendance": "Time attendance"
+      "timeAttendance": "Time attendance",
+      "manual": "User manual"
     },
     "upgradeBadge": "Upgrade",
     "openSite": "School site",
@@ -10659,6 +10660,66 @@
       "website": "Website settings",
       "schoolProfile": "School profile",
       "newStaff": "New teacher/staff"
+    }
+  },
+  "manual": {
+    "title": "User manual",
+    "hint": "Each task step by step, in plain words. “Show me” points things out one by one on the real page; “Try it in the demo” lets you practise in the demo school without fear.",
+    "empty": "No manual has been written for you yet.",
+    "yours": "Yours",
+    "chapters": "{n, number} chapters",
+    "allBooks": "All manuals",
+    "hasTour": "Shows you",
+    "show": "Show me",
+    "demo": "Try it in the demo",
+    "demoHint": "The demo school opens in a new tab; do anything there, real data is never touched.",
+    "chaptersNav": "Previous and next chapter",
+    "helpFor": "Help: {title}",
+    "books": {
+      "admin": {
+        "name": "Head teacher / admin's manual",
+        "about": "First setup, the year's work, users, settings and reports."
+      },
+      "office": {
+        "name": "Office assistant's manual",
+        "about": "Admission, student records, guardians, ID cards, certificates, TC, notices."
+      },
+      "accountant": {
+        "name": "Accountant's manual",
+        "about": "Taking fees, receipts, fees paid online, expenses and accounts reports."
+      },
+      "classTeacher": {
+        "name": "Class teacher's manual",
+        "about": "Everything a teacher does, plus result review, student leave and attendance reports."
+      },
+      "teacher": {
+        "name": "Teacher's manual",
+        "about": "Attendance, marks, lesson plans, homework, routine and leave."
+      },
+      "librarian": {
+        "name": "Librarian's manual",
+        "about": "Books, library cards, lending and fines."
+      },
+      "guardian": {
+        "name": "Guardian's manual",
+        "about": "Logging in, results, attendance, paying fees, leave."
+      },
+      "student": {
+        "name": "Student's manual",
+        "about": "Logging in, results, routine, homework."
+      },
+      "super": {
+        "name": "Super admin's manual",
+        "about": "Schools, plans, subscriptions, SMS and the demo."
+      }
+    },
+    "tour": {
+      "next": "Next",
+      "back": "Back",
+      "done": "Done",
+      "close": "Stop showing",
+      "count": "{n, number} / {total, number}",
+      "missing": "This part isn't on the page yet. Do the step before, then press “Next”."
     }
   }
 }

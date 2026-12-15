@@ -63,7 +63,7 @@ async function Collect({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <form role="search" action="/admin/fees/collect" className="flex max-w-xl gap-2">
+      <form role="search" action="/admin/fees/collect" className="flex max-w-xl gap-2" id="fee-search">
         <Input key={q} name="q" type="search" defaultValue={q} placeholder={t("searchHint")} aria-label={t("search")} autoFocus={!panel} />
         <Button type="submit" variant="outline">
           <Search className="size-4" />

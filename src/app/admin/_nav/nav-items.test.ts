@@ -13,6 +13,7 @@ describe("navFor", () => {
   it("accountant sees fees and finance, not marks or settings", () => {
     expect(keys(["ACCOUNTANT"])).toEqual([
       "dashboard",
+      "manual",
       "students",
       "leave",
       "collectFees",
@@ -27,11 +28,11 @@ describe("navFor", () => {
   });
 
   it("teacher sees students, attendance, their own leave, marks, class plans, homework and the reports page only", () => {
-    expect(keys(["TEACHER"])).toEqual(["dashboard", "students", "attendance", "leave", "marks", "lessonPlans", "homework", "reports"]);
+    expect(keys(["TEACHER"])).toEqual(["dashboard", "manual", "students", "attendance", "leave", "marks", "lessonPlans", "homework", "reports"]);
   });
 
   it("a librarian sees the dashboard, their own leave and the library — no students (T16.0)", () => {
-    expect(keys(["LIBRARIAN"])).toEqual(["dashboard", "leave", "library"]);
+    expect(keys(["LIBRARIAN"])).toEqual(["dashboard", "manual", "leave", "library"]);
     expect(keys(["OFFICE_STAFF", "LIBRARIAN"])).toContain("students");
     expect(keys(["OFFICE_STAFF", "LIBRARIAN"])).toContain("library");
   });

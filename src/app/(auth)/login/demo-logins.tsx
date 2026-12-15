@@ -4,6 +4,7 @@
 // filled and sent through the same login action (the same checks, the same session) — nothing
 // skips the login. The password is shown too, for anyone who'd rather type.
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Calculator, Crown, GraduationCap, Loader2, Presentation, Users, type LucideIcon } from "lucide-react";
 
@@ -12,6 +13,8 @@ const ICON: Record<string, LucideIcon> = { ADMIN: Crown, TEACHER: Presentation, 
 export function DemoLoginPicker({ logins, password }: { logins: { role: string; identifier: string }[]; password: string }) {
   const t = useTranslations("demoLogins");
   const [busy, setBusy] = useState<string | null>(null);
+  // ?as=ACCOUNTANT (the manual's "try it in the demo school"): that role's button is marked
+  const wanted = useSearchParams().get("as");
   const signIn = (role: string, identifier: string) => {
     const id = document.getElementById("identifier") as HTMLInputElement | null;
     const pw = document.getElementById("password") as HTMLInputElement | null;
@@ -35,7 +38,7 @@ export function DemoLoginPicker({ logins, password }: { logins: { role: string; 
                 data-role={l.role}
                 disabled={busy !== null}
                 onClick={() => signIn(l.role, l.identifier)}
-                className="flex w-full items-center gap-2 rounded-md border bg-background px-3 py-2 text-left hover:bg-accent disabled:opacity-60"
+                className={`flex w-full items-center gap-2 rounded-md border bg-background px-3 py-2 text-left hover:bg-accent disabled:opacity-60 ${wanted === l.role ? "ring-2 ring-primary ring-offset-2" : ""}`}
               >
                 {busy === l.role ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Icon className="size-4 shrink-0" />}
                 <span className="font-medium">{t(`roles.${l.role}`)}</span>
