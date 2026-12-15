@@ -10690,6 +10690,7 @@
   "manual": {
     "title": "User manual",
     "hint": "Each task step by step, in plain words. “Show me” points things out one by one on the real page; “Try it in the demo” lets you practise in the demo school without fear.",
+    "portalHint": "For guardians and students: every part of the portal, step by step. On any page, the ? at the top opens the chapter for that page.",
     "empty": "No manual has been written for you yet.",
     "yours": "Yours",
     "chapters": "{n, number} chapters",

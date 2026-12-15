@@ -361,6 +361,7 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/portal/fees` | অভিভাবক (শিক্ষার্থী সেটিংস অনুযায়ী) | ইনভয়েস, বকেয়া, জরিমানা | 9.1 |
 | `/portal/payments/[id]` | অভিভাবক (শিক্ষার্থী সেটিংস অনুযায়ী) | রিসিট ও PDF (`/portal/payments/[id]/pdf`); অন্যের হলে 404 | 9.1 |
 | `/portal/notices` | উভয় | নোটিশ | 9.1, 9.2 |
+| `/portal/manual`, `/portal/manual/[book]/[slug]` | উভয় | ব্যবহারের সহায়িকা: নিজের বই (অভিভাবক / শিক্ষার্থী), অধ্যায়, "দেখিয়ে দিন" ট্যুর; পোর্টালের ওপরে "?" সেই পাতার অধ্যায় খোলে (T24.7) | — |
 
 Actions: `switchChild(studentId)` — বাকি সব শুধু পড়া (Server Component)।
 
