@@ -10212,7 +10212,7 @@
       },
       "logins": {
         "name": "Demo logins",
-        "needs": "Admin, teacher, accountant, guardian, student: one password, shown on the login page. Students and staff first. Run again: the passwords are put back."
+        "needs": "Admin, teacher, accountant, guardian, student: one password, shown on the login page. Students and staff first. Run again: the passwords are put back. The student comes from a class whose students may log in (settings); with none, there is no student button."
       },
       "results": {
         "name": "Exams and marks",
