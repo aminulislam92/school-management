@@ -4,9 +4,10 @@ import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { marksheetHtml, type MarksheetLabels } from "./marksheet";
 
 type Student = MarksheetData["students"][number];
-const subject = (code: string, over: Partial<Student["subjects"][number]> = {}): Student["subjects"][number] => ({
-  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, extra: false, full: 100, obtained: 85, highest: null, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, parts: null, ...over,
-});
+const subject = (code: string, over: Partial<Student["subjects"][number]> = {}): Student["subjects"][number] =>
+  ({
+  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, extra: false, full: 100, obtained: 85, highest: null, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, parts: null, papers: null, ...over,
+  }) as Student["subjects"][number];
 const student = (over: Partial<Student> = {}): Student => ({
   resultId: 1, studentCode: "2026-0001", nameBn: "রহিম উদ্দিন", nameEn: "Rahim Uddin", father: "<b>করিম</b>", mother: null,
   section: "A", roll: 1, group: null, gpa: 4.5, letter: "A", graded: true, passed: true, total: 450, fullMarks: 500, failedSubjects: 0, merit: 2, sectionMerit: 1, remark: null, attendance: null, rounded: false,
@@ -21,7 +22,7 @@ const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
   ...over,
 });
 const labels = Object.fromEntries(
-  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark", "highest", "attendance", "attendanceDays", "roundingNote", "extraSubjects", "cq", "mcq", "practical"].map((k) => [k, `[${k}]`]),
+  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark", "highest", "attendance", "attendanceDays", "roundingNote", "extraSubjects", "cq", "mcq", "practical", "subjectTotal"].map((k) => [k, `[${k}]`]),
 ) as MarksheetLabels;
 const make = (d = data(), fontCss = "") =>
   marksheetHtml({ data: d, labels, bn: true, fontCss, number: (n) => String(n), fixed2: (n) => n.toFixed(2), date: () => "৮ নভে ২০২৬" });
@@ -85,6 +86,17 @@ describe("marksheet HTML", () => {
     expect(written).not.toContain("[cq]");
     const old = make(); // processed before parts were kept
     expect(old).not.toContain("[cq]");
+  });
+
+  it("Bangla 1st and 2nd paper: a row each with its own code, name and marks; the grade spans both", () => {
+    const paper = (code: string, name: string, obtained: number) => ({ code, nameBn: name, nameEn: name, obtained, full: 100, absent: false, missing: false, parts: { written: { obtained: obtained - 20, full: 70 }, mcq: { obtained: 20, full: 30 } } });
+    const ban = subject("101", { full: 200, obtained: 150, papers: [paper("101", "বাংলা প্রথম পত্র", 80), paper("102", "বাংলা দ্বিতীয় পত্র", 70)] });
+    const h = make(data({ students: [student({ subjects: [ban, subject("109")] })] }));
+    for (const s of ["বাংলা প্রথম পত্র", "বাংলা দ্বিতীয় পত্র", '<td class="code">102</td>', ">80</span>", ">70</span>", ">150</span>", "<th>[subjectTotal]</th>", 'rowspan="2"']) expect(h).toContain(s);
+    expect(h).not.toContain(">বিষয় 101<"); // the papers' names, not the subject's
+    const weighted = make(data({ weights: [{ examId: 1, exam: "Half", weight: 100 }], students: [student({ subjects: [{ ...ban, perExam: [{ examId: 1, obtained: 150, full: 200, absent: false, leftOut: false, missing: false }] }] })] }));
+    expect(weighted).not.toContain("বাংলা প্রথম পত্র"); // a weighted final: one row a subject
+    expect(make()).not.toContain("rowspan"); // one-paper subjects: plain rows
   });
 
   it("no remark → no remark box", () => {

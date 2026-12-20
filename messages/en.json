@@ -3140,7 +3140,8 @@
     "extraSubjects": "Additional subjects (not counted in the result)",
     "cq": "CQ",
     "mcq": "MCQ",
-    "practical": "Practical"
+    "practical": "Practical",
+    "subjectTotal": "Subject total"
   },
   "resultSheets": {
     "titles": {

@@ -50,6 +50,8 @@ export type SubjectDetail = {
   leftOut?: number[];
   /** CQ / MCQ / practical marks of all papers together (results processed before this: none) */
   parts?: Partial<Record<"written" | "mcq" | "practical", { obtained: number; full: number }>>;
+  /** a two-paper subject's papers, each with its own code and marks (one exam's results processed since this; else none) */
+  papers?: { code: string; nameBn: string; nameEn: string; obtained: number; full: number; absent: boolean; missing: boolean; parts: Partial<Record<"written" | "mcq" | "practical", { obtained: number; full: number }>> }[];
   highest?: number | null; // the class's highest marks in this subject (T4.20; older results: none)
 };
 /** `irregular`: an irregular board candidate (only their own subjects, no merit place). */

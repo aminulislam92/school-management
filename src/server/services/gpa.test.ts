@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SCALE, gpaResult, gradeFor, letterForGpa, subjectResult, type PaperInput, type SubjectInput } from "./gpa";
+import { DEFAULT_SCALE, gpaResult, paperMarks, gradeFor, letterForGpa, subjectResult, type PaperInput, type SubjectInput } from "./gpa";
 
 const S = DEFAULT_SCALE;
 // 70 creative (pass 23) + 30 MCQ (pass 10)
@@ -32,6 +32,11 @@ describe("one subject", () => {
     // written 20 + 30 = 50 ≥ 23+23; MCQ 12 + 12 = 24 ≥ 20 → pass; 74/200 = 37% → D
     const r = subjectResult(subj("bangla", [paper(20, 12), paper(30, 12)]), S);
     expect(r).toMatchObject({ obtained: 74, full: 200, percent: 37, letter: "D", failed: false });
+  });
+
+  it("one paper on its own (a two-paper subject's marksheet row)", () => {
+    expect(paperMarks(paper(50.5, 24))).toEqual({ obtained: 74.5, full: 100, absent: false, missing: false, parts: { written: { obtained: 50.5, full: 70 }, mcq: { obtained: 24, full: 30 } } });
+    expect(paperMarks(paper(null, null))).toMatchObject({ missing: true, obtained: 0 });
   });
 
   it("keeps each part's marks for the marksheet (both papers added); a part the subject doesn't have is left out", () => {
