@@ -1,5 +1,5 @@
 // The online application as a printed A4 form: the school's head, the application number in a
-// band with the class and the photo, then the child, the SSC result (class 11), the parents,
+// band with the class and the photo (and the number as a barcode, for the office's scanner), then the child, the SSC result (class 11), the parents,
 // the guardian and the addresses, the fee, and lines for the guardian's and the office's signature.
 import "server-only";
 import type { ApplicationSheetData } from "@/server/admission/application-sheet";
@@ -24,11 +24,15 @@ type Options = {
   date: (ymd: string) => string;
   when: (d: Date) => string;
   feeText: string; // "৳৫০০ · পরিশোধিত (বিকাশ)", made by the caller
+  barcodeSvg?: string | null; // the application number as Code 128 (made by the caller from our own bars)
   gender: (g: string) => string;
   religion: (r: string) => string;
   relation: (r: string) => string;
   board: (b: string) => string;
 };
+
+// the number and its barcode side by side; the barcode keeps its white margin for the scanner
+const ID_CSS = `.band .facts .id { display: flex; align-items: center; justify-content: space-between; gap: 4mm; } .band .facts .id .code { background: #fff; line-height: 0; padding: 1mm 0; }`;
 
 export function applicationSheetHtml(o: Options): string {
   const { data: d, labels: l, bn } = o;
@@ -66,7 +70,7 @@ export function applicationSheetHtml(o: Options): string {
 
 <div class="band">
   <div class="facts">
-    <div class="id"><span>${l.appNo}</span><b>${a.appNo}</b></div>
+    <div class="id"><div><span>${l.appNo}</span><b>${a.appNo}</b></div>${o.barcodeSvg ? html`<div class="code">${trusted(o.barcodeSvg)}</div>` : null}</div>
     <div><span>${l.class}</span><b>${name(a.seat.class)}</b></div>
     ${a.group ? html`<div><span>${l.group}</span><b>${name(a.group)}</b></div>` : null}
     <div><span>${l.appliedOn}</span><b>${o.when(a.createdAt)}</b></div>
@@ -120,5 +124,5 @@ ${kv([[l.permanent, a.permanentAddress ?? l.same]])}
 </div>
 <p class="printed">${l.keep}<br>${l.printed}</p>`;
 
-  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(SHEET_CSS)}</style></head><body>${body}</body></html>`.toString();
+  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(SHEET_CSS)}${trusted(ID_CSS)}</style></head><body>${body}</body></html>`.toString();
 }

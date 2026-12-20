@@ -3137,7 +3137,10 @@
     "attendance": "Attendance",
     "attendanceDays": "days",
     "roundingNote": "Fractional marks were made whole (the school's rule).",
-    "extraSubjects": "Additional subjects (not counted in the result)"
+    "extraSubjects": "Additional subjects (not counted in the result)",
+    "cq": "CQ",
+    "mcq": "MCQ",
+    "practical": "Practical"
   },
   "resultSheets": {
     "titles": {

@@ -34,6 +34,11 @@ describe("one subject", () => {
     expect(r).toMatchObject({ obtained: 74, full: 200, percent: 37, letter: "D", failed: false });
   });
 
+  it("keeps each part's marks for the marksheet (both papers added); a part the subject doesn't have is left out", () => {
+    const r = subjectResult(subj("bangla", [paper(20, 12), paper(30.5, 12)]), S);
+    expect(r.parts).toEqual({ written: { obtained: 50.5, full: 140 }, mcq: { obtained: 24, full: 60 } });
+  });
+
   it("absent or no marks → F", () => {
     expect(subjectResult(subj("x", [{ split: split70_30, marks: { written: null, mcq: null, practical: null, absent: true } }]), S)).toMatchObject({ letter: "F", absent: true, failed: true });
     expect(subjectResult(subj("x", [paper(null, null)]), S)).toMatchObject({ letter: "F", missing: true, failed: true });

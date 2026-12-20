@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applySteps, appNo, checkStep, stepOf, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
+import { ageOn, applicationBarcodeText, applySteps, appNo, checkStep, stepOf, circularPhase, circularWindow, classRules, formNeeds, isBot, normalizeAppNo, overallPhase, parseApplicationForm, parseCircularForm, parseFee, seatPhase, type RawExtras } from "./admission-schema";
 import { APPLICATION_FILLER } from "./application-fixture";
 
 const form = (o: Record<string, string>) => {
@@ -105,6 +105,10 @@ describe("application numbers", () => {
     expect(normalizeAppNo(" 2027-12 ")).toBe("2027-0012");
     expect(normalizeAppNo("20270012")).toBe("2027-0012");
     expect(normalizeAppNo("abc")).toBeNull();
+    // the printed form's barcode, as a scanner types it
+    expect(applicationBarcodeText("2027-0012")).toBe("820270012");
+    expect(normalizeAppNo("820270012")).toBe("2027-0012");
+    expect(normalizeAppNo(applicationBarcodeText("2027-12345"))).toBe("2027-12345");
   });
 });
 

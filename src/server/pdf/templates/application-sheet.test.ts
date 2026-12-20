@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { ApplicationSheetData } from "@/server/admission/application-sheet";
+import { applicationBarcodeText } from "@/server/admission/admission-schema";
+import { code128Svg } from "../barcode";
 import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { applicationSheetHtml, type ApplicationSheetLabels } from "./application-sheet";
 
@@ -22,13 +24,20 @@ const data = (over: Partial<ApplicationSheetData["a"]> = {}): ApplicationSheetDa
       ...over,
     },
   }) as unknown as ApplicationSheetData;
-const make = (d: ApplicationSheetData, fontCss = "") =>
-  applicationSheetHtml({
-    data: d, labels, bn: true, fontCss, number: String, date: (ymd) => `date:${ymd}`, when: () => "when", feeText: "[fee-text]",
-    gender: (g) => `g:${g}`, religion: (r) => `r:${r}`, relation: (r) => `rel:${r}`, board: (b) => `board:${b}`,
-  });
+const opts = (d: ApplicationSheetData, fontCss = "") => ({
+  data: d, labels, bn: true, fontCss, number: String, date: (ymd: string) => `date:${ymd}`, when: () => "when", feeText: "[fee-text]",
+  gender: (g: string) => `g:${g}`, religion: (r: string) => `r:${r}`, relation: (r: string) => `rel:${r}`, board: (b: string) => `board:${b}`,
+});
+const make = (d: ApplicationSheetData, fontCss = "") => applicationSheetHtml(opts(d, fontCss));
 
 describe("application form PDF", () => {
+  it("the number as a barcode beside it, when the caller made one", () => {
+    const svg = code128Svg(applicationBarcodeText("2027-0012"), { heightMm: 10, maxWidthMm: 48 })!.svg;
+    const out = applicationSheetHtml({ ...opts(data()), barcodeSvg: svg });
+    expect(out).toContain('<div class="code"><svg');
+    expect(make(data())).not.toContain('class="code"'); // none given: just the number
+  });
+
   it("the number, the class, the child, both parents with English names, NID and work; text escaped", () => {
     const out = make(data());
     for (const s of ["2027-0012", "প্রথম শ্রেণি", "KARIM", "SALMA", "1234567890", "9876543210", "কৃষক", "গৃহিণী", "[fee-text]", "20201234567890123", "[same]"]) expect(out).toContain(s);
