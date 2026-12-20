@@ -90,7 +90,8 @@ export function ImportForm({ sessions }: { sessions: { id: number; name: string;
             <Download className="size-4" />
             {t("templateXlsx")}
           </a>
-          <a href="/api/templates/students?format=csv" className={buttonVariants({ variant: "ghost", size: "sm" })} id="template-csv">
+          <a href="/api/templates/students?format=csv" className={buttonVariants({ variant: "outline", size: "sm" })} id="template-csv">
+            <Download className="size-4" />
             {t("templateCsv")}
           </a>
         </div>
