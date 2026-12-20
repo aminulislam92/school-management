@@ -21,7 +21,7 @@ import { Prisma, type Level } from "@prisma/client";
 import { audit } from "@/server/audit";
 import { sessionTypeOf } from "@/server/academic/teachers";
 import type { SchoolDb } from "@/server/db/school-db";
-import { gpaResult, type GpaResult, type GradeBand, type MarksRounding, type PaperInput, type SubjectInput } from "@/server/services/gpa";
+import { gpaResult, paperMarks, type GpaResult, type GradeBand, type MarksRounding, type PaperInput, type SubjectInput } from "@/server/services/gpa";
 import { tally } from "@/server/services/attendance";
 import { hasReligionSubject, sitsSubject } from "@/server/services/marks";
 import { highestMarks, meritPlaces } from "@/server/services/merit";
@@ -213,6 +213,7 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     const { groups, paperInput } = studentSubjects(s, d);
     let r: GpaResult;
     let perExam: Record<string, Record<number, { obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>> = {};
+    const papersOf: Record<string, ({ code: string; nameBn: string; nameEn: string } & ReturnType<typeof paperMarks>)[]> = {};
     if (p.method === "WEIGHTED") {
       const input: WeightedSubjectInput[] = groups.map((g) => ({
         key: String(g.key), kind: g.fourth ? "FOURTH" : g.counts ? "COMPULSORY" : "EXTRA",
@@ -224,9 +225,18 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     } else {
       const input: SubjectInput[] = groups.map((g) => ({ key: String(g.key), kind: g.fourth ? "FOURTH" : g.counts ? "COMPULSORY" : "EXTRA", papers: [...g.papers.values()].map((byExam) => paperInput(byExam.get(p.examIds[0])!)) }));
       r = gpaResult(input, p.scale, rounding);
+      // a two-paper subject (Bangla 1st + 2nd paper): each paper's own code, name and marks for the
+      // marksheet's rows; the grade stays the subject's
+      for (const g of groups) {
+        if (g.papers.size < 2) continue;
+        papersOf[String(g.key)] = [...g.papers.values()]
+          .map((byExam) => byExam.get(p.examIds[0])!)
+          .sort((a, b) => a.subject.code.localeCompare(b.subject.code))
+          .map((es) => ({ code: es.subject.code, nameBn: es.subject.nameBn, nameEn: es.subject.nameEn, ...paperMarks(paperInput(es)) }));
+      }
     }
     const names = new Map(groups.map((g) => [String(g.key), g]));
-    return { s, r, names, perExam };
+    return { s, r, names, perExam, papersOf };
   });
   // the merit list is the regulars' (an irregular sits some subjects only)
   const places = meritPlaces(rows.filter(({ s }) => s.status !== "IRREGULAR").map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
@@ -238,7 +248,7 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
       : await tx.resultBatch.create({ data: { schoolId, sessionId: t.sessionId, classId: t.classId, kind: t.kind, examId, status: "PROCESSED", processedAt: new Date() }, select: { id: true } });
     await tx.result.deleteMany({ where: { batchId: batch.id } });
     await tx.result.createMany({
-      data: rows.map(({ s, r, names, perExam }) => ({
+      data: rows.map(({ s, r, names, perExam, papersOf }) => ({
         schoolId, batchId: batch.id, enrollmentId: s.id,
         totalMarks: new Prisma.Decimal(r.totalMarks), gpa: new Prisma.Decimal(r.gpa ?? 0), letterGrade: r.letter ?? "", isPassed: r.passed,
         failedSubjects: r.failedCount, meritPosition: places.get(s.id)?.class ?? null,
@@ -250,7 +260,7 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
           subjects: r.subjects.map((x) => {
             const g = names.get(x.key)!;
             const adjusted = p.examIds.filter((eid) => leftOut.has(`${s.id}:${g.key}:${eid}`));
-            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, highest: highest.get(x.key) ?? null, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}), ...(adjusted.length ? { leftOut: adjusted } : {}) };
+            return { ...x, code: g.code, nameBn: g.nameBn, nameEn: g.nameEn, highest: highest.get(x.key) ?? null, ...(perExam[x.key] ? { perExam: perExam[x.key] } : {}), ...(papersOf[x.key] ? { papers: papersOf[x.key] } : {}), ...(adjusted.length ? { leftOut: adjusted } : {}) };
           }),
         } as Prisma.InputJsonValue,
       })),

@@ -1,7 +1,8 @@
 // A marksheet (US-7.6, T4.10): A4 portrait, one page per student.
 //   head      logo, school, address · EIIN; title; exam (or "final result") and session
 //   student   name, father, mother, ID, class, section, group, roll
-//   subjects  code, name, full marks, [CQ / MCQ / practical — when the subjects are split into parts,
+//   subjects  code, name, full marks (a two-paper subject: a row per paper, its total, grade and point
+//             across both), [CQ / MCQ / practical — when the subjects are split into parts,
 //             one exam's result], [each exam's marks — weighted final only], marks, the class's
 //             highest marks (results processed since T4.20), grade, point
 //   summary   total, GPA, grade, result, merit in class and section; attendance; failed subjects
@@ -22,7 +23,7 @@ export type MarksheetLabels = {
   total: string; gpa: string; letter: string; result: string; passed: string; failed: string; merit: string; sectionMerit: string; failedSubjects: string;
   gradeTable: string; marksRange: string; remark: string;
   highest: string; attendance: string; attendanceDays: string; roundingNote: string; extraSubjects: string;
-  cq: string; mcq: string; practical: string;
+  cq: string; mcq: string; practical: string; subjectTotal: string;
   classTeacher: string; guardian: string; headTeacher: string;
   draft: string; draftNote: string; publishedOn: string; eiin: string; phone: string;
 };
@@ -108,10 +109,18 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
   const PARTS = [["written", l.cq], ["mcq", l.mcq], ["practical", l.practical]] as const;
   const split = !weights && s.subjects.some((x) => Object.keys(x.parts ?? {}).length > 1);
   const partCols = split ? PARTS.filter(([k]) => s.subjects.some((x) => x.parts?.[k])) : [];
-  const partCell = (x: (typeof s.subjects)[number], k: (typeof PARTS)[number][0]) => {
+  type Marks = { parts?: (typeof s.subjects)[number]["parts"]; absent: boolean; missing: boolean };
+  const partCell = (x: Marks, k: (typeof PARTS)[number][0]) => {
     const p = x.parts?.[k];
     return !p || x.absent || x.missing ? "—" : html`<span class="num">${o.number(p.obtained)}</span><span class="of">/${o.number(p.full)}</span>`;
   };
+  const marksCell = (x: Marks & { obtained: number }) =>
+    x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`;
+  // a two-paper subject (Bangla, English 1st and 2nd paper) gets a row per paper with the paper's
+  // own code and name; the subject's total, highest, grade and point span both rows. A weighted
+  // final keeps one row a subject (its columns are the exams).
+  const papersOf = (x: (typeof s.subjects)[number]) => (!weights && x.papers && x.papers.length > 1 ? x.papers : null);
+  const withPapers = s.subjects.some((x) => papersOf(x));
   const examCell = (e: NonNullable<(typeof s.subjects)[number]["perExam"]>[number]) =>
     e.leftOut ? html`<span class="note">${l.leftOut}</span>` : e.absent ? html`<span class="note">${l.absent}</span>` : e.full === 0 || e.missing ? "—" : html`<span class="num">${o.number(e.obtained)}</span>`;
 
@@ -120,22 +129,40 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
       <th>${l.sl}</th><th>${l.code}</th><th>${l.subject}</th><th>${l.fullMarks}</th>
       ${partCols.map(([, label]) => html`<th>${label}</th>`)}
       ${weights?.map((w) => html`<th>${w.exam}<br><span class="tag">${o.number(w.weight)}%</span></th>`)}
-      <th>${l.obtained}</th>${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
+      <th>${l.obtained}</th>${withPapers ? html`<th>${l.subjectTotal}</th>` : null}${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
     </tr>
-    ${rows.map(
-      (x, i) => html`<tr class="${x.failed && !x.extra ? "fail" : ""}">
+    ${rows.map((x, i) => {
+      const papers = papersOf(x);
+      const fail = x.failed && !x.extra ? "fail" : "";
+      const rs = papers ? trusted(` rowspan="${papers.length}"`) : ""; // only a two-paper subject's cells span rows
+      const fourth = x.fourth ? html` <span class="tag">(${l.fourth})</span>` : null;
+      // the cells that belong to the whole subject (on its first row, spanning its papers)
+      const tail = html`${withPapers ? html`<td${rs}>${marksCell(x)}</td>` : null}
+        ${hasHighest ? html`<td class="num"${rs}>${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}
+        <td${rs}>${x.letter}</td>
+        <td class="num"${rs}>${x.point === null ? "—" : o.fixed2(x.point)}</td>`;
+      if (papers) {
+        return papers.map((pp, j) => html`<tr class="${fail}">
+        ${j === 0 ? html`<td class="num"${rs}>${o.number(from + i + 1)}</td>` : null}
+        <td class="code">${pp.code}</td>
+        <td class="name">${name(pp)}${j === 0 ? fourth : null}</td>
+        <td class="num">${o.number(pp.full)}</td>
+        ${partCols.map(([k]) => html`<td>${partCell(pp, k)}</td>`)}
+        <td>${marksCell(pp)}</td>
+        ${j === 0 ? tail : null}
+      </tr>`);
+      }
+      return html`<tr class="${fail}">
         <td class="num">${o.number(from + i + 1)}</td>
         <td class="code">${x.code}</td>
-        <td class="name">${name(x)}${x.fourth ? html` <span class="tag">(${l.fourth})</span>` : null}</td>
+        <td class="name">${name(x)}${fourth}</td>
         <td class="num">${o.number(x.full)}</td>
         ${partCols.map(([k]) => html`<td>${partCell(x, k)}</td>`)}
         ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
-        <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
-        ${hasHighest ? html`<td class="num">${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}
-        <td>${x.letter}</td>
-        <td class="num">${x.point === null ? "—" : o.fixed2(x.point)}</td>
-      </tr>`,
-    )}
+        <td>${marksCell(x)}</td>
+        ${tail}
+      </tr>`;
+    })}
   </table>`;
 
   return html`

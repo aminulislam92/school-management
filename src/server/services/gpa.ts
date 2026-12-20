@@ -120,6 +120,27 @@ export function subjectResult(s: SubjectInput, scale: readonly GradeBand[], roun
   };
 }
 
+/**
+ * One paper on its own, for the marksheet's row of a two-paper subject (Bangla 1st and 2nd paper):
+ * its full marks, the marks got and each part. Only shown: the grade is the subject's (both papers
+ * added, `subjectResult`), and the subject's rounding of fractions is not applied to a paper.
+ */
+export function paperMarks(p: PaperInput): { obtained: number; full: number; absent: boolean; missing: boolean; parts: SubjectResult["parts"] } {
+  const parts: SubjectResult["parts"] = {};
+  let obtained = 0;
+  let full = 0;
+  const absent = !!p.marks?.absent;
+  for (const part of PARTS) {
+    const f = h(p.split[`${part}Full`]);
+    if (f <= 0) continue;
+    const got = p.marks && !absent ? h(p.marks[part] ?? 0) : 0;
+    parts[part] = { obtained: fromH(got), full: fromH(f) };
+    obtained += got;
+    full += f;
+  }
+  return { obtained: fromH(obtained), full: fromH(full), absent, missing: !p.marks, parts };
+}
+
 export type GpaResult = {
   subjects: SubjectResult[];
   /** null when the scale is empty (comment-only) or there is no compulsory subject */
