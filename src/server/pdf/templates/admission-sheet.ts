@@ -1,5 +1,5 @@
 // The admission form (ভর্তি ফরম) as a printed A4 page: the school's head, the student's ID,
-// class, section, roll and group in a band with the photo, then the student, the parents, the
+// class, section, roll and group in a band with the photo (the ID also as a barcode, for a scanner), then the student, the parents, the
 // guardians, the addresses and the list of subjects, and three signature lines at the bottom.
 import "server-only";
 import type { AdmissionSheetData } from "@/server/students/admission-sheet";
@@ -24,7 +24,11 @@ type Options = {
   gender: (g: string) => string;
   religion: (r: string) => string;
   relation: (g: { relation: string; relationLabel: string | null }) => string;
+  barcodeSvg?: string | null; // the student code as Code 128 (made by the caller from our own bars)
 };
+
+/** The number and its barcode side by side in the band; the barcode keeps its white margin for the scanner. */
+export const ID_CSS = `.band .facts .id { display: flex; align-items: center; justify-content: space-between; gap: 4mm; } .band .facts .id .code { background: #fff; line-height: 0; padding: 1mm 0; }`;
 
 /** The look of the school's A4 forms (the admission form, the online application's copy). */
 export const SHEET_CSS = `
@@ -122,7 +126,7 @@ export function admissionSheetHtml(o: Options): string {
 
 <div class="band">
   <div class="facts">
-    <div class="id"><span>${l.studentId}</span><b>${s.studentCode}</b></div>
+    <div class="id"><div><span>${l.studentId}</span><b>${s.studentCode}</b></div>${o.barcodeSvg ? html`<div class="code">${trusted(o.barcodeSvg)}</div>` : null}</div>
     <div><span>${l.class}</span><b>${dash(name(e?.class))}</b></div>
     <div><span>${l.section}</span><b>${dash(e?.section)}</b></div>
     <div><span>${l.roll}</span><b>${e ? number(e.roll) : dash(null)}</b></div>
@@ -171,5 +175,5 @@ ${d.subjects.length ? subjectTables(o) : html`<p class="muted">${l.noSubjects}</
 </div>
 <p class="printed">${l.printed}</p>`;
 
-  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(SHEET_CSS)}</style></head><body>${body}</body></html>`.toString();
+  return html`<!doctype html><html lang="${bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(SHEET_CSS)}${trusted(ID_CSS)}</style></head><body>${body}</body></html>`.toString();
 }

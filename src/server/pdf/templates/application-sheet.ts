@@ -4,7 +4,7 @@
 import "server-only";
 import type { ApplicationSheetData } from "@/server/admission/application-sheet";
 import { html, trusted } from "../html";
-import { dash, SHEET_CSS } from "./admission-sheet";
+import { dash, ID_CSS, SHEET_CSS } from "./admission-sheet";
 
 export type ApplicationSheetLabels = {
   title: string; session: string; eiin: string; phone: string; appNo: string; class: string; group: string; appliedOn: string; examRoll: string; fee: string; photo: string;
@@ -30,9 +30,6 @@ type Options = {
   relation: (r: string) => string;
   board: (b: string) => string;
 };
-
-// the number and its barcode side by side; the barcode keeps its white margin for the scanner
-const ID_CSS = `.band .facts .id { display: flex; align-items: center; justify-content: space-between; gap: 4mm; } .band .facts .id .code { background: #fff; line-height: 0; padding: 1mm 0; }`;
 
 export function applicationSheetHtml(o: Options): string {
   const { data: d, labels: l, bn } = o;
