@@ -7,6 +7,7 @@ import { getCurrentSchool } from "@/lib/tenant";
 import { getCurrentUser } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { forSchool } from "@/server/db/school-db";
+import { barcodeText, code128Svg } from "@/server/pdf/barcode";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { admissionSheetHtml } from "@/server/pdf/templates/admission-sheet";
 import { admissionSheetData } from "@/server/students/admission-sheet";
@@ -42,6 +43,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ stu
         gender: (g) => tf(`genders.${g}`),
         religion: (r) => tf(`religions.${r}`),
         relation: (g) => (g.relation === "OTHER" && g.relationLabel ? g.relationLabel : tf(`relations.${g.relation}`)),
+        // the student code as the ID card's barcode: a USB scanner types it into the student list or
+        // the fee collection search, which finds this student
+        barcodeSvg: code128Svg(barcodeText(data.student.studentCode), { heightMm: 10, maxWidthMm: 48 })?.svg ?? null,
         labels: {
           title: t("title"), session: t("session"), eiin: t("eiin"), phone: t("phone"), studentId: t("studentId"), class: t("class"), section: t("section"), roll: t("roll"),
           group: t("group"), admissionDate: t("admissionDate"), photo: t("photo"), studentPart: t("studentPart"), nameBn: t("nameBn"), nameEn: t("nameEn"),

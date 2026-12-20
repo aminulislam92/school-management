@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { AdmissionSheetData } from "@/server/students/admission-sheet";
+import { barcodeText, code128Svg } from "../barcode";
 import { closePdfBrowser, findChrome, htmlToPdf, pdfFontCss } from "../engine";
 import { admissionSheetHtml, type AdmissionSheetLabels } from "./admission-sheet";
 
@@ -33,6 +34,13 @@ const make = (d: AdmissionSheetData, fontCss = "") =>
   admissionSheetHtml({ data: d, labels, bn: true, fontCss, number: String, date: (ymd) => `date:${ymd}`, gender: (g) => `g:${g}`, religion: (r) => `r:${r}`, relation: (g) => `rel:${g.relation}` });
 
 describe("admission form PDF", () => {
+  it("the student code as a barcode beside it, when the caller made one", () => {
+    const svg = code128Svg(barcodeText("2026-0101"), { heightMm: 10, maxWidthMm: 48 })!.svg;
+    const out = admissionSheetHtml({ data: data(), labels, bn: true, fontCss: "", number: String, date: (ymd) => ymd, gender: String, religion: String, relation: (g) => g.relation, barcodeSvg: svg });
+    expect(out).toContain('<div class="code"><svg');
+    expect(make(data())).not.toContain('class="code"');
+  });
+
   it("the class, group, every subject with its type, the parents and guardians; text is escaped", () => {
     const out = make(data());
     expect(out).toContain("2026-0007");
