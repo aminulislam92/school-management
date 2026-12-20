@@ -3137,7 +3137,10 @@
     "attendance": "উপস্থিতি",
     "attendanceDays": "দিন",
     "roundingNote": "ভগ্নাংশ নম্বর পূর্ণ সংখ্যায় নেওয়া হয়েছে (স্কুলের নিয়ম)।",
-    "extraSubjects": "অতিরিক্ত বিষয় (ফলাফলে গণ্য নয়)"
+    "extraSubjects": "অতিরিক্ত বিষয় (ফলাফলে গণ্য নয়)",
+    "cq": "CQ",
+    "mcq": "MCQ",
+    "practical": "ব্যবহারিক"
   },
   "resultSheets": {
     "titles": {

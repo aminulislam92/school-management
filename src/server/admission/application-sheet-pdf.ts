@@ -4,8 +4,10 @@ import "server-only";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { dateOnly, dhakaWhen } from "@/lib/dates";
 import type { SchoolDb } from "@/server/db/school-db";
+import { code128Svg } from "@/server/pdf/barcode";
 import { htmlToPdf, PdfEngineError, pdfFontCss } from "@/server/pdf/engine";
 import { applicationSheetHtml } from "@/server/pdf/templates/application-sheet";
+import { applicationBarcodeText } from "./admission-schema";
 import { applicationSheetData } from "./application-sheet";
 
 const plain = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -37,6 +39,9 @@ export async function applicationSheetResponse(sdb: SchoolDb, where: { id: numbe
         date: (ymd) => format.dateTime(dateOnly(ymd), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
         when: (d) => format.dateTime(d, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }),
         feeText,
+        // the application number as a barcode: the office scans the parent's printed form into the
+        // applications search box (a USB scanner types it) to open that application
+        barcodeSvg: code128Svg(applicationBarcodeText(data.a.appNo), { heightMm: 10, maxWidthMm: 48 })?.svg ?? null,
         gender: (g) => tf(`genders.${g}`),
         religion: (r) => tf(`religions.${r}`),
         relation: (r) => tf(`relations.${r}`),

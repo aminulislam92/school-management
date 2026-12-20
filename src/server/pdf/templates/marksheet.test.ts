@@ -5,7 +5,7 @@ import { marksheetHtml, type MarksheetLabels } from "./marksheet";
 
 type Student = MarksheetData["students"][number];
 const subject = (code: string, over: Partial<Student["subjects"][number]> = {}): Student["subjects"][number] => ({
-  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, extra: false, full: 100, obtained: 85, highest: null, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, ...over,
+  code, nameBn: `বিষয় ${code}`, nameEn: `Subject ${code}`, fourth: false, extra: false, full: 100, obtained: 85, highest: null, letter: "A+", point: 5, failed: false, absent: false, missing: false, perExam: null, parts: null, ...over,
 });
 const student = (over: Partial<Student> = {}): Student => ({
   resultId: 1, studentCode: "2026-0001", nameBn: "রহিম উদ্দিন", nameEn: "Rahim Uddin", father: "<b>করিম</b>", mother: null,
@@ -21,7 +21,7 @@ const data = (over: Partial<MarksheetData> = {}): MarksheetData => ({
   ...over,
 });
 const labels = Object.fromEntries(
-  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark", "highest", "attendance", "attendanceDays", "roundingNote", "extraSubjects"].map((k) => [k, `[${k}]`]),
+  ["title", "finalResult", "session", "student", "father", "mother", "studentId", "class", "section", "group", "roll", "sl", "code", "subject", "fullMarks", "obtained", "weightedNote", "grade", "point", "fourth", "absent", "leftOut", "missing", "total", "gpa", "letter", "result", "passed", "failed", "merit", "sectionMerit", "failedSubjects", "gradeTable", "marksRange", "classTeacher", "guardian", "headTeacher", "draft", "draftNote", "publishedOn", "eiin", "phone", "remark", "highest", "attendance", "attendanceDays", "roundingNote", "extraSubjects", "cq", "mcq", "practical"].map((k) => [k, `[${k}]`]),
 ) as MarksheetLabels;
 const make = (d = data(), fontCss = "") =>
   marksheetHtml({ data: d, labels, bn: true, fontCss, number: (n) => String(n), fixed2: (n) => n.toFixed(2), date: () => "৮ নভে ২০২৬" });
@@ -73,6 +73,18 @@ describe("marksheet HTML", () => {
     expect(h).not.toContain('<tr class="fail">');
     expect(h).not.toContain("[failedSubjects]");
     expect(make(data())).not.toContain("[extraSubjects]");
+  });
+
+  it("CQ / MCQ / practical columns when the subjects are split into parts; none for written-only marks", () => {
+    const sci = subject("127", { parts: { written: { obtained: 40, full: 50 }, mcq: { obtained: 20, full: 25 }, practical: { obtained: 22, full: 25 } } });
+    const ban = subject("101", { parts: { written: { obtained: 55, full: 70 }, mcq: { obtained: 25, full: 30 } } });
+    const h = make(data({ students: [student({ subjects: [ban, sci] })] }));
+    for (const s of ["<th>[cq]</th>", "<th>[mcq]</th>", "<th>[practical]</th>", ">40</span>", "/50<", ">22</span>"]) expect(h).toContain(s);
+    expect(h).toContain("<td>—</td>"); // Bangla has no practical
+    const written = make(data({ students: [student({ subjects: [subject("101", { parts: { written: { obtained: 85, full: 100 } } })] })] }));
+    expect(written).not.toContain("[cq]");
+    const old = make(); // processed before parts were kept
+    expect(old).not.toContain("[cq]");
   });
 
   it("no remark → no remark box", () => {

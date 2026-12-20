@@ -1,7 +1,8 @@
 // A marksheet (US-7.6, T4.10): A4 portrait, one page per student.
 //   head      logo, school, address · EIIN; title; exam (or "final result") and session
 //   student   name, father, mother, ID, class, section, group, roll
-//   subjects  code, name, full marks, [each exam's marks — weighted final only], marks, the class's
+//   subjects  code, name, full marks, [CQ / MCQ / practical — when the subjects are split into parts,
+//             one exam's result], [each exam's marks — weighted final only], marks, the class's
 //             highest marks (results processed since T4.20), grade, point
 //   summary   total, GPA, grade, result, merit in class and section; attendance; failed subjects
 //   extra     subjects the school doesn't count (T4.21): their own table under the main one
@@ -21,6 +22,7 @@ export type MarksheetLabels = {
   total: string; gpa: string; letter: string; result: string; passed: string; failed: string; merit: string; sectionMerit: string; failedSubjects: string;
   gradeTable: string; marksRange: string; remark: string;
   highest: string; attendance: string; attendanceDays: string; roundingNote: string; extraSubjects: string;
+  cq: string; mcq: string; practical: string;
   classTeacher: string; guardian: string; headTeacher: string;
   draft: string; draftNote: string; publishedOn: string; eiin: string; phone: string;
 };
@@ -66,6 +68,7 @@ table { width: 100%; border-collapse: collapse; }
 .marks tr.fail td { color: #b91c1c; }
 .marks .tag { font-size: 7.5pt; color: #555; }
 .marks .note { font-size: 7.5pt; }
+.marks .of { font-size: 7pt; color: #777; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .weighted-note { margin-top: 1mm; font-size: 7.5pt; color: #555; }
 .extra-title { margin-top: 2.5mm; margin-bottom: 1mm; font-size: 8.5pt; font-weight: 600; color: #555; }
@@ -99,12 +102,23 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
   const main = s.subjects.filter((x) => !x.extra);
   const extras = s.subjects.filter((x) => x.extra);
   const failedNames = main.filter((x) => x.failed).map((x) => name(x));
+  // CQ / MCQ / practical columns: one exam's result (a weighted final has a column per exam instead)
+  // whose subjects really are split into parts — a subject of written marks only needs no "CQ" column.
+  // Each part that any subject has gets a column; results processed before parts were kept have none.
+  const PARTS = [["written", l.cq], ["mcq", l.mcq], ["practical", l.practical]] as const;
+  const split = !weights && s.subjects.some((x) => Object.keys(x.parts ?? {}).length > 1);
+  const partCols = split ? PARTS.filter(([k]) => s.subjects.some((x) => x.parts?.[k])) : [];
+  const partCell = (x: (typeof s.subjects)[number], k: (typeof PARTS)[number][0]) => {
+    const p = x.parts?.[k];
+    return !p || x.absent || x.missing ? "—" : html`<span class="num">${o.number(p.obtained)}</span><span class="of">/${o.number(p.full)}</span>`;
+  };
   const examCell = (e: NonNullable<(typeof s.subjects)[number]["perExam"]>[number]) =>
     e.leftOut ? html`<span class="note">${l.leftOut}</span>` : e.absent ? html`<span class="note">${l.absent}</span>` : e.full === 0 || e.missing ? "—" : html`<span class="num">${o.number(e.obtained)}</span>`;
 
   const marksTable = (rows: typeof s.subjects, from = 0) => html`<table class="marks">
     <tr>
       <th>${l.sl}</th><th>${l.code}</th><th>${l.subject}</th><th>${l.fullMarks}</th>
+      ${partCols.map(([, label]) => html`<th>${label}</th>`)}
       ${weights?.map((w) => html`<th>${w.exam}<br><span class="tag">${o.number(w.weight)}%</span></th>`)}
       <th>${l.obtained}</th>${hasHighest ? html`<th>${l.highest}</th>` : null}<th>${l.grade}</th><th>${l.point}</th>
     </tr>
@@ -114,6 +128,7 @@ function page(o: Options, s: MarksheetData["students"][number]): SafeHtml {
         <td class="code">${x.code}</td>
         <td class="name">${name(x)}${x.fourth ? html` <span class="tag">(${l.fourth})</span>` : null}</td>
         <td class="num">${o.number(x.full)}</td>
+        ${partCols.map(([k]) => html`<td>${partCell(x, k)}</td>`)}
         ${x.perExam?.map((e) => html`<td>${examCell(e)}</td>`)}
         <td>${x.absent && !weights ? html`<span class="note">${l.absent}</span>` : x.missing ? html`<span class="note">${l.missing}</span>` : html`<span class="num">${o.number(x.obtained)}</span>`}</td>
         ${hasHighest ? html`<td class="num">${x.highest === null ? "—" : o.number(x.highest)}</td>` : null}

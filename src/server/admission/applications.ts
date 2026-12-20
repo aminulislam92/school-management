@@ -207,6 +207,9 @@ export function parseApplicationParams(p: Record<string, string | string[] | und
 function where(circularId: number, f: ApplicationFilter): Prisma.AdmissionApplicationWhereInput {
   const q = f.q.replace(/\s+/g, " ");
   const digits = q.replace(/[^0-9০-৯-]/g, "");
+  // the printed form's barcode, typed into the search box by a USB scanner: that one application
+  const scanned = /^8\d{8,10}$/.test(toEnglishDigits(q)) ? normalizeAppNo(q) : null;
+  if (scanned) return { circularId, appNo: scanned };
   return {
     circularId,
     ...(f.seatId ? { seatId: f.seatId } : {}),

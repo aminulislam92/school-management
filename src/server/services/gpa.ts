@@ -75,6 +75,8 @@ export type SubjectResult = {
   failedParts: Part[];
   absent: boolean;
   missing: boolean; // a paper without any marks
+  /** each part (CQ / MCQ / practical) of all papers together, for the marksheet; a part the subject doesn't have is left out */
+  parts: Partial<Record<Part, { obtained: number; full: number }>>;
 };
 
 export function subjectResult(s: SubjectInput, scale: readonly GradeBand[], rounding: MarksRounding = "NONE"): SubjectResult {
@@ -110,9 +112,11 @@ export function subjectResult(s: SubjectInput, scale: readonly GradeBand[], roun
   let band = gradeFor(percent, scale);
   const failed = absent || missing || failedParts.length > 0 || (band?.isFail ?? false);
   if (failed && band && !band.isFail) band = failBand(scale);
+  const parts: SubjectResult["parts"] = {};
+  for (const part of PARTS) if (partFull[part] > 0) parts[part] = { obtained: fromH(partGot[part]), full: fromH(partFull[part]) };
   return {
     key: s.key, kind: s.kind, obtained: fromH(obtained), full: fromH(full), percent,
-    letter: band?.letter ?? null, point: band?.point ?? null, failed, failedParts, absent, missing,
+    letter: band?.letter ?? null, point: band?.point ?? null, failed, failedParts, absent, missing, parts,
   };
 }
 

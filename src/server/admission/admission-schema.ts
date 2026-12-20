@@ -156,9 +156,20 @@ export function appNo(sessionName: string, n: number): string {
   return `${year}-${String(n).padStart(4, "0")}`;
 }
 
-/** "২০২৭-০০১২", " 2027-12 " → "2027-0012"; anything else → null. */
+/**
+ * What the printed application's barcode holds: digits only (Code 128 packs two in a bar, so the
+ * bars are wider and a phone or a cheap scanner reads them), with an "8" in front so it is never
+ * taken for a student code ("2026-0001" prints as "20260001") or a receipt ("9…"):
+ * "2027-0012" → "820270012".
+ */
+export const applicationBarcodeText = (no: string) => (/^\d{4}-\d+$/.test(no) ? `8${no.replace("-", "")}` : no);
+
+/** "২০২৭-০০১২", " 2027-12 ", the barcode "820270012" → "2027-0012"; anything else → null. */
 export function normalizeAppNo(v: string): string | null {
-  const m = /^(\d{4})-?(\d{1,6})$/.exec(toEnglishDigits(v).replace(/\s/g, ""));
+  const clean = toEnglishDigits(v).replace(/\s/g, "");
+  const code = /^8((?:19|20)\d{2})(\d{4,6})$/.exec(clean); // a USB scanner types the barcode into the box
+  if (code) return `${code[1]}-${code[2]}`;
+  const m = /^(\d{4})-?(\d{1,6})$/.exec(clean);
   return m ? `${m[1]}-${m[2].padStart(4, "0")}` : null;
 }
 

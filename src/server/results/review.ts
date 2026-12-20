@@ -48,6 +48,8 @@ export type SubjectDetail = {
   failed: boolean; failedParts: string[]; absent: boolean; missing: boolean;
   perExam?: Record<string, { examId: number; obtained: number; full: number; percent: number; absent: boolean; missing: boolean }[]>;
   leftOut?: number[];
+  /** CQ / MCQ / practical marks of all papers together (results processed before this: none) */
+  parts?: Partial<Record<"written" | "mcq" | "practical", { obtained: number; full: number }>>;
   highest?: number | null; // the class's highest marks in this subject (T4.20; older results: none)
 };
 /** `irregular`: an irregular board candidate (only their own subjects, no merit place). */
