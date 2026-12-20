@@ -1,0 +1,28 @@
+{
+ "width": 1280,
+ "height": 800,
+ "steps": [
+  {
+   "target": "summary",
+   "box": {
+    "x": 280,
+    "y": 351,
+    "w": 720,
+    "h": 168
+   }
+  },
+  {
+   "target": "portal-tabs",
+   "box": null
+  },
+  {
+   "target": "to-homework",
+   "box": {
+    "x": 646,
+    "y": 593,
+    "w": 354,
+    "h": 46
+   }
+  }
+ ]
+}
