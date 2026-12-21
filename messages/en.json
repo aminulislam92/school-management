@@ -10781,7 +10781,8 @@
       "pricing": "Pricing",
       "website": "School website",
       "faq": "Questions",
-      "freeDemo": "Free demo"
+      "freeDemo": "Free demo",
+      "open": "Menu"
     },
     "hero": {
       "badge": "৳{price} per student a month",
@@ -10797,8 +10798,11 @@
       ],
       "dashAlt": "ShikkhaDesk admin dashboard",
       "phoneAlt": "The guardian portal on a phone",
-      "smsTitle": "Absent → SMS",
-      "smsText": "The guardian knows at once",
+      "smsTitle": "SMS to the guardian",
+      "smsText": "Rahim is at school today. Adarsha High School",
+      "attendance": "Present today",
+      "feeTitle": "Fee paid",
+      "feeText": "৳800, December",
       "gpaText": "Enter marks, get results"
     },
     "stats": {
@@ -11019,7 +11023,10 @@
       "perYear": "/ year",
       "yearlyNote": "Paid once a year, less hassle",
       "free": "{n} months free",
-      "sms": "SMS extra: pay for what you send."
+      "sms": "SMS extra: pay for what you send.",
+      "websiteNote": "Both plans include the school's own website.",
+      "websiteSee": "See the demo website",
+      "softwareSee": "Try the demo software"
     },
     "steps": {
       "title": "Your school online in four steps",

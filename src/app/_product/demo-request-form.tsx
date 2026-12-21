@@ -1,10 +1,11 @@
 "use client";
 
 // "Want a free demo?": name, school, district, students, mobile, a note. Saved as a lead for the
-// super admin (/super/leads), who also gets an SMS. A hidden box catches scripts.
+// super admin (/super/leads), who also gets an SMS. A hidden box catches scripts. A wrong box
+// shakes once (each try remounts it), and on success a tick draws itself (globals.css .pl-*).
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { requestDemoAction, type DemoRequestState } from "@/server/product/product-actions";
 
 const BOX = "mt-1.5 block w-full min-h-11 rounded-xl border border-[#CFDDD5] bg-white px-3.5 py-2 text-base text-[#1B2420] focus-visible:outline-2 focus-visible:outline-[#0E3B2B] aria-[invalid=true]:border-red-600";
@@ -14,9 +15,12 @@ export function DemoRequestForm() {
   const [state, action, pending] = useActionState<DemoRequestState, FormData>(requestDemoAction, {});
   if (state.done) {
     return (
-      <p role="status" id="demo-request-done" className="flex items-center gap-2 rounded-2xl bg-white p-6 text-lg font-semibold text-[#0E3B2B]">
-        <CheckCircle2 className="size-6 shrink-0 text-emerald-700" aria-hidden />
-        {t("done")}
+      <p role="status" id="demo-request-done" className="flex items-center gap-3 rounded-2xl bg-white p-6 text-lg font-semibold text-[#0E3B2B]">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#1F7A4D" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+          <circle cx="20" cy="20" r="17" className="pl-draw" style={{ "--pl-len": 107 } as React.CSSProperties} />
+          <path d="m12.5 20.5 5 5 10-11" className="pl-draw-late" style={{ "--pl-len": 22 } as React.CSSProperties} />
+        </svg>
+        <span className="pl-after">{t("done")}</span>
       </p>
     );
   }
@@ -25,7 +29,7 @@ export function DemoRequestForm() {
   const field = (name: "name" | "school" | "district" | "students" | "phone", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
       <label htmlFor={`dr-${name}`} className="text-sm font-medium text-[#2C3833]">{t(name)}</label>
-      <input key={`${name}-${state.at ?? 0}`} id={`dr-${name}`} name={name} defaultValue={v?.[name] ?? ""} aria-invalid={!!err(name)} aria-describedby={err(name) ? `dr-${name}-err` : undefined} className={BOX} {...props} />
+      <input key={`${name}-${state.at ?? 0}`} id={`dr-${name}`} name={name} defaultValue={v?.[name] ?? ""} aria-invalid={!!err(name)} aria-describedby={err(name) ? `dr-${name}-err` : undefined} className={`${BOX} pl-shake`} {...props} />
       {err(name) && <p id={`dr-${name}-err`} className="mt-1 text-sm text-red-700">{t(`errors.${err(name) as "required"}`)}</p>}
     </div>
   );
