@@ -51,7 +51,10 @@ export type ProductSiteState = { error?: ProductSiteField; done?: boolean; value
 export async function saveProductSiteAction(_prev: ProductSiteState, formData: FormData): Promise<ProductSiteState> {
   const user = await assertPermission("super.manage");
   const get = (k: ProductSiteField) => (formData.get(k) as string | null) ?? null;
-  const values = { pricePerStudent: get("pricePerStudent") ?? "", yearFreeMonths: get("yearFreeMonths") ?? "", salesPhone: get("salesPhone") ?? "", salesEmail: get("salesEmail") ?? "" };
+  const values = {
+    pricePerStudent: get("pricePerStudent") ?? "", yearFreeMonths: get("yearFreeMonths") ?? "", salesPhone: get("salesPhone") ?? "", salesEmail: get("salesEmail") ?? "",
+    offerOn: get("offerOn") ?? "", offerTitle: get("offerTitle") ?? "", offerBody: get("offerBody") ?? "", offerEndsAt: get("offerEndsAt") ?? "",
+  };
   const r = parseProductSite(get);
   if (!r.ok) return { error: r.error, values, at: Date.now() };
   await saveProductSite(r.value, user.id);

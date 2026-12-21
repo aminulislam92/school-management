@@ -11725,6 +11725,16 @@
     "loop": {
       "pause": "Pause the animation",
       "play": "Play the animation"
+    },
+    "offer": {
+      "label": "Offer",
+      "title": "A special offer for new schools",
+      "setup": "Setup and bringing in your old student records are free.",
+      "yearly": "{n} months free on the yearly plan: a year costs {paid} months.",
+      "until": "Offer open until {date}.",
+      "cta": "Get a free demo",
+      "whatsapp": "WhatsApp us",
+      "close": "Close"
     }
   },
   "superLeads": {
@@ -11761,13 +11771,26 @@
     "yearFreeMonthsHint": "0 means no discount; 2 means a year costs 10 months.",
     "salesPhone": "Phone and WhatsApp number",
     "salesEmail": "Email",
+    "offerHeading": "Offer pop-up",
+    "offerOn": "Show the offer pop-up on the site",
+    "offerTitle": "Heading",
+    "offerTitlePlaceholder": "Empty: A special offer for new schools",
+    "offerBody": "The offer",
+    "offerBodyPlaceholder": "Empty: Setup and bringing in your old student records are free.",
+    "offerBodyHint": "With a yearly discount (the months above) that line is added by itself.",
+    "offerEndsAt": "Last day of the offer",
+    "offerEndsAtHint": "Empty: no end; after this day the pop-up no longer shows.",
     "save": "Save",
     "saved": "Saved",
     "errors": {
       "pricePerStudent": "Between 1 and 100 taka.",
       "yearFreeMonths": "Between 0 and 6 months.",
       "salesPhone": "Enter a valid mobile number.",
-      "salesEmail": "Enter a valid email."
+      "salesEmail": "Enter a valid email.",
+      "offerTitle": "A heading of up to 100 characters, without < >.",
+      "offerBody": "Up to 400 characters, without < >.",
+      "offerEndsAt": "Enter a valid date.",
+      "offerOn": "Please try again."
     }
   }
 }

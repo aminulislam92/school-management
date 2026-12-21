@@ -2302,6 +2302,12 @@ model PlatformSetting {
   yearFreeMonths   Int       @default(0)
   salesPhone       String?   @default("01740855599") @db.VarChar(20)
   salesEmail       String?   @default("info@diverceit.net") @db.VarChar(120)
+  // the product website's offer pop-up: shown or not, its heading and words (null: the default
+  // ones), and its last day (null: no end)
+  offerOn          Boolean   @default(true)
+  offerTitle       String?   @db.VarChar(100)
+  offerBody        String?   @db.VarChar(400)
+  offerEndsAt      DateTime? @db.Date
   updatedAt        DateTime  @updatedAt
 }
 
