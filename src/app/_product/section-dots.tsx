@@ -1,11 +1,12 @@
 "use client";
 
 // The product website's dots at the right edge, from 1280px up (where the page leaves room beside
-// its content; smaller screens have the menu): the top bar, one per group of sections (start,
-// features, demo, website, pricing, contact) and the footer. The group under the middle of the screen has the big golden dot;
-// hovering or focusing a dot shows its name; a click glides there (jumps, for visitors who asked
-// for less motion). Each section on the page carries its group in data-dot. The white ring keeps
-// the dots visible over the dark green parts too.
+// its content; smaller screens have the menu): the top bar, one per part of the page (start,
+// problems solved, three big chores, admission, a school day, cards and certificates, from
+// anywhere, all features, demo, website, pricing, contact) and the footer. The part under the
+// middle of the screen has the big golden dot; hovering or focusing a dot shows its name; a click
+// glides there (jumps, for visitors who asked for less motion). Each section on the page carries
+// its part in data-dot. The white ring keeps the dots visible over the dark green parts too.
 import { useEffect, useState } from "react";
 
 type Dot = { key: string; href: string; text: string };

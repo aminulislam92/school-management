@@ -10778,7 +10778,13 @@
       "label": "Page sections",
       "topbar": "Top bar",
       "start": "Start",
-      "features": "Features",
+      "why": "Problems solved",
+      "three": "Three big chores",
+      "admission": "Admission",
+      "day": "A school day",
+      "paper": "Cards and certificates",
+      "find": "From anywhere",
+      "features": "All features",
       "demo": "Demo",
       "website": "School website",
       "pricing": "Pricing",
@@ -10799,6 +10805,17 @@
       "badge": "৳{price} per student a month",
       "badgeText": "Made for Bangladeshi schools",
       "title": "From admission to results, the whole school in one place",
+      "titleParts": {
+        "before": "From admission to",
+        "words": [
+          "results",
+          "fees",
+          "attendance",
+          "certificates",
+          "routines"
+        ],
+        "after": ", the whole school in one place"
+      },
       "text": "Attendance, fees in cash or online, online admission, results, SMS to guardians, and the school's own website. Works on a computer and on a phone, no app to install.",
       "try": "Try it yourself",
       "whatsapp": "WhatsApp us",
@@ -10809,12 +10826,47 @@
       ],
       "dashAlt": "ShikkhaDesk admin dashboard",
       "phoneAlt": "The guardian portal on a phone",
-      "smsTitle": "SMS to the guardian",
-      "smsText": "Rahim is at school today. Adarsha High School",
-      "attendance": "Present today",
-      "feeTitle": "Fee paid",
-      "feeText": "৳800, December",
-      "gpaText": "Enter marks, get results"
+      "gpaText": "Enter marks, get results",
+      "scenes": [
+        {
+          "label": "Present today",
+          "value": 412,
+          "total": 430,
+          "sms": {
+            "title": "SMS to the guardian",
+            "text": "Rahim is at school today. Adarsha High School"
+          },
+          "push": {
+            "title": "Fee paid",
+            "text": "৳800, December"
+          }
+        },
+        {
+          "label": "Collected today",
+          "value": 24500,
+          "money": true,
+          "sms": {
+            "title": "SMS to the guardian",
+            "text": "Results out: Rahim got GPA 5.00"
+          },
+          "push": {
+            "title": "New homework",
+            "text": "English essay, due Thursday"
+          }
+        },
+        {
+          "label": "Admission applications",
+          "value": 186,
+          "sms": {
+            "title": "SMS to the applicant",
+            "text": "Application received. Application no. 2027-0042"
+          },
+          "push": {
+            "title": "Library book",
+            "text": "Due back tomorrow, 28 December"
+          }
+        }
+      ]
     },
     "stats": {
       "label": "At a glance",
@@ -11206,22 +11258,61 @@
         ]
       ],
       "ui": {
-        "query": "Riya",
-        "results": [
+        "searches": [
           {
-            "kind": "Student",
-            "name": "Riya Akter",
-            "meta": "Class 7-A, roll 1"
+            "query": "Riya",
+            "results": [
+              {
+                "kind": "Student",
+                "name": "Riya Akter",
+                "meta": "Class 7-A, roll 1"
+              },
+              {
+                "kind": "Teacher",
+                "name": "Riya Chowdhury",
+                "meta": "Assistant teacher, Maths"
+              },
+              {
+                "kind": "Guardian",
+                "name": "Riyajul Karim",
+                "meta": "Tanvir Hasan's father"
+              }
+            ]
           },
           {
-            "kind": "Teacher",
-            "name": "Riya Chowdhury",
-            "meta": "Assistant teacher, Maths"
+            "query": "01711 000000",
+            "results": [
+              {
+                "kind": "Guardian",
+                "name": "Md. Rafiqul Islam",
+                "meta": "01711 000000"
+              },
+              {
+                "kind": "Student",
+                "name": "Riya Akter",
+                "meta": "Class 7-A, roll 1"
+              },
+              {
+                "kind": "Student",
+                "name": "Rafi Islam",
+                "meta": "Class 4-B, roll 7"
+              }
+            ]
           },
           {
-            "kind": "Guardian",
-            "name": "Riyajul Karim",
-            "meta": "Tanvir Hasan's father"
+            "query": "00123",
+            "results": [
+              {
+                "kind": "Receipt",
+                "name": "R-2026-00123",
+                "meta": "Riya Akter, ৳800"
+              },
+              {
+                "kind": "Receipt",
+                "name": "R-2025-00123",
+                "meta": "Nafisa Sultana, ৳1,600"
+              }
+            ]
           }
         ]
       }
@@ -11630,6 +11721,10 @@
     },
     "alert": {
       "sms": "New demo request: {school}, {name}, {phone}, students {students}. /super/leads"
+    },
+    "loop": {
+      "pause": "Pause the animation",
+      "play": "Play the animation"
     }
   },
   "superLeads": {

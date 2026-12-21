@@ -358,11 +358,12 @@ input[type="password"]::-ms-clear {
   }
 }
 
-/* The product website (src/app/_product). One moment as the page opens — the hero plays a school
-   morning: today's attendance counts up on the dashboard (hero-live.tsx), the guardian's SMS comes,
-   then a fee paid shows on the phone — and otherwise things move only when the visitor does
-   something: the price rolls to the new figure, a role's panel fades in, a question opens, the
-   demo request's tick draws itself, a wrong box shakes. Only transform and opacity move (smooth on
+/* The product website (src/app/_product). Two things play by themselves, round and round, with a
+   pause button, stopping under the pointer and off screen (hero-live.tsx: a school’s day in three
+   scenes — a figure counting up, an SMS, a notification on the phone; type-loop.tsx: the search box
+   typing a name, a mobile number, a receipt number). Otherwise things move only when the visitor does
+   something: the price rolls to the new figure, a role’s panel fades in, a question opens, the
+   demo request’s tick draws itself, a wrong box shakes. Only transform and opacity move (smooth on
    cheap phones). Visitors who asked for less motion see everything in its final place, still. */
 @keyframes pl-in {
   from { opacity: 0; transform: translateY(14px) scale(0.97); }
@@ -387,8 +388,6 @@ input[type="password"]::-ms-clear {
 }
 @media (prefers-reduced-motion: no-preference) {
   .pl-count { animation: pl-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
-  .pl-sms { animation: pl-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) 1.5s both; }
-  .pl-fee { animation: pl-drop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 2.4s both; }
   .pl-menu { animation: pl-drop 0.2s ease-out both; }
   .pl-swap { animation: pl-swap 0.28s ease-out both; }
   .pl-shake[aria-invalid="true"] { animation: pl-shake 0.36s ease-in-out; }
@@ -397,7 +396,174 @@ input[type="password"]::-ms-clear {
   .pl-after { animation: pl-swap 0.35s ease-out 0.6s both; }
   .pl-tabs-pill { transition: left 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .pl-chevron { transition: transform 0.25s ease; }
-  /* a question's answer slides in as it opens (in every browser; animating the height itself
+  /* a question’s answer slides in as it opens (in every browser; animating the height itself
      needs a newer selector the CSS build drops) */
   .pl-faq[open] > p { animation: pl-swap 0.28s ease-out both; }
+}
+
+/* The hero’s and the search box’s cards coming and going (hero-live.tsx, type-loop.tsx): .pl-pop
+   moves, .pl-off is the hidden place (.pl-off-up: hidden above, for the phone’s notification). With
+   less motion asked for, the off state is simply shown and nothing moves. */
+.pl-pop {
+  transition: opacity 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pl-off {
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+}
+.pl-off.pl-off-up {
+  transform: translateY(-10px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-pop { transition: none; }
+  .pl-off { opacity: 1; transform: none; }
+}
+
+/* The product website’s gentle, endless motion: cards float a few pixels up and down (.pl-float, each
+   with its own --pl-float-s length and --pl-float-d start, so they never move together) and the main
+   buttons breathe — a slight swell with a golden ring spreading out (.pl-breathe), resting under the
+   pointer. Both use the separate translate / scale properties, so they add to a card’s or button’s
+   own transform (its entrance, tilt or hover) instead of replacing it. The page’s pause button stops
+   them (loop-control.tsx sets <html data-motion="paused">). Visitors who asked for less motion
+   (Windows often has "Animation effects" off) get them slower and smaller rather than still, as the
+   school sites’ notice strip does: a 3px float at half speed, and the ring without the swell. */
+@keyframes pl-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+@keyframes pl-breathe {
+  0% { scale: 1; box-shadow: 0 0 0 0 rgb(217 149 26 / 0.5); }
+  45% { scale: 1.035; }
+  70% { box-shadow: 0 0 0 11px rgb(217 149 26 / 0); }
+  100% { scale: 1; box-shadow: 0 0 0 0 rgb(217 149 26 / 0); }
+}
+@keyframes pl-float-soft {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+@keyframes pl-ring {
+  0% { box-shadow: 0 0 0 0 rgb(217 149 26 / 0.45); }
+  70%, 100% { box-shadow: 0 0 0 9px rgb(217 149 26 / 0); }
+}
+.pl-float { animation: pl-float var(--pl-float-s, 6s) ease-in-out var(--pl-float-d, 0s) infinite; }
+.pl-breathe { animation: pl-breathe 3.2s ease-out 1.5s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-float { animation: pl-float-soft calc(var(--pl-float-s, 6s) * 2) ease-in-out var(--pl-float-d, 0s) infinite; }
+  .pl-breathe { animation: pl-ring 6.4s ease-out 1.5s infinite; }
+}
+.pl-breathe:hover, .pl-breathe:focus-visible { animation-play-state: paused; }
+html[data-motion="paused"] .pl-float,
+html[data-motion="paused"] .pl-breathe { animation-play-state: paused; }
+
+/* The product website’s "the end of pen and paper" cards: a light — gold into green — runs round each
+   card’s border, a round every 6.4 seconds (12.8 with less motion asked for), each card starting at
+   another point (--pl-edge-d). The border is the card’s own background in two layers: white over
+   the padding, a turning conic gradient under the 2px transparent border. The page’s pause button
+   stops it. A browser that can’t animate the angle shows the border still, which is fine. */
+@property --pl-edge-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes pl-edge-turn {
+  to { --pl-edge-angle: 360deg; }
+}
+.pl-edge {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    conic-gradient(from var(--pl-edge-angle), #e3ece7 0deg 220deg, #f1c46b 270deg, #d9951a 300deg, #1f7a4d 335deg, #e3ece7 360deg) border-box;
+  animation: pl-edge-turn 6.4s linear var(--pl-edge-d, 0s) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-edge { animation-duration: 12.8s; }
+}
+html[data-motion="paused"] .pl-edge { animation-play-state: paused; }
+
+/* The product website’s WhatsApp buttons (hero and footer) give a little shake now and then, like a
+   phone buzzing: a few quick turns, then still for the rest of the 4.5 seconds (with less motion
+   asked for: smaller turns, every 9 seconds). Resting under the pointer; the page’s pause button
+   stops it. The separate rotate property leaves the button’s own transform alone. */
+@keyframes pl-wiggle {
+  0%, 18%, 100% { rotate: 0deg; }
+  3% { rotate: -7deg; }
+  6% { rotate: 6deg; }
+  9% { rotate: -5deg; }
+  12% { rotate: 4deg; }
+  15% { rotate: -2deg; }
+}
+@keyframes pl-wiggle-soft {
+  0%, 12%, 100% { rotate: 0deg; }
+  4% { rotate: -3deg; }
+  8% { rotate: 3deg; }
+}
+.pl-wiggle { animation: pl-wiggle 4.5s ease-in-out 2.5s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-wiggle { animation: pl-wiggle-soft 9s ease-in-out 2.5s infinite; }
+}
+.pl-wiggle:hover, .pl-wiggle:focus-visible { animation-play-state: paused; }
+html[data-motion="paused"] .pl-wiggle { animation-play-state: paused; }
+
+/* The product website section headings (wave-title.tsx), round and round: below the screen the
+   letters wait unseen; once the heading has come into view, every 3 seconds each letter falls in from
+   above, one after another (the delay is set per letter, so the wave keeps its shape every round),
+   overshoots a hair and settles, stays a while, then drops away below and the next round begins.
+   Under the pointer, or with the page paused, the heading simply stands (whole, not half gone).
+   Plain text before the page wakes up, and for visitors who asked for less motion. */
+@keyframes pl-letter {
+  0% { opacity: 0; translate: 0 -0.9em; }
+  10% { opacity: 1; translate: 0 0.1em; }
+  14% { translate: 0 -0.04em; }
+  17%, 84% { opacity: 1; translate: 0 0; }
+  94%, 100% { opacity: 0; translate: 0 0.45em; }
+}
+.pl-wave-wait .pl-ch { opacity: 0; }
+.pl-wave-on .pl-ch { animation: pl-letter 3s cubic-bezier(0.3, 0.7, 0.3, 1) both infinite; }
+.pl-wave-on:hover .pl-ch,
+html[data-motion="paused"] .pl-wave-on .pl-ch { animation: none; }
+
+/* The product website paperwork tabs (paper-work.tsx): one tab after another, top to bottom, gets a
+   golden glint running across it and a soft ring, a second each, then the round starts again
+   (--pl-glint-d is the tab place in seconds, --pl-glint-s the number of tabs). Half speed with less
+   motion asked for; the page pause button stops it. */
+@keyframes pl-glint {
+  0% { translate: -120% 0; }
+  14%, 100% { translate: 120% 0; }
+}
+@keyframes pl-tab-ring {
+  0%, 16%, 100% { box-shadow: 0 0 0 0 rgb(217 149 26 / 0); }
+  6% { box-shadow: 0 0 0 3px rgb(217 149 26 / 0.5); }
+}
+.pl-tab-glint {
+  animation: pl-tab-ring var(--pl-glint-s, 6s) ease-out var(--pl-glint-d, 0s) infinite;
+}
+.pl-tab-glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(241 196 107 / 0.55) 50%, transparent 70%);
+  translate: -120% 0;
+  animation: pl-glint var(--pl-glint-s, 6s) ease-in-out var(--pl-glint-d, 0s) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-tab-glint, .pl-tab-glint::after {
+    animation-duration: calc(var(--pl-glint-s, 6s) * 2);
+    animation-delay: calc(var(--pl-glint-d, 0s) * 2);
+  }
+}
+html[data-motion="paused"] .pl-tab-glint,
+html[data-motion="paused"] .pl-tab-glint::after { animation-play-state: paused; }
+
+/* The product website big heading (hero-title.tsx): its letters fall in once as the page opens, in
+   CSS alone so it plays at the first paint (each letter has its own delay). The rolling word after it
+   is moved by the component. Plain text for visitors who asked for less motion. */
+@keyframes pl-letter-once {
+  0% { opacity: 0; translate: 0 -0.9em; }
+  55% { opacity: 1; translate: 0 0.1em; }
+  78% { translate: 0 -0.04em; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl-wave-once .pl-ch { animation: pl-letter-once 0.65s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
 }

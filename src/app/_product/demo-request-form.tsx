@@ -53,7 +53,7 @@ export function DemoRequestForm() {
       {state.error === "fields" && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{t("errors.fields")}</p>}
       <div className="sm:col-span-2">
         {/* a paper plane after the words, which lifts a little toward the corner on hover */}
-        <button type="submit" disabled={pending} className="group inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[#0E3B2B] px-7 text-lg font-semibold text-white hover:bg-[#145C42] disabled:opacity-70">
+        <button type="submit" disabled={pending} className={`group ${pending ? "" : "pl-breathe"} inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[#0E3B2B] px-7 text-lg font-semibold text-white hover:bg-[#145C42] disabled:opacity-70`}>
           {pending ? t("sending") : t("send")}
           {pending ? (
             <Loader2 className="size-5 animate-spin" aria-hidden />

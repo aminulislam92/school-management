@@ -1,7 +1,7 @@
 // The main domain's home page (edu.diverceit.com): the product website for schools that may buy.
 //   header     logo, menu (on phones a ☰ drop-down at the left of the second line), phone, language, "free demo"
-//   hero       what it is, try / WhatsApp, the dashboard and the guardian's phone, playing a school
-//              morning once: attendance counts up, the guardian's SMS, a fee paid (hero-live.tsx)
+//   hero       what it is, try / WhatsApp, the dashboard and the guardian's phone, playing a school's
+//              day round and round: a figure counting up, an SMS, a notification (hero-live.tsx)
 //   at a glance, the old pains and their answers, three big chores gone (big-three.tsx: fees in cash
 //   or online, online admission, promotion), admission step by step (admission-path.tsx), a school
 //   day (school-day.tsx), paperwork to print (paper-work.tsx), from anywhere (find-anywhere.tsx),
@@ -21,13 +21,15 @@ import { DemoRequestForm } from "./demo-request-form";
 import { FindAnywhere } from "./find-anywhere";
 import { AdmissionPath } from "./admission-path";
 import { BigThree } from "./big-three";
-import { AttendanceCount } from "./hero-live";
+import { HeroScene, type Scene } from "./hero-live";
+import { HeroTitle } from "./hero-title";
 import { MobileMenu } from "./mobile-menu";
 import { PaperWork } from "./paper-work";
 import { PriceCalculator } from "./price-calculator";
 import { RoleTabs } from "./role-tabs";
 import { SchoolDay } from "./school-day";
 import { SectionDots } from "./section-dots";
+import { WaveTitle } from "./wave-title";
 
 const G = "#0E3B2B";
 const H2 = "text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl";
@@ -63,12 +65,19 @@ function Lotus({ className }: { className: string }) {
   );
 }
 
-// the dots at the right (section-dots.tsx): the top bar, six groups of the sections below and the
-// footer, each marked with its group's data-dot; a dot takes you to its group's first section
+// the dots at the right (section-dots.tsx): the top bar, each part of the page below (the features
+// list, the rules and the roles share one) and the footer, each marked with its data-dot; a dot
+// takes you to its part's first section
 const DOTS = [
   { key: "topbar", href: "#topbar" },
   { key: "start", href: "#top" },
-  { key: "features", href: "#why" },
+  { key: "why", href: "#why" },
+  { key: "three", href: "#three" },
+  { key: "admission", href: "#admission" },
+  { key: "day", href: "#day" },
+  { key: "paper", href: "#paper" },
+  { key: "find", href: "#find" },
+  { key: "features", href: "#features" },
   { key: "demo", href: "#demo" },
   { key: "website", href: "#website" },
   { key: "pricing", href: "#pricing" },
@@ -136,7 +145,7 @@ export async function ProductHome() {
             {tel && phoneBn && (
               <a href={tel} className="hidden min-h-11 items-center rounded-full border border-[#CFDDD5] px-4 font-semibold text-[#0E3B2B] sm:inline-flex">{phoneBn}</a>
             )}
-            <a href="#request" className="inline-flex min-h-11 items-center rounded-full bg-[#0E3B2B] px-5 font-semibold text-white hover:bg-[#145C42]">{t("menu.freeDemo")}</a>
+            <a href="#request" className="pl-breathe inline-flex min-h-11 items-center rounded-full bg-[#0E3B2B] px-5 font-semibold text-white hover:bg-[#145C42]">{t("menu.freeDemo")}</a>
           </div>
         </div>
       </header>
@@ -159,11 +168,16 @@ export async function ProductHome() {
                 <span className="size-2 shrink-0 rounded-full bg-[#1F7A4D]" aria-hidden />
                 {t("hero.badgeText")}
               </p>
-              <h1 className="mt-6 text-4xl font-bold leading-[1.1] text-[#0E3B2B] sm:text-5xl lg:text-6xl">{t("hero.title")}</h1>
+              {/* the big heading: letters fall in once, then the word after "from admission to" rolls (hero-title.tsx) */}
+              <HeroTitle
+                title={t("hero.title")}
+                parts={t.raw("hero.titleParts") as { before: string; words: string[]; after: string }}
+                className="mt-6 text-4xl font-bold leading-[1.1] text-[#0E3B2B] sm:text-5xl lg:text-6xl"
+              />
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#3D4A44] sm:text-xl">{t("hero.text")}</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href="#demo" className={`${button} bg-[#0E3B2B] text-white hover:bg-[#145C42]`}>{t("hero.try")}</a>
-                {wa && <a href={wa} target="_blank" rel="noopener" className={`${button} border border-[#CFDDD5] bg-white text-[#0E3B2B]`}>{t("hero.whatsapp")}</a>}
+                <a href="#demo" className={`${button} pl-breathe bg-[#0E3B2B] text-white hover:bg-[#145C42]`}>{t("hero.try")}</a>
+                {wa && <a href={wa} target="_blank" rel="noopener" className={`${button} pl-wiggle border border-[#CFDDD5] bg-white text-[#0E3B2B]`}>{t("hero.whatsapp")}</a>}
               </div>
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-[#3D4A44]">
                 {ticks.map((x) => (
@@ -171,37 +185,15 @@ export async function ProductHome() {
                 ))}
               </ul>
             </div>
-            {/* a school morning, played once (hero-live.tsx, globals.css .pl-count/.pl-sms/.pl-fee). On a
-                phone too, smaller: the SMS above the laptop, the phone at its corner, the fee popping
-                out of the phone to the left; only the GPA card waits for a wider screen. */}
-            <div className="relative px-1 pb-8 pt-16 sm:px-5 sm:pb-10 sm:pt-4">
-              <div className="relative rounded-t-2xl bg-[#1D2A25] px-2.5 pt-2.5 shadow-[0_30px_60px_-20px_rgba(14,59,43,0.45)]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- our own screenshot */}
-                <img src="/product/dashboard.jpg" alt={t("hero.dashAlt")} className="block aspect-[16/10] w-full rounded-t object-cover object-left-top" />
-                <AttendanceCount label={t("hero.attendance")} present={412} total={430} />
-              </div>
-              <div className="-mx-6 h-3.5 rounded-b-xl bg-[#C7D3CD]" />
-              <div className="absolute bottom-0 right-0 aspect-[1/2.05] w-[5.5rem] rounded-[16px] bg-[#121A17] p-1 shadow-2xl sm:-right-1 sm:w-36 sm:rounded-[22px] sm:p-1.5">
-                {/* eslint-disable-next-line @next/next/no-img-element -- our own screenshot */}
-                <img src="/product/guardian.jpg" alt={t("hero.phoneAlt")} className="size-full rounded-[12px] object-cover object-top sm:rounded-[17px]" />
-                <div className="pl-fee absolute -left-16 right-1 -top-3 flex sm:left-2.5 sm:right-2.5 sm:top-7 items-center gap-1.5 rounded-xl bg-white px-2 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.3)]">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#1F7A4D] text-white" aria-hidden>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>
-                  </span>
-                  <span className="text-[11px] leading-tight"><b className="text-[#0E3B2B]">{t("hero.feeTitle")}</b><br />{t("hero.feeText")}</span>
-                </div>
-              </div>
-              <div className="pl-sms absolute left-0 top-0 z-10 flex max-w-64 items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_16px_36px_rgba(14,59,43,0.18)] sm:-left-3 sm:top-10 sm:px-4 sm:py-3">
-                <span className="grid size-8 shrink-0 sm:size-9 place-items-center rounded-xl bg-[#FBF1DC] text-[#8A5A00]" aria-hidden>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H8l-4 4z" /></svg>
-                </span>
-                <span className="text-[13px] leading-snug sm:text-sm"><b className="text-[#0E3B2B]">{t("hero.smsTitle")}</b><br />{t("hero.smsText")}</span>
-              </div>
-              <div className="absolute -bottom-1.5 left-6 hidden items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_16px_36px_rgba(14,59,43,0.18)] sm:flex">
-                <span className="text-3xl font-bold leading-none text-[#0E3B2B]">{format.number(5, { minimumFractionDigits: 2 })}</span>
-                <span className="text-sm leading-snug">GPA · A+<br /><span className="text-[#56616D]">{t("hero.gpaText")}</span></span>
-              </div>
-            </div>
+            {/* a school's day, playing round and round (hero-live.tsx: three scenes, a pause button) */}
+            <HeroScene
+              scenes={t.raw("hero.scenes") as Scene[]}
+              labels={{ pause: t("loop.pause"), play: t("loop.play") }}
+              dashAlt={t("hero.dashAlt")}
+              phoneAlt={t("hero.phoneAlt")}
+              gpa={format.number(5, { minimumFractionDigits: 2 })}
+              gpaText={t("hero.gpaText")}
+            />
           </div>
         </section>
 
@@ -225,12 +217,13 @@ export async function ProductHome() {
         </section>
 
         {/* pains → answers */}
-        <section id="why" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-6 pt-20 sm:px-6">
-          <h2 className={H2}>{t("pains.title")}</h2>
+        <section id="why" data-dot="why" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-6 pt-20 sm:px-6">
+          <h2 className={H2}><WaveTitle text={t("pains.title")} /></h2>
           <p className={LEAD}>{t("pains.text")}</p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {pains.map((p) => (
-              <li key={p.title} className="rounded-2xl border border-[#E3ECE7] p-5">
+            {/* a light runs round each card's border, each starting at another point (globals.css .pl-edge) */}
+            {pains.map((p, i) => (
+              <li key={p.title} className="pl-edge rounded-2xl p-5" style={{ "--pl-edge-d": `${-1.6 * i}s` } as React.CSSProperties}>
                 <p className="text-[15px] text-[#8A4B00]"><span className="sr-only">{t("pains.before")}: </span><s>{p.before}</s></p>
                 <p className="mt-2 text-xl font-semibold text-[#0E3B2B]">{p.title}</p>
                 <p className="mt-1.5 leading-relaxed text-[#3D4A44]">{p.text}</p>
@@ -243,8 +236,8 @@ export async function ProductHome() {
         <BigThree />
 
         {/* online admission step by step: Class 6 by lottery, Class 9 by an admission test */}
-        <section id="admission" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pt-20 sm:px-6">
-          <h2 className={H2}>{t("admit.title")}</h2>
+        <section id="admission" data-dot="admission" className="mx-auto max-w-6xl scroll-mt-4 px-4 pt-20 sm:px-6">
+          <h2 className={H2}><WaveTitle text={t("admit.title")} /></h2>
           <p className={LEAD}>{t("admit.text")}</p>
           <AdmissionPath
             label={t("admit.label")}
@@ -260,8 +253,8 @@ export async function ProductHome() {
         <SchoolDay />
 
         {/* cards, certificates and reports to print */}
-        <section id="paper" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-20 pt-4 sm:px-6">
-          <h2 className={H2}>{t("paper.title")}</h2>
+        <section id="paper" data-dot="paper" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-20 pt-4 sm:px-6">
+          <h2 className={H2}><WaveTitle text={t("paper.title")} /></h2>
           <p className={LEAD}>{t("paper.text")}</p>
           <PaperWork items={t.raw("paper.items") as PaperItem[]} label={t("paper.label")} />
         </section>
@@ -271,7 +264,7 @@ export async function ProductHome() {
 
         {/* features */}
         <section id="features" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16 sm:px-6">
-          <h2 className={H2}>{t("features.title")}</h2>
+          <h2 className={H2}><WaveTitle text={t("features.title")} /></h2>
           <p className={LEAD}>{t("features.text")}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {groups.map((g) => (
@@ -288,7 +281,7 @@ export async function ProductHome() {
         {/* made for Bangladesh */}
         <section data-dot="features" className="bg-[#0E3B2B] text-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold leading-tight sm:text-4xl">{t("rules.title")}</h2>
+            <h2 className="text-3xl font-bold leading-tight sm:text-4xl"><WaveTitle text={t("rules.title")} /></h2>
             <p className="mt-3 max-w-3xl text-lg text-[#CFE3D7]">{t("rules.text")}</p>
             <ul className="mt-7 flex flex-wrap gap-2.5">
               {rules.map((r) => <li key={r} className="rounded-full border border-white/25 px-4 py-2">{r}</li>)}
@@ -298,14 +291,14 @@ export async function ProductHome() {
 
         {/* roles */}
         <section data-dot="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 className={H2}>{t("roles.title")}</h2>
+          <h2 className={H2}><WaveTitle text={t("roles.title")} /></h2>
           <RoleTabs roles={roles} label={t("roles.label")} />
         </section>
 
         {/* demo school */}
         <section id="demo" data-dot="demo" className="scroll-mt-4 bg-[#EEF5F0]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className={H2}>{t("demo.title")}</h2>
+            <h2 className={H2}><WaveTitle text={t("demo.title")} /></h2>
             <p className={LEAD}>{t("demo.text")}</p>
             {demo ? (
               <>
@@ -330,7 +323,7 @@ export async function ProductHome() {
         {/* the school website */}
         <section id="website" data-dot="website" className="mx-auto grid max-w-6xl scroll-mt-4 items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <h2 className={H2}>{t("website.title")}</h2>
+            <h2 className={H2}><WaveTitle text={t("website.title")} /></h2>
             <p className={LEAD}>{t("website.text")}</p>
             <ul className="mt-4 list-disc space-y-1 pl-5 text-lg">
               {(t.raw("website.items") as string[]).map((x) => <li key={x}>{x}</li>)}
@@ -349,7 +342,7 @@ export async function ProductHome() {
         {/* price */}
         <section id="pricing" data-dot="pricing" className="scroll-mt-4 bg-[#F6FAF8]">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <h2 className={H2}>{t("pricing.title")}</h2>
+            <h2 className={H2}><WaveTitle text={t("pricing.title")} /></h2>
             <p className={LEAD}>{t("pricing.text", { price })}</p>
             <PriceCalculator pricePerStudent={site.pricePerStudent} yearFreeMonths={site.yearFreeMonths} demo={demo} />
           </div>
@@ -357,7 +350,7 @@ export async function ProductHome() {
 
         {/* four steps (they do happen in this order) */}
         <section data-dot="pricing" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 className={H2}>{t("steps.title")}</h2>
+          <h2 className={H2}><WaveTitle text={t("steps.title")} /></h2>
           <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((s, i) => (
               <li key={s.title} className="border-t-[3px] border-[#0E3B2B] pt-4">
@@ -371,7 +364,7 @@ export async function ProductHome() {
 
         {/* questions */}
         <section id="faq" data-dot="contact" className="mx-auto max-w-3xl scroll-mt-4 px-4 pb-20 sm:px-6">
-          <h2 className={H2}>{t("faq.title")}</h2>
+          <h2 className={H2}><WaveTitle text={t("faq.title")} /></h2>
           <div className="mt-6 space-y-2.5">
             {faq.map((f) => (
               <details key={f.q} className="pl-faq group rounded-2xl border border-[#DDE6E1] px-5 py-4">
@@ -391,7 +384,7 @@ export async function ProductHome() {
         <section id="request" data-dot="contact" className="scroll-mt-4 bg-[#EEF5F0]">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className={H2}>{t("request.title")}</h2>
+              <h2 className={H2}><WaveTitle text={t("request.title")} /></h2>
               <p className={LEAD}>{t("request.text")}</p>
             </div>
             <DemoRequestForm />
@@ -402,12 +395,12 @@ export async function ProductHome() {
       <footer id="footer" data-dot="footer" className="bg-[#0E3B2B] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 pb-10 pt-14 sm:px-6">
           <div className="max-w-xl">
-            <p className="text-3xl font-bold leading-tight">{t("cta.title")}</p>
+            <p className="text-3xl font-bold leading-tight"><WaveTitle text={t("cta.title")} /></p>
             <p className="mt-2 text-lg text-[#CFE3D7]">{t("cta.text")}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             {tel && phoneBn && <a href={tel} className={`${button} bg-[#D9951A] text-[#0E3B2B]`}>{phoneBn}</a>}
-            {wa && <a href={wa} target="_blank" rel="noopener" className={`${button} border border-white/35 text-white`}>WhatsApp</a>}
+            {wa && <a href={wa} target="_blank" rel="noopener" className={`${button} pl-wiggle border border-white/35 text-white`}>WhatsApp</a>}
           </div>
         </div>
         <svg width="100%" height="20" aria-hidden className="block">

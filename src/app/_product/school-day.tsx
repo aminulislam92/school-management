@@ -6,6 +6,7 @@
 // say it).
 import { getTranslations } from "next-intl/server";
 import { DayRail } from "./day-rail";
+import { WaveTitle } from "./wave-title";
 
 type Item = { time: string; title: string; text: string; ui: { head: string; rows: string[]; badge?: string } };
 
@@ -30,8 +31,8 @@ export async function SchoolDay() {
   const t = await getTranslations("productSite.day");
   const items = t.raw("items") as Item[];
   return (
-    <section id="day" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-20 sm:px-6">
-      <h2 className="text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl">{t("title")}</h2>
+    <section id="day" data-dot="day" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-20 sm:px-6">
+      <h2 className="text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl"><WaveTitle text={t("title")} /></h2>
       <p className="mt-3 max-w-3xl text-lg leading-relaxed text-[#3D4A44]">{t("text")}</p>
       {/* the time column, then the rail (a dot per stop), then the card; on a phone the time goes
           into the card, so the card has the width */}
