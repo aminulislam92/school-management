@@ -1,5 +1,6 @@
 // /super/settings — platform settings (SUPER_ADMIN): maintenance mode (T7.10), the line at
-// the bottom of every PDF, how long login / password reset codes stay valid (T6.12), and the mail server (T6.13).
+// the bottom of every PDF, how long login / password reset codes stay valid (T6.12), the mail server (T6.13),
+// and the product website's price per student and contact (the main domain's home page).
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,8 @@ import { footerCreditSetting } from "@/server/super/footer-credit";
 import { platformSettings } from "@/server/super/platform-settings";
 import { CodeMinutesForm, FooterCreditForm, MaintenanceForm, PdfCreditForm } from "./settings-forms";
 import { SmtpForm } from "./smtp-form";
+import { ProductSiteForm } from "./product-site-form";
+import { productSiteSetting } from "@/server/product/product-site";
 
 export default async function SettingsPage() {
   const t = await getTranslations("superSettings");
@@ -31,7 +34,8 @@ export default async function SettingsPage() {
 async function Settings() {
   const user = await requirePermission("super.manage");
   const t = await getTranslations("superSettings");
-  const [s, m, codes, smtp, credit] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes(), smtpView(), footerCreditSetting()]);
+  const tp = await getTranslations("superSettingsProduct");
+  const [s, m, codes, smtp, credit, product] = await Promise.all([platformSettings(), maintenanceSetting(), codeMinutes(), smtpView(), footerCreditSetting(), productSiteSetting()]);
   const fromEnv = maintenanceFromEnv();
   return (
     <>
@@ -56,6 +60,15 @@ async function Settings() {
       </CardHeader>
       <CardContent>
         <FooterCreditForm action={saveFooterCreditAction} saved={{ ...credit, url: credit.url ?? "" }} />
+      </CardContent>
+    </Card>
+    <Card id="product-site">
+      <CardHeader>
+        <CardTitle className="text-base">{tp("title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{tp("hint")}</p>
+      </CardHeader>
+      <CardContent>
+        <ProductSiteForm saved={{ pricePerStudent: String(product.pricePerStudent), yearFreeMonths: String(product.yearFreeMonths), salesPhone: product.salesPhone ?? "", salesEmail: product.salesEmail ?? "" }} />
       </CardContent>
     </Card>
     <Card>

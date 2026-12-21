@@ -1,0 +1,58 @@
+"use client";
+
+// "Want a free demo?": name, school, district, students, mobile, a note. Saved as a lead for the
+// super admin (/super/leads), who also gets an SMS. A hidden box catches scripts.
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { CheckCircle2, Loader2 } from "lucide-react";
+import { requestDemoAction, type DemoRequestState } from "@/server/product/product-actions";
+
+const BOX = "mt-1.5 block w-full min-h-11 rounded-xl border border-[#CFDDD5] bg-white px-3.5 py-2 text-base text-[#1B2420] focus-visible:outline-2 focus-visible:outline-[#0E3B2B] aria-[invalid=true]:border-red-600";
+
+export function DemoRequestForm() {
+  const t = useTranslations("productSite.request");
+  const [state, action, pending] = useActionState<DemoRequestState, FormData>(requestDemoAction, {});
+  if (state.done) {
+    return (
+      <p role="status" id="demo-request-done" className="flex items-center gap-2 rounded-2xl bg-white p-6 text-lg font-semibold text-[#0E3B2B]">
+        <CheckCircle2 className="size-6 shrink-0 text-emerald-700" aria-hidden />
+        {t("done")}
+      </p>
+    );
+  }
+  const v = state.values;
+  const err = (k: keyof NonNullable<DemoRequestState["errors"]>) => state.errors?.[k];
+  const field = (name: "name" | "school" | "district" | "students" | "phone", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div>
+      <label htmlFor={`dr-${name}`} className="text-sm font-medium text-[#2C3833]">{t(name)}</label>
+      <input key={`${name}-${state.at ?? 0}`} id={`dr-${name}`} name={name} defaultValue={v?.[name] ?? ""} aria-invalid={!!err(name)} aria-describedby={err(name) ? `dr-${name}-err` : undefined} className={BOX} {...props} />
+      {err(name) && <p id={`dr-${name}-err`} className="mt-1 text-sm text-red-700">{t(`errors.${err(name) as "required"}`)}</p>}
+    </div>
+  );
+  return (
+    <form action={action} id="demo-request-form" className="grid gap-4 rounded-2xl bg-white p-6 sm:grid-cols-2 sm:p-8">
+      {field("name", { required: true, maxLength: 100, autoComplete: "name" })}
+      {field("phone", { required: true, inputMode: "tel", maxLength: 20, autoComplete: "tel", placeholder: "01XXXXXXXXX" })}
+      {field("school", { required: true, maxLength: 150 })}
+      {field("district", { maxLength: 60 })}
+      {field("students", { inputMode: "numeric", maxLength: 5 })}
+      <div className="sm:col-span-2">
+        <label htmlFor="dr-message" className="text-sm font-medium text-[#2C3833]">{t("message")}</label>
+        <textarea key={`message-${state.at ?? 0}`} id="dr-message" name="message" rows={3} maxLength={500} defaultValue={v?.message ?? ""} className={BOX} />
+      </div>
+      {/* people don't see this box; a script fills it */}
+      <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
+        <label htmlFor="dr-website">Website</label>
+        <input id="dr-website" name="website" tabIndex={-1} autoComplete="off" />
+      </div>
+      {state.error && state.error !== "fields" && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{t(`errors.${state.error}`)}</p>}
+      {state.error === "fields" && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{t("errors.fields")}</p>}
+      <div className="sm:col-span-2">
+        <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0E3B2B] px-7 text-lg font-semibold text-white hover:bg-[#145C42] disabled:opacity-70">
+          {pending && <Loader2 className="size-5 animate-spin" aria-hidden />}
+          {pending ? t("sending") : t("send")}
+        </button>
+      </div>
+    </form>
+  );
+}
