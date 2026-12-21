@@ -76,7 +76,7 @@ function Merit({ ui }: { ui: NineUi }) {
         <div className="pb-2"><List cols={ui.cols} rows={ui.rows} /></div>
       </div>
       {/* the admit card that went before */}
-      <div className={`${CARD} absolute bottom-0 right-2 w-56 -rotate-2 px-4 py-3 sm:-right-3`}>
+      <div style={{ "--pl-float-s": "6s", "--pl-float-d": "-1.5s" } as React.CSSProperties} className={`${CARD} pl-float absolute bottom-0 right-2 w-56 -rotate-2 px-4 py-3 sm:-right-3`}>
         <p className="text-sm font-bold text-[#8F5D00]">{ui.admit}</p>
         <p className="mt-0.5 text-sm font-semibold text-[#0E3B2B]">{ui.roll}</p>
         <p className="text-xs text-[#56616D]">{ui.room}</p>

@@ -4,6 +4,7 @@
 // banners, nothing to re-shoot when the screens change). The rows swap sides; on a phone the
 // drawing comes under the words.
 import { getTranslations } from "next-intl/server";
+import { WaveTitle } from "./wave-title";
 
 type Row = { title: string; text: string; points: string[]; note?: string };
 
@@ -43,7 +44,7 @@ function FeesDrawing({ ui }: { ui: FeesUi }) {
         </div>
       </div>
       {/* the office's cash lands in the same book */}
-      <div className={`${CARD} absolute -bottom-1 right-2 flex items-center gap-3 px-4 py-3 sm:-right-4`}>
+      <div style={{ "--pl-float-s": "6s", "--pl-float-d": "-1s" } as React.CSSProperties} className={`${CARD} pl-float absolute -bottom-1 right-2 flex items-center gap-3 px-4 py-3 sm:-right-4`}>
         <Done />
         <span className="text-sm leading-snug">
           <b className="text-[#0E3B2B]">{ui.cash}</b>
@@ -77,14 +78,14 @@ function AdmissionDrawing({ ui }: { ui: AdmissionUi }) {
         </div>
       </div>
       {/* the SMS that follows */}
-      <div className={`${CARD} absolute left-0 top-16 hidden max-w-52 items-start gap-2.5 px-3.5 py-3 sm:flex`}>
+      <div style={{ "--pl-float-s": "5.5s", "--pl-float-d": "-2.5s" } as React.CSSProperties} className={`${CARD} pl-float absolute left-0 top-16 hidden max-w-52 items-start gap-2.5 px-3.5 py-3 sm:flex`}>
         <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#FBF1DC] text-[#8A5A00]" aria-hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H8l-4 4z" /></svg>
         </span>
         <span className="text-[13px] leading-snug text-[#2C3833]">{ui.sms}</span>
       </div>
       {/* the form's barcode */}
-      <div className={`${CARD} absolute bottom-16 left-8 hidden px-3 py-2.5 sm:block`} aria-hidden>
+      <div style={{ "--pl-float-s": "7s", "--pl-float-d": "-4s" } as React.CSSProperties} className={`${CARD} pl-float absolute bottom-16 left-8 hidden px-3 py-2.5 sm:block`} aria-hidden>
         <svg width="112" height="34" viewBox="0 0 112 34">
           {[2, 5, 7, 11, 13, 14, 18, 21, 25, 26, 29, 33, 35, 38, 41, 42, 46, 49, 53, 54, 57, 61, 63, 66, 69, 70, 74, 77, 81, 82, 85, 89, 91, 94, 97, 98, 102, 105, 108].map((x, i) => (
             <rect key={x} x={x} width={i % 3 === 0 ? 2 : 1} height="34" fill="#1B2420" />
@@ -142,9 +143,9 @@ export async function BigThree() {
     { key: "promotion", drawing: <PromotionDrawing ui={t.raw("promotion.ui") as PromotionUi} /> },
   ];
   return (
-    <section id="three" data-dot="features" className="scroll-mt-4 bg-[#F6FAF8]">
+    <section id="three" data-dot="three" className="scroll-mt-4 bg-[#F6FAF8]">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <h2 className="text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl">{t("title")}</h2>
+        <h2 className="text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl"><WaveTitle text={t("title")} /></h2>
         <p className="mt-3 max-w-3xl text-lg leading-relaxed text-[#3D4A44]">{t("text")}</p>
         <div className="mt-12 space-y-16 lg:space-y-20">
           {rows.map(({ key, drawing }, i) => {

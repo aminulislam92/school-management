@@ -114,7 +114,7 @@ function Certificate({ ui, verify }: { ui: Ui; verify?: boolean }) {
         </div>
       </div>
       {verify && (
-        <p className="absolute -bottom-4 -left-2 inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F7A4D] shadow-[0_16px_36px_rgba(14,59,43,0.22)] sm:-left-6">
+        <p style={{ "--pl-float-s": "5.5s", "--pl-float-d": "-1s" } as React.CSSProperties} className="pl-float absolute -bottom-4 -left-2 inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F7A4D] shadow-[0_16px_36px_rgba(14,59,43,0.22)] sm:-left-6">
           <span className="grid size-6 place-items-center rounded-full bg-[#1F7A4D] text-white">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>
           </span>
@@ -146,7 +146,7 @@ function Reports({ ui }: { ui: Ui }) {
         </table>
       </div>
       {/* the PDF beside it */}
-      <div className="absolute -bottom-1 right-0 w-44 rotate-3 rounded-md bg-white p-3 shadow-[0_20px_40px_-14px_rgba(14,59,43,0.55)] ring-1 ring-black/5 sm:-right-6">
+      <div style={{ "--pl-float-s": "6.5s", "--pl-float-d": "-2s" } as React.CSSProperties} className="pl-float absolute -bottom-1 right-0 w-44 rotate-3 rounded-md bg-white p-3 shadow-[0_20px_40px_-14px_rgba(14,59,43,0.55)] ring-1 ring-black/5 sm:-right-6">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#1B2420]">
           <span className="rounded bg-[#C62828] px-1 text-[9px] font-bold text-white">PDF</span>
           <span className="truncate">{s(ui, "pdf")}</span>
@@ -219,7 +219,9 @@ export function PaperWork({ items, label }: { items: Item[]; label: string }) {
             tabIndex={k === i ? 0 : -1}
             onClick={() => setI(k)}
             onKeyDown={(e) => onKey(e, k)}
-            className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-4 text-left font-semibold transition-colors lg:py-3 ${
+            // a glint runs over each tab in turn, a second each (globals.css .pl-tab-glint)
+            style={{ "--pl-glint-d": `${k}s`, "--pl-glint-s": `${items.length}s` } as React.CSSProperties}
+            className={`pl-tab-glint relative min-h-11 shrink-0 overflow-hidden whitespace-nowrap rounded-xl border px-4 text-left font-semibold transition-colors lg:py-3 ${
               k === i ? "border-[#0E3B2B] bg-[#0E3B2B] text-white" : "border-[#CFDDD5] bg-white text-[#0E3B2B] hover:bg-[#EEF5F0]"
             }`}
           >
