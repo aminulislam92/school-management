@@ -10774,6 +10774,17 @@
     "metaTitle": "ShikkhaDesk: school management software, in Bangla",
     "metaDescription": "Admission, attendance, fees, exams and results, SMS to guardians and the school's own website, in one software. ৳{price} per student a month. Free demo, no sign-up.",
     "brand": "ShikkhaDesk",
+    "dots": {
+      "label": "Page sections",
+      "topbar": "Top bar",
+      "start": "Start",
+      "features": "Features",
+      "demo": "Demo",
+      "website": "School website",
+      "pricing": "Pricing",
+      "contact": "Contact",
+      "footer": "Footer"
+    },
     "menu": {
       "label": "Main menu",
       "features": "Features",
@@ -10788,7 +10799,7 @@
       "badge": "৳{price} per student a month",
       "badgeText": "Made for Bangladeshi schools",
       "title": "From admission to results, the whole school in one place",
-      "text": "Attendance, fees, results, SMS to guardians, and the school's own website. Works on a computer and on a phone, no app to install.",
+      "text": "Attendance, fees in cash or online, online admission, results, SMS to guardians, and the school's own website. Works on a computer and on a phone, no app to install.",
       "try": "Try it yourself",
       "whatsapp": "WhatsApp us",
       "ticks": [
@@ -10840,6 +10851,505 @@
         }
       ]
     },
+    "three": {
+      "title": "Three big chores, gone",
+      "text": "Collecting fees, admissions and the year-end promotion: the three busiest jobs in a school office, now done from home in minutes.",
+      "fees": {
+        "title": "Fees: cash at the office, or online from home",
+        "text": "Guardians open the portal on their phone, see what is due and pay by bKash, card or Sonali gateway. Cash paid at the office goes into the same account book.",
+        "points": [
+          "Receipts made by themselves, for cash and online alike",
+          "No risk of taking the same month twice",
+          "The money goes straight to the school's own account, never through us"
+        ],
+        "note": "Paying online needs the school's own bKash merchant or SSLCommerz account. Without one, everything works with cash alone.",
+        "ui": {
+          "student": "Riya Akter",
+          "class": "Class 6, roll 4",
+          "due": "December fee",
+          "amount": "৳800",
+          "bkash": "bKash",
+          "card": "Card",
+          "spg": "Sonali",
+          "cash": "Cash at the office",
+          "receipt": "Receipt R-2026-00123",
+          "paid": "৳800 received"
+        }
+      },
+      "admission": {
+        "title": "Online admission: no queues, no paper forms",
+        "text": "The admission notice goes up on the school website. Guardians apply from their phone and pay the application fee online too.",
+        "points": [
+          "Application form and admit card with a barcode",
+          "Application, selection and result news by SMS",
+          "Once admitted, the form is filled from the application: nothing typed twice"
+        ],
+        "ui": {
+          "head": "Admission application",
+          "class": "Class 6, 2027",
+          "fields": [
+            "Student's name",
+            "Date of birth",
+            "Guardian's mobile"
+          ],
+          "values": [
+            "Sadia Islam",
+            "12/03/2015",
+            "01711 000000"
+          ],
+          "fee": "Application fee ৳300",
+          "pay": "Pay with bKash",
+          "sms": "Application received. Application no. 2027-0042"
+        }
+      },
+      "promotion": {
+        "title": "Promotion: no new register at the year's end",
+        "text": "The whole class on one page. From the results the software works out where each student goes; you just check and confirm.",
+        "points": [
+          "Passed: next class; failed: same class; last class: graduated",
+          "New rolls by merit, within each section or the whole class",
+          "Next year's attendance and results run on the new rolls, and last year's records stay"
+        ],
+        "ui": {
+          "head": "Class 6, 2026 to Class 7, 2027",
+          "cols": [
+            "Student",
+            "GPA",
+            "Goes to",
+            "New roll"
+          ],
+          "rows": [
+            [
+              "Riya Akter",
+              "5.00",
+              "Next class",
+              "1"
+            ],
+            [
+              "Nafisa Sultana",
+              "4.83",
+              "Next class",
+              "2"
+            ],
+            [
+              "Tanvir Hasan",
+              "4.50",
+              "Next class",
+              "3"
+            ],
+            [
+              "Rakib Hossain",
+              "F",
+              "Same class",
+              "31"
+            ]
+          ],
+          "button": "Confirm promotion"
+        }
+      }
+    },
+    "day": {
+      "title": "A school day, on ShikkhaDesk",
+      "text": "From attendance at the gate to exam results, every job of the day in one place, each linked to the next.",
+      "items": [
+        {
+          "time": "7:45 am",
+          "title": "Attendance at the gate",
+          "text": "A finger, a face or a card on the ZKTeco machine and attendance is done. Guardians hear by SMS; staff lateness is counted by itself.",
+          "ui": {
+            "head": "07:48 Riya Akter",
+            "rows": [
+              "Class 7-A, roll 1"
+            ],
+            "badge": "Face recognised"
+          }
+        },
+        {
+          "time": "8:00",
+          "title": "Class routine",
+          "text": "Each section's weekly routine. Put one teacher in two classes at once and the software stops you. Teachers and guardians see it on their phones.",
+          "ui": {
+            "head": "Today, Class 7-A",
+            "rows": [
+              "Period 1: Bangla",
+              "Period 2: Maths",
+              "Period 3: English"
+            ]
+          }
+        },
+        {
+          "time": "In class",
+          "title": "Class plans",
+          "text": "Weekly or daily lesson plans for each subject. The head teacher checks and approves them, and they download as PDF.",
+          "ui": {
+            "head": "Maths, Class 7-A",
+            "rows": [
+              "Chapter 3: Fractions"
+            ],
+            "badge": "Approved"
+          }
+        },
+        {
+          "time": "After class",
+          "title": "Homework online",
+          "text": "Teachers give homework with a file; guardians see it at home on their phone. Teachers tick who handed it in.",
+          "ui": {
+            "head": "English: essay",
+            "rows": [
+              "Due Thursday"
+            ],
+            "badge": "Handed in"
+          }
+        },
+        {
+          "time": "Break",
+          "title": "Library",
+          "text": "The book list, library cards, lending and returns. Late fines count themselves; guardians see return dates in the portal.",
+          "ui": {
+            "head": "Pather Panchali",
+            "rows": [
+              "Return by 28 December"
+            ]
+          }
+        },
+        {
+          "time": "Any time",
+          "title": "Leave requests",
+          "text": "Staff apply themselves, and guardians apply for their child from their phone. Once approved, the attendance sheet shows the leave by itself.",
+          "ui": {
+            "head": "2 days' leave",
+            "rows": [
+              "23 and 24 December"
+            ],
+            "badge": "Approved"
+          }
+        },
+        {
+          "time": "After exams",
+          "title": "From marks to results, fast",
+          "text": "Each subject teacher enters their own subject's marks, on a phone or from Excel. When all are in, results take one click: no waiting for paper.",
+          "ui": {
+            "head": "Class 7, annual exam",
+            "rows": [
+              "Bangla ✓",
+              "Maths ✓",
+              "English ✓"
+            ],
+            "badge": "Results ready"
+          }
+        }
+      ]
+    },
+    "paper": {
+      "title": "All the paperwork, printed in one click",
+      "text": "Cards, certificates and reports take their details from the records. Nothing to type again, and far fewer mistakes.",
+      "label": "Kind of paper",
+      "items": [
+        {
+          "key": "id",
+          "tab": "PVC ID cards",
+          "title": "PVC ID cards",
+          "points": [
+            "On a PVC card printer (Zebra, Evolis) at card size, one per page",
+            "No card printer? Five on an A4 sheet, to cut and laminate",
+            "For students and staff alike, with photo and QR code",
+            "A whole section or the whole school at once"
+          ],
+          "ui": {
+            "school": "Adarsha High School",
+            "kind": "Student",
+            "name": "Riya Akter",
+            "line1": "Class 7-A, roll 1",
+            "line2": "ID: 2026-0001",
+            "staffKind": "Teacher",
+            "staffName": "Nasrin Sultana",
+            "staffLine": "Assistant teacher"
+          }
+        },
+        {
+          "key": "library",
+          "tab": "Library cards",
+          "title": "Library cards",
+          "points": [
+            "Photo, card number, expiry, barcode and QR",
+            "Scan the card at the library desk to lend and take back books",
+            "Print only the cards that are new or renewed",
+            "For students and staff alike"
+          ],
+          "ui": {
+            "head": "Library card",
+            "school": "Adarsha High School",
+            "name": "Riya Akter",
+            "line1": "Class 7-A",
+            "no": "Card no. L-0042",
+            "until": "Valid to December 2027"
+          }
+        },
+        {
+          "key": "testimonial",
+          "tab": "Testimonials",
+          "title": "Testimonials",
+          "points": [
+            "For SSC, HSC, Dakhil and Alim passes",
+            "Name, parents, class and group come from the records",
+            "Each has a serial number and stays in the register",
+            "A second print says \"duplicate\""
+          ],
+          "ui": {
+            "school": "Adarsha High School",
+            "head": "Testimonial",
+            "serial": "Serial: 2026/017",
+            "body": "This is to certify that Riya Akter sat the SSC examination of 2026 and passed with GPA 5.00.",
+            "sign": "Head teacher"
+          }
+        },
+        {
+          "key": "attestation",
+          "tab": "Certificates",
+          "title": "Studying, character and transfer certificates",
+          "points": [
+            "Students: studying certificate, character certificate and TC",
+            "Staff: service and experience certificates",
+            "Name, parents, class and roll all come from the records",
+            "Anyone can scan the QR to check it is genuine; a wrong one is cancelled with a reason, never deleted"
+          ],
+          "ui": {
+            "school": "Adarsha High School",
+            "head": "Studying certificate",
+            "serial": "Serial: 2026/042",
+            "body": "This is to certify that Riya Akter, father Md. Rafiqul Islam, is a regular student of Class 7 at this school.",
+            "sign": "Head teacher",
+            "verify": "QR check: genuine"
+          }
+        },
+        {
+          "key": "marksheet",
+          "tab": "Marksheet (Class 9)",
+          "title": "Marksheet: a real Class 9 sample",
+          "points": [
+            "CQ, MCQ and practical marks in their own columns",
+            "Bangla and English 1st and 2nd papers on their own rows, the subject total beside them",
+            "GPA, grade, and merit place in the class and section",
+            "The whole class's marksheets at once in one PDF"
+          ],
+          "ui": {
+            "img": "/product/marksheet-class9.jpg",
+            "alt": "A Class 9 student's marksheet: CQ, MCQ and practical marks, grade and point for each subject, total marks, GPA 4.73",
+            "open": "See it full size",
+            "note": "A marksheet from the demo school; the student is made up"
+          }
+        },
+        {
+          "key": "reports",
+          "tab": "PDF and Excel reports",
+          "title": "Reports in PDF and Excel",
+          "points": [
+            "17 reports in the report centre: Excel, PDF or straight to print",
+            "Student and guardian lists, monthly attendance, fees collected, dues, expenses, result sheets",
+            "Download to Excel and arrange it your way for the education office or the committee",
+            "PDFs ready to print, with the school's name and logo"
+          ],
+          "ui": {
+            "sheet": "dues.xlsx",
+            "cols": [
+              "Name",
+              "Class",
+              "Due"
+            ],
+            "rows": [
+              [
+                "Riya Akter",
+                "7-A",
+                "৳0"
+              ],
+              [
+                "Tanvir Hasan",
+                "7-A",
+                "৳1,600"
+              ],
+              [
+                "Nafisa Sultana",
+                "7-B",
+                "৳800"
+              ],
+              [
+                "Rakib Hossain",
+                "7-B",
+                "৳2,400"
+              ]
+            ],
+            "pdf": "monthly attendance.pdf",
+            "pdfHead": "Monthly attendance, December"
+          }
+        }
+      ]
+    },
+    "find": {
+      "title": "No more digging through registers",
+      "text": "Everything about the school within reach, from anywhere, by day or by night.",
+      "points": [
+        "From home, even on holiday, on a phone or a computer. The head teacher can see today's attendance and collection at night",
+        "Type a name, ID, mobile or receipt number and the student, guardian, teacher or receipt comes up",
+        "Each person sees only what their work needs, and every change is recorded: who, when, what",
+        "A backup of the data every night"
+      ],
+      "before": "Before",
+      "now": "Now",
+      "compare": [
+        [
+          "Half an hour hunting through old registers",
+          "Two seconds in the search"
+        ],
+        [
+          "No information unless you're at the office",
+          "Everything on your phone"
+        ]
+      ],
+      "ui": {
+        "query": "Riya",
+        "results": [
+          {
+            "kind": "Student",
+            "name": "Riya Akter",
+            "meta": "Class 7-A, roll 1"
+          },
+          {
+            "kind": "Teacher",
+            "name": "Riya Chowdhury",
+            "meta": "Assistant teacher, Maths"
+          },
+          {
+            "kind": "Guardian",
+            "name": "Riyajul Karim",
+            "meta": "Tanvir Hasan's father"
+          }
+        ]
+      }
+    },
+    "admit": {
+      "title": "Admission: from application to the classroom",
+      "text": "For each class the school chooses how children are picked: a lottery, an admission test, or SSC GPA for Class 11. Two examples below.",
+      "label": "Class",
+      "tabs": {
+        "six": "Class 6: lottery",
+        "nine": "Class 9: admission test"
+      },
+      "steps": [
+        {
+          "title": "Notice",
+          "text": "The admission notice on the school website: seats in each class, application dates, fee and quotas."
+        },
+        {
+          "title": "Application",
+          "text": "Guardians fill in the form on their phone, give the previous school, upload papers such as the birth registration as photos, and claim a quota if they have one."
+        },
+        {
+          "title": "Application fee",
+          "text": "bKash, card, Sonali gateway or cash at the office. Once paid, a copy of the application with a barcode."
+        },
+        {
+          "title": "Selection",
+          "six": {
+            "title": "Lottery",
+            "text": "A lottery in one click. The software makes a lottery code, shown on the result page. Anyone can check the order with it; the office cannot quietly move a child up or down."
+          },
+          "nine": {
+            "title": "Admission test",
+            "text": "Each child gets a test roll by SMS and downloads an admit card; the seat plan is made for you. After the test, enter the marks: highest first makes the merit list."
+          }
+        },
+        {
+          "title": "Result",
+          "text": "The selected and waiting lists go up on the website, and every guardian gets one SMS."
+        },
+        {
+          "title": "Admission",
+          "text": "A last day to come, with SMS reminders. Once the original papers are seen, the child is admitted with the form filled from the application. If someone doesn't come, the next on the waiting list is called in one click."
+        }
+      ],
+      "rules": {
+        "title": "Selection rules",
+        "items": [
+          "Quotas: catchment area, freedom fighter's child, sibling at the school, staff child, disability",
+          "If one twin is selected, the other is selected too",
+          "On equal marks, the earlier application comes first",
+          "Class 11 chosen by SSC GPA"
+        ]
+      },
+      "ui": {
+        "six": {
+          "head": "Lottery result: Class 6, 2027",
+          "code": "Lottery code",
+          "seed": "7f3a91c2e05b4d18",
+          "check": "Anyone can check the order with this code",
+          "cols": [
+            "No.",
+            "Application",
+            "Result"
+          ],
+          "rows": [
+            [
+              "1",
+              "2027-0118",
+              "Selected"
+            ],
+            [
+              "2",
+              "2027-0042",
+              "Selected"
+            ],
+            [
+              "3",
+              "2027-0207",
+              "Selected"
+            ],
+            [
+              "4",
+              "2027-0091",
+              "Waiting"
+            ]
+          ]
+        },
+        "nine": {
+          "head": "Merit list: Class 9, 2027",
+          "cols": [
+            "No.",
+            "Application",
+            "Marks",
+            "Result"
+          ],
+          "rows": [
+            [
+              "1",
+              "2027-0312",
+              "92",
+              "Selected"
+            ],
+            [
+              "2",
+              "2027-0288",
+              "88",
+              "Selected"
+            ],
+            [
+              "3",
+              "2027-0340",
+              "85",
+              "Selected"
+            ],
+            [
+              "4",
+              "2027-0299",
+              "79",
+              "Waiting"
+            ]
+          ],
+          "admit": "Admit card",
+          "roll": "Test roll: 9012",
+          "room": "Room 203, 10 am"
+        }
+      }
+    },
     "features": {
       "title": "Everything a school needs",
       "text": "All the information in one place, each part linked to the next. Admit a student and fees, attendance and results follow.",
@@ -10849,15 +11359,15 @@
           "items": [
             "Online applications, forms with a barcode",
             "All students at once from Excel / CSV",
-            "ID cards with a QR code",
-            "Promotion, TC and certificates"
+            "ID cards on PVC or A4, with a QR code",
+            "Year-end promotion in one click, TC and certificates"
           ]
         },
         {
           "title": "Attendance and leave",
           "items": [
             "Attendance on a phone, SMS to guardians",
-            "ZKTeco fingerprint machines",
+            "ZKTeco machines: finger, face, card",
             "Teacher and staff attendance",
             "Leave requests and approval"
           ]
@@ -10867,7 +11377,7 @@
           "items": [
             "Fees by head, discounts, fines",
             "Receipts with a barcode, found by scanning",
-            "bKash, card and Sonali gateway",
+            "Cash at the office, or bKash, card and Sonali gateway from home",
             "Income, donations, expenses and budget"
           ]
         },
@@ -10877,7 +11387,8 @@
             "Exam routine, admit cards, seat plans",
             "CQ, MCQ, practical and pass marks per part",
             "GPA on the 5.00 scale, merit list",
-            "Marksheets with 1st and 2nd paper apart"
+            "Marksheets with 1st and 2nd paper apart",
+            "Each subject teacher enters their own marks"
           ]
         },
         {
@@ -10895,7 +11406,8 @@
             "Lesson plans and homework",
             "Library",
             "School bus and routes",
-            "Teacher and staff records (PDS), files"
+            "Teacher and staff records (PDS), files",
+            "17 reports in PDF and Excel"
           ]
         }
       ]
@@ -11067,6 +11579,18 @@
         {
           "q": "Is our data safe?",
           "a": "Each school's data is kept apart. Every change is recorded with who and when, and people see only what their work needs."
+        },
+        {
+          "q": "Where does fee money paid online go?",
+          "a": "Straight into the school's own bKash merchant, SSLCommerz or Sonali gateway account. It never passes through us."
+        },
+        {
+          "q": "Does it work without online fees?",
+          "a": "Yes. The whole software works with cash at the office alone. Once the school has a gateway account, online paying can be switched on at any time."
+        },
+        {
+          "q": "What if we don't have a PVC card printer?",
+          "a": "An ordinary printer is enough. Cards print five to an A4 sheet; cut them out and laminate them or put them in a plastic holder."
         },
         {
           "q": "How much does it cost?",

@@ -5,7 +5,7 @@
 // shakes once (each try remounts it), and on success a tick draws itself (globals.css .pl-*).
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { requestDemoAction, type DemoRequestState } from "@/server/product/product-actions";
 
 const BOX = "mt-1.5 block w-full min-h-11 rounded-xl border border-[#CFDDD5] bg-white px-3.5 py-2 text-base text-[#1B2420] focus-visible:outline-2 focus-visible:outline-[#0E3B2B] aria-[invalid=true]:border-red-600";
@@ -52,9 +52,14 @@ export function DemoRequestForm() {
       {state.error && state.error !== "fields" && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{t(`errors.${state.error}`)}</p>}
       {state.error === "fields" && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{t("errors.fields")}</p>}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0E3B2B] px-7 text-lg font-semibold text-white hover:bg-[#145C42] disabled:opacity-70">
-          {pending && <Loader2 className="size-5 animate-spin" aria-hidden />}
+        {/* a paper plane after the words, which lifts a little toward the corner on hover */}
+        <button type="submit" disabled={pending} className="group inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[#0E3B2B] px-7 text-lg font-semibold text-white hover:bg-[#145C42] disabled:opacity-70">
           {pending ? t("sending") : t("send")}
+          {pending ? (
+            <Loader2 className="size-5 animate-spin" aria-hidden />
+          ) : (
+            <Send className="size-5 transition-transform duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" aria-hidden />
+          )}
         </button>
       </div>
     </form>

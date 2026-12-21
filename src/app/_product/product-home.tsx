@@ -2,9 +2,13 @@
 //   header     logo, menu (on phones a ☰ drop-down at the left of the second line), phone, language, "free demo"
 //   hero       what it is, try / WhatsApp, the dashboard and the guardian's phone, playing a school
 //              morning once: attendance counts up, the guardian's SMS, a fee paid (hero-live.tsx)
-//   at a glance, the old pains and their answers, the features in six groups, Bangladeshi rules,
-//   each role's gains (tabs), the demo school's logins, the school website, the price calculator,
+//   at a glance, the old pains and their answers, three big chores gone (big-three.tsx: fees in cash
+//   or online, online admission, promotion), admission step by step (admission-path.tsx), a school
+//   day (school-day.tsx), paperwork to print (paper-work.tsx), from anywhere (find-anywhere.tsx),
+//   the features in six groups, Bangladeshi rules, each role's gains (tabs), the demo school's
+//   logins, the school website, the price calculator,
 //   four steps, questions, the demo request form, and the footer (with the super admin's login)
+// On wide screens, dots at the right show where on the page one is and jump to each part.
 // Price and contact come from the super admin's settings (/super/settings), the demo links from
 // the demo school (isDemo). Pictures: public/product and the manual's screenshots.
 import { connection } from "next/server";
@@ -14,10 +18,16 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { demoSchoolUrl, getProductSite } from "@/server/product/product-site";
 import { whatsappNumber } from "@/server/product/product-site-schema";
 import { DemoRequestForm } from "./demo-request-form";
+import { FindAnywhere } from "./find-anywhere";
+import { AdmissionPath } from "./admission-path";
+import { BigThree } from "./big-three";
 import { AttendanceCount } from "./hero-live";
 import { MobileMenu } from "./mobile-menu";
+import { PaperWork } from "./paper-work";
 import { PriceCalculator } from "./price-calculator";
 import { RoleTabs } from "./role-tabs";
+import { SchoolDay } from "./school-day";
+import { SectionDots } from "./section-dots";
 
 const G = "#0E3B2B";
 const H2 = "text-3xl font-bold leading-tight text-[#0E3B2B] sm:text-4xl";
@@ -53,11 +63,26 @@ function Lotus({ className }: { className: string }) {
   );
 }
 
+// the dots at the right (section-dots.tsx): the top bar, six groups of the sections below and the
+// footer, each marked with its group's data-dot; a dot takes you to its group's first section
+const DOTS = [
+  { key: "topbar", href: "#topbar" },
+  { key: "start", href: "#top" },
+  { key: "features", href: "#why" },
+  { key: "demo", href: "#demo" },
+  { key: "website", href: "#website" },
+  { key: "pricing", href: "#pricing" },
+  { key: "contact", href: "#faq" },
+  { key: "footer", href: "#footer" },
+] as const;
+
 type Pain = { before: string; title: string; text: string };
 type Group = { title: string; items: string[] };
 type RoleText = { name: string; points: string[] };
 type DemoRole = { role: string; name: string; sees: string; login: string };
 type Step = { title: string; text: string };
+type AdmitProps = Parameters<typeof AdmissionPath>[0];
+type PaperItem = Parameters<typeof PaperWork>[0]["items"][number];
 type Faq = { q: string; a: string };
 
 // what each role sees (in the order of productSite.roles.items)
@@ -93,7 +118,7 @@ export async function ProductHome() {
 
   return (
     <div className="bg-white text-[#1B2420]">
-      <header className="relative z-30 border-b border-[#E3ECE7] bg-white">
+      <header id="topbar" data-dot="topbar" className="relative z-30 border-b border-[#E3ECE7] bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:gap-x-6 sm:px-6">
           {/* on a phone: the logo on its own line, then ☰ at the left and the buttons at the right */}
           <a href="#top" className="flex basis-full items-center gap-2.5 no-underline sm:basis-auto">
@@ -116,9 +141,11 @@ export async function ProductHome() {
         </div>
       </header>
 
+      <SectionDots label={t("dots.label")} dots={DOTS.map((d) => ({ ...d, text: t(`dots.${d.key}`) }))} />
+
       <main id="top">
         {/* hero */}
-        <section className="relative overflow-hidden bg-[#EEF5F0]">
+        <section data-dot="start" className="relative overflow-hidden bg-[#EEF5F0]">
           <Lotus className="pointer-events-none absolute -right-44 -top-40 size-[560px] text-[#0E3B2B] opacity-[0.07]" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1fr_1.05fr]">
             <div>
@@ -179,7 +206,7 @@ export async function ProductHome() {
         </section>
 
         {/* at a glance */}
-        <section aria-label={t("stats.label")} className="relative mx-auto -mt-9 max-w-6xl px-4 sm:px-6">
+        <section data-dot="start" aria-label={t("stats.label")} className="relative mx-auto -mt-9 max-w-6xl px-4 sm:px-6">
           {/* four boxes of their own on phones and tablets, one strip with dividers from lg up */}
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E3ECE7] lg:bg-white lg:shadow-[0_16px_40px_-24px_rgba(14,59,43,0.35)]">
             {[
@@ -198,7 +225,7 @@ export async function ProductHome() {
         </section>
 
         {/* pains → answers */}
-        <section className="mx-auto max-w-6xl px-4 pb-6 pt-20 sm:px-6">
+        <section id="why" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-6 pt-20 sm:px-6">
           <h2 className={H2}>{t("pains.title")}</h2>
           <p className={LEAD}>{t("pains.text")}</p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,8 +239,38 @@ export async function ProductHome() {
           </ul>
         </section>
 
+        {/* fees in cash or online, online admission, year-end promotion */}
+        <BigThree />
+
+        {/* online admission step by step: Class 6 by lottery, Class 9 by an admission test */}
+        <section id="admission" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pt-20 sm:px-6">
+          <h2 className={H2}>{t("admit.title")}</h2>
+          <p className={LEAD}>{t("admit.text")}</p>
+          <AdmissionPath
+            label={t("admit.label")}
+            tabs={t.raw("admit.tabs") as AdmitProps["tabs"]}
+            steps={t.raw("admit.steps") as AdmitProps["steps"]}
+            rules={t.raw("admit.rules") as AdmitProps["rules"]}
+            ui={t.raw("admit.ui") as AdmitProps["ui"]}
+            digits={[1, 2, 3, 4, 5, 6].map((n) => format.number(n))}
+          />
+        </section>
+
+        {/* the everyday features as one school day: machine, routine, plans, homework, library, leave, marks */}
+        <SchoolDay />
+
+        {/* cards, certificates and reports to print */}
+        <section id="paper" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-20 pt-4 sm:px-6">
+          <h2 className={H2}>{t("paper.title")}</h2>
+          <p className={LEAD}>{t("paper.text")}</p>
+          <PaperWork items={t.raw("paper.items") as PaperItem[]} label={t("paper.label")} />
+        </section>
+
+        {/* from anywhere, day or night: the search */}
+        <FindAnywhere />
+
         {/* features */}
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16 sm:px-6">
+        <section id="features" data-dot="features" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16 sm:px-6">
           <h2 className={H2}>{t("features.title")}</h2>
           <p className={LEAD}>{t("features.text")}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -229,7 +286,7 @@ export async function ProductHome() {
         </section>
 
         {/* made for Bangladesh */}
-        <section className="bg-[#0E3B2B] text-white">
+        <section data-dot="features" className="bg-[#0E3B2B] text-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 className="text-3xl font-bold leading-tight sm:text-4xl">{t("rules.title")}</h2>
             <p className="mt-3 max-w-3xl text-lg text-[#CFE3D7]">{t("rules.text")}</p>
@@ -240,13 +297,13 @@ export async function ProductHome() {
         </section>
 
         {/* roles */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <section data-dot="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <h2 className={H2}>{t("roles.title")}</h2>
           <RoleTabs roles={roles} label={t("roles.label")} />
         </section>
 
         {/* demo school */}
-        <section id="demo" className="scroll-mt-4 bg-[#EEF5F0]">
+        <section id="demo" data-dot="demo" className="scroll-mt-4 bg-[#EEF5F0]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 className={H2}>{t("demo.title")}</h2>
             <p className={LEAD}>{t("demo.text")}</p>
@@ -271,7 +328,7 @@ export async function ProductHome() {
         </section>
 
         {/* the school website */}
-        <section id="website" className="mx-auto grid max-w-6xl scroll-mt-4 items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <section id="website" data-dot="website" className="mx-auto grid max-w-6xl scroll-mt-4 items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
             <h2 className={H2}>{t("website.title")}</h2>
             <p className={LEAD}>{t("website.text")}</p>
@@ -290,7 +347,7 @@ export async function ProductHome() {
         </section>
 
         {/* price */}
-        <section id="pricing" className="scroll-mt-4 bg-[#F6FAF8]">
+        <section id="pricing" data-dot="pricing" className="scroll-mt-4 bg-[#F6FAF8]">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
             <h2 className={H2}>{t("pricing.title")}</h2>
             <p className={LEAD}>{t("pricing.text", { price })}</p>
@@ -299,7 +356,7 @@ export async function ProductHome() {
         </section>
 
         {/* four steps (they do happen in this order) */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <section data-dot="pricing" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <h2 className={H2}>{t("steps.title")}</h2>
           <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((s, i) => (
@@ -313,7 +370,7 @@ export async function ProductHome() {
         </section>
 
         {/* questions */}
-        <section id="faq" className="mx-auto max-w-3xl scroll-mt-4 px-4 pb-20 sm:px-6">
+        <section id="faq" data-dot="contact" className="mx-auto max-w-3xl scroll-mt-4 px-4 pb-20 sm:px-6">
           <h2 className={H2}>{t("faq.title")}</h2>
           <div className="mt-6 space-y-2.5">
             {faq.map((f) => (
@@ -331,7 +388,7 @@ export async function ProductHome() {
         </section>
 
         {/* demo request */}
-        <section id="request" className="scroll-mt-4 bg-[#EEF5F0]">
+        <section id="request" data-dot="contact" className="scroll-mt-4 bg-[#EEF5F0]">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <h2 className={H2}>{t("request.title")}</h2>
@@ -342,7 +399,7 @@ export async function ProductHome() {
         </section>
       </main>
 
-      <footer className="bg-[#0E3B2B] text-white">
+      <footer id="footer" data-dot="footer" className="bg-[#0E3B2B] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 pb-10 pt-14 sm:px-6">
           <div className="max-w-xl">
             <p className="text-3xl font-bold leading-tight">{t("cta.title")}</p>
