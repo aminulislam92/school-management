@@ -2296,7 +2296,41 @@ model PlatformSetting {
   smtpFromName     String?   @db.VarChar(60)
   smtpTestedAt     DateTime? // the last test email
   smtpTestOk       Boolean?
+  // The product website on the main domain (edu.diverceit.com): the price a school pays per
+  // student a month (whole taka), months free with a yearly plan, and how a visitor reaches us.
+  pricePerStudent  Int       @default(5)
+  yearFreeMonths   Int       @default(0)
+  salesPhone       String?   @default("01740855599") @db.VarChar(20)
+  salesEmail       String?   @default("info@diverceit.net") @db.VarChar(120)
   updatedAt        DateTime  @updatedAt
+}
+
+enum DemoRequestStatus {
+  NEW
+  CONTACTED
+  DEMO_DONE
+  WON
+  LOST
+}
+
+// "Free demo" asked on the product website: a school that may buy (a lead). Belongs to no school;
+// the super admin follows it up on /super/leads. The visitor's address only to limit floods.
+model DemoRequest {
+  id        Int               @id @default(autoincrement())
+  name      String            @db.VarChar(100)
+  school    String            @db.VarChar(150)
+  district  String?           @db.VarChar(60)
+  students  Int?
+  phone     String            @db.VarChar(20)
+  message   String?           @db.VarChar(500)
+  status    DemoRequestStatus @default(NEW)
+  note      String?           @db.VarChar(500) // the super admin's own note
+  ip        String?           @db.VarChar(45)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@index([ip, createdAt])
 }
 
 model SmsTemplate {

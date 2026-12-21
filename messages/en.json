@@ -112,6 +112,7 @@
       "subscriptions": "Subscriptions",
       "guardians": "Guardians",
       "superStorage": "File storage",
+      "superLeads": "Demo requests",
       "superSms": "SMS",
       "reports": "Reports",
       "admission": "Online admission",
@@ -10767,6 +10768,380 @@
       "close": "Stop showing",
       "count": "{n, number} / {total, number}",
       "missing": "This part isn't on the page yet. Do the step before, then press “Next”."
+    }
+  },
+  "productSite": {
+    "metaTitle": "ShikkhaDesk: school management software, in Bangla",
+    "metaDescription": "Admission, attendance, fees, exams and results, SMS to guardians and the school's own website, in one software. ৳{price} per student a month. Free demo, no sign-up.",
+    "brand": "ShikkhaDesk",
+    "menu": {
+      "label": "Main menu",
+      "features": "Features",
+      "demo": "Demo",
+      "pricing": "Pricing",
+      "website": "School website",
+      "faq": "Questions",
+      "freeDemo": "Free demo"
+    },
+    "hero": {
+      "badge": "৳{price} per student a month",
+      "badgeText": "Made for Bangladeshi schools",
+      "title": "From admission to results, the whole school in one place",
+      "text": "Attendance, fees, results, SMS to guardians, and the school's own website. Works on a computer and on a phone, no app to install.",
+      "try": "Try it yourself",
+      "whatsapp": "WhatsApp us",
+      "ticks": [
+        "Demo without sign-up",
+        "Fully in Bangla",
+        "Works on a phone"
+      ],
+      "dashAlt": "ShikkhaDesk admin dashboard",
+      "phoneAlt": "The guardian portal on a phone",
+      "smsTitle": "Absent → SMS",
+      "smsText": "The guardian knows at once",
+      "gpaText": "Enter marks, get results"
+    },
+    "stats": {
+      "label": "At a glance",
+      "modules": "modules",
+      "perStudent": "per student a month",
+      "languages": "both languages",
+      "website": "the school's own website",
+      "free": "Free"
+    },
+    "pains": {
+      "title": "No more registers and receipt books",
+      "text": "The office work that takes the most time every day takes a few clicks in ShikkhaDesk.",
+      "before": "Before",
+      "items": [
+        {
+          "before": "Attendance register",
+          "title": "Attendance on a phone",
+          "text": "Teachers take attendance in a few taps; guardians of absent students get an SMS at once."
+        },
+        {
+          "before": "Handwritten receipts",
+          "title": "Receipts in one click",
+          "text": "Receipts print with a barcode, and every student's dues are worked out for you."
+        },
+        {
+          "before": "Late nights over results",
+          "title": "Results made for you",
+          "text": "Enter marks and get GPA, merit list and marksheets, 1st and 2nd paper on their own rows."
+        },
+        {
+          "before": "Notices that never arrive",
+          "title": "Everyone at once",
+          "text": "SMS to the whole school, one class or only those with dues, and the notice on the website too."
+        }
+      ]
+    },
+    "features": {
+      "title": "Everything a school needs",
+      "text": "All the information in one place, each part linked to the next. Admit a student and fees, attendance and results follow.",
+      "groups": [
+        {
+          "title": "Admission and students",
+          "items": [
+            "Online applications, forms with a barcode",
+            "All students at once from Excel / CSV",
+            "ID cards with a QR code",
+            "Promotion, TC and certificates"
+          ]
+        },
+        {
+          "title": "Attendance and leave",
+          "items": [
+            "Attendance on a phone, SMS to guardians",
+            "ZKTeco fingerprint machines",
+            "Teacher and staff attendance",
+            "Leave requests and approval"
+          ]
+        },
+        {
+          "title": "Fees and accounts",
+          "items": [
+            "Fees by head, discounts, fines",
+            "Receipts with a barcode, found by scanning",
+            "bKash, card and Sonali gateway",
+            "Income, donations, expenses and budget"
+          ]
+        },
+        {
+          "title": "Exams and results",
+          "items": [
+            "Exam routine, admit cards, seat plans",
+            "CQ, MCQ, practical and pass marks per part",
+            "GPA on the 5.00 scale, merit list",
+            "Marksheets with 1st and 2nd paper apart"
+          ]
+        },
+        {
+          "title": "Communication",
+          "items": [
+            "Notices and notifications",
+            "SMS in the school's name",
+            "Guardian and student portal",
+            "The school's own website"
+          ]
+        },
+        {
+          "title": "More",
+          "items": [
+            "Lesson plans and homework",
+            "Library",
+            "School bus and routes",
+            "Teacher and staff records (PDS), files"
+          ]
+        }
+      ]
+    },
+    "rules": {
+      "title": "Built for Bangladeshi school rules",
+      "text": "What foreign software lacks and our boards and ministry require, it is all here.",
+      "items": [
+        "GPA on the 5.00 scale",
+        "CQ · MCQ · practical",
+        "Pass marks per part",
+        "Grade from 1st + 2nd paper",
+        "4th subject",
+        "Science · Humanities · Business",
+        "Bangla and English version",
+        "Morning and day shift",
+        "Board registration",
+        "bKash and Sonali Bank"
+      ]
+    },
+    "roles": {
+      "title": "Easier work for everyone",
+      "label": "Who gets what",
+      "items": [
+        {
+          "name": "Head teacher",
+          "points": [
+            "Today's attendance, collection and dues as soon as you log in",
+            "Results are published only with your approval",
+            "A full record of who changed what and when"
+          ]
+        },
+        {
+          "name": "Accountant",
+          "points": [
+            "Receipts with a barcode in one click",
+            "The day's collection and the dues list ready",
+            "Income, donations, expenses and budget"
+          ]
+        },
+        {
+          "name": "Teacher",
+          "points": [
+            "Attendance in a few taps on a phone",
+            "Enter CQ, MCQ and practical marks, get GPA",
+            "Lesson plans and homework"
+          ]
+        },
+        {
+          "name": "Guardian",
+          "points": [
+            "Log in with a mobile number and an OTP",
+            "The child's attendance, results, dues and homework",
+            "An SMS at once when the child is absent"
+          ]
+        },
+        {
+          "name": "Managing committee",
+          "points": [
+            "Clear accounts of income, expenses and donations",
+            "Reports ready for the audit",
+            "The committee and messages on the school website"
+          ]
+        }
+      ]
+    },
+    "demo": {
+      "title": "Try it yourself before you buy",
+      "text": "A demo school is set up with students, teachers, fees and results. Enter in any role with one click. No sign-up needed.",
+      "login": "Login",
+      "password": "Password",
+      "enter": "Enter as this role",
+      "reset": "Change anything you like in the demo. Every night it goes back as it was.",
+      "soon": "The demo school is being set up. Ask for a demo with the form below and we will show you.",
+      "items": [
+        {
+          "role": "ADMIN",
+          "name": "Head teacher (admin)",
+          "sees": "The whole school: students, teachers, results, website, all reports",
+          "login": "admin"
+        },
+        {
+          "role": "ACCOUNTANT",
+          "name": "Accountant",
+          "sees": "Fee collection, receipts, dues and discounts, income and expense reports",
+          "login": "accountant"
+        },
+        {
+          "role": "TEACHER",
+          "name": "Teacher",
+          "sees": "Class attendance, entering marks, routine and leave",
+          "login": "teacher"
+        },
+        {
+          "role": "GUARDIAN",
+          "name": "Guardian",
+          "sees": "The child's attendance, results, dues and paying online",
+          "login": "guardian"
+        }
+      ]
+    },
+    "website": {
+      "title": "With the school's own website",
+      "text": "No separate website to build and no extra cost. What you add in the admin panel shows on the website at once.",
+      "items": [
+        "Notice board and headlines",
+        "Messages from the head teacher and chairman",
+        "Teachers and the managing committee",
+        "Photo and video gallery, facilities",
+        "Online admission applications",
+        "Found on Google, your own domain if you like"
+      ],
+      "see": "See the demo school's website",
+      "alt": "The demo school's home page"
+    },
+    "pricing": {
+      "title": "Pay for the students you have",
+      "text": "৳{price} per student a month. Every feature, the website and updates included. No hidden costs.",
+      "howMany": "How many students does your school have?",
+      "students": "{n} students",
+      "monthly": "Monthly plan",
+      "perMonth": "/ month",
+      "monthlyNote": "Paid every month",
+      "yearly": "Yearly plan",
+      "perYear": "/ year",
+      "yearlyNote": "Paid once a year, less hassle",
+      "free": "{n} months free",
+      "sms": "SMS extra: pay for what you send."
+    },
+    "steps": {
+      "title": "Your school online in four steps",
+      "items": [
+        {
+          "title": "Contact",
+          "text": "Call or WhatsApp us and tell us what your school needs."
+        },
+        {
+          "title": "Setup",
+          "text": "The school's name, logo, classes and subjects are set up; students come in at once from Excel."
+        },
+        {
+          "title": "Training",
+          "text": "Teachers and office staff are shown hands-on, with a guide in Bangla."
+        },
+        {
+          "title": "Go live",
+          "text": "Website and software live on your own domain, with help by phone when you need it."
+        }
+      ]
+    },
+    "faq": {
+      "title": "Common questions",
+      "items": [
+        {
+          "q": "Does it work without a computer?",
+          "a": "Yes. Everything works in a smartphone's browser; no app to install."
+        },
+        {
+          "q": "How will our existing student records come in?",
+          "a": "Fill the Excel or CSV template and everyone is added at once. Every wrong cell is shown before anything is saved."
+        },
+        {
+          "q": "Can teachers practise first?",
+          "a": "Yes. They can try anything in the demo school, and a step-by-step guide in Bangla is built in."
+        },
+        {
+          "q": "Is our data safe?",
+          "a": "Each school's data is kept apart. Every change is recorded with who and when, and people see only what their work needs."
+        },
+        {
+          "q": "How much does it cost?",
+          "a": "৳{price} per student a month, paid monthly or yearly as suits you. See your school's cost in the calculator above."
+        }
+      ]
+    },
+    "request": {
+      "title": "Want a free demo?",
+      "text": "Leave your name and mobile number. We will call and show you, at your school or online.",
+      "name": "Your name",
+      "school": "School name",
+      "district": "District",
+      "students": "Students (about)",
+      "phone": "Mobile number",
+      "message": "Anything else (optional)",
+      "send": "Request a demo",
+      "sending": "Sending…",
+      "done": "Thank you! We will call you soon.",
+      "errors": {
+        "required": "Please fill this in",
+        "long": "Too long",
+        "invalid": "Please check this",
+        "phone": "Enter a valid mobile number (01…)",
+        "tooMany": "Sent too many times. Try again a little later, or call us.",
+        "busy": "Could not send now. Try again a little later, or call us.",
+        "fields": "Please fix the boxes marked in red."
+      }
+    },
+    "cta": {
+      "title": "Want it for your school?",
+      "text": "One call is enough. We will hear what your school needs and arrange setup and training."
+    },
+    "footer": {
+      "place": "Jamalpur, Bangladesh",
+      "superLogin": "Super admin login"
+    },
+    "alert": {
+      "sms": "New demo request: {school}, {name}, {phone}, students {students}. /super/leads"
+    }
+  },
+  "superLeads": {
+    "title": "Demo requests (leads)",
+    "hint": "People who asked for a free demo on the product website. After calling, change the status and keep a note.",
+    "all": "All",
+    "none": "No requests yet.",
+    "when": "When",
+    "who": "Who",
+    "school": "School",
+    "students": "Students",
+    "status": "Status",
+    "note": "Note",
+    "save": "Save",
+    "saved": "Saved",
+    "call": "Call",
+    "statuses": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "DEMO_DONE": "Demo shown",
+      "WON": "Signed",
+      "LOST": "Lost"
+    },
+    "errors": {
+      "notFound": "Request not found.",
+      "note": "Keep the note within 500 characters, without < >."
+    }
+  },
+  "superSettingsProduct": {
+    "title": "Product website: price and contact",
+    "hint": "What the main domain's website (home page) shows: the price calculator and the phone, WhatsApp and email. Changes show on the site within a minute.",
+    "pricePerStudent": "Per student a month (taka)",
+    "yearFreeMonths": "Months free on the yearly plan",
+    "yearFreeMonthsHint": "0 means no discount; 2 means a year costs 10 months.",
+    "salesPhone": "Phone and WhatsApp number",
+    "salesEmail": "Email",
+    "save": "Save",
+    "saved": "Saved",
+    "errors": {
+      "pricePerStudent": "Between 1 and 100 taka.",
+      "yearFreeMonths": "Between 0 and 6 months.",
+      "salesPhone": "Enter a valid mobile number.",
+      "salesEmail": "Enter a valid email."
     }
   }
 }
