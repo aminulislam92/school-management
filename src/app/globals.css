@@ -357,3 +357,47 @@ input[type="password"]::-ms-clear {
     max-width: 82.5rem;
   }
 }
+
+/* The product website (src/app/_product). One moment as the page opens — the hero plays a school
+   morning: today's attendance counts up on the dashboard (hero-live.tsx), the guardian's SMS comes,
+   then a fee paid shows on the phone — and otherwise things move only when the visitor does
+   something: the price rolls to the new figure, a role's panel fades in, a question opens, the
+   demo request's tick draws itself, a wrong box shakes. Only transform and opacity move (smooth on
+   cheap phones). Visitors who asked for less motion see everything in its final place, still. */
+@keyframes pl-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pl-drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pl-swap {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pl-shake {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+@keyframes pl-draw {
+  from { stroke-dashoffset: var(--pl-len); }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl-count { animation: pl-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
+  .pl-sms { animation: pl-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) 1.5s both; }
+  .pl-fee { animation: pl-drop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 2.4s both; }
+  .pl-menu { animation: pl-drop 0.2s ease-out both; }
+  .pl-swap { animation: pl-swap 0.28s ease-out both; }
+  .pl-shake[aria-invalid="true"] { animation: pl-shake 0.36s ease-in-out; }
+  .pl-draw { stroke-dasharray: var(--pl-len); animation: pl-draw 0.5s ease-out 0.1s both; }
+  .pl-draw-late { stroke-dasharray: var(--pl-len); animation: pl-draw 0.35s ease-out 0.5s both; }
+  .pl-after { animation: pl-swap 0.35s ease-out 0.6s both; }
+  .pl-tabs-pill { transition: left 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .pl-chevron { transition: transform 0.25s ease; }
+  /* a question's answer slides in as it opens (in every browser; animating the height itself
+     needs a newer selector the CSS build drops) */
+  .pl-faq[open] > p { animation: pl-swap 0.28s ease-out both; }
+}
