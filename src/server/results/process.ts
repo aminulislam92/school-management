@@ -238,8 +238,8 @@ export async function processResults(sdb: SchoolDb, schoolId: number, t: Process
     const names = new Map(groups.map((g) => [String(g.key), g]));
     return { s, r, names, perExam, papersOf };
   });
-  // the merit list is the regulars' (an irregular sits some subjects only)
-  const places = meritPlaces(rows.filter(({ s }) => s.status !== "IRREGULAR").map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId })));
+  // the merit list is the regulars' (an irregular sits some subjects only); the failed follow the passed
+  const places = meritPlaces(rows.filter(({ s }) => s.status !== "IRREGULAR").map(({ s, r }) => ({ id: s.id, gpa: r.gpa, total: r.totalMarks, roll: s.roll, sectionId: s.sectionId, passed: r.passed, failed: r.failedCount })));
   const highest = highestMarks(rows.map(({ s, r }) => ({ irregular: s.status === "IRREGULAR", subjects: r.subjects })));
 
   const batchId = await sdb.$transaction(async (tx) => {

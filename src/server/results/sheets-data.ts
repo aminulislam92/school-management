@@ -5,7 +5,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { fileDataUri } from "@/server/storage/data-uri";
 import { isVisible } from "./publish-time";
 import { batchDetail, type Reviewer } from "./review";
-import { failedList, meritList, tabulation, type SheetKind, SHEET_KINDS } from "./sheets";
+import { failedList, meritAllList, meritList, tabulation, type SheetKind, SHEET_KINDS } from "./sheets";
 
 export const sheetKindOf = (v: string | null | undefined): SheetKind => (SHEET_KINDS as readonly string[]).includes(v ?? "") ? (v as SheetKind) : "tabulation";
 
@@ -26,6 +26,7 @@ export async function sheetData(sdb: SchoolDb, user: Reviewer, batchId: number, 
     tabulation: tabulation(d.results),
     merit: meritList(d.results),
     failed: failedList(d.results),
+    meritAll: meritAllList(d.results),
   };
 }
 export type SheetData = NonNullable<Awaited<ReturnType<typeof sheetData>>>;

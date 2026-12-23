@@ -1,4 +1,4 @@
-// Result lists as Excel (US-7.6, T4.11): /api/export/result-sheet?batch=24&list=tabulation|merit|failed&section=12
+// Result lists as Excel (US-7.6, T4.11): /api/export/result-sheet?batch=24&list=tabulation|merit|meritAll|failed&section=12
 // Same rows as the page and the PDF (server/results/sheets.ts). In the tabulation every
 // subject gets two columns (marks, grade) so the file can be sorted and filtered.
 import "server-only";
@@ -45,18 +45,20 @@ export async function resultSheetWorkbook(sdb: SchoolDb, school: School, user: U
       ...r.cells.flatMap((c): XlsxCell[] => (c === null ? [null, null] : [c.absent ? t("absent") : c.missing ? t("missing") : c.obtained, c.letter + (c.fourth ? ` (${t("fourth")})` : "")])),
       r.total, gpa(r), r.letter, outcome(r.passed), r.merit,
     ]);
-  } else if (kind === "merit") {
+  } else if (kind === "merit" || kind === "meritAll") {
+    const all = kind === "meritAll";
     columns = [
       { header: t("merit"), width: 7, kind: "number" }, { header: t("sectionMerit"), width: 8, kind: "number" }, { header: t("studentId"), width: 11, kind: "text" }, { header: t("student"), width: 24 },
       { header: t("section"), width: 7 }, { header: t("roll"), width: 6, kind: "number" }, { header: t("total"), width: 8, kind: "number" }, { header: t("gpa"), width: 6, kind: "number" }, { header: t("grade"), width: 6 },
+      ...(all ? ([{ header: t("result"), width: 10 }, { header: t("failedCount"), width: 9, kind: "number" }] as XlsxColumn[]) : []),
     ];
-    rows = data.merit.map((r) => [r.merit, r.sectionMerit, r.studentCode, name(r), r.section, r.roll, r.total, r.gpa, r.letter]);
+    rows = data[kind].map((r) => [r.merit, r.sectionMerit, r.studentCode, name(r), r.section, r.roll, r.total, gpa(r), r.letter, ...(all ? [outcome(r.passed), r.passed ? null : r.failedCount] : [])]);
   } else {
     columns = [
-      { header: t("section"), width: 7 }, { header: t("roll"), width: 6, kind: "number" }, { header: t("studentId"), width: 11, kind: "text" }, { header: t("student"), width: 24 },
+      { header: t("merit"), width: 7, kind: "number" }, { header: t("sectionMerit"), width: 8, kind: "number" }, { header: t("section"), width: 7 }, { header: t("roll"), width: 6, kind: "number" }, { header: t("studentId"), width: 11, kind: "text" }, { header: t("student"), width: 24 },
       { header: t("total"), width: 8, kind: "number" }, { header: t("failedCount"), width: 9, kind: "number" }, { header: t("failedIn"), width: 50 },
     ];
-    rows = data.failed.map((r) => [r.section, r.roll, r.studentCode, name(r), r.total, r.failedCount, r.subjects.map((s) => `${name(s)} (${s.code})${s.absent ? ` — ${t("absent")}` : s.missing ? ` — ${t("missing")}` : ""}`).join(", ")]);
+    rows = data.failed.map((r) => [r.merit, r.sectionMerit, r.section, r.roll, r.studentCode, name(r), r.total, r.failedCount, r.subjects.map((s) => `${name(s)} (${s.code})${s.absent ? ` — ${t("absent")}` : s.missing ? ` — ${t("missing")}` : ""}`).join(", ")]);
   }
   const table: XlsxInput = { sheetName: t(`titles.${kind}`), title, subtitle: [line, t("count", { n: rows.length }), made], columns, rows };
   const file = `${school.code}-${kind}-${b.session.name}-${b.class.nameEn}${data.section ? `-${data.section}` : ""}`.replace(/[^\w.-]+/g, "-");

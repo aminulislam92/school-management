@@ -2,7 +2,9 @@
 //   tabulation  one row per student (by section, roll), one column per subject: marks + grade,
 //               then total, GPA, grade, result, merit
 //   merit       passed students by merit (GPA → total → roll, as processing placed them)
-//   failed      students who failed, by section and roll, with the subjects they failed in
+//   failed      students who failed, by merit (fewer failed subjects → total → roll; their places
+//               follow the passed), with the subjects they failed in
+//   meritAll    everyone by merit: the passed, then the failed
 //   (a subject the school doesn't count, T4.21: marked in the header, never in the failed list)
 // No database here (only BatchDetail's shape), so the page, the PDF and the Excel file all
 // show the same rows, and the rules have unit tests.
@@ -51,12 +53,20 @@ export function meritList(results: readonly Result[]) {
     .map(row);
 }
 
+/** By merit place; no place (an irregular candidate) last, by roll. */
+const byMerit = (a: Result, b: Result) => (a.meritPosition ?? Infinity) - (b.meritPosition ?? Infinity) || byRoll(a, b);
+
 export function failedList(results: readonly Result[]) {
   return results
     .filter((r) => !r.isPassed)
-    .sort(byRoll)
+    .sort(byMerit)
     .map((r) => ({ ...row(r), subjects: r.details.subjects.filter((s) => s.failed && s.kind !== "EXTRA").map((s) => ({ code: s.code, nameBn: s.nameBn, nameEn: s.nameEn, absent: s.absent, missing: s.missing })) }));
 }
 
-export type SheetKind = "tabulation" | "merit" | "failed";
-export const SHEET_KINDS: readonly SheetKind[] = ["tabulation", "merit", "failed"];
+/** Everyone, passed and failed, in one merit order (the failed after the passed). */
+export function meritAllList(results: readonly Result[]) {
+  return [...results].sort(byMerit).map(row);
+}
+
+export type SheetKind = "tabulation" | "merit" | "failed" | "meritAll";
+export const SHEET_KINDS: readonly SheetKind[] = ["tabulation", "merit", "meritAll", "failed"];

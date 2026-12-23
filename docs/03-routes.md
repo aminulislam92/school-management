@@ -279,7 +279,7 @@ Actions: `saveFeeType`, `saveFeeStructure`, `saveDiscount`, `toggleDiscount`, `g
 | `/admin/results` | A, CT | রেজাল্ট ব্যাচ তালিকা | 7.5 |
 | `/admin/results/[batchId]` | A, CT | প্রসেস করা রেজাল্ট রিভিউ, প্রকাশ; প্রকাশের আগে প্রত্যেকের জন্য শিক্ষকের মন্তব্য (CT শুধু নিজের সেকশন) | 7.5, 7.3 |
 | `/admin/results/[batchId]/tabulation` | A, CT | ট্যাবুলেশন শিট | 7.6 |
-| `/admin/results/[batchId]/merit` | A, CT | মেধাতালিকা ও অকৃতকার্য তালিকা | 7.6 |
+| `/admin/results/[batchId]/merit` (`?list=meritAll\|failed`) | A, CT | মেধাতালিকা (উত্তীর্ণ), সবার মেধাতালিকা (উত্তীর্ণ তারপর অকৃতকার্য, একটানা মেধাক্রম), অকৃতকার্যদের মেধাতালিকা (মেধা ও শাখায় মেধা, ফেল বিষয়); অকৃতকার্যদের মেধাক্রম উত্তীর্ণদের পর থেকে: কম বিষয়ে ফেল → বেশি মোট নম্বর → রোল (রেজাল্ট প্রসেসে) | 7.6 |
 
 Actions: `saveExam`, `saveExamSubjects`, `saveMarks(examSubjectId, sectionId, rows)`, `importMarksFromExcel(file)`, `setMarksLocked(examId, locked)`, `setMarksDeadlineAction(examId)`, `grantExtensionAction(examId)`, `revokeExtensionAction(examId)`, `requestExtensionAction(examId, sectionId, examSubjectId)` (T), `decideRequestAction(examId, requestId)` (দুটোই পরে SMS: `marksRequestSms`, `marksDecisionSms` — `server/sms/auto.ts`), `saveResultConfig`, `processResults(sessionId, classId, kind, examId?)`, `publishResults(batchId)` → SMS কিউতে (নির্ধারিত সময় হলে সেই সময়ে; `rescheduleBatch` সময় সরায়, `unpublishBatch` বাতিল করে), `sendResultSms(batchId)` → যারা পায়নি শুধু তাদের, `saveScaleAction(id?)`, `deleteScaleAction`, `saveRemarkAction(batchId, enrollmentId)`
 
@@ -386,7 +386,7 @@ Actions: `switchChild(studentId)` — বাকি সব শুধু পড়
 | `/api/pdf/receipt/[paymentId]` | GET | ব্রাউজার | লগইন + মালিকানা | রিসিট PDF: default A4 দুই কপি (শিক্ষার্থী + অফিস), `?size=a5`, `?size=thermal`; A4/A5-এ যাচাইয়ের QR, রসিদ নম্বরের বারকোড, প্রিন্টের সময়ের বকেয়া, পরিশোধিত সিল |
 | `/api/pdf/marksheet/[resultId]` | GET | ব্রাউজার | লগইন + মালিকানা | মার্কশিট PDF |
 | `/api/pdf/marksheets/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | একটা রেজাল্ট ব্যাচের সবার মার্কশিট, `?section=` দিলে এক শাখা |
-| `/api/pdf/result-sheet/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | `?list=tabulation\|merit\|failed&section=`: ট্যাবুলেশন (A4 আড়াআড়ি), মেধাতালিকা, অকৃতকার্য তালিকা |
+| `/api/pdf/result-sheet/[batchId]` | GET | ব্রাউজার | লগইন + `result.review` (CT: নিজের শাখা) | `?list=tabulation\|merit\|meritAll\|failed&section=`: ট্যাবুলেশন (A4 আড়াআড়ি), মেধাতালিকা, সবার মেধাতালিকা, অকৃতকার্যদের মেধাতালিকা |
 | `/api/pdf/id-cards` | GET | ব্রাউজার | A, O | আইডি কার্ড PDF (CR80); `&layout=pvc`: PVC কার্ড প্রিন্টারের জন্য প্রতি পাতায় এক পিঠ, পাতা ঠিক ৫৪ × ৮৫.৬ মিমি (সামনে, পেছন, … — দুই পিঠে ছাপা), কাটার দাগ নেই |
 | `/api/pdf/class-routine` | GET | ব্রাউজার | `student.read` (সেকশন), নিজের রুটিন যেকোনো স্টাফ, অন্য শিক্ষকের `academic.manage`; প্ল্যানে routine | সাপ্তাহিক ক্লাস রুটিনের PDF (A4 আড়াআড়ি): `?section=` একটি সেকশন (দিন × পিরিয়ড, সময়, ফাঁকে "বিরতি", বিষয়-শিক্ষক-কক্ষ, শ্রেণিশিক্ষক), `?all=1` রুটিন আছে এমন সব সেকশন (প্রতিটি আলাদা পাতায়), `?mine=1` নিজের সপ্তাহ, `?staff=` একজন শিক্ষকের সপ্তাহ। ড্যাশবোর্ডের "ক্লাস রুটিন প্রিন্ট" কার্ড ও রুটিনের পাতা থেকে |
 | `/api/pdf/admit-cards/[examId]` | GET | ব্রাউজার | A, O | অ্যাডমিট কার্ড PDF (`?class=`/`?section=`/`?student=`, প্রতি A4-এ ২টি; T9.2 থেকে পরীক্ষার সাধারণ সময় একবার উপরে, বিষয়ের নিজের সময় তারিখের নিচে) |

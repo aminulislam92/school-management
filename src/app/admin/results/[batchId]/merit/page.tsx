@@ -17,5 +17,5 @@ export default function Page({ params, searchParams }: { params: Params; searchP
 
 async function Sheet({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const sp = await searchParams;
-  return <SheetPage batchId={Number((await params).batchId)} kind={one(sp.list) === "failed" ? "failed" : "merit"} sectionId={Number(one(sp.section)) || undefined} />;
+  return <SheetPage batchId={Number((await params).batchId)} kind={one(sp.list) === "failed" ? "failed" : one(sp.list) === "meritAll" ? "meritAll" : "merit"} sectionId={Number(one(sp.section)) || undefined} />;
 }

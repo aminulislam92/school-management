@@ -1,4 +1,4 @@
-// GET /api/pdf/result-sheet/24?list=tabulation|merit|failed&section=12 — a result list as PDF
+// GET /api/pdf/result-sheet/24?list=tabulation|merit|meritAll|failed&section=12 — a result list as PDF
 // (US-7.6). Same people as the review page: the admin, a class teacher for their own section.
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -45,7 +45,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ batc
         fixed2: (n) => format.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         printed: format.dateTime(now, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }),
         labels: {
-          titles: { tabulation: t("titles.tabulation"), merit: t("titles.merit"), failed: t("titles.failed") },
+          titles: { tabulation: t("titles.tabulation"), merit: t("titles.merit"), meritAll: t("titles.meritAll"), failed: t("titles.failed") },
           finalResult: t("finalResult"), session: t("session"), section: t("section"), allSections: t("allSections"), draft: t("draft"),
           sl: t("sl"), roll: t("roll"), student: t("student"), studentId: t("studentId"), total: t("total"), gpa: t("gpa"), grade: t("grade"), result: t("result"),
           merit: t("merit"), sectionMerit: t("sectionMerit"), passed: t("passed"), failed: t("failed"), failedIn: t("failedIn"), absent: t("absent"), missing: t("missing"), fourth: t("fourth"), notCounted: t("notCounted"),

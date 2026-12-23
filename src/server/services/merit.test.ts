@@ -4,11 +4,11 @@ import { highestMarks, meritPlaces } from "./merit";
 describe("merit list", () => {
   it("GPA, then total marks, then roll; places in the class and in the section", () => {
     const p = meritPlaces([
-      { id: 1, gpa: 4.5, total: 700, roll: 1, sectionId: 10 },
-      { id: 2, gpa: 5, total: 650, roll: 2, sectionId: 10 },
-      { id: 3, gpa: 4.5, total: 720, roll: 3, sectionId: 11 },
-      { id: 4, gpa: 4.5, total: 700, roll: 4, sectionId: 11 },
-      { id: 5, gpa: 0, total: 500, roll: 5, sectionId: 10 },
+      { id: 1, gpa: 4.5, total: 700, roll: 1, sectionId: 10, passed: true, failed: 0 },
+      { id: 2, gpa: 5, total: 650, roll: 2, sectionId: 10, passed: true, failed: 0 },
+      { id: 3, gpa: 4.5, total: 720, roll: 3, sectionId: 11, passed: true, failed: 0 },
+      { id: 4, gpa: 4.5, total: 700, roll: 4, sectionId: 11, passed: true, failed: 0 },
+      { id: 5, gpa: 0, total: 500, roll: 5, sectionId: 10, passed: false, failed: 1 },
     ]);
     expect([...p.entries()].sort((a, b) => a[0] - b[0])).toEqual([
       [1, { class: 3, section: 2 }],
@@ -20,7 +20,20 @@ describe("merit list", () => {
   });
 
   it("no GPA (comment-only): no place", () => {
-    expect(meritPlaces([{ id: 1, gpa: null, total: 0, roll: 1, sectionId: 1 }]).get(1)).toEqual({ class: null, section: null });
+    expect(meritPlaces([{ id: 1, gpa: null, total: 0, roll: 1, sectionId: 1, passed: true, failed: 0 }]).get(1)).toEqual({ class: null, section: null });
+  });
+
+  it("the failed follow the passed: fewer failed subjects first, then total marks, then roll", () => {
+    const p = meritPlaces([
+      { id: 1, gpa: 0, total: 600, roll: 1, sectionId: 10, passed: false, failed: 3 }, // most marks, but 3 subjects
+      { id: 2, gpa: 0, total: 380, roll: 2, sectionId: 10, passed: false, failed: 1 },
+      { id: 3, gpa: 1, total: 300, roll: 3, sectionId: 11, passed: true, failed: 0 }, // passed, however low
+      { id: 4, gpa: 0, total: 420, roll: 4, sectionId: 11, passed: false, failed: 1 },
+      { id: 5, gpa: 0, total: 420, roll: 5, sectionId: 10, passed: false, failed: 1 }, // same as 4: smaller roll first
+    ]);
+    const order = [...p.entries()].sort((a, b) => a[1].class! - b[1].class!).map(([id]) => id);
+    expect(order).toEqual([3, 4, 5, 2, 1]);
+    expect(p.get(2)).toEqual({ class: 4, section: 2 }); // in section 10: 5 then 2
   });
 });
 
