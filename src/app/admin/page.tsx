@@ -1,8 +1,8 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Bus, CalendarCheck, HardDrive, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
+import { Bus, CalendarCheck, GraduationCap, UserRound, HardDrive, CalendarClock, CreditCard, FileText, Hourglass, IdCard, LibraryBig, Megaphone, MessageSquare, NotebookPen, UserX, Users, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,8 @@ import { LOW_CREDITS } from "@/server/sms/usage";
 import type { PlanFeature } from "@/server/super/plan-schema";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { can, STAFF_ROLES } from "@/server/auth/permissions";
+import { staffHeadCount, studentHeadCount } from "@/server/students/head-count";
+import { percent } from "@/server/students/head-count-rules";
 import { RoutinePrintCard } from "./_components/routine-print-card";
 
 // School panel home (US-10.1), cards by what the user may see: the school's numbers and the
@@ -64,6 +66,11 @@ async function Welcome() {
           ))}
         </div>
       </div>
+      {can(user.roles, "student.write") && (
+        <Suspense fallback={<Skeleton className="h-28 w-full" />}>
+          <HeadCount staff={can(user.roles, "staff.manage")} />
+        </Suspense>
+      )}
       {user.roles.includes("ADMIN") && (
         <Suspense fallback={<Skeleton className="h-28 w-full" />}>
           <Overview attendance={on("attendance")} sms={on("sms")} />
@@ -450,6 +457,107 @@ function Tile({ icon, label, value, sub, href, tone, id }: { icon: React.ReactNo
   return href ? <Link href={href} className="rounded-lg border p-3 hover:bg-muted/50" data-tile={id}>{body}</Link> : <div className="rounded-lg border p-3" data-tile={id}>{body}</div>;
 }
 
+/**
+ * The school at a glance (office and admin): ছাত্র, ছাত্রী, শিক্ষক, কর্মচারী — each box opens the matching list —
+ * and below it, students by class (and group, for classes that have groups).
+ * Students: now studying (current session, active). Teachers / staff: active only; staff boxes for staff.manage.
+ */
+async function HeadCount({ staff }: { staff: boolean }) {
+  const t = await getTranslations("dashboard.headCount");
+  const format = await getFormatter();
+  const bn = (await getLocale()) === "bn";
+  const { sdb } = await getSchoolDb();
+  const [s, st] = await Promise.all([studentHeadCount(sdb), staff ? staffHeadCount(sdb) : null]);
+  const n = (x: number) => format.number(x);
+  const total = s.total;
+  const name = (x: { nameBn: string; nameEn: string } | undefined) => (x ? (bn ? x.nameBn : x.nameEn) : "—");
+  const list = (p: Record<string, string | number>) => {
+    const q = new URLSearchParams(Object.entries(p).map(([k, v]) => [k, String(v)])).toString();
+    return q ? `/admin/students?${q}` : "/admin/students";
+  };
+  const staffSub = (c: { male: number; female: number; blank: number }) =>
+    [c.male && t("men", { n: c.male }), c.female && t("women", { n: c.female }), c.blank && t("noGender", { n: c.blank })].filter(Boolean).join(" · ") || undefined;
+  const other = total.other > 0;
+  // one cell: the number, linked to exactly those students
+  const cell = (v: number, p: Record<string, string | number>, strong = false) => (
+    <td className={cn("px-2 py-1.5 text-right tabular-nums", strong && "font-semibold")}>
+      {v > 0 ? <Link href={list(p)} className="underline-offset-4 hover:underline">{n(v)}</Link> : <span className="text-muted-foreground">{n(0)}</span>}
+    </td>
+  );
+
+  return (
+    <section id="head-count" aria-labelledby="head-count-title" className="space-y-3">
+      <h2 id="head-count-title" className="sr-only">{t("title")}</h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Tile id="boys" icon={<Users className="size-3.5" />} label={t("boys")} value={t("people", { n: total.male })} sub={t("share", { pct: percent(total.male, total.total) })} href={list({ gender: "MALE" })} />
+        <Tile id="girls" icon={<Users className="size-3.5" />} label={t("girls")} value={t("people", { n: total.female })} sub={t("share", { pct: percent(total.female, total.total) }) + (other ? ` · ${t("other", { n: total.other })}` : "")} href={list({ gender: "FEMALE" })} />
+        {st && <Tile id="teachers" icon={<GraduationCap className="size-3.5" />} label={t("teachers")} value={t("people", { n: st.teachers.total })} sub={staffSub(st.teachers)} href="/admin/staff?category=TEACHER" />}
+        {st && <Tile id="staff" icon={<UserRound className="size-3.5" />} label={t("staff")} value={t("people", { n: st.staff.total })} sub={staffSub(st.staff)} href="/admin/staff?category=STAFF" />}
+      </div>
+      {s.rows.length > 0 && (
+        <Card id="class-gender">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{t("byClass")}</CardTitle>
+            <CardDescription>{t("byClassHint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="px-3 sm:px-6">
+            <div className="overflow-x-auto rounded-md border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-2 py-1.5 text-left font-medium">{t("class")}</th>
+                    <th scope="col" className="px-2 py-1.5 text-right font-medium">{t("boys")}</th>
+                    <th scope="col" className="px-2 py-1.5 text-right font-medium">{t("girls")}</th>
+                    {other && <th scope="col" className="px-2 py-1.5 text-right font-medium">{t("others")}</th>}
+                    <th scope="col" className="px-2 py-1.5 text-right font-medium">{t("total")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {s.rows.map((r) => (
+                    <Fragment key={r.classId}>
+                      <tr data-class={r.classId}>
+                        <th scope="row" className="px-2 py-1.5 text-left font-medium">{name(s.classes.get(r.classId))}</th>
+                        {cell(r.male, { classId: r.classId, gender: "MALE" })}
+                        {cell(r.female, { classId: r.classId, gender: "FEMALE" })}
+                        {other && cell(r.other, { classId: r.classId, gender: "OTHER" })}
+                        {cell(r.total, { classId: r.classId }, true)}
+                      </tr>
+                      {r.groups.map((g) => {
+                        // the "no group" line can't be a filter (there is no ?groupId=none) — plain numbers
+                        const at = (extra: Record<string, string>) => (g.groupId === null ? null : { classId: r.classId, groupId: g.groupId, ...extra });
+                        const plain = (v: number) => <td className="px-2 py-1 text-right tabular-nums text-muted-foreground">{n(v)}</td>;
+                        const c = (v: number, extra: Record<string, string> = {}) => { const p = at(extra); return p ? cell(v, p) : plain(v); };
+                        return (
+                          <tr key={g.groupId ?? "none"} data-group={g.groupId ?? "none"} className="text-xs text-muted-foreground">
+                            <th scope="row" className="py-1 pl-6 pr-2 text-left font-normal">{g.groupId === null ? t("noGroup") : name(s.groups.get(g.groupId))}</th>
+                            {c(g.male, { gender: "MALE" })}
+                            {c(g.female, { gender: "FEMALE" })}
+                            {other && c(g.other, { gender: "OTHER" })}
+                            {c(g.total)}
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                </tbody>
+                <tfoot className="border-t-2 bg-muted/30 font-semibold">
+                  <tr>
+                    <th scope="row" className="px-2 py-1.5 text-left">{t("total")}</th>
+                    {cell(total.male, { gender: "MALE" }, true)}
+                    {cell(total.female, { gender: "FEMALE" }, true)}
+                    {other && cell(total.other, { gender: "OTHER" }, true)}
+                    {cell(total.total, {}, true)}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  );
+}
+
 /** The school's numbers (admin). */
 async function Overview({ attendance, sms }: { attendance: boolean; sms: boolean }) {
   const t = await getTranslations("dashboard");
@@ -462,8 +570,7 @@ async function Overview({ attendance, sms }: { attendance: boolean; sms: boolean
   const a = o.attendance;
   const sub = o.subscription;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" id="overview">
-      <Tile id="students" icon={<Users className="size-3.5" />} label={t("students")} value={n(o.students)} sub={t("staffCount", { n: o.staff })} href="/admin/students" />
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" id="overview">
       {attendance && <Tile
         id="attendance" icon={<CalendarCheck className="size-3.5" />} label={t("todayAttendance")}
         value={a.off ? t("dayOff") : a.rate === null ? "—" : `${n(a.rate)}%`}

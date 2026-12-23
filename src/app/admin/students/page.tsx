@@ -43,7 +43,7 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
   const { sessions, viewingIds } = await listSessions(sdb, query.sessionId);
   // Teachers: only their own classes/sections. Checked here, next to the data, not just by hiding menus.
   const scope = await studentScope(sdb, user, viewingIds);
-  const [options, list] = await Promise.all([listFilterOptions(sdb, scope), listStudents(sdb, query, scope, viewingIds)]);
+  const [options, list] = await Promise.all([listFilterOptions(sdb, scope, viewingIds), listStudents(sdb, query, scope, viewingIds)]);
   // A scanned ID card (its barcode types the student code + Enter): straight to that student.
   if (list.total === 1 && interpretSearch(query.q).kind === "code") redirect(`/admin/students/${list.rows[0].student.id}`);
 
@@ -103,11 +103,14 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
     sessions: sessions.map((s) => ({ id: s.id, label: s.name })),
     classes: options.classes.map((c) => ({ id: c.id, label: className(c) })),
     sections: options.sections.map((s) => ({ id: s.id, classId: s.classId, label: s.name })),
+    groups: options.groups.map((g) => ({ id: g.id, classIds: g.classIds, label: className(g) })),
   };
   const values = {
     sessionId: query.sessionId ? String(query.sessionId) : "",
     classId: query.classId ? String(query.classId) : "",
     sectionId: query.sectionId ? String(query.sectionId) : "",
+    groupId: query.groupId ? String(query.groupId) : "",
+    gender: query.gender ?? "",
     status: query.status,
     q: query.q,
   };
@@ -130,6 +133,14 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p id="list-summary" className="text-sm text-muted-foreground">
               {t("summary", { total: list.total, from, to })}
+              {/* ছাত্র / ছাত্রী of the whole filtered list, not just this page */}
+              {!query.gender && (
+                <span id="gender-split" className="block text-foreground sm:inline">
+                  <span className="hidden sm:inline"> · </span>
+                  {t("genderSplit", { male: list.genders.male, female: list.genders.female })}
+                  {list.genders.other > 0 && ` · ${t("genderOther", { n: list.genders.other })}`}
+                </span>
+              )}
               {canWrite && <span className="hidden sm:inline"> · {t("photoHint")}</span>}
             </p>
             {/* The same filters, as a file. A plain link: the browser downloads it. */}

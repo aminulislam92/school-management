@@ -20,13 +20,19 @@ const userSelect = { id: true, email: true, phone: true, isActive: true, lastLog
 
 // ── Read ───────────────────────────────────────────────────────────────
 
-export type StaffListFilter = { q: string; show: "active" | "inactive" | "all" };
+/** category: শিক্ষক or কর্মচারী only (missing = both), e.g. from the dashboard's boxes. */
+export type StaffListFilter = { q: string; show: "active" | "inactive" | "all"; category?: "TEACHER" | "STAFF" };
 
-export function listStaff(sdb: SchoolDb, { q, show }: StaffListFilter) {
+export const STAFF_CATEGORIES = ["TEACHER", "STAFF"] as const;
+/** ?category=TEACHER → "TEACHER"; anything else → both. */
+export const staffCategoryParam = (v: string): StaffListFilter["category"] => ((STAFF_CATEGORIES as readonly string[]).includes(v) ? (v as "TEACHER" | "STAFF") : undefined);
+
+export function listStaff(sdb: SchoolDb, { q, show, category }: StaffListFilter) {
   const query = q.trim();
   return sdb.staff.findMany({
     where: {
       ...(show === "all" ? {} : { isActive: show === "active" }),
+      ...(category ? { category } : {}),
       ...(query ? { OR: [{ nameEn: { contains: query } }, { nameBn: { contains: query } }, { phone: { contains: query.replace(/\D/g, "") || query } }, { designation: { contains: query } }] } : {}),
     },
     orderBy: [{ isActive: "desc" }, { nameEn: "asc" }],

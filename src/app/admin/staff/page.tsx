@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { pendingChanges } from "@/server/staff/change-requests";
-import { listStaff, type StaffListFilter } from "@/server/staff/staff";
+import { listStaff, STAFF_CATEGORIES, staffCategoryParam, type StaffListFilter } from "@/server/staff/staff";
 import { signedFileUrl } from "@/server/storage/signed-url";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -40,11 +40,13 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const show = (SHOW as readonly string[]).includes(one(sp.show)) ? (one(sp.show) as StaffListFilter["show"]) : "active";
   const q = one(sp.q).trim().slice(0, 60);
+  const category = staffCategoryParam(one(sp.category));
   const { sdb } = await getSchoolDb();
-  const rows = await listStaff(sdb, { q, show });
+  const rows = await listStaff(sdb, { q, show, category });
   const waitingChanges = await pendingChanges(sdb); // T11.5
   const tc = await getTranslations("staffChanges");
-  const href = (s: string) => `/admin/staff?${new URLSearchParams({ ...(s !== "active" ? { show: s } : {}), ...(q ? { q } : {}) })}`;
+  const href = (s: string, c: StaffListFilter["category"] = category) =>
+    `/admin/staff?${new URLSearchParams({ ...(s !== "active" ? { show: s } : {}), ...(c ? { category: c } : {}), ...(q ? { q } : {}) })}`;
 
   return (
     <div className="max-w-5xl space-y-4">
@@ -91,8 +93,16 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
             </Link>
           ))}
         </nav>
+        <nav aria-label={t("category")} className="flex gap-1 rounded-lg border p-0.5" id="staff-category">
+          {[undefined, ...STAFF_CATEGORIES].map((c) => (
+            <Link key={c ?? "all"} href={href(show, c)} aria-current={c === category ? "page" : undefined} className={cn("rounded-md px-3 py-1 text-sm", c === category ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {c ? t(`categories.${c}`) : t("categoryAll")}
+            </Link>
+          ))}
+        </nav>
         <form role="search" action="/admin/staff" className="flex flex-1 gap-2">
           {show !== "active" && <input type="hidden" name="show" value={show} />}
+          {category && <input type="hidden" name="category" value={category} />}
           <Input key={q} id="staff-q" name="q" type="search" defaultValue={q} placeholder={t("searchHint")} aria-label={t("search")} className="max-w-xs" />
           <Button type="submit" size="sm" variant="outline" className="h-8">
             <Search className="size-4" />

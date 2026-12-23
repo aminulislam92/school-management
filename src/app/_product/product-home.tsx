@@ -8,7 +8,8 @@
 //   the features in six groups, Bangladeshi rules, each role's gains (tabs), the demo school's
 //   logins, the school website, the price calculator,
 //   four steps, questions, the demo request form, and the footer (with the super admin's login)
-// On wide screens, dots at the right show where on the page one is and jump to each part.
+// On wide screens, dots at the right show where on the page one is and jump to each part. An offer
+// pop-up comes after 10 seconds or half the page (offer-popup.tsx), as the super admin set it.
 // Price and contact come from the super admin's settings (/super/settings), the demo links from
 // the demo school (isDemo). Pictures: public/product and the manual's screenshots.
 import { connection } from "next/server";
@@ -16,7 +17,8 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { toBanglaDigits } from "@/lib/bangla";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { demoSchoolUrl, getProductSite } from "@/server/product/product-site";
-import { whatsappNumber } from "@/server/product/product-site-schema";
+import { offerShows, whatsappNumber } from "@/server/product/product-site-schema";
+import { dhakaDayStart, toDhakaYmd } from "@/lib/dates";
 import { DemoRequestForm } from "./demo-request-form";
 import { FindAnywhere } from "./find-anywhere";
 import { AdmissionPath } from "./admission-path";
@@ -24,6 +26,7 @@ import { BigThree } from "./big-three";
 import { HeroScene, type Scene } from "./hero-live";
 import { HeroTitle } from "./hero-title";
 import { MobileMenu } from "./mobile-menu";
+import { OfferPopup } from "./offer-popup";
 import { PaperWork } from "./paper-work";
 import { PriceCalculator } from "./price-calculator";
 import { RoleTabs } from "./role-tabs";
@@ -123,6 +126,12 @@ export async function ProductHome() {
   const faq = t.raw("faq.items") as Faq[];
   const ticks = t.raw("hero.ticks") as string[];
   const menu = (["features", "demo", "pricing", "website", "faq"] as const).map((k) => ({ href: `#${k}`, text: t(`menu.${k}`) }));
+  // the offer pop-up (set on /super/settings): its lines, the yearly discount only when there is one
+  const offerLines = [
+    ...(site.yearFreeMonths > 0 ? [t("offer.yearly", { n: format.number(site.yearFreeMonths), paid: format.number(12 - site.yearFreeMonths) })] : []),
+    site.offerBody ?? t("offer.setup"),
+  ];
+  const offerUntil = site.offerEndsAt ? t("offer.until", { date: format.dateTime(dhakaDayStart(site.offerEndsAt), { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }) }) : null;
   const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-lg font-semibold";
 
   return (
@@ -391,6 +400,20 @@ export async function ProductHome() {
           </div>
         </section>
       </main>
+
+      {offerShows(site, toDhakaYmd(new Date())) && (
+        <OfferPopup
+          label={t("offer.label")}
+          title={site.offerTitle ?? t("offer.title")}
+          lines={offerLines}
+          until={offerUntil}
+          cta={t("offer.cta")}
+          whatsapp={wa}
+          whatsappLabel={t("offer.whatsapp")}
+          closeLabel={t("offer.close")}
+          stamp={[site.offerTitle, site.offerBody, site.offerEndsAt, site.yearFreeMonths].join("|")}
+        />
+      )}
 
       <footer id="footer" data-dot="footer" className="bg-[#0E3B2B] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 pb-10 pt-14 sm:px-6">

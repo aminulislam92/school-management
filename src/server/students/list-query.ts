@@ -9,12 +9,18 @@ export const PAGE_SIZE = 25;
 /** DROPOUT = left without a TC because they stopped studying (T5.8a), a part of LEFT. */
 export const STATUS_FILTERS = ["ACTIVE", "LEFT", "DROPOUT", "GRADUATED", "ALL"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
+export const GENDER_FILTERS = ["MALE", "FEMALE", "OTHER"] as const;
+export type GenderFilter = (typeof GENDER_FILTERS)[number];
 
 export type StudentListQuery = {
   /** Missing = the current session(s): a school with a college has one SCHOOL and one COLLEGE session at once. */
   sessionId?: number;
   classId?: number;
   sectionId?: number;
+  /** বিজ্ঞান / মানবিক / ব্যবসায় শিক্ষা — the group of the enrollment (classes 9–12). */
+  groupId?: number;
+  /** ছাত্র / ছাত্রী — missing = everyone. */
+  gender?: GenderFilter;
   status: StatusFilter;
   q: string;
   page: number;
@@ -33,10 +39,13 @@ const posInt = (v: string | string[] | undefined, max = 1_000_000_000) => {
 /** Never throws: anything odd in the address is simply ignored. */
 export function parseStudentListParams(params: Params): StudentListQuery {
   const status = one(params.status);
+  const gender = one(params.gender);
   return {
     sessionId: posInt(params.sessionId),
     classId: posInt(params.classId),
     sectionId: posInt(params.sectionId),
+    groupId: posInt(params.groupId),
+    gender: (GENDER_FILTERS as readonly string[]).includes(gender) ? (gender as GenderFilter) : undefined,
     status: (STATUS_FILTERS as readonly string[]).includes(status) ? (status as StatusFilter) : "ACTIVE",
     q: one(params.q).trim().replace(/\s+/g, " ").slice(0, 60),
     page: posInt(params.page, 10_000) ?? 1,
@@ -50,6 +59,8 @@ export function listHref(query: StudentListQuery, change: Partial<StudentListQue
   if (q.sessionId) sp.set("sessionId", String(q.sessionId));
   if (q.classId) sp.set("classId", String(q.classId));
   if (q.sectionId) sp.set("sectionId", String(q.sectionId));
+  if (q.groupId) sp.set("groupId", String(q.groupId));
+  if (q.gender) sp.set("gender", q.gender);
   if (q.status !== "ACTIVE") sp.set("status", q.status);
   if (q.q) sp.set("q", q.q);
   if (q.page > 1) sp.set("page", String(q.page));

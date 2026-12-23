@@ -1,17 +1,19 @@
-// The product website's settings (price per student, yearly free months, contact), kept on
+// The product website's settings (price per student, yearly free months, contact, the offer pop-up), kept on
 // PlatformSetting and set by the super admin on /super/settings. Read for each visit, kept for a
 // minute; saving forgets the kept one. Plus the demo school's address for the "try it" buttons.
 // A system setting: plain `db`. Logged.
 import "server-only";
 import { db } from "@/lib/db";
+import { dateOnly, ymdOf } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { PRODUCT_SITE_DEFAULT, type ProductSite } from "./product-site-schema";
 
-const select = { pricePerStudent: true, yearFreeMonths: true, salesPhone: true, salesEmail: true } as const;
+const select = { pricePerStudent: true, yearFreeMonths: true, salesPhone: true, salesEmail: true, offerOn: true, offerTitle: true, offerBody: true, offerEndsAt: true } as const;
 
-/** The setting as saved (no row yet: the defaults). */
+/** The setting as saved (no row yet: the defaults). The offer's last day as YYYY-MM-DD. */
 export async function productSiteSetting(): Promise<ProductSite> {
-  return (await db.platformSetting.findUnique({ where: { id: 1 }, select })) ?? PRODUCT_SITE_DEFAULT;
+  const row = await db.platformSetting.findUnique({ where: { id: 1 }, select });
+  return row ? { ...row, offerEndsAt: row.offerEndsAt ? ymdOf(row.offerEndsAt) : null } : PRODUCT_SITE_DEFAULT;
 }
 
 let kept: { value: ProductSite; until: number } | null = null;
@@ -31,7 +33,8 @@ export async function getProductSite(now = Date.now()): Promise<ProductSite> {
 export async function saveProductSite(value: ProductSite, actorId: number) {
   const before = await productSiteSetting();
   await db.$transaction(async (tx) => {
-    await tx.platformSetting.upsert({ where: { id: 1 }, update: value, create: { id: 1, ...value } });
+    const data = { ...value, offerEndsAt: value.offerEndsAt ? dateOnly(value.offerEndsAt) : null };
+    await tx.platformSetting.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
     await audit(tx, { schoolId: null, userId: actorId, action: "UPDATE", entity: "PlatformSetting", entityId: 1, before, after: value });
   });
   kept = null;

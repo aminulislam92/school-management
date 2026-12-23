@@ -3,10 +3,26 @@
 // server actions and the tests. No server-only imports: the price calculator runs in the browser.
 import { z } from "zod";
 import { normalizeBdPhone, toEnglishDigits } from "@/lib/bangla";
+import { isYmd } from "@/lib/dates";
 
-export const PRODUCT_SITE_DEFAULT = { pricePerStudent: 5, yearFreeMonths: 0, salesPhone: "01740855599" as string | null, salesEmail: "info@diverceit.net" as string | null };
+export const PRODUCT_SITE_DEFAULT = {
+  pricePerStudent: 5,
+  yearFreeMonths: 0,
+  salesPhone: "01740855599" as string | null,
+  salesEmail: "info@diverceit.net" as string | null,
+  // the offer pop-up: on, the default heading and words (null), no last day
+  offerOn: true,
+  offerTitle: null as string | null,
+  offerBody: null as string | null,
+  offerEndsAt: null as string | null, // YYYY-MM-DD, the last day it shows (Dhaka)
+};
 export type ProductSite = typeof PRODUCT_SITE_DEFAULT;
-export type ProductSiteField = "pricePerStudent" | "yearFreeMonths" | "salesPhone" | "salesEmail";
+export type ProductSiteField = "pricePerStudent" | "yearFreeMonths" | "salesPhone" | "salesEmail" | "offerOn" | "offerTitle" | "offerBody" | "offerEndsAt";
+export const OFFER_TITLE_MAX = 100;
+export const OFFER_BODY_MAX = 400;
+
+/** Whether the offer pop-up shows today (`today`: Dhaka YYYY-MM-DD): switched on, and its last day not past. */
+export const offerShows = (s: Pick<ProductSite, "offerOn" | "offerEndsAt">, today: string) => s.offerOn && (!s.offerEndsAt || s.offerEndsAt >= today);
 
 /** The calculator's range, and how far a school's count may go in the demo form. */
 export const STUDENTS_MIN = 50;
@@ -26,7 +42,17 @@ const whole = (raw: string | null) => {
   return /^\d{1,4}$/.test(v) ? Number(v) : null;
 };
 
-/** The super admin's form → the setting. Phone: a Bangladeshi mobile or empty; email: plain or empty. */
+/** One line of the offer: spaces tidied, none of < >, at most `max`; empty → null; too long or marked → undefined. */
+const offerText = (raw: string | null, max: number) => {
+  const v = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!v) return null;
+  return [...v].length > max || /[<>]/.test(v) ? undefined : v;
+};
+
+/**
+ * The super admin's form → the setting. Phone: a Bangladeshi mobile or empty; email: plain or
+ * empty. The offer: a ticked box, a heading and words (empty: the default ones), a last day or none.
+ */
 export function parseProductSite(get: (k: ProductSiteField) => string | null): { ok: true; value: ProductSite } | { ok: false; error: ProductSiteField } {
   const price = whole(get("pricePerStudent"));
   if (price === null || price < 1 || price > PRICE_MAX) return { ok: false, error: "pricePerStudent" };
@@ -37,7 +63,16 @@ export function parseProductSite(get: (k: ProductSiteField) => string | null): {
   if (rawPhone && !phone) return { ok: false, error: "salesPhone" };
   const email = (get("salesEmail") ?? "").trim().toLowerCase();
   if (email && (email.length > 120 || !z.email().safeParse(email).success)) return { ok: false, error: "salesEmail" };
-  return { ok: true, value: { pricePerStudent: price, yearFreeMonths: free, salesPhone: phone, salesEmail: email || null } };
+  const offerTitle = offerText(get("offerTitle"), OFFER_TITLE_MAX);
+  if (offerTitle === undefined) return { ok: false, error: "offerTitle" };
+  const offerBody = offerText(get("offerBody"), OFFER_BODY_MAX);
+  if (offerBody === undefined) return { ok: false, error: "offerBody" };
+  const ends = (get("offerEndsAt") ?? "").trim();
+  if (ends && !isYmd(ends)) return { ok: false, error: "offerEndsAt" };
+  return {
+    ok: true,
+    value: { pricePerStudent: price, yearFreeMonths: free, salesPhone: phone, salesEmail: email || null, offerOn: get("offerOn") === "on", offerTitle, offerBody, offerEndsAt: ends || null },
+  };
 }
 
 /** "01740855599" → "8801740855599", for a wa.me link. */

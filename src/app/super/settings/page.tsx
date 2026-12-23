@@ -68,7 +68,12 @@ async function Settings() {
         <p className="text-sm text-muted-foreground">{tp("hint")}</p>
       </CardHeader>
       <CardContent>
-        <ProductSiteForm saved={{ pricePerStudent: String(product.pricePerStudent), yearFreeMonths: String(product.yearFreeMonths), salesPhone: product.salesPhone ?? "", salesEmail: product.salesEmail ?? "" }} />
+        <ProductSiteForm
+          saved={{
+            pricePerStudent: String(product.pricePerStudent), yearFreeMonths: String(product.yearFreeMonths), salesPhone: product.salesPhone ?? "", salesEmail: product.salesEmail ?? "",
+            offerOn: product.offerOn ? "on" : "", offerTitle: product.offerTitle ?? "", offerBody: product.offerBody ?? "", offerEndsAt: product.offerEndsAt ?? "",
+          }}
+        />
       </CardContent>
     </Card>
     <Card>

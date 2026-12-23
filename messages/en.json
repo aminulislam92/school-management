@@ -175,7 +175,26 @@
     "leaveToday": "On leave today: {n, number}",
     "leaveUntil": "{type}, until {date}",
     "studentLeavePending": "{n, number} student leave applications waiting — see them",
-    "lessonPlansPending": "{n, number} lesson {n, plural, one {plan} other {plans}} waiting for approval — see them"
+    "lessonPlansPending": "{n, number} lesson {n, plural, one {plan} other {plans}} waiting for approval — see them",
+    "headCount": {
+      "title": "The school at a glance",
+      "boys": "Boys",
+      "girls": "Girls",
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "people": "{n, number}",
+      "share": "{pct, number}% of students",
+      "other": "Other {n, number}",
+      "men": "Men {n, number}",
+      "women": "Women {n, number}",
+      "noGender": "Gender not written {n, number}",
+      "byClass": "Students by class",
+      "byClassHint": "Studying in the current session. Click a number to open those students.",
+      "class": "Class",
+      "others": "Other",
+      "total": "Total",
+      "noGroup": "No group"
+    }
   },
   "changePassword": {
     "title": "Change password",
@@ -1306,7 +1325,16 @@
       "search": "Search",
       "searchHint": "Name, Student ID (scan the ID card's barcode), roll or guardian's phone",
       "apply": "Search",
-      "clear": "Clear"
+      "clear": "Clear",
+      "group": "Group",
+      "allGroups": "All groups",
+      "gender": "Boys/girls",
+      "allGenders": "Everyone",
+      "genders": {
+        "MALE": "Boys",
+        "FEMALE": "Girls",
+        "OTHER": "Other"
+      }
     },
     "excel": "Excel",
     "excelHint": "Download every student in this filter as an Excel file",
@@ -1314,7 +1342,9 @@
     "logins": "Student logins",
     "promotion": "Promotion",
     "import": "Add from a list",
-    "subjectList": "Subjects"
+    "subjectList": "Subjects",
+    "genderSplit": "Boys {male, number} · Girls {female, number}",
+    "genderOther": "Other {n, number}"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1693,7 +1723,13 @@
     "idCardsTeachers": "Teachers' ID cards",
     "idCardsStaff": "Staff ID cards",
     "idCardsPvc": "For a PVC printer",
-    "idCardsPvcHint": "Every teacher's and staff member's card for a PVC card printer: one face per page, the card's own size"
+    "idCardsPvcHint": "Every teacher's and staff member's card for a PVC card printer: one face per page, the card's own size",
+    "category": "Type",
+    "categoryAll": "Everyone",
+    "categories": {
+      "TEACHER": "Teachers",
+      "STAFF": "Staff"
+    }
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -11725,6 +11761,16 @@
     "loop": {
       "pause": "Pause the animation",
       "play": "Play the animation"
+    },
+    "offer": {
+      "label": "Offer",
+      "title": "A special offer for new schools",
+      "setup": "Setup and bringing in your old student records are free.",
+      "yearly": "{n} months free on the yearly plan: a year costs {paid} months.",
+      "until": "Offer open until {date}.",
+      "cta": "Get a free demo",
+      "whatsapp": "WhatsApp us",
+      "close": "Close"
     }
   },
   "superLeads": {
@@ -11761,13 +11807,26 @@
     "yearFreeMonthsHint": "0 means no discount; 2 means a year costs 10 months.",
     "salesPhone": "Phone and WhatsApp number",
     "salesEmail": "Email",
+    "offerHeading": "Offer pop-up",
+    "offerOn": "Show the offer pop-up on the site",
+    "offerTitle": "Heading",
+    "offerTitlePlaceholder": "Empty: A special offer for new schools",
+    "offerBody": "The offer",
+    "offerBodyPlaceholder": "Empty: Setup and bringing in your old student records are free.",
+    "offerBodyHint": "With a yearly discount (the months above) that line is added by itself.",
+    "offerEndsAt": "Last day of the offer",
+    "offerEndsAtHint": "Empty: no end; after this day the pop-up no longer shows.",
     "save": "Save",
     "saved": "Saved",
     "errors": {
       "pricePerStudent": "Between 1 and 100 taka.",
       "yearFreeMonths": "Between 0 and 6 months.",
       "salesPhone": "Enter a valid mobile number.",
-      "salesEmail": "Enter a valid email."
+      "salesEmail": "Enter a valid email.",
+      "offerTitle": "A heading of up to 100 characters, without < >.",
+      "offerBody": "Up to 400 characters, without < >.",
+      "offerEndsAt": "Enter a valid date.",
+      "offerOn": "Please try again."
     }
   }
 }

@@ -23,7 +23,7 @@ export async function studentsWorkbook(
   const query = parseStudentListParams(params);
   const { sessions, viewingIds } = await listSessions(sdb, query.sessionId);
   const scope = await studentScope(sdb, user, viewingIds);
-  const [{ rows, total, truncated }, options] = await Promise.all([exportStudents(sdb, query, scope, viewingIds), listFilterOptions(sdb, scope)]);
+  const [{ rows, total, truncated }, options] = await Promise.all([exportStudents(sdb, query, scope, viewingIds), listFilterOptions(sdb, scope, viewingIds)]);
 
   const t = await getTranslations("studentExport");
   const f = await getTranslations("admissionForm");
@@ -37,6 +37,8 @@ export async function studentsWorkbook(
     `${s("session")}: ${query.sessionId ? (sessions.find((x) => x.id === query.sessionId)?.name ?? "—") : s("currentSession")}`,
     query.classId && `${s("class")}: ${name(options.classes.find((c) => c.id === query.classId) ?? { nameBn: "—", nameEn: "—" })}`,
     query.sectionId && `${s("section")}: ${options.sections.find((x) => x.id === query.sectionId)?.name ?? "—"}`,
+    query.groupId && `${s("group")}: ${name(options.groups.find((g) => g.id === query.groupId) ?? { nameBn: "—", nameEn: "—" })}`,
+    query.gender && `${s("gender")}: ${s(`genders.${query.gender}`)}`,
     `${s("status")}: ${s(`statuses.${query.status}`)}`,
     query.q && `${s("search")}: ${query.q}`,
   ].filter(Boolean);

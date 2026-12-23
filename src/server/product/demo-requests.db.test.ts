@@ -43,6 +43,14 @@ describe("product website settings", () => {
     expect(await getProductSite()).toMatchObject({ pricePerStudent: 7, yearFreeMonths: 2 });
     expect(await db.auditLog.count({ where: { userId: actor, entity: "PlatformSetting" } })).toBe(1);
   });
+
+  it("the offer pop-up: heading, words and last day kept as typed (the day stays the same day)", async () => {
+    const offer = { offerOn: true, offerTitle: "ডিসেম্বর অফার", offerBody: "সেটআপ ফ্রি", offerEndsAt: "2026-12-31" };
+    await saveProductSite({ ...PRODUCT_SITE_DEFAULT, ...offer }, actor);
+    expect(await productSiteSetting()).toMatchObject(offer);
+    await saveProductSite({ ...PRODUCT_SITE_DEFAULT, offerOn: false }, actor);
+    expect(await productSiteSetting()).toMatchObject({ offerOn: false, offerTitle: null, offerEndsAt: null });
+  });
 });
 
 describe("free demo requests", () => {
