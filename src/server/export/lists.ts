@@ -28,7 +28,7 @@ import { smsLogAll } from "@/server/sms/school-sms";
 import { staffAttendanceMonth } from "@/server/staff/attendance";
 import { leaveBalanceSheet, leaveRegisterOf } from "@/server/staff/leave";
 import { can } from "@/server/auth/permissions";
-import { listStaff, type StaffListFilter } from "@/server/staff/staff";
+import { listStaff, staffCategoryParam, type StaffListFilter } from "@/server/staff/staff";
 import { retirementOn } from "@/server/services/staff-service";
 import type { XlsxCell, XlsxColumn, XlsxInput } from "./xlsx";
 
@@ -168,10 +168,11 @@ export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, p
   const tp = await getTranslations("staffPage");
   const show = (SHOWS as readonly string[]).includes(one(params.show)) ? (one(params.show) as StaffListFilter["show"]) : "active";
   const q = one(params.q).trim().slice(0, 60);
+  const category = staffCategoryParam(one(params.category));
   const [list, extra] = await Promise.all([
-    listStaff(sdb, { q, show }),
+    listStaff(sdb, { q, show, category }),
     sdb.staff.findMany({
-      where: show === "all" ? {} : { isActive: show === "active" },
+      where: { ...(show === "all" ? {} : { isActive: show === "active" }), ...(category ? { category } : {}) },
       select: {
         id: true, email: true, joiningDate: true, qualification: true, indexNo: true,
         // T11.6: the profile (Excel only; no NID, TIN or bank account number in a file)
@@ -190,7 +191,7 @@ export async function staffWorkbook(sdb: SchoolDb, school: School, user: User, p
   const table: XlsxInput = {
     sheetName: t("staff.title"),
     title: `${name(school)} — ${t("staff.title")}`,
-    subtitle: [[tp(`shows.${show}`), q].filter(Boolean).join(" · "), t("count", { n: list.length }), made],
+    subtitle: [[tp(`shows.${show}`), category && tp(`categories.${category}`), q].filter(Boolean).join(" · "), t("count", { n: list.length }), made],
     columns: [
       { header: t("staff.name"), width: 24 },
       { header: t("staff.designation"), width: 18 },

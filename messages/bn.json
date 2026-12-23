@@ -175,7 +175,26 @@
     "leaveToday": "আজ ছুটিতে {n, number} জন",
     "leaveUntil": "{type}, {date} পর্যন্ত",
     "studentLeavePending": "শিক্ষার্থীর ছুটির {n, number}টি আবেদন অপেক্ষায় — দেখুন",
-    "lessonPlansPending": "অনুমোদনের অপেক্ষায় {n, number}টি পাঠ পরিকল্পনা — দেখুন"
+    "lessonPlansPending": "অনুমোদনের অপেক্ষায় {n, number}টি পাঠ পরিকল্পনা — দেখুন",
+    "headCount": {
+      "title": "বিদ্যালয় এক নজরে",
+      "boys": "ছাত্র",
+      "girls": "ছাত্রী",
+      "teachers": "শিক্ষক",
+      "staff": "কর্মচারী",
+      "people": "{n, number} জন",
+      "share": "মোট শিক্ষার্থীর {pct, number}%",
+      "other": "অন্যান্য {n, number}",
+      "men": "পুরুষ {n, number}",
+      "women": "নারী {n, number}",
+      "noGender": "লিঙ্গ লেখা নেই {n, number}",
+      "byClass": "শ্রেণিভিত্তিক শিক্ষার্থী",
+      "byClassHint": "চলতি সেশনে যারা পড়ছে। সংখ্যায় চাপলে সেই শিক্ষার্থীদের তালিকা খুলবে।",
+      "class": "শ্রেণি",
+      "others": "অন্যান্য",
+      "total": "মোট",
+      "noGroup": "গ্রুপ দেওয়া নেই"
+    }
   },
   "changePassword": {
     "title": "পাসওয়ার্ড বদলান",
@@ -1306,7 +1325,16 @@
       "search": "খুঁজুন",
       "searchHint": "নাম, Student ID (আইডি কার্ডের বারকোড স্ক্যান করুন), রোল বা অভিভাবকের ফোন",
       "apply": "খুঁজুন",
-      "clear": "মুছুন"
+      "clear": "মুছুন",
+      "group": "গ্রুপ",
+      "allGroups": "সব গ্রুপ",
+      "gender": "ছাত্র/ছাত্রী",
+      "allGenders": "সবাই",
+      "genders": {
+        "MALE": "ছাত্র",
+        "FEMALE": "ছাত্রী",
+        "OTHER": "অন্যান্য"
+      }
     },
     "excel": "Excel",
     "excelHint": "এই ফিল্টারের সব শিক্ষার্থী Excel ফাইলে নিন",
@@ -1314,7 +1342,9 @@
     "logins": "শিক্ষার্থী লগইন",
     "promotion": "প্রমোশন",
     "import": "তালিকা থেকে যোগ",
-    "subjectList": "বিষয় তালিকা"
+    "subjectList": "বিষয় তালিকা",
+    "genderSplit": "ছাত্র {male, number} · ছাত্রী {female, number}",
+    "genderOther": "অন্যান্য {n, number}"
   },
   "studentPhoto": {
     "title": "শিক্ষার্থীর ছবি",
@@ -1693,7 +1723,13 @@
     "idCardsTeachers": "শিক্ষকদের আইডি কার্ড",
     "idCardsStaff": "কর্মচারীদের আইডি কার্ড",
     "idCardsPvc": "PVC প্রিন্টারের জন্য",
-    "idCardsPvcHint": "সব শিক্ষক-কর্মচারীর কার্ড PVC কার্ড প্রিন্টারের জন্য: প্রতি পাতায় এক পিঠ, ঠিক কার্ডের মাপে"
+    "idCardsPvcHint": "সব শিক্ষক-কর্মচারীর কার্ড PVC কার্ড প্রিন্টারের জন্য: প্রতি পাতায় এক পিঠ, ঠিক কার্ডের মাপে",
+    "category": "ধরন",
+    "categoryAll": "সবাই",
+    "categories": {
+      "TEACHER": "শিক্ষক",
+      "STAFF": "কর্মচারী"
+    }
   },
   "staffForm": {
     "nameBn": "নাম (বাংলা)",

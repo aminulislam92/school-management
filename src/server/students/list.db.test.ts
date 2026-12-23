@@ -8,6 +8,7 @@ import { AdmissionInput, admitStudent } from "./admission";
 import { parseStudentListParams, type StudentScope } from "./list-query";
 import { exportStudents, listFilterOptions, listSessions, listStudents, studentScope } from "./list";
 import { canSeeStudent, getStudentProfile } from "./profile";
+import { staffHeadCount, studentHeadCount } from "./head-count";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -63,7 +64,7 @@ beforeAll(async () => {
   id.six = await cls(9);
   id.nine = await cls(12);
   id.eleven = await cls(14);
-  const science = (await db.group.findFirstOrThrow({ where: { schoolId: S, nameEn: "Science" } })).id;
+  const science = (id.science = (await db.group.findFirstOrThrow({ where: { schoolId: S, nameEn: "Science" } })).id);
   const sec = (classId: number, name: string, groupId?: number) => db.section.create({ data: { schoolId: S, classId, name, groupId } }).then((s) => s.id);
   id.sixA = await sec(id.six, "A");
   id.sixB = await sec(id.six, "B");
@@ -78,6 +79,9 @@ beforeAll(async () => {
   id.nadia = await admit("নাদিয়া", "Nadia", id.nineA, 1, "01766666666");
   await admit("রফিক", "Rafiq", id.elevenA, 1, "01777777777", id.college);
   await db.student.update({ where: { id: id.karim }, data: { status: "LEFT" } });
+  // two girls; Nadia is in the Science group
+  await db.student.updateMany({ where: { id: { in: [id.sumi, id.nadia] } }, data: { gender: "FEMALE" } });
+  await db.enrollment.updateMany({ where: { studentId: id.nadia }, data: { groupId: science } });
 
   // A teacher: teaches a subject in Nine A, class teacher of Six B.
   id.teacherUser = (await db.user.create({ data: { schoolId: S, email: `t-${run}@x.test` } })).id;
@@ -86,7 +90,9 @@ beforeAll(async () => {
   await db.teacherSubjectAssignment.create({ data: { sessionId: id.session, sectionId: id.nineA, subjectId: id.subject, staffId: id.staff } });
   await db.classTeacherAssignment.create({ data: { sessionId: id.session, sectionId: id.sixB, staffId: id.staff } });
   id.idleUser = (await db.user.create({ data: { schoolId: S, email: `t2-${run}@x.test` } })).id;
-  await db.staff.create({ data: { schoolId: S, userId: id.idleUser, nameEn: "New Teacher", designation: "Teacher", phone: "01788888888" } });
+  await db.staff.create({ data: { schoolId: S, userId: id.idleUser, nameEn: "New Teacher", designation: "Teacher", phone: "01788888888", gender: "FEMALE" } });
+  await db.staff.create({ data: { schoolId: S, nameEn: "Guard", designation: "Guard", phone: "01788888881", category: "STAFF", gender: "MALE" } });
+  await db.staff.create({ data: { schoolId: S, nameEn: "Old Clerk", designation: "Clerk", phone: "01788888882", category: "STAFF", gender: "FEMALE", isActive: false } });
 }, 120_000);
 
 afterAll(async () => {
@@ -163,6 +169,44 @@ describe("student list", () => {
   });
 });
 
+describe("group and gender filters", () => {
+  it("filters by group and by gender, and counts ছাত্র / ছাত্রী of the whole list", async () => {
+    expect((await names({ groupId: String(id.science) })).names).toEqual(["Nadia", "Rafiq"]); // Rafiq: his section is Science
+    expect((await names({ classId: String(id.nine), groupId: String(id.science) })).names).toEqual(["Nadia"]);
+    expect((await names({ gender: "FEMALE" })).names).toEqual(["Sumi Akter", "Nadia"]);
+    expect((await names({ classId: String(id.six), gender: "FEMALE" })).names).toEqual(["Sumi Akter"]);
+    const query = parseStudentListParams({});
+    const { viewingIds } = await listSessions(sdb(), undefined);
+    expect((await listStudents(sdb(), query, { all: true }, viewingIds)).genders).toEqual({ male: 30, female: 2, other: 0 });
+    expect((await listStudents(sdb(), parseStudentListParams({ gender: "MALE" }), { all: true }, viewingIds)).genders).toEqual({ male: 30, female: 0, other: 0 });
+  });
+
+  it("offers only groups students are really in, with their classes", async () => {
+    const { viewingIds } = await listSessions(sdb());
+    const options = await listFilterOptions(sdb(), { all: true }, viewingIds);
+    expect(options.groups.map((g) => [g.id, g.classIds])).toEqual([[id.science, [id.nine, id.eleven]]]);
+  });
+});
+
+describe("dashboard head count", () => {
+  it("students now studying, by class, group and gender (left students out)", async () => {
+    const h = await studentHeadCount(sdb());
+    expect(h.total).toEqual({ male: 30, female: 2, other: 0, total: 32 });
+    const six = h.rows.find((r) => r.classId === id.six)!;
+    expect([six.male, six.female, six.groups]).toEqual([29, 1, []]);
+    const nine = h.rows.find((r) => r.classId === id.nine)!;
+    expect(nine.groups).toEqual([{ groupId: id.science, male: 0, female: 1, other: 0, total: 1 }]);
+    expect(h.rows.map((r) => r.classId)).toEqual([id.six, id.nine, id.eleven]); // the school's class order
+  });
+
+  it("active teachers and staff by gender; a switched-off one is left out", async () => {
+    expect(await staffHeadCount(sdb())).toEqual({
+      teachers: { male: 0, female: 1, blank: 2, total: 3 }, // + the admin made with the school (no gender yet)
+      staff: { male: 1, female: 0, blank: 0, total: 1 },
+    });
+  });
+});
+
 describe("teachers see only their own classes and sections", () => {
   const scopeOf = async (userId: number, roles: ("TEACHER" | "CLASS_TEACHER" | "OFFICE_STAFF")[]) =>
     studentScope(sdb(), { id: userId, roles }, (await listSessions(sdb())).viewingIds);
@@ -191,7 +235,7 @@ describe("teachers see only their own classes and sections", () => {
   it("no assignments yet, or not in that session: nothing", async () => {
     const idle = await scopeOf(id.idleUser, ["TEACHER", "CLASS_TEACHER"]);
     expect((await names({}, idle)).total).toBe(0);
-    expect(await listFilterOptions(sdb(), idle)).toEqual({ classes: [], sections: [] });
+    expect(await listFilterOptions(sdb(), idle)).toEqual({ classes: [], sections: [], groups: [] });
     const collegeOnly = await studentScope(sdb(), { id: id.teacherUser, roles: ["TEACHER", "CLASS_TEACHER"] }, [id.college]);
     expect(collegeOnly).toEqual({ all: false, classIds: [], sectionIds: [] });
   });

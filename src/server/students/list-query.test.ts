@@ -15,6 +15,13 @@ describe("parseStudentListParams", () => {
     expect(parseStudentListParams({}).status).toBe("ACTIVE");
     expect(parseStudentListParams({ q: "x".repeat(200) }).q).toHaveLength(60);
   });
+
+  it("reads the group and gender; an unknown gender means everyone", () => {
+    const q = parseStudentListParams({ groupId: "২", gender: "FEMALE" });
+    expect([q.groupId, q.gender]).toEqual([2, "FEMALE"]);
+    const odd = parseStudentListParams({ groupId: "x", gender: "female" });
+    expect([odd.groupId, odd.gender]).toEqual([undefined, undefined]);
+  });
 });
 
 describe("listHref", () => {
@@ -23,6 +30,7 @@ describe("listHref", () => {
     expect(listHref(base, { page: 4 })).toBe("/admin/students?classId=9&q=%E0%A6%B0%E0%A6%B9%E0%A6%BF%E0%A6%AE&page=4");
     expect(listHref(parseStudentListParams({}))).toBe("/admin/students");
     expect(listHref(base, { page: 1, q: "", classId: undefined, status: "ALL" })).toBe("/admin/students?status=ALL");
+    expect(listHref(parseStudentListParams({ classId: "9", groupId: "1", gender: "MALE" }))).toBe("/admin/students?classId=9&groupId=1&gender=MALE");
   });
 });
 

@@ -32,18 +32,35 @@ export async function studentScope(sdb: SchoolDb, user: { id: number; roles: rea
   });
 }
 
-/** Classes and sections for the filter boxes, limited to what the user may see. */
-export async function listFilterOptions(sdb: SchoolDb, scope: StudentScope) {
+/**
+ * Classes, sections and groups for the filter boxes, limited to what the user may see.
+ * Groups: only those that students of these sessions really are in, with the classes they are in
+ * (so ৯ম শ্রেণি offers বিজ্ঞান / মানবিক and ৬ষ্ঠ শ্রেণি offers no group box at all).
+ */
+export async function listFilterOptions(sdb: SchoolDb, scope: StudentScope, sessionIds: number[] = []) {
   const sectionWhere: Prisma.SectionWhereInput = scope.all
     ? {}
     : { OR: [{ classId: { in: scope.classIds } }, { id: { in: scope.sectionIds } }] };
-  const sections = await sdb.section.findMany({
-    where: sectionWhere,
-    orderBy: [{ class: { order: "asc" } }, { name: "asc" }],
-    select: { id: true, name: true, classId: true, isActive: true, class: { select: { id: true, nameBn: true, nameEn: true, order: true } } },
-  });
+  const [sections, used] = await Promise.all([
+    sdb.section.findMany({
+      where: sectionWhere,
+      orderBy: [{ class: { order: "asc" } }, { name: "asc" }],
+      select: { id: true, name: true, classId: true, isActive: true, class: { select: { id: true, nameBn: true, nameEn: true, order: true } } },
+    }),
+    sessionIds.length
+      ? sdb.enrollment.groupBy({ by: ["classId", "groupId"], where: { AND: [{ sessionId: { in: sessionIds }, groupId: { not: null } }, scopeWhere(scope) ?? {}] } })
+      : Promise.resolve([]),
+  ]);
   const classes = [...new Map(sections.map((s) => [s.class.id, s.class])).values()];
-  return { classes, sections: sections.map((s) => ({ id: s.id, name: s.name, classId: s.classId, isActive: s.isActive })) };
+  const groupIds = [...new Set(used.map((u) => u.groupId!))];
+  const groups = groupIds.length
+    ? await sdb.group.findMany({ where: { id: { in: groupIds } }, orderBy: { id: "asc" }, select: { id: true, nameBn: true, nameEn: true } })
+    : [];
+  return {
+    classes,
+    sections: sections.map((s) => ({ id: s.id, name: s.name, classId: s.classId, isActive: s.isActive })),
+    groups: groups.map((g) => ({ ...g, classIds: used.filter((u) => u.groupId === g.id).map((u) => u.classId) })),
+  };
 }
 
 /** The filter shared by the list page and the Excel export, so both always show the same students. */
@@ -53,6 +70,8 @@ export function studentListWhere(query: StudentListQuery, scope: StudentScope, s
   if (limit) and.push(limit);
   if (query.classId) and.push({ classId: query.classId });
   if (query.sectionId) and.push({ sectionId: query.sectionId });
+  if (query.groupId) and.push({ groupId: query.groupId });
+  if (query.gender) and.push({ student: { gender: query.gender } });
   if (query.status === "DROPOUT") and.push({ student: { status: "LEFT", leftKind: "DROPOUT" } });
   else if (query.status !== "ALL") and.push({ student: { status: query.status } });
   const search = searchWhere(interpretSearch(query.q));
@@ -87,7 +106,11 @@ export async function listStudents(sdb: SchoolDb, query: StudentListQuery, scope
       },
     },
   });
-  return { rows, total, page, pages };
+  // ছাত্র / ছাত্রী of the whole filtered list (not just this page), for the line above the table
+  const [male, female] = query.gender
+    ? [query.gender === "MALE" ? total : 0, query.gender === "FEMALE" ? total : 0]
+    : await Promise.all((["MALE", "FEMALE"] as const).map((gender) => sdb.enrollment.count({ where: { AND: [where, { student: { gender } }] } })));
+  return { rows, total, page, pages, genders: { male, female, other: total - male - female } };
 }
 
 export type StudentListRow = Awaited<ReturnType<typeof listStudents>>["rows"][number];
