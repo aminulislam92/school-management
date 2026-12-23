@@ -72,6 +72,21 @@ export async function saveSignboardBorder(sdb: SchoolDb, schoolId: number, borde
   return { changed };
 }
 
+/** The website's result search (/results): on or off, the date of birth asked or not, marks shown or only grades. */
+export type ResultSearchSettings = { showResults: boolean; resultsNeedDob: boolean; resultsShowMarks: boolean };
+
+export async function saveResultSearch(sdb: SchoolDb, schoolId: number, data: ResultSearchSettings, actorId: number): Promise<{ changed: boolean }> {
+  const before = await sdb.schoolWebsite.findFirst({ select: { showResults: true, resultsNeedDob: true, resultsShowMarks: true } });
+  let changed = false;
+  await sdb.$transaction(async (tx) => {
+    changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? undefined, after: data });
+    if (!changed) return;
+    if (before) await tx.schoolWebsite.updateMany({ data });
+    else await tx.schoolWebsite.create({ data: { schoolId, ...data } });
+  });
+  return { changed };
+}
+
 /** Cleans and stores the head's / president's photo (3:4), then removes the old file. */
 export async function setWebsiteImage(sdb: SchoolDb, schoolId: number, kind: WebsiteImage, upload: Buffer, actorId: number) {
   const cleaned = await cleanImage(upload, "photo");
@@ -225,12 +240,12 @@ export async function publicNotices(sdb: SchoolDb, now: Date, page: number, perP
 
 /**
  * The menu and the headline strip under every public page's top bar: a link only where there is
- * something to open (a message, the teachers, an open admission), and the latest public notices.
+ * something to open (a message, the teachers, an open admission, the result search), and the latest public notices.
  */
 export async function siteNav(schoolId: number, now: Date) {
   const sdb = forSchool(schoolId);
   const [site, staff, members, facilities, pictures, notices, online, circulars] = await Promise.all([
-    sdb.schoolWebsite.findFirst({ select: { headMessage: true, chairMessage: true, showTeachers: true } }),
+    sdb.schoolWebsite.findFirst({ select: { headMessage: true, chairMessage: true, showTeachers: true, showResults: true } }),
     sdb.staff.count({ where: { isActive: true, onWebsite: true } }),
     sdb.committeeMember.count(),
     sdb.facility.count(),
@@ -247,6 +262,7 @@ export async function siteNav(schoolId: number, now: Date) {
     gallery: pictures > 0,
     facilities: facilities > 0,
     admission: online && circulars > 0,
+    results: site?.showResults ?? false, // the result search (/results), turned on in the website settings
     headlines: notices.map((n) => ({ id: n.id, title: n.title, isNew: n.publishedAt!.getTime() >= week })),
   };
 }

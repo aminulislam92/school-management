@@ -44,3 +44,10 @@ describe("side links", () => {
     expect(isDefaultSide([{ key: "notices" }], "left")).toBe(false);
   });
 });
+
+describe("the results link", () => {
+  it("opens the website's result search while it is on, else the portal's results", () => {
+    const href = (results: boolean) => resolveSide([{ key: "results" }], { ...ctx, results })[0].href;
+    expect([href(true), href(false)]).toEqual(["/results", "/portal/results"]);
+  });
+});

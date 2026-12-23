@@ -5,7 +5,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { cancelResultSms, moveResultSms, resultSms, tryAutoSms, type AutoSms } from "@/server/sms/auto";
 import { checkPublishTime } from "./publish-time";
-import { addAdjustment, publishBatch, removeAdjustment, rescheduleBatch, saveRemark, unpublishBatch } from "./review";
+import { addAdjustment, publishBatch, removeAdjustment, rescheduleBatch, saveRemark, setBatchOnWebsite, unpublishBatch } from "./review";
 
 export type ReviewState = { error?: string; done?: boolean; sms?: AutoSms; values?: Record<string, string>; at?: number };
 
@@ -100,5 +100,16 @@ export async function saveRemarkAction(batchId: number, enrollmentId: number, _p
   const r = await saveRemark(sdb, school.id, user, { batchId, enrollmentId, text: values.text });
   if (!r.ok) return { error: r.error, values, at: Date.now() };
   revalidatePath(`/admin/results/${batchId}`);
+  return { done: true, at: Date.now() };
+}
+
+/** On the website's result search or not (bound on the review page). Field: onWebsite (a box). */
+export async function setBatchWebsiteAction(batchId: number, _prev: ReviewState, formData: FormData): Promise<ReviewState> {
+  const user = await assertPermission("result.publish");
+  const { school, sdb } = await getSchoolDb();
+  const r = await setBatchOnWebsite(sdb, school.id, batchId, formData.get("onWebsite") === "on", user.id);
+  if (!r.ok) return { error: r.error, at: Date.now() };
+  refresh(batchId);
+  revalidatePath("/results");
   return { done: true, at: Date.now() };
 }

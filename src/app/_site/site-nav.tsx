@@ -10,7 +10,7 @@ import { NavLink } from "./nav-link";
 import { SiteSearch } from "./site-search";
 import { SiteMenu, type MenuLink } from "./site-menu";
 
-export type SiteNavKey = "home" | "notices" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
+export type SiteNavKey = "home" | "notices" | "results" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
 
 /** `school`, `links`: for the phone menu's drawer (site-menu.tsx): its top, and the school's important links. */
 export async function SiteNav({ nav, active, school, links }: { nav: SiteNavData; active?: SiteNavKey; school: { name: string; logo: string | null }; links: MenuLink[] }) {
@@ -20,6 +20,7 @@ export async function SiteNav({ nav, active, school, links }: { nav: SiteNavData
     { key: "home", href: "/", label: t("home") },
     ...(nav.messages ? [{ key: "messages", href: "/#site-messages", label: t("messages") }] : []),
     { key: "notices", href: "/notices", label: t("notices") },
+    ...(nav.results ? [{ key: "results", href: "/results", label: t("results") }] : []),
     ...(nav.admission ? [{ key: "admission", href: "/admission", label: t("admission") }] : []),
     ...(nav.committee ? [{ key: "committee", href: "/committee", label: t("committee") }] : []),
     ...(nav.teachers ? [{ key: "teachers", href: "/teachers", label: t("teachers") }] : []),

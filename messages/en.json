@@ -3123,7 +3123,15 @@
     "remarkSaved": "Saved",
     "highest": "Highest",
     "attendanceLine": "Attendance: {attended, number} of {days, number} days{hasRate, select, yes { ({rate, number}%)} other {}}",
-    "notCounted": "not counted"
+    "notCounted": "not counted",
+    "website": {
+      "label": "On the website",
+      "hint": "Once published, guardians can see this result on the website's \"Results\" page by roll.",
+      "searchOff": "Result search on the website is off (School settings → Website). It shows only once that is on.",
+      "save": "Save",
+      "saved": "Saved.",
+      "lookups": "Looked up on the website {n, number} times."
+    }
   },
   "marksheet": {
     "title": "Academic Transcript",
@@ -3929,7 +3937,8 @@
       "leave_days": "How many days (school days)",
       "change": "What changes (address, training …)",
       "account": "Last 4 digits of the account",
-      "time": "Time"
+      "time": "Time",
+      "result_link": "Result link (while the website search is on)"
     },
     "errors": {
       "required": "Write the text.",
@@ -4846,7 +4855,8 @@
       "committee": "Committee",
       "gallery": "Gallery",
       "facilities": "Facilities",
-      "closeMenu": "Close the menu"
+      "closeMenu": "Close the menu",
+      "results": "Results"
     },
     "noticeList": {
       "title": "Notices",
@@ -5019,6 +5029,55 @@
         "photo": "Photo",
         "video": "Video"
       }
+    },
+    "results": {
+      "title": "Results",
+      "intro": "See a result by exam, section and roll.",
+      "introDob": "See a result by exam, section, roll and date of birth. The date of birth must match the one given to the school.",
+      "noneTitle": "No results are published yet.",
+      "noneHint": "Results show here once they are published.",
+      "final": "Final result",
+      "result": "Exam",
+      "section": "Section",
+      "anySection": "Not sure",
+      "roll": "Roll",
+      "dob": "Date of birth",
+      "sum": "{a, number} + {b, number} = ?",
+      "search": "See result",
+      "searching": "Searching…",
+      "errors": {
+        "batch": "Pick an exam.",
+        "roll": "Enter a valid roll.",
+        "dob": "Enter the date of birth.",
+        "answer": "The sum didn't match — answer the new one.",
+        "off": "This school's website results are turned off right now.",
+        "tooMany": "Too many searches in a short time. Try again in a minute.",
+        "notFound": "No result found for these details. Check the roll, section and date of birth, or contact the school office.",
+        "section": "This roll is in more than one section. Pick the section and search again."
+      },
+      "studentId": "ID",
+      "group": "Group",
+      "gpa": "GPA",
+      "grade": "Grade",
+      "outcome": "Result",
+      "passed": "Passed",
+      "failedN": "Failed ({n, number} subjects)",
+      "merit": "Merit",
+      "inSection": "{n, number} in section",
+      "code": "Code",
+      "subject": "Subject",
+      "marks": "Marks",
+      "point": "Point",
+      "extra": "Extra subjects (not counted)",
+      "total": "Total marks",
+      "fourth": "4th",
+      "absent": "Absent",
+      "marksheet": "Marksheet (PDF)",
+      "print": "Print",
+      "again": "Search again",
+      "badge": "Result published",
+      "publishedOn": "Published {day}",
+      "see": "See results"
     }
   },
   "websiteSettings": {
@@ -5391,6 +5450,21 @@
       "saving": "Saving…",
       "saved": "Saved",
       "error": "Pick a border from the list."
+    },
+    "resultSearch": {
+      "title": "Result search on the website",
+      "hint": "Guardians and students see published results on the website's \"Results\" page by roll, without logging in.",
+      "on": "Result search on the website is on",
+      "onHint": "When on, \"Results\" shows in the menu and new results on the home page. Only published results show.",
+      "needDob": "Ask for the date of birth",
+      "needDobHint": "Recommended: keep it on. Otherwise anyone can see a whole class by trying roll after roll.",
+      "showMarks": "Show subject marks and the marksheet",
+      "showMarksHint": "Off: grades and points only. On: marks and the marksheet PDF (without the parents' names).",
+      "perResult": "To keep one result off the website, turn off \"On the website\" on that result's page.",
+      "open": "Open the results page",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved."
     }
   },
   "onlineAdmission": {

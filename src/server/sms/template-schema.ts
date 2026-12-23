@@ -11,7 +11,8 @@ export const TEMPLATE_VARS: Record<TemplateKey, readonly string[]> = {
   ABSENT: ["student_name", "class", "date", "school_name"],
   ABSENT_STREAK: ["student_name", "class", "days", "date", "school_name"],
   RECEIPT: ["student_name", "class", "amount", "receipt_no", "date", "school_name"],
-  RESULT: ["exam_name", "student_name", "class", "gpa", "position", "school_name"],
+  // result_link: the website's result search ("abc.edu.example.com/results"), empty while it is off or this result is kept off it
+  RESULT: ["exam_name", "student_name", "class", "gpa", "position", "school_name", "result_link"],
   DUE_REMINDER: VARS_BY_GROUP.DUES, // sent from the bulk page
   // to staff (T4.19): a teacher's request after the marks deadline → the admins; the answer → the teacher
   MARKS_REQUEST: ["teacher_name", "exam_name", "sheet", "school_name"],

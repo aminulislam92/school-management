@@ -24,6 +24,9 @@ const OPEN: Record<string, string[]> = {
   // a visitor's "free demo" request on the product website (main domain): no login, no school's data;
   // main site only, a flood from one address refused
   "src/server/product/product-actions.ts": ["requestDemoAction"],
+  // the website's result search (/results): no login, reads a published result (and counts the search);
+  // only while the school turned it on, an ACTIVE school, a small sum and 10 a minute per address
+  "src/server/results/public-results-actions.ts": ["lookupResultAction"],
 };
 
 /** Top-level pieces of a file (each starts at column 0): name → its text. */

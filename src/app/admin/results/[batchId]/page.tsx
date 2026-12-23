@@ -18,12 +18,13 @@ import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
 import { personName } from "@/server/fees/reports";
 import { defaultPublishTime, publishState, toDhakaInput } from "@/server/results/publish-time";
-import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, saveRemarkAction, sendResultSmsAction, unpublishBatchAction } from "@/server/results/review-actions";
+import { addAdjustmentAction, publishBatchAction, removeAdjustmentAction, rescheduleBatchAction, saveRemarkAction, sendResultSmsAction, setBatchWebsiteAction, unpublishBatchAction } from "@/server/results/review-actions";
+import { publicResultsSettings } from "@/server/results/public-results";
 import type { SchoolDb } from "@/server/db/school-db";
 import { resultSmsSummary } from "@/server/sms/auto";
 import { batchDetail, type BatchDetail } from "@/server/results/review";
 import { AdjustForm, RemoveAdjustment } from "./adjust-form";
-import { PublishForm, RescheduleForm, ResultSmsForm, UnpublishForm } from "./publish-controls";
+import { PublishForm, RescheduleForm, ResultSmsForm, UnpublishForm, WebsiteForm } from "./publish-controls";
 import { RemarkForm } from "./remark-form";
 
 type Params = Promise<{ batchId: string }>;
@@ -67,6 +68,7 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
   const publisher = batch.publishedBy ? personName(batch.publishedBy) : null;
   const missing = d.results.some((r) => r.details.subjects.some((s) => s.missing));
   const mayPublish = can(user.roles, "result.publish");
+  const search = mayPublish ? await publicResultsSettings(sdb) : null;
   const mayAdjust = d.weights !== null && batch.status !== "PUBLISHED" && can(user.roles, "result.process");
 
   // Adjustments saved but not yet in this snapshot (or taken off since) → process again.
@@ -130,6 +132,7 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
             ) : (
               <PublishForm action={publishBatchAction.bind(null, batch.id)} failed={failed} missing={missing} defaultAt={defaultPublishTime(now)} />
             )}
+            <WebsiteForm action={setBatchWebsiteAction.bind(null, batch.id)} onWebsite={batch.onWebsite} searchOn={search?.on ?? false} lookups={batch.webLookups} />
           </CardContent>
         </Card>
       )}

@@ -33,14 +33,19 @@ export type HomeAdmission = {
   classes: { name: string; seats: number; open: boolean }[];
 };
 
+/** A result just published on the website (the result search is on): a strip that opens /results. */
+export type HomeResult = { id: number; title: string; kind: "EXAM" | "FINAL"; session: string; publishedAt: Date };
+
 export async function SchoolHome({
   schoolId,
   home,
   admission = [],
+  results = [],
 }: {
   schoolId: number;
   home: PublicHome;
   admission?: HomeAdmission[];
+  results?: HomeResult[];
 }) {
   const t = await getTranslations("site");
   const tl = await getTranslations("schools.levels");
@@ -218,6 +223,31 @@ export async function SchoolHome({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* Results just published: one strip, each result a line, opening the search with it chosen */}
+      {results.length > 0 && (
+        <section aria-labelledby="results-title" className="mx-auto mt-8 w-full site-wide px-4" id="site-results">
+          <div className="flex flex-col gap-3 border-2 border-[var(--site-main)] bg-white p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+            <span className="w-fit shrink-0 bg-[var(--site-main)] px-2.5 py-1 text-sm font-bold text-white" id="results-title">{t("results.badge")}</span>
+            <ul className="min-w-0 flex-1 space-y-1">
+              {results.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/results?r=${r.id}`} className="text-lg font-bold leading-snug hover:underline">
+                    {r.title}{r.kind === "FINAL" ? ` · ${t("results.final")}` : ""} · {r.session}
+                  </Link>
+                  <span className="block text-sm text-[#2E3A46]">
+                    {t("results.publishedOn", { day: format.dateTime(r.publishedAt, { dateStyle: "long", timeZone: "Asia/Dhaka" }) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/results" className="inline-flex h-11 w-fit shrink-0 items-center gap-1.5 bg-[var(--site-main)] px-5 font-semibold text-white hover:bg-[var(--site-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]">
+              {t("results.see")}
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
         </section>
       )}
 
