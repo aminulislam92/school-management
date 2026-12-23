@@ -3184,11 +3184,13 @@
     "titles": {
       "tabulation": "Tabulation sheet",
       "merit": "Merit list",
-      "failed": "Failed students"
+      "meritAll": "Merit list of everyone (passed and failed)",
+      "failed": "Merit list of failed students"
     },
     "tabs": {
       "tabulation": "Tabulation",
       "merit": "Merit list",
+      "meritAll": "Everyone",
       "failed": "Failed"
     },
     "back": "Review",
@@ -3222,6 +3224,7 @@
     "none": {
       "tabulation": "No students in this result.",
       "merit": "Nobody passed.",
+      "meritAll": "No students in this result.",
       "failed": "Nobody failed."
     },
     "pdf": "PDF",
@@ -3230,7 +3233,13 @@
     "noEngine": "PDFs can't be made on this server yet.",
     "draftNote": "Not published yet: these lists are for the office only.",
     "toSheets": "Tabulation and merit list",
-    "notCounted": "not counted"
+    "notCounted": "not counted",
+    "failedN": "failed in {n, number}",
+    "rules": {
+      "merit": "Passed: higher GPA first, then more total marks, then roll.",
+      "meritAll": "Everyone who passed, then those who failed; one merit order throughout.",
+      "failed": "Places follow the passed: fewer failed subjects first, then more total marks, then roll."
+    }
   },
   "admitCard": {
     "title": "Admit Card",

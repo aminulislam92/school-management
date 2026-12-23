@@ -1,7 +1,8 @@
 // Result lists as PDF (US-7.6, T4.11):
 //   tabulation  A4 landscape: a row per student, a column per subject (marks + grade)
 //   merit       A4 portrait: passed students by merit
-//   failed      A4 portrait: failed students and their failed subjects
+//   meritAll    A4 portrait: everyone by merit, the passed then the failed, with the result
+//   failed      A4 portrait: failed students by merit, and their failed subjects
 // Long lists run over several pages; the table head repeats on every page.
 // Not visible yet (not published / time not come) → "খসড়া / DRAFT" in the heading.
 import "server-only";
@@ -63,6 +64,7 @@ const PAGE = {
   tabulation: `@page { size: A4 landscape; margin: 8mm 8mm 9mm; } body { font-size: 7.5pt; } .list td.cell { padding: 0.4mm 0.6mm; } .cell b { font-weight: 600; } .cell span { display: block; font-size: 0.85em; }`,
   merit: `@page { size: A4 portrait; margin: 11mm 12mm; } body { font-size: 9.5pt; }`,
   failed: `@page { size: A4 portrait; margin: 11mm 12mm; } body { font-size: 9.5pt; }`,
+  meritAll: `@page { size: A4 portrait; margin: 11mm 12mm; } body { font-size: 9.5pt; }`,
 };
 
 function heading(o: Options): SafeHtml {
@@ -110,14 +112,15 @@ ${t.rows.map(
 </tbody></table>`;
 }
 
-function meritTable(o: Options): SafeHtml {
+function meritTable(o: Options, list: "merit" | "meritAll"): SafeHtml {
   const { data: d, labels: l, bn } = o;
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn && x.nameBn ? x.nameBn : x.nameEn);
-  if (d.merit.length === 0) return html`<p class="empty">${l.none}</p>`;
+  const all = list === "meritAll";
+  if (d[list].length === 0) return html`<p class="empty">${l.none}</p>`;
   return html`<table class="list">
-<thead><tr><th>${l.merit}</th><th>${l.sectionMerit}</th><th class="name">${l.student}</th><th>${l.studentId}</th><th>${l.section}</th><th>${l.roll}</th><th>${l.total}</th><th>${l.gpa}</th><th>${l.grade}</th></tr></thead>
+<thead><tr><th>${l.merit}</th><th>${l.sectionMerit}</th><th class="name">${l.student}</th><th>${l.studentId}</th><th>${l.section}</th><th>${l.roll}</th><th>${l.total}</th><th>${l.gpa}</th><th>${l.grade}</th>${all ? html`<th>${l.result}</th>` : null}</tr></thead>
 <tbody>
-${d.merit.map((r) => html`<tr><td class="num"><b>${r.merit ? o.number(r.merit) : "—"}</b></td><td class="num">${r.sectionMerit ? o.number(r.sectionMerit) : "—"}</td><td class="name">${name(r)}</td><td class="c code">${r.studentCode}</td><td class="c">${r.section}</td><td class="num">${o.number(r.roll)}</td><td class="num">${o.number(r.total)}</td><td class="num">${o.fixed2(r.gpa)}</td><td class="c">${r.letter}</td></tr>`)}
+${d[list].map((r) => html`<tr><td class="num"><b>${r.merit ? o.number(r.merit) : "—"}</b></td><td class="num">${r.sectionMerit ? o.number(r.sectionMerit) : "—"}</td><td class="name">${name(r)}</td><td class="c code">${r.studentCode}</td><td class="c">${r.section}</td><td class="num">${o.number(r.roll)}</td><td class="num">${o.number(r.total)}</td><td class="num">${r.graded ? o.fixed2(r.gpa) : "—"}</td><td class="c${r.passed ? "" : " f"}">${r.letter}</td>${all ? html`<td class="c${r.passed ? "" : " f"}">${r.passed ? l.passed : `${l.failed} (${o.number(r.failedCount)})`}</td>` : null}</tr>`)}
 </tbody></table>`;
 }
 
@@ -126,14 +129,14 @@ function failedTable(o: Options): SafeHtml {
   const name = (x: { nameBn: string | null; nameEn: string }) => (bn && x.nameBn ? x.nameBn : x.nameEn);
   if (d.failed.length === 0) return html`<p class="empty">${l.none}</p>`;
   return html`<table class="list">
-<thead><tr><th>${l.sl}</th><th>${l.section}</th><th>${l.roll}</th><th class="name">${l.student}</th><th>${l.studentId}</th><th>${l.total}</th><th class="name">${l.failedIn}</th></tr></thead>
+<thead><tr><th>${l.merit}</th><th>${l.sectionMerit}</th><th>${l.section}</th><th>${l.roll}</th><th class="name">${l.student}</th><th>${l.studentId}</th><th>${l.total}</th><th class="name">${l.failedIn}</th></tr></thead>
 <tbody>
-${d.failed.map((r, i) => html`<tr><td class="num">${o.number(i + 1)}</td><td class="c">${r.section}</td><td class="num">${o.number(r.roll)}</td><td class="name">${name(r)}</td><td class="c code">${r.studentCode}</td><td class="num">${o.number(r.total)}</td><td class="name f">${r.subjects.map((s, j) => html`${j ? ", " : ""}${name(s)}${s.absent ? ` (${l.absent})` : s.missing ? ` (${l.missing})` : ""}`)} (${o.number(r.failedCount)})</td></tr>`)}
+${d.failed.map((r) => html`<tr><td class="num"><b>${r.merit ? o.number(r.merit) : "—"}</b></td><td class="num">${r.sectionMerit ? o.number(r.sectionMerit) : "—"}</td><td class="c">${r.section}</td><td class="num">${o.number(r.roll)}</td><td class="name">${name(r)}</td><td class="c code">${r.studentCode}</td><td class="num">${o.number(r.total)}</td><td class="name f">${r.subjects.map((s, j) => html`${j ? ", " : ""}${name(s)}${s.absent ? ` (${l.absent})` : s.missing ? ` (${l.missing})` : ""}`)} (${o.number(r.failedCount)})</td></tr>`)}
 </tbody></table>`;
 }
 
 export function resultSheetHtml(o: Options): string {
-  const body = o.kind === "tabulation" ? tabulationTable(o) : o.kind === "merit" ? meritTable(o) : failedTable(o);
+  const body = o.kind === "tabulation" ? tabulationTable(o) : o.kind === "failed" ? failedTable(o) : meritTable(o, o.kind);
   return html`<!doctype html>
 <html lang="${o.bn ? "bn" : "en"}"><head><meta charset="utf-8"><style>${trusted(o.fontCss)}${trusted(CSS + PAGE[o.kind])}</style></head>
 <body>

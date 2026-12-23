@@ -1,7 +1,8 @@
 // The three result lists on screen (US-7.6, T4.11), with PDF and Excel of exactly the same rows:
 //   /admin/results/[batchId]/tabulation            ট্যাবুলেশন শিট
 //   /admin/results/[batchId]/merit                 মেধাতালিকা
-//   /admin/results/[batchId]/merit?list=failed     অকৃতকার্য তালিকা
+//   /admin/results/[batchId]/merit?list=meritAll   সবার মেধাতালিকা (উত্তীর্ণ, তারপর অকৃতকার্য)
+//   /admin/results/[batchId]/merit?list=failed     অকৃতকার্য তালিকা (মেধাক্রমে)
 // ?section=12 narrows to one section. A class teacher sees only their own section.
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,7 @@ import { requirePermission } from "@/server/auth/dal";
 import type { SheetKind } from "@/server/results/sheets";
 import { sheetData } from "@/server/results/sheets-data";
 
-const HREF: Record<SheetKind, string> = { tabulation: "tabulation", merit: "merit", failed: "merit?list=failed" };
+const HREF: Record<SheetKind, string> = { tabulation: "tabulation", merit: "merit", meritAll: "merit?list=meritAll", failed: "merit?list=failed" };
 const linkClass = "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm hover:bg-muted";
 
 export async function SheetPage({ batchId, kind, sectionId }: { batchId: number; kind: SheetKind; sectionId?: number }) {
@@ -50,12 +51,13 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
         <p className="text-sm text-muted-foreground">
           {name(b.class)} · {b.kind === "FINAL" ? t("finalResult") : b.exam?.name} · {t("session")} {b.session.name} · {t("count", { n: count })}
         </p>
+        {kind !== "tabulation" && <p className="mt-1 text-sm text-muted-foreground" id="sheet-rule">{t(`rules.${kind}`)}</p>}
         {data.draft && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400" id="sheet-draft">{t("draftNote")}</p>}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex gap-1 rounded-lg border p-1 text-sm" aria-label={t("titles.tabulation")} id="sheet-tabs">
-          {(["tabulation", "merit", "failed"] as const).map((k) => (
+        <nav className="flex flex-wrap gap-1 rounded-lg border p-1 text-sm" aria-label={t("titles.tabulation")} id="sheet-tabs">
+          {(["tabulation", "merit", "meritAll", "failed"] as const).map((k) => (
             <Link key={k} href={page(k, shown)} aria-current={k === kind ? "page" : undefined} className={cn("rounded-md px-3 py-1", k === kind ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
               {t(`tabs.${k}`)}
             </Link>
@@ -131,7 +133,7 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
             </TableBody>
           </Table>
         </div>
-      ) : kind === "merit" ? (
+      ) : kind === "merit" || kind === "meritAll" ? (
         <div className="max-w-4xl overflow-x-auto rounded-md border">
           <Table id="sheet-table">
             <TableHeader>
@@ -143,10 +145,11 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
                 <TableHead className="text-right">{t("roll")}</TableHead>
                 <TableHead className="text-right">{t("total")}</TableHead>
                 <TableHead className="text-right">{t("gpa")}</TableHead>
+                {kind === "meritAll" && <TableHead>{t("result")}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.merit.map((r) => (
+              {data[kind].map((r) => (
                 <TableRow key={r.resultId} data-row={r.studentCode}>
                   <TableCell className="font-semibold tabular-nums">{r.merit ? num(r.merit) : "—"}</TableCell>
                   <TableCell className="tabular-nums">{r.sectionMerit ? num(r.sectionMerit) : "—"}</TableCell>
@@ -156,7 +159,12 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
                   <TableCell>{r.section}</TableCell>
                   <TableCell className="text-right tabular-nums">{num(r.roll)}</TableCell>
                   <TableCell className="text-right tabular-nums">{num(r.total)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{gpa(r.gpa)} <span className="text-muted-foreground">{r.letter}</span></TableCell>
+                  <TableCell className="text-right tabular-nums">{r.graded ? gpa(r.gpa) : "—"} <span className="text-muted-foreground">{r.letter}</span></TableCell>
+                  {kind === "meritAll" && (
+                    <TableCell className={r.passed ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}>
+                      {r.passed ? t("passed") : `${t("failed")} (${t("failedN", { n: r.failedCount })})`}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -167,6 +175,8 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
           <Table id="sheet-table">
             <TableHeader>
               <TableRow>
+                <TableHead>{t("merit")}</TableHead>
+                <TableHead>{t("sectionMerit")}</TableHead>
                 <TableHead>{t("section")}</TableHead>
                 <TableHead className="text-right">{t("roll")}</TableHead>
                 <TableHead>{t("student")}</TableHead>
@@ -177,6 +187,8 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
             <TableBody>
               {data.failed.map((r) => (
                 <TableRow key={r.resultId} data-row={r.studentCode}>
+                  <TableCell className="font-semibold tabular-nums">{r.merit ? num(r.merit) : "—"}</TableCell>
+                  <TableCell className="tabular-nums">{r.sectionMerit ? num(r.sectionMerit) : "—"}</TableCell>
                   <TableCell>{r.section}</TableCell>
                   <TableCell className="text-right tabular-nums">{num(r.roll)}</TableCell>
                   <TableCell>
@@ -185,6 +197,7 @@ export async function SheetPage({ batchId, kind, sectionId }: { batchId: number;
                   <TableCell className="text-right tabular-nums">{num(r.total)}</TableCell>
                   <TableCell className="whitespace-normal text-destructive">
                     {r.subjects.map((s) => `${name(s)}${s.absent ? ` (${t("absent")})` : s.missing ? ` (${t("missing")})` : ""}`).join(", ")}
+                    <span className="text-muted-foreground"> · {t("failedN", { n: r.failedCount })}</span>
                   </TableCell>
                 </TableRow>
               ))}

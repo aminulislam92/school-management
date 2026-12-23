@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BatchDetail } from "./review";
-import { failedList, meritList, tabulation } from "./sheets";
+import { failedList, meritAllList, meritList, tabulation } from "./sheets";
 
 type Result = BatchDetail["results"][number];
 const sub = (key: string, code: string, over: Record<string, unknown> = {}) => ({
@@ -34,11 +34,18 @@ describe("result sheets", () => {
     expect(meritList(results).map((r) => [r.studentCode, r.merit])).toEqual([["2026-0001", 1], ["2026-0003", 2]]);
   });
 
-  it("failed list: by section and roll, with the failed subjects", () => {
-    expect(failedList(results).map((r) => [r.roll, r.subjects.map((s) => [s.code, s.absent, s.missing])])).toEqual([
-      [2, [["101", true, false]]],
-      [3, [["101", false, false], ["109", false, true]]],
+  it("failed list: by merit place (it follows the passed), with the failed subjects", () => {
+    expect(failedList(results).map((r) => [r.roll, r.merit, r.subjects.map((s) => [s.code, s.absent, s.missing])])).toEqual([
+      [2, 3, [["101", true, false]]],
+      [3, 4, [["101", false, false], ["109", false, true]]],
     ]);
+    // a later roll with a better place comes first
+    const swapped = [result(6, "A", 1, 8, false, [sub("1", "101", { failed: true })]), result(7, "A", 9, 5, false, [sub("1", "101", { failed: true })])];
+    expect(failedList(swapped).map((r) => r.roll)).toEqual([9, 1]);
+  });
+
+  it("everyone by merit: the passed, then the failed", () => {
+    expect(meritAllList(results).map((r) => [r.merit, r.passed])).toEqual([[1, true], [2, true], [3, false], [4, false]]);
   });
 
   it("a subject the school doesn't count (T4.21): marked in the header, never in the failed list", () => {
