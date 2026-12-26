@@ -31,6 +31,13 @@ export function homePathFor(roles: Role[]): string {
   return "/portal";
 }
 
+/** T1.22: one's own profile page — where a changed password lands (no profile page: one's home). */
+export function profilePathFor(roles: Role[]): string {
+  if (roles.includes("SUPER_ADMIN")) return "/super/profile";
+  if (!isStaff(roles)) return "/portal/profile";
+  return can(roles, "profile.own") ? "/admin/my-profile" : homePathFor(roles);
+}
+
 export async function createSession(payload: SessionPayload) {
   (await cookies()).set(SESSION_COOKIE, await signSession(payload), {
     httpOnly: true,
