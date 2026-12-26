@@ -17,6 +17,8 @@ import { signboardBorderOf } from "@/server/school/signboard";
 import { themeStyle } from "@/app/_site/site-chrome";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { WebsiteForm } from "./website-form";
+import { ResultSearchForm } from "./result-search-form";
+import { publicResultsSettings } from "@/server/results/public-results";
 
 export default async function WebsiteSettingsPage() {
   const t = await getTranslations("websiteSettings");
@@ -37,7 +39,7 @@ async function Website() {
   const t = await getTranslations("websiteSettings");
   await requirePermission("settings.manage");
   const { sdb } = await getSchoolDb();
-  const [w, slides] = await Promise.all([getWebsite(sdb), listSlides(sdb)]);
+  const [w, slides, results] = await Promise.all([getWebsite(sdb), listSlides(sdb), publicResultsSettings(sdb)]);
   const s = (x: string | number | null | undefined) => (x === null || x === undefined ? "" : String(x));
   return (
     <div className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_18rem]">
@@ -96,6 +98,7 @@ async function Website() {
         <SlidesManager slides={slides.map((x) => ({ id: x.id, url: fileUrl(x.imageUrl)!, caption: x.caption ?? "" }))} max={MAX_SLIDES} />
         <SliderSettingsForm effect={sliderEffectOf(w?.sliderEffect)} seconds={sliderSecondsOf(w?.sliderSeconds)} />
         <SignboardForm border={signboardBorderOf(w?.signboardBorder)} theme={themeStyle(w?.theme)} />
+        <ResultSearchForm on={results.on} needDob={results.needDob} showMarks={results.showMarks} />
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
         <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />
       </div>

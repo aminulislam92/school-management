@@ -123,3 +123,29 @@ export function ResultSmsForm({ action }: { action: (prev: ReviewState) => Promi
     </form>
   );
 }
+
+/**
+ * On the website's result search (/results) or not. `searchOn`: the school's search is turned on
+ * (website settings) — while it is off, the box still saves, and a note says nothing shows yet.
+ * `lookups`: how many times a result of this batch was found there.
+ */
+export function WebsiteForm({ action, onWebsite, searchOn, lookups }: { action: Action; onWebsite: boolean; searchOn: boolean; lookups: number }) {
+  const t = useTranslations("resultReview.website");
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form action={formAction} className="space-y-2 border-t pt-3" id="website-form">
+      <label key={state.at ?? 0} className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="onWebsite" defaultChecked={onWebsite} className="mt-0.5 size-4 accent-primary" id="on-website" />
+        <span>
+          <span className="block font-medium">{t("label")}</span>
+          <span className="block text-xs text-muted-foreground">{searchOn ? t("hint") : t("searchOff")}</span>
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="outline" disabled={pending}>{t("save")}</Button>
+        {state.done && <span className="text-sm text-emerald-700" role="status">{t("saved")}</span>}
+        {searchOn && <span className="text-xs text-muted-foreground" id="web-lookups">{t("lookups", { n: lookups })}</span>}
+      </div>
+    </form>
+  );
+}

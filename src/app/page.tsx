@@ -8,9 +8,10 @@ import { overallPhase, seatPhase } from "@/server/admission/admission-schema";
 import { admissionOnline } from "@/server/admission/applications";
 import { publicCirculars } from "@/server/admission/circulars";
 import { publicHome } from "@/server/school/website";
+import { recentPublicResults } from "@/server/results/public-results";
 import { ProductHome } from "./_product/product-home";
 import { SchoolJsonLd } from "./_site/json-ld";
-import { SchoolHome, type HomeAdmission } from "./_site/school-home";
+import { SchoolHome, type HomeAdmission, type HomeResult } from "./_site/school-home";
 import type { Metadata } from "next";
 import { siteMetadata } from "@/server/school/seo";
 import { productMetadata } from "@/server/product/product-seo";
@@ -41,7 +42,8 @@ async function Home() {
   const now = new Date();
   const sdb = forSchool(school.id);
   const bn = (await getLocale()) === "bn";
-  const [home, online] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now)]);
+  const [home, online, recent] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now), recentPublicResults(sdb, now)]);
+  const results: HomeResult[] = recent.map((r) => ({ id: r.id, title: [bn ? r.class.nameBn : r.class.nameEn, r.exam].filter(Boolean).join(" · "), kind: r.kind, session: r.session, publishedAt: r.publishedAt }));
   const admission: HomeAdmission[] = online
     ? (await publicCirculars(sdb, now))
         .map((c) => ({
@@ -57,7 +59,7 @@ async function Home() {
   return (
     <>
       <SchoolJsonLd />
-      <SchoolHome schoolId={school.id} home={home} admission={admission} />
+      <SchoolHome schoolId={school.id} home={home} admission={admission} results={results} />
     </>
   );
 }

@@ -69,7 +69,8 @@ export function sideList(stored: unknown, side: SideSide): SideItem[] {
 export const isDefaultSide = (items: SideItem[], side: SideSide) => JSON.stringify(items) === JSON.stringify(defaultSide(side));
 
 /** What the site has to open right now (siteNav), and the school's board (for the board links). */
-export type SideContext = { admission: boolean; teachers: boolean; committee: boolean; facilities: boolean; gallery: boolean; board: string | null };
+/** `results`: the website's own result search (/results) is on — the "results" link opens it instead of the portal's. */
+export type SideContext = { admission: boolean; teachers: boolean; committee: boolean; facilities: boolean; gallery: boolean; board: string | null; results?: boolean };
 
 const boardOf = (board: string | null): Board | null => (board && Object.hasOwn(BOARD_SITES, board) ? (board as Board) : null);
 
@@ -110,7 +111,8 @@ export function resolveSide(items: SideItem[], ctx: SideContext): SideLink[] {
     }
     const { key } = item;
     if (!sideAvailable(key, ctx)) continue;
-    const href = key in PAGE_HREF ? PAGE_HREF[key as keyof typeof PAGE_HREF]
+    const href = key === "results" && ctx.results ? "/results"
+      : key in PAGE_HREF ? PAGE_HREF[key as keyof typeof PAGE_HREF]
       : key === "directorate" ? directorate(ctx.board).href
       : key === "board" ? BOARD_SITES[boardOf(ctx.board)!]
       : GOV_HREF[key as keyof typeof GOV_HREF];

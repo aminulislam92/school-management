@@ -67,7 +67,7 @@ export async function batchDetail(sdb: SchoolDb, user: Reviewer, batchId: number
   const batch = await sdb.resultBatch.findUnique({
     where: { id: batchId },
     select: {
-      id: true, sessionId: true, classId: true, kind: true, examId: true, status: true, processedAt: true, publishedAt: true,
+      id: true, sessionId: true, classId: true, kind: true, examId: true, status: true, processedAt: true, publishedAt: true, onWebsite: true, webLookups: true,
       session: { select: { name: true } }, class: { select: { nameBn: true, nameEn: true } }, exam: { select: { name: true } },
       publishedBy: { select: { email: true, phone: true, staff: { select: { nameBn: true, nameEn: true } } } },
     },
@@ -222,4 +222,15 @@ export async function saveRemark(sdb: SchoolDb, schoolId: number, user: Reviewer
     });
   });
   return { ok: true };
+}
+
+/** Keep this result off the website's result search (/results), or put it back. Audited. */
+export async function setBatchOnWebsite(sdb: SchoolDb, schoolId: number, batchId: number, onWebsite: boolean, actorId: number) {
+  const before = await sdb.resultBatch.findUnique({ where: { id: batchId }, select: { onWebsite: true } });
+  if (!before) return { ok: false as const, error: "notFound" };
+  await sdb.$transaction(async (tx) => {
+    const changed = await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "ResultBatch", entityId: batchId, before, after: { onWebsite } });
+    if (changed) await tx.resultBatch.update({ where: { id: batchId }, data: { onWebsite } });
+  });
+  return { ok: true as const };
 }

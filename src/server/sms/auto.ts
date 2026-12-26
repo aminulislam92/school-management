@@ -189,8 +189,9 @@ export async function resultSms(sdb: SchoolDb, school: SmsSchool, batchId: numbe
   await notifyResult(sdb, school.id, batchId); // T14.4: shown from the publish time
   const p = await prepare(sdb, "smsOnResult", "RESULT");
   if (!p) return { status: "off" };
-  const b = await sdb.resultBatch.findUnique({ where: { id: batchId }, select: { id: true, status: true, kind: true, publishedAt: true, exam: { select: { name: true } }, class: { select: { nameBn: true, nameEn: true } } } });
+  const b = await sdb.resultBatch.findUnique({ where: { id: batchId }, select: { id: true, status: true, kind: true, publishedAt: true, onWebsite: true, exam: { select: { name: true } }, class: { select: { nameBn: true, nameEn: true } } } });
   if (!b || b.status !== "PUBLISHED" || !b.publishedAt) return { status: "nothing" };
+  const link = b.onWebsite ? await resultLink(sdb) : "";
   const results = await sdb.result.findMany({
     where: { batchId },
     select: { gpa: true, letterGrade: true, meritPosition: true, enrollmentId: true, enrollment: { select: { section: { select: { name: true } }, student: { select: studentSelect } } } },
@@ -210,10 +211,25 @@ export async function resultSms(sdb: SchoolDb, school: SmsSchool, batchId: numbe
     const vars = {
       exam_name: examName, student_name: nameIn(s, p.locale), class: smsClass(nameIn(b.class, p.locale), r.enrollment.section.name),
       gpa: smsGpa(gpa, r.letterGrade, p.locale), position: smsInt(r.meritPosition, p.locale), school_name: nameIn(school, p.locale),
+      result_link: link,
     };
     items.push({ to, body: fillTemplate(p.body, vars).text, refKey: resultKey(batchId, r.enrollmentId, gpa, r.meritPosition) });
   }
   return send(sdb, school.id, "RESULT", items, noPhone, b.publishedAt > now ? b.publishedAt : null);
+}
+
+/**
+ * The website's result search for the SMS's {result_link}: "abc.edu.example.com/results" (no
+ * "https://", fewer characters), or "" while the school's search is off.
+ */
+async function resultLink(sdb: SchoolDb): Promise<string> {
+  const [site, s] = await Promise.all([
+    sdb.schoolWebsite.findFirst({ select: { showResults: true } }),
+    sdb.school.findFirst({ select: { code: true, customDomain: true } }),
+  ]);
+  if (!site?.showResults || !s) return "";
+  const root = (process.env.ROOT_DOMAIN ?? "localhost").replace(/:\d+$/, "");
+  return `${s.customDomain || `${s.code}.${root}`}/results`;
 }
 
 /** A scheduled result moved to another time: its waiting SMS move with it. */

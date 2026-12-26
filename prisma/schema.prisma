@@ -696,6 +696,12 @@ model SchoolWebsite {
   sideLinks     Boolean  @default(true)
   sideLeft      Json?
   sideRight     Json?
+  // the public result search (/results): off until the school turns it on; a visitor gives the
+  // class, section and roll, and — while resultsNeedDob — the date of birth; grades only unless
+  // resultsShowMarks (then the marks and the marksheet PDF too)
+  showResults      Boolean @default(false)
+  resultsNeedDob   Boolean @default(true)
+  resultsShowMarks Boolean @default(false)
   updatedAt     DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
@@ -2116,6 +2122,8 @@ model ResultBatch {
   processedAt   DateTime?
   publishedAt   DateTime?
   publishedById Int?
+  onWebsite     Boolean           @default(true) // found by the website's result search (/results), once visible and the school's search is on
+  webLookups    Int               @default(0) // how many times a result of this batch was found there
 
   school      School          @relation(fields: [schoolId], references: [id])
   session     AcademicSession @relation(fields: [sessionId], references: [id])

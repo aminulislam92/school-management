@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parsePeopleForm, savePeopleSettings } from "./site-people";
-import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveSignboardBorder, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
+import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveResultSearch, saveSignboardBorder, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
 import { parseSliderForm } from "./slider-settings";
 import { parseSignboardForm } from "./signboard";
 
@@ -40,6 +40,20 @@ export async function saveSliderSettingsAction(_prev: SliderFormState, formData:
   await saveSliderSettings(sdb, school.id, p.data, user.id);
   revalidatePath("/admin/settings/website");
   revalidatePath("/");
+  return { saved: true, at: Date.now() };
+}
+
+export type ResultSearchFormState = { saved?: boolean; at?: number };
+
+/** The website's result search switches (website.ts: saveResultSearch). A box not ticked = off. */
+export async function saveResultSearchAction(_prev: ResultSearchFormState, formData: FormData): Promise<ResultSearchFormState> {
+  const user = await assertPermission("settings.manage");
+  const { school, sdb } = await getSchoolDb();
+  const on = (k: string) => formData.get(k) === "on";
+  await saveResultSearch(sdb, school.id, { showResults: on("showResults"), resultsNeedDob: on("resultsNeedDob"), resultsShowMarks: on("resultsShowMarks") }, user.id);
+  revalidatePath("/admin/settings/website");
+  revalidatePath("/");
+  revalidatePath("/results");
   return { saved: true, at: Date.now() };
 }
 
