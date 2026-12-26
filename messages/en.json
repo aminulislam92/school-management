@@ -1704,7 +1704,7 @@
     "back": "Staff list",
     "newTitle": "New teacher / staff",
     "newHint": "Save the details first; then make their login account from the profile.",
-    "create": "Save",
+    "create": "Save and back to the list",
     "save": "Save",
     "details": "Details",
     "createdNote": "Saved. You can now make a login account below (not needed for staff who won't use the app).",
@@ -1729,7 +1729,11 @@
     "categories": {
       "TEACHER": "Teachers",
       "STAFF": "Staff"
-    }
+    },
+    "createAnother": "Save and add another",
+    "addedNote": "{name} has been added.",
+    "addedLogin": "Make a login account",
+    "addAnother": "Add another"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1758,7 +1762,9 @@
       "guard": "Night Guard"
     },
     "grade": "Grade (optional)",
-    "gradeHint": "e.g. 10"
+    "gradeHint": "e.g. 10",
+    "added": "Saved: {name}. Now fill in the next one.",
+    "addedLogin": "Make a login account"
   },
   "staffLogin": {
     "title": "Login account & roles",

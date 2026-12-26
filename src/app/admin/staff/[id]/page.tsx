@@ -132,7 +132,7 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="login" className="scroll-mt-20">
         <CardHeader>
           <CardTitle className="text-base">{tl("title")}</CardTitle>
           {s.user && (

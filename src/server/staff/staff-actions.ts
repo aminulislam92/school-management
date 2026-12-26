@@ -10,7 +10,8 @@ import { fieldErrors, rolesFromForm, StaffInput, staffFormValues } from "./staff
 import { parseStaffCsv } from "./staff-import-schema";
 import { createStaff, createStaffLogin, importStaff, planStaffImport, setStaffActive, setStaffRoles, updateStaff, type ImportedLogin, type PlannedStaffLine } from "./staff";
 
-export type StaffFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; at?: number };
+/** added (T2.17): saved with "save and add another" — the form empties and names who was saved. */
+export type StaffFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: "saved" | "unchanged"; added?: { id: number; name: string }; at?: number };
 export type LoginFormState = { errors?: Record<string, string>; created?: { tempPassword: string; phone: string; email: string | null }; saved?: boolean; at?: number };
 
 function refresh(staffId?: number) {
@@ -27,7 +28,10 @@ export async function createStaffAction(_prev: StaffFormState, formData: FormDat
   const r = await createStaff(sdb, school.id, parsed.data, user.id);
   if (!r.ok) return { errors: r.errors, values, at: Date.now() };
   refresh();
-  redirect(`/admin/staff/${r.staffId}?created=1`); // next: their login account
+  // T2.17: the button pressed says where to go — back to the list (the new one marked there, with a
+  // link to make their login), or stay on an empty form for the next one
+  if (formData.get("then") === "another") return { added: { id: r.staffId, name: parsed.data.nameBn || parsed.data.nameEn }, at: Date.now() };
+  redirect(`/admin/staff?added=${r.staffId}`);
 }
 
 /** Bound on the page: updateStaffAction.bind(null, id). */

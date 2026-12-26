@@ -1,9 +1,10 @@
-// /admin/staff?show=inactive&q=রহিমা — teachers and staff, with their login and roles.
+// /admin/staff?show=inactive&q=রহিমা — teachers and staff, with their login and roles. ?added=<id>: just
+// added from the new-staff form (T2.17).
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarCheck, Search, UserPlus, UserRound, FileUp, Inbox, IdCard } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Search, UserPlus, UserRound, FileUp, Inbox, IdCard } from "lucide-react";
 import { cn } from "cn";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +44,9 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
   const category = staffCategoryParam(one(sp.category));
   const { sdb } = await getSchoolDb();
   const rows = await listStaff(sdb, { q, show, category });
+  // T2.17: just saved from the new-staff form ("save and back to the list"): named, marked, a link to their login
+  const addedId = Number(one(sp.added)) || 0;
+  const added = addedId ? await sdb.staff.findFirst({ where: { id: addedId }, select: { id: true, nameBn: true, nameEn: true } }) : null;
   const waitingChanges = await pendingChanges(sdb); // T11.5
   const tc = await getTranslations("staffChanges");
   const href = (s: string, c: StaffListFilter["category"] = category) =>
@@ -85,6 +89,14 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         </div>
       </div>
+      {added && (
+        <p id="staff-added" role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 shrink-0" />
+          {t("addedNote", { name: (bn && added.nameBn) || added.nameEn })}
+          <Link href={`/admin/staff/${added.id}#login`} className="font-medium underline underline-offset-2">{t("addedLogin")}</Link>
+          <Link href="/admin/staff/new" className="font-medium underline underline-offset-2">{t("addAnother")}</Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label={t("show")} className="flex gap-1 rounded-lg border p-0.5">
           {SHOW.map((s) => (
@@ -131,7 +143,7 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
                 const photo = signedFileUrl(s.photoUrl);
                 const name = bn ? (s.nameBn ?? s.nameEn) : s.nameEn;
                 return (
-                  <TableRow key={s.id} data-staff={s.phone} className={s.isActive ? undefined : "text-muted-foreground"}>
+                  <TableRow key={s.id} data-staff={s.phone} data-added={s.id === added?.id || undefined} className={cn(!s.isActive && "text-muted-foreground", s.id === added?.id && "bg-emerald-50 dark:bg-emerald-950/40")}>
                     <TableCell className="py-1.5">
                       <div className="flex h-12 w-9 items-center justify-center overflow-hidden rounded border bg-muted text-muted-foreground">
                         {/* eslint-disable-next-line @next/next/no-img-element -- our own small, already-resized file */}
