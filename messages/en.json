@@ -4942,7 +4942,8 @@
       "albums": "Albums",
       "allAlbums": "All photos",
       "dot": "Photo {n}",
-      "dots": "Go to a photo"
+      "dots": "Go to a photo",
+      "openOnFacebook": "Watch on Facebook"
     },
     "facilities": {
       "title": "Facilities",
@@ -5227,8 +5228,8 @@
     "gallery": {
       "back": "Website settings",
       "title": "Website gallery",
-      "short": "Photos and YouTube videos",
-      "hint": "Photos and videos show on the home page (the newest) and on the \"Gallery\" page. Photos are public. Videos are not kept on our server: upload them to the school's YouTube channel and add the link.",
+      "short": "Photos, YouTube and Facebook videos",
+      "hint": "Photos and videos show on the home page (the newest) and the \"Gallery\" page. Photos are public. We don't keep videos: put them on the school's YouTube channel or Facebook page and give the link.",
       "photos": "Photos ({n, number})",
       "videos": "Videos ({n, number})",
       "addPhotos": "Add photos",
@@ -5247,22 +5248,35 @@
       "remove": "Remove",
       "removePhotoAsk": "Remove this photo from the gallery?",
       "removeVideoAsk": "Remove this video from the gallery? (It stays on YouTube.)",
-      "addVideo": "Add a YouTube video",
-      "addVideoHint": "On YouTube, press Share under the video, copy the link and paste it here.",
-      "link": "YouTube link",
+      "addVideo": "Add a video (YouTube or Facebook)",
+      "addVideoHint": "On YouTube, press Share under the video and copy the link. On Facebook, open the video or reel and copy the full link from the browser's address bar.",
+      "link": "Video link",
       "videoTitle": "Title",
       "add": "Add",
       "adding": "Adding…",
       "noVideos": "No videos yet.",
       "videosFull": "At most {max, number} videos.",
       "errors": {
-        "link": "That YouTube link couldn't be read. Copy it from the video's Share button.",
+        "link": "That link wasn't understood. Copy it from YouTube's Share, or open the video on Facebook and copy it from the address bar.",
         "duplicate": "This video is already in the gallery.",
         "tooMany": "The video list is full.",
         "title": "Enter a title (2–150 letters).",
         "date": "That date isn't right.",
-        "tooLong": "Too long."
-      }
+        "tooLong": "Too long.",
+        "fbShort": "This is a short Facebook link without the video's number. Open it, and once the video plays copy the full link (facebook.com/reel/… or …/videos/…) from the address bar."
+      },
+      "vertical": "Tall video (reel) — plays in a tall window",
+      "fbPublic": "The video must be \"Public\" on Facebook, or it won't play on the website. Facebook gives no picture: add a cover after adding it, if you like.",
+      "removeVideoAskFb": "Take the video off the gallery? (It stays on Facebook)",
+      "providers": {
+        "youtube": "YouTube",
+        "facebook": "Facebook"
+      },
+      "reel": "Reel",
+      "addCover": "Add a cover",
+      "changeCover": "Change cover",
+      "removeCover": "Remove the cover",
+      "coverHint": "Without a cover the website shows the title on a blue card."
     },
     "facilities": {
       "back": "Website settings",
@@ -9838,7 +9852,8 @@
       "siteFacility": "Facility picture",
       "other": "Other",
       "sitePopup": "Website pop-up picture",
-      "expenseVoucher": "Expense voucher"
+      "expenseVoucher": "Expense voucher",
+      "siteVideo": "Video cover"
     },
     "places": {
       "logo": "School logo",
@@ -9858,7 +9873,8 @@
       "galleryThumb": "Gallery (thumbnail)",
       "siteFacility": "Facility",
       "sitePopup": "Pop-up message",
-      "expenseVoucher": "Expense"
+      "expenseVoucher": "Expense",
+      "siteVideo": "Gallery video"
     },
     "delete": "Delete",
     "cancel": "Cancel",
@@ -9916,7 +9932,8 @@
       "galleryThumb": "The picture (and the whole picture) goes from the gallery.",
       "siteFacility": "The facility loses its picture.",
       "sitePopup": "The website's pop-up loses its picture (the pop-up stays).",
-      "expenseVoucher": "The expense loses its voucher (the expense stays)."
+      "expenseVoucher": "The expense loses its voucher (the expense stays).",
+      "siteVideo": "The video shows without its cover."
     },
     "selected": "{n, number} selected",
     "clearSelection": "Clear selection",

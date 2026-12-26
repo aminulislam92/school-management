@@ -1,5 +1,5 @@
 // /admin/settings/website/gallery — the website's photos (several at once, an album, the day; each
-// with a caption, changed or removed) and YouTube videos (a link and a title).
+// with a caption, changed or removed) and videos (a YouTube or Facebook link and a title, T26.3).
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -41,7 +41,15 @@ async function Gallery() {
       albums={albums}
       max={{ photos: MAX_PHOTOS, videos: MAX_VIDEOS }}
       photos={photos.map((p) => ({ id: p.id, thumb: fileUrl(p.thumbUrl)!, caption: p.caption ?? "", album: p.album ?? "", takenOn: ymdOf(p.takenOn) }))}
-      videos={videos.map((v) => ({ id: v.id, thumb: youtubeThumb(v.youtubeId), title: v.title, takenOn: ymdOf(v.takenOn), youtubeId: v.youtubeId }))}
+      videos={videos.map((v) => ({
+        id: v.id,
+        provider: v.provider === "facebook" ? "facebook" as const : "youtube" as const,
+        thumb: v.coverUrl ? fileUrl(v.coverUrl) : v.youtubeId ? youtubeThumb(v.youtubeId) : null,
+        hasCover: !!v.coverUrl,
+        vertical: v.vertical,
+        title: v.title,
+        takenOn: ymdOf(v.takenOn),
+      }))}
     />
   );
 }

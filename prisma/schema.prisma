@@ -763,10 +763,18 @@ model GalleryPhoto {
 }
 
 // The website's video gallery: YouTube videos only (we don't keep video files), by the video's id.
+// T26.2: a YouTube video (by id) or a Facebook video/reel (its number + a clean link for Facebook's
+// player). Facebook gives no thumbnail, so an optional public cover picture
+// (schools/<id>/site-video-<hex>.webp). "vertical": plays tall (9:16) — every reel, some page videos.
 model GalleryVideo {
   id        Int      @id @default(autoincrement())
   schoolId  Int
-  youtubeId String   @db.VarChar(20)
+  provider  String   @default("youtube") @db.VarChar(10)
+  youtubeId String?  @db.VarChar(20)
+  fbId      String?  @db.VarChar(25)
+  fbUrl     String?  @db.VarChar(300)
+  vertical  Boolean  @default(false)
+  coverUrl  String?  @db.VarChar(255)
   title     String   @db.VarChar(150)
   takenOn   DateTime @db.Date
   createdAt DateTime @default(now())

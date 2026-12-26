@@ -9,7 +9,7 @@ import { getFileStore } from "@/server/storage";
 import { categoryFor } from "@/server/staff/staff-schema";
 import { addMember, moveMember, publicCommittee, removeMember, setCommitteeTitle, setMemberPhoto, updateMember } from "./committee";
 import { parseMemberForm } from "./committee-schema";
-import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, updatePhoto } from "./gallery";
+import { addPhoto, addVideo, albumNames, listPhotos, listVideos, removePhoto, removeVideo, removeVideoCover, setVideoCover, updatePhoto } from "./gallery";
 import { parsePhotoMeta, parseVideoForm } from "./gallery-schema";
 import { addFacility, listFacilities, moveFacility, parseFacilityForm, removeFacility, setFacilityImage, updateFacility } from "./facilities";
 import { isPublicStaffPhoto, parsePeopleForm, savePeopleSettings, sitePeople, siteProfile } from "./site-people";
@@ -208,11 +208,32 @@ describe("public home page", () => {
     await updatePhoto(sdb(), S, photos[1].id, meta({ caption: "দৌড়", album: "ক্রীড়া ২০২৬", takenOn: "" }), admin);
     expect((await listPhotos(sdb()))[1]).toMatchObject({ caption: "দৌড়", takenOn: new Date("2026-02-10") }); // an empty date keeps the old one
 
-    const v = (link: string, title: string) => { const f = new FormData(); f.set("link", link); f.set("title", title); f.set("takenOn", ""); return parseVideoForm(f).data!; };
-    expect(await addVideo(sdb(), S, v("https://youtu.be/dQw4w9WgXcQ", "বার্ষিক ক্রীড়া"), admin)).toEqual({ ok: true });
+    const v = (link: string, title: string, vertical = false) => { const f = new FormData(); f.set("link", link); f.set("title", title); f.set("takenOn", ""); if (vertical) f.set("vertical", "on"); return parseVideoForm(f).data!; };
+    expect(await addVideo(sdb(), S, v("https://youtu.be/dQw4w9WgXcQ", "বার্ষিক ক্রীড়া"), admin)).toMatchObject({ ok: true });
     expect(await addVideo(sdb(), S, v("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "আবার"), admin)).toEqual({ ok: false, error: "duplicate" });
+    // T26.2: a Facebook reel (tall by itself) and a page's video (tall only when ticked); the same video twice is refused
+    const reel = await addVideo(sdb(), S, v("https://m.facebook.com/reel/1234567890123456/?mibextid=x", "রিল"), admin);
+    expect(await addVideo(sdb(), S, v("https://www.facebook.com/reel/1234567890123456", "আবার"), admin)).toEqual({ ok: false, error: "duplicate" });
+    expect(await addVideo(sdb(), S, v("https://www.facebook.com/school/videos/987654321098765", "পুরস্কার", true), admin)).toMatchObject({ ok: true });
+    const fb = (await listVideos(sdb())).filter((x) => x.provider === "facebook");
+    expect(fb.map((x) => ({ fbUrl: x.fbUrl, vertical: x.vertical, youtubeId: x.youtubeId }))).toEqual([
+      { fbUrl: "https://www.facebook.com/school/videos/987654321098765/", vertical: true, youtubeId: null },
+      { fbUrl: "https://www.facebook.com/reel/1234567890123456", vertical: true, youtubeId: null },
+    ]);
+    // T26.3: a cover — whole, public WebP; a new one replaces the old file; taking it off removes the file
+    if (!reel.ok) throw new Error("reel");
+    const tall = await sharp({ create: { width: 1080, height: 1920, channels: 3, background: "#36c" } }).png().toBuffer();
+    const c1 = await setVideoCover(sdb(), S, reel.id, tall, admin);
+    const c2 = await setVideoCover(sdb(), S, reel.id, tall, admin);
+    if (!c1.ok || !c2.ok) throw new Error("cover");
+    expect(c2.key).toMatch(new RegExp(`^schools/${S}/site-video-[a-f0-9]+\\.webp$`));
+    expect(await getFileStore().get(c1.key)).toBeNull();
+    expect(await sharp((await getFileStore().get(c2.key))!).metadata()).toMatchObject({ width: 720, height: 1280 });
+    await removeVideoCover(sdb(), S, reel.id, admin);
+    expect(await getFileStore().get(c2.key)).toBeNull();
+    expect((await listVideos(sdb())).find((x) => x.id === reel.id)?.coverUrl).toBeNull();
     const home = await publicHome(sdb(), S, NOW);
-    expect(home.gallery.counts).toEqual({ photos: 2, videos: 1 });
+    expect(home.gallery.counts).toEqual({ photos: 2, videos: 3 });
     expect((await siteNav(S, NOW)).gallery).toBe(true);
 
     const old = photos[0];

@@ -3,7 +3,7 @@
 export const FILE_KINDS = [
   "logo", "signature", "studentPhoto", "staffPhoto", "staffDocument", "noticePdf", "homeworkFile",
   "applicantPhoto", "admissionDocument", "siteSlide", "siteHead", "siteChair", "siteMember",
-  "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "expenseVoucher", "other",
+  "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "siteVideo", "expenseVoucher", "other",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
@@ -25,6 +25,7 @@ const RULES: [RegExp, FileKind][] = [
   [/^site-thumb-/, "galleryThumb"],
   [/^site-facility-/, "siteFacility"],
   [/^site-popup-/, "sitePopup"],
+  [/^site-video-/, "siteVideo"], // T26.4: a gallery video's cover picture
   [/^expenses\//, "expenseVoucher"],
 ];
 

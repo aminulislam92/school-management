@@ -45,14 +45,15 @@ export async function libraryPage(sdb: SchoolDb, target: PickTarget, q: string, 
   void target; // every pick target takes the same sources today (image-rules.ts); kept for when they differ
   const and: Prisma.StoredFileWhereInput[] = [{ deletedAt: null }, { kind: { in: [...PICK_SOURCES] } }];
   if (q) {
-    const [slides, photos, facilities, popups, members] = await Promise.all([
+    const [slides, photos, facilities, popups, members, videos] = await Promise.all([
       sdb.siteSlide.findMany({ where: { caption: { contains: q } }, select: { imageUrl: true }, take: 200 }),
       sdb.galleryPhoto.findMany({ where: { caption: { contains: q } }, select: { imageUrl: true }, take: 200 }),
       sdb.facility.findMany({ where: { name: { contains: q }, imageUrl: { not: null } }, select: { imageUrl: true }, take: 200 }),
       sdb.sitePopup.findMany({ where: { title: { contains: q }, imageUrl: { not: null } }, select: { imageUrl: true }, take: 200 }),
       sdb.committeeMember.findMany({ where: { name: { contains: q }, photoUrl: { not: null } }, select: { photoUrl: true }, take: 200 }),
+      sdb.galleryVideo.findMany({ where: { title: { contains: q }, coverUrl: { not: null } }, select: { coverUrl: true }, take: 200 }),
     ]);
-    const keys = [...slides.map((r) => r.imageUrl), ...photos.map((r) => r.imageUrl), ...facilities.map((r) => r.imageUrl), ...popups.map((r) => r.imageUrl), ...members.map((r) => r.photoUrl)].filter((k): k is string => !!k);
+    const keys = [...slides.map((r) => r.imageUrl), ...photos.map((r) => r.imageUrl), ...facilities.map((r) => r.imageUrl), ...popups.map((r) => r.imageUrl), ...members.map((r) => r.photoUrl), ...videos.map((r) => r.coverUrl)].filter((k): k is string => !!k);
     and.push({ OR: [{ key: { contains: q } }, ...(keys.length ? [{ key: { in: keys } }] : [])] });
   }
   const where: Prisma.StoredFileWhereInput = { AND: and };

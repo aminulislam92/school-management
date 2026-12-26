@@ -8,12 +8,18 @@
 // the viewer is open).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { FacebookCard } from "@/components/site/facebook-card";
 import { ScrollRow } from "./scroll-row";
 import { RowPause } from "./row-pause";
 
 export type ViewPhoto = { id: number; thumb: string; full: string; caption: string | null; album: string | null; day: string };
-export type ViewVideo = { id: number; thumb: string; embed: string; title: string; day: string };
-export type GalleryLabels = { close: string; prev: string; next: string; of: string; open: string; play: string; row: string; dot: string; dots: string };
+/**
+ * thumb: YouTube's thumbnail or our cover; null = a Facebook video without one (a plain card, T26.5).
+ * vertical: a reel — a tall player. link: the video on Facebook, under the player, for when Facebook
+ * won't play it here (not Public).
+ */
+export type ViewVideo = { id: number; thumb: string | null; embed: string; title: string; day: string; vertical: boolean; link: string | null };
+export type GalleryLabels = { close: string; prev: string; next: string; of: string; open: string; play: string; row: string; dot: string; dots: string; openOnFacebook: string };
 
 function Viewer({ open, onClose, children, labels, onPrev, onNext, count }: {
   open: boolean; onClose: () => void; children: React.ReactNode; labels: GalleryLabels; onPrev?: () => void; onNext?: () => void; count?: string;
@@ -100,8 +106,12 @@ export function VideoGallery({ videos, layout, labels }: { videos: ViewVideo[]; 
   const tile = (v: ViewVideo, i: number) => (
     <button type="button" onClick={() => setAt(i)} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-main)]" aria-label={`${labels.play}: ${v.title}`}>
       <span className="relative block aspect-video overflow-hidden bg-black">
-        {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
-        <img src={v.thumb} alt="" loading="lazy" className="size-full object-cover opacity-90 transition group-hover:opacity-100" />
+        {v.thumb ? (
+          // eslint-disable-next-line @next/next/no-img-element -- YouTube's thumbnail or our public cover
+          <img src={v.thumb} alt="" loading="lazy" className="size-full object-cover opacity-90 transition group-hover:opacity-100" />
+        ) : (
+          <FacebookCard title="" mark={false} />
+        )}
         <span className="absolute inset-0 grid place-items-center">
           <span className="grid size-14 place-items-center rounded-full bg-black/55 text-white ring-2 ring-white/80 transition group-hover:bg-[var(--site-main)]"><Play className="ml-1 size-6 fill-current" /></span>
         </span>
@@ -122,11 +132,17 @@ export function VideoGallery({ videos, layout, labels }: { videos: ViewVideo[]; 
       )}
       <Viewer open={v !== null} onClose={() => setAt(null)} labels={labels}>
         {v && (
-          <figure className="w-full max-w-5xl">
-            <div className="aspect-video w-full bg-black">
-              <iframe src={v.embed} title={v.title} className="size-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <figure className={v.vertical ? "flex h-full max-h-[82dvh] flex-col items-center" : "w-full max-w-5xl"}>
+            {/* a reel plays tall: as high as the screen allows, 9:16 */}
+            <div className={v.vertical ? "aspect-[9/16] min-h-0 max-w-full flex-1 bg-black" : "aspect-video w-full bg-black"}>
+              <iframe src={v.embed} title={v.title} className="size-full" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen" allowFullScreen />
             </div>
-            <figcaption className="mt-3 text-center text-sm font-medium">{v.title}</figcaption>
+            <figcaption className="mt-3 text-center text-sm font-medium">
+              {v.title}
+              {v.link && (
+                <a href={v.link} target="_blank" rel="noopener" className="mt-1 block text-xs font-normal text-white/70 underline underline-offset-2 hover:text-white">{labels.openOnFacebook}</a>
+              )}
+            </figcaption>
           </figure>
         )}
       </Viewer>
