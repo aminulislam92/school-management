@@ -12150,5 +12150,34 @@
     "check": "See what changes",
     "checking": "Checking…",
     "apply": "Correct the class"
+  },
+  "studentPhotos": {
+    "button": "Download photos (ZIP)",
+    "title": "Download students' photos",
+    "hint": "The photos of everyone on this list (its current filters) in one ZIP file, for the board's registration.",
+    "counts": "{have, number} have a photo, {missing, number} don't.",
+    "missingNote": "Those without one are listed in \"no photo.csv\" inside the ZIP.",
+    "size": "Photo size",
+    "sizes": {
+      "board": "For the board",
+      "asIs": "As it is"
+    },
+    "sizeHints": {
+      "board": "JPG, square 300×300, under 100 KB; cut keeping the head",
+      "asIs": "JPG, 300×400 (as on the profile)"
+    },
+    "names": "Files are named by roll and English name, e.g. \"05 - MD RAHIM UDDIN.jpg\" (the Bangla name if there's no English one).",
+    "tooMany": "This list has {n, number} students; one ZIP takes at most {max, number}. Pick a class or section first.",
+    "cancel": "Cancel",
+    "download": "Download",
+    "word": "photos",
+    "missingFile": "no photo",
+    "csv": {
+      "class": "Class",
+      "section": "Section",
+      "roll": "Roll",
+      "name": "Name",
+      "code": "Student code"
+    }
   }
 }

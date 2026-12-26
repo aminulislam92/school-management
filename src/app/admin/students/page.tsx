@@ -16,6 +16,8 @@ import { signedFileUrl } from "@/server/storage/signed-url";
 import { listFilterOptions, listSessions, listStudents, studentScope } from "@/server/students/list";
 import { interpretSearch, isEmptyScope, listHref, PAGE_SIZE, parseStudentListParams } from "@/server/students/list-query";
 import { StudentPhoto } from "./_components/student-photo";
+import { PhotoZipButton } from "./_components/photo-zip-button";
+import { photoCounts } from "@/server/students/photo-zip";
 import { StudentFilters } from "./student-filters";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -43,7 +45,8 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
   const { sessions, viewingIds } = await listSessions(sdb, query.sessionId);
   // Teachers: only their own classes/sections. Checked here, next to the data, not just by hiding menus.
   const scope = await studentScope(sdb, user, viewingIds);
-  const [options, list] = await Promise.all([listFilterOptions(sdb, scope, viewingIds), listStudents(sdb, query, scope, viewingIds)]);
+  const rawParams = await searchParams;
+  const [options, list, photos] = await Promise.all([listFilterOptions(sdb, scope, viewingIds), listStudents(sdb, query, scope, viewingIds), photoCounts(sdb, user, rawParams)]);
   // A scanned ID card (its barcode types the student code + Enter): straight to that student.
   if (list.total === 1 && interpretSearch(query.q).kind === "code") redirect(`/admin/students/${list.rows[0].student.id}`);
 
@@ -155,6 +158,8 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
               {t("excel")}
             </a>
             <ExportLinks report="students" query={listHref(query, { page: 1 }).split("?")[1] ?? ""} idPrefix="export" excel={false} />
+            {/* T2.22: the photos of this list, for the board's registration */}
+            <PhotoZipButton query={listHref(query, { page: 1 }).split("?")[1] ?? ""} counts={photos} />
           </div>
           <div className="overflow-x-auto rounded-md border">
             <Table>
