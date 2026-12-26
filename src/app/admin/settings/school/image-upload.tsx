@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ImageUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { removeSchoolImageAction } from "@/server/school/profile-actions";
 import { removeWebsiteImageAction } from "@/server/school/website-actions";
@@ -18,14 +19,16 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteH
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function upload(file: File) {
+  /** A new file, or (T18.7) the key of an earlier website picture picked from the library. */
+  async function upload(file: File | string) {
     setError(null);
-    if (file.size > MAX_MB * 1024 * 1024) return setError("tooBig"); // save the user a slow upload
+    if (typeof file !== "string" && file.size > MAX_MB * 1024 * 1024) return setError("tooBig"); // save the user a slow upload
     setBusy(true);
     try {
       const body = new FormData();
       body.set("kind", kind);
-      body.set("file", file);
+      if (typeof file === "string") body.set("from", file);
+      else body.set("file", file);
       const res = await fetch("/api/files/upload", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!data.ok) return setError(data.error ?? "failed");
@@ -69,6 +72,7 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteH
             <ImageUp className="size-4" />
             {busy ? t("uploading") : url ? t("change") : t("choose")}
           </Button>
+          {(kind === "siteHead" || kind === "siteChair") && <LibraryPicker target={kind} disabled={busy} onPick={(k) => void upload(k)} />}
           {url && (
             <form action={kind.startsWith("site") ? removeWebsiteImageAction : removeSchoolImageAction}>
               <input type="hidden" name="kind" value={kind} />

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { moveSlideAction, removeSlideAction, saveSlideCaptionAction } from "@/server/school/website-actions";
@@ -24,23 +25,26 @@ export function SlidesManager({ slides, max }: { slides: SlideRow[]; max: number
   const [errors, setErrors] = useState<string[]>([]);
   const room = max - slides.length;
 
-  async function upload(files: File[]) {
+  /** New files, or (T18.7) the key of an earlier website picture picked from the library. */
+  async function upload(files: (File | string)[]) {
     setErrors([]);
     const take = files.slice(0, room);
     const errs: string[] = files.length > room ? [t("tooMany", { max })] : [];
     setBusy({ done: 0, of: take.length });
     for (const [i, file] of take.entries()) {
-      if (file.size > MAX_MB * 1024 * 1024) errs.push(`${file.name}: ${tu("errors.tooBig", { mb: MAX_MB })}`);
+      const name = typeof file === "string" ? (file.split("/").pop() ?? file) : file.name;
+      if (typeof file !== "string" && file.size > MAX_MB * 1024 * 1024) errs.push(`${name}: ${tu("errors.tooBig", { mb: MAX_MB })}`);
       else {
         try {
           const body = new FormData();
           body.set("kind", "siteSlide");
-          body.set("file", file);
+          if (typeof file === "string") body.set("from", file);
+          else body.set("file", file);
           const res = await fetch("/api/files/upload", { method: "POST", body });
           const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-          if (!data.ok) errs.push(`${file.name}: ${data.error === "tooMany" ? t("tooMany", { max }) : tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB })}`);
+          if (!data.ok) errs.push(`${name}: ${data.error === "tooMany" ? t("tooMany", { max }) : tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB })}`);
         } catch {
-          errs.push(`${file.name}: ${tu("errors.failed", { mb: MAX_MB })}`);
+          errs.push(`${name}: ${tu("errors.failed", { mb: MAX_MB })}`);
         }
       }
       setBusy({ done: i + 1, of: take.length });
@@ -93,6 +97,7 @@ export function SlidesManager({ slides, max }: { slides: SlideRow[]; max: number
           <ImagePlus className="size-4" />
           {busy ? t("uploading", { done: busy.done, of: busy.of }) : room <= 0 ? t("full", { max }) : t("add")}
         </Button>
+        <LibraryPicker target="siteSlide" disabled={!!busy || room <= 0} onPick={(k) => void upload([k])} className="ms-2" />
         {errors.length > 0 && (
           <ul id="siteSlide-error" role="alert" className="space-y-1 text-sm text-destructive">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
         )}

@@ -3,12 +3,17 @@
 // filters (kind, used / unused, order), a search (file name, uploader, what it belongs to), a
 // preview (pictures small in the list, a click opens the file) and where each file is used.
 // T18.4: delete (an alert first when the file is in use), the trash (/admin/files/trash).
+// T18.8–T18.10: replace a picture, shrink one or the ticked ones, big pictures and old unused files
+// as filters, and a card to send every unused file to the trash at once.
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, FileText, Filter, HardDrive, Trash2 } from "lucide-react";
 import { AllCheck, BulkFiles, RowCheck, TrashFileButton } from "@/components/files/file-buttons";
+import { ReplaceButton, ShrinkButton, UnusedButton } from "@/components/files/rework-buttons";
+import { mayReplace, mayShrink } from "@/server/files/image-rules";
+import { unusedFiles } from "@/server/files/rework";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { FILE_SORTS, FILE_STATUSES, FILES_PAGE_SIZE, filesHref, isPublicKind, parseFileQuery, visibleKinds } from "@/server/files/file-access";
+import { FILE_SIZES, FILE_SORTS, FILE_STATUSES, FILES_PAGE_SIZE, filesHref, isPublicKind, OLD_UNUSED_DAYS, parseFileQuery, visibleKinds } from "@/server/files/file-access";
 import { kindCounts, listFiles } from "@/server/files/manager";
 import { storageUse } from "@/server/files/quota";
 import { sizeParts } from "@/server/files/quota-rules";
@@ -52,14 +57,18 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
   const bn = (await getLocale()) === "bn";
   const sp = await searchParams;
   const q = parseFileQuery(sp);
-  const done = typeof sp.done === "string" && ["trashed", "trashedMany", "notFound"].includes(sp.done) ? sp.done : null;
+  const done = typeof sp.done === "string" && ["trashed", "trashedMany", "notFound", "shrunk", "trashedUnused"].includes(sp.done) ? sp.done : null;
   const doneN = Math.max(0, Number(sp.n) || 0);
+  const doneU = Math.max(0, Number(sp.u) || 0); // shrunk: how many were already small
+  const doneS = Math.max(0, Number(sp.s) || 0); // KB saved / freed
   const visible = visibleKinds(user.roles, await schoolFeatures(school.id));
-  const [list, counts, use, inTrash] = await Promise.all([
+  const [list, counts, use, inTrash, unused, oldUnused] = await Promise.all([
     listFiles(sdb, school.id, visible, q, bn),
     kindCounts(sdb, visible),
     storageUse(sdb),
     visible.length ? sdb.storedFile.count({ where: { deletedAt: { not: null }, kind: { in: visible } } }) : 0,
+    unusedFiles(sdb, visible, null),
+    unusedFiles(sdb, visible, OLD_UNUSED_DAYS),
   ]);
   const size = (bytes: number) => {
     if (bytes < 1024 * 1024) return t("kb", { n: Math.max(1, Math.round(bytes / 1024)) });
@@ -67,7 +76,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
     return `${format.number(p.n, { maximumFractionDigits: 1 })} ${p.unit}`;
   };
   const when = (d: Date) => format.dateTime(d, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
-  const filtered = Boolean(q.kind || q.status !== "all" || q.q || q.sort !== "new");
+  const filtered = Boolean(q.kind || q.status !== "all" || q.size !== "all" || q.q || q.sort !== "new");
   const from = (list.page - 1) * FILES_PAGE_SIZE + 1;
   const pct = Math.min(100, Math.round(use.share * 100));
   const placeText = (u: { place: string; label: string }) => (u.label ? `${t(`places.${u.place}`)}: ${u.label}` : t(`places.${u.place}`));
@@ -76,7 +85,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
     <div className="max-w-6xl space-y-4">
       {done && (
         <p role="status" id="files-done" data-done={done} className={cn("rounded-md border px-3 py-2 text-sm", done === "notFound" ? "border-destructive/50 text-destructive" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}>
-          {t(`done.${done}`, { n: doneN })} {(done === "trashed" || done === "trashedMany") && <Link href="/admin/files/trash" className="underline">{t("openTrash")}</Link>}
+          {t(`done.${done}`, { n: doneN, u: doneU, size: size(doneS * 1024) })} {(done === "trashed" || done === "trashedMany" || done === "trashedUnused" || (done === "shrunk" && doneN > 0)) && <Link href="/admin/files/trash" className="underline">{t("openTrash")}</Link>}
         </p>
       )}
       <Card id="files-storage" data-level={use.level}>
@@ -92,6 +101,16 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
           <Link href="/admin/files/trash" className="ms-auto flex items-center gap-1 text-sm underline" id="files-trash-link"><Trash2 className="size-4" />{t("trashLink", { n: inTrash })}</Link>
         </CardContent>
       </Card>
+
+      {unused.count > 0 && (
+        <Card id="files-unused">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
+            <span className="font-medium">{t("unusedCard.summary", { n: unused.count, size: size(unused.bytes) })}</span>
+            <Link href={filesHref({ ...q, status: "unused", page: 1 })} className="underline">{t("unusedCard.see")}</Link>
+            <span className="ms-auto"><UnusedButton count={unused.count} bytes={unused.bytes} oldCount={oldUnused.count} back={filesHref(q)} /></span>
+          </CardContent>
+        </Card>
+      )}
 
       {visible.length === 0 ? (
         <p className="text-sm text-muted-foreground" id="files-nothing">{t("noKinds")}</p>
@@ -115,6 +134,12 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
               </select>
             </div>
             <div className="space-y-1">
+              <label htmlFor="size" className="block text-xs text-muted-foreground">{t("sizeFilter")}</label>
+              <select id="size" name="size" defaultValue={q.size} className={selectClass}>
+                {FILE_SIZES.map((s) => <option key={s} value={s}>{t(`sizes.${s}`)}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1">
               <label htmlFor="sort" className="block text-xs text-muted-foreground">{t("sort")}</label>
               <select id="sort" name="sort" defaultValue={q.sort} className={selectClass}>
                 {FILE_SORTS.map((s) => <option key={s} value={s}>{t(`sorts.${s}`)}</option>)}
@@ -133,7 +158,12 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
           </p>
 
           {list.files.length > 0 && (
-            <BulkFiles key={list.files.map((f) => f.id).join("-")} mode="files" back={filesHref(q)} items={list.files.map((f) => ({ key: f.key, name: f.name, uses: f.uses.map((u) => ({ place: u.place, text: placeText(u) })) }))}>
+            <BulkFiles
+              key={list.files.map((f) => f.id).join("-")}
+              mode="files"
+              back={filesHref(q)}
+              items={list.files.map((f) => ({ key: f.key, name: f.name, uses: f.uses.map((u) => ({ place: u.place, text: placeText(u) })), shrink: f.contentType.startsWith("image/") && mayShrink(f.kind, f.key) }))}
+            >
             <div className="overflow-x-auto rounded-md border">
               <Table id="files-table">
                 <TableHeader>
@@ -144,7 +174,7 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                     <TableHead>{t("usedIn")}</TableHead>
                     <TableHead className="text-right">{t("size")}</TableHead>
                     <TableHead>{t("uploaded")}</TableHead>
-                    <TableHead className="w-10"><span className="sr-only">{t("delete")}</span></TableHead>
+                    <TableHead className="w-28"><span className="sr-only">{t("actions")}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -189,7 +219,9 @@ async function Files({ searchParams }: { searchParams: SearchParams }) {
                           {when(f.createdAt)}
                           <div className="text-muted-foreground">{f.uploader ?? t("unknownUploader")}</div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap text-right">
+                          {mayReplace(f.kind) && <ReplaceButton fileKey={f.key} name={f.name} uses={f.uses.map(placeText)} preview={image ? url : null} />}
+                          {image && mayShrink(f.kind, f.key) && <ShrinkButton keys={[f.key]} back={filesHref(q)} />}
                           <TrashFileButton
                             fileKey={f.key}
                             back={filesHref(q)}

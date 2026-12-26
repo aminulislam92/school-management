@@ -7,7 +7,7 @@ import type { Prisma } from "@prisma/client";
 import type { SchoolDb } from "@/server/db/school-db";
 import { actorName } from "@/server/audit-log/audit-log";
 import type { FileKind } from "./file-kinds";
-import { FILES_PAGE_SIZE, type FileQuery } from "./file-access";
+import { BIG_BYTES, FILES_PAGE_SIZE, OLD_UNUSED_DAYS, type FileQuery } from "./file-access";
 import type { TrashedFrom } from "./trash";
 import { FILE_FIELDS, fileUsage, keysInUse, type Use } from "./usage";
 
@@ -108,13 +108,15 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
 }
 
 /** One page of the list for these visible kinds. */
-export async function listFiles(sdb: SchoolDb, schoolId: number, visible: readonly FileKind[], q: FileQuery, bn: boolean) {
+export async function listFiles(sdb: SchoolDb, schoolId: number, visible: readonly FileKind[], q: FileQuery, bn: boolean, now = new Date()) {
   const kinds = q.kind && visible.includes(q.kind) ? [q.kind] : [...visible];
   const and: Prisma.StoredFileWhereInput[] = [{ deletedAt: null }, { kind: { in: kinds } }];
   if (q.status !== "all") {
     const used = [...(await keysInUse(sdb))];
     and.push(q.status === "used" ? { key: { in: used } } : { key: { notIn: used } });
+    if (q.status === "oldUnused") and.push({ createdAt: { lt: new Date(now.getTime() - OLD_UNUSED_DAYS * 86_400_000) } });
   }
+  if (q.size === "big") and.push({ bytes: { gt: BIG_BYTES }, contentType: { startsWith: "image/" } });
   if (q.q) {
     const [owned, uploaders] = await Promise.all([
       keysByOwner(sdb, q.q, new Set(kinds)),

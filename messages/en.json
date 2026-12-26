@@ -4510,7 +4510,9 @@
       "DEMO": "Demo school on/off",
       "DEMO_FILL": "Demo data filled",
       "DEMO_RESET": "Demo reset",
-      "DEMO_SCHEDULE": "Demo reset schedule"
+      "DEMO_SCHEDULE": "Demo reset schedule",
+      "REPLACE": "Picture replaced",
+      "SHRINK": "Picture shrunk"
     }
   },
   "reportsHub": {
@@ -9789,7 +9791,8 @@
     "statuses": {
       "all": "All",
       "used": "Used",
-      "unused": "Unused"
+      "unused": "Unused",
+      "oldUnused": "Unused, older than 30 days"
     },
     "sort": "Order",
     "sorts": {
@@ -9877,7 +9880,9 @@
       "purged": "The file is deleted for good.",
       "trashedMany": "{n, number} files are in the trash.",
       "restoredMany": "{n, number} files are back{u, plural, =0 {, all in their places.} other {; {u, number} of them found their place taken (or were unused) and are listed as unused files.}}",
-      "purgedMany": "{n, number} files are deleted for good."
+      "purgedMany": "{n, number} files are deleted for good.",
+      "shrunk": "{n, number} pictures shrunk, {size} saved.{u, plural, =0 {} other { {u, number} were already small and stayed.}} The originals are in the trash.",
+      "trashedUnused": "{n, number} unused files moved to the trash, freeing {size}."
     },
     "trashTitlePage": "Trash",
     "trashHint": "Deleted files stay here {days, number} days, then are deleted for good at night. A restored file goes back to its place if that place is still empty.",
@@ -9923,7 +9928,90 @@
     "purgeManyTitle": "Delete {n, number} files for good?",
     "andMore": "…and {n, number} more places",
     "selectOne": "Select {name}",
-    "selectAll": "Select everything on this page"
+    "selectAll": "Select everything on this page",
+    "actions": "Actions",
+    "sizeFilter": "Size",
+    "sizes": {
+      "all": "All",
+      "big": "Big pictures (over 500 KB)"
+    },
+    "library": {
+      "open": "From earlier pictures",
+      "title": "Pick an earlier picture",
+      "hint": "The website's earlier pictures. A new copy of the one you pick is cut to this place's size; the original stays as it is.",
+      "small": "This picture is small for this place and may look blurred.",
+      "another": "Pick another",
+      "anyway": "Use it anyway",
+      "search": "Picture name, caption or member name",
+      "find": "Search",
+      "failed": "Couldn't load the pictures. Try again.",
+      "loading": "Loading…",
+      "none": "No website pictures yet.",
+      "noneFound": "No pictures match.",
+      "checking": "Checking…",
+      "kb": "{n, number} KB",
+      "mb": "{n} MB",
+      "prev": "Previous page",
+      "next": "Next page",
+      "page": "{page, number} / {pages, number}"
+    },
+    "replace": {
+      "button": "Replace picture",
+      "title": "Replace picture",
+      "where": "The new picture goes in:",
+      "unused": "This picture isn't used anywhere. The new one stays unused too.",
+      "note": "Each place gets it at its own size. The old picture goes to the trash and can be restored for 30 days.",
+      "done": "New picture in place{n, plural, =0 {.} other { in {n, number} places.}} The old one is in the trash.",
+      "close": "Close",
+      "cancel": "Cancel",
+      "uploading": "Uploading…",
+      "choose": "Choose new picture",
+      "notReplaceable": "This kind of file can't be replaced here."
+    },
+    "shrink": {
+      "button": "Shrink",
+      "many": "Shrink ({n, number})",
+      "title": "Shrink picture",
+      "titleMany": "Shrink {n, number} pictures",
+      "hint": "Pick a size and press \"Check\": you see how small it gets first, then apply.",
+      "level": "Size",
+      "levels": {
+        "light": "Light",
+        "medium": "Medium",
+        "custom": "Your own"
+      },
+      "levelHints": {
+        "light": "Enough for the website, smallest",
+        "medium": "Keeps more detail",
+        "custom": "Largest side or KB"
+      },
+      "maxSide": "Largest side (px)",
+      "maxKb": "Largest size (KB)",
+      "check": "Check",
+      "checking": "Measuring…",
+      "errors": {
+        "plan": "Enter a side from 200 to 4000 px, or a size from 20 KB to 5 MB.",
+        "nothing": "None of the selected files can be shrunk (PDFs or gallery thumbnails)."
+      },
+      "result": "{before} → {after}",
+      "worth": "{n, number} of {of, number} get smaller; the rest are already small.",
+      "nothingToGain": "Nothing more to gain; nothing will change.",
+      "after": "After shrinking",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "note": "A logo or signature keeps its quality, only its size changes. The original goes to the trash and can be restored for 30 days."
+    },
+    "unusedCard": {
+      "summary": "Unused files: {n, number}, {size}",
+      "see": "See them",
+      "button": "Move all unused files to the trash",
+      "title": "{n, number} unused files go to the trash",
+      "hint": "They aren't used anywhere ({size} in all).",
+      "onlyOld": "Only those older than 30 days ({n, number}), so a file just uploaded but not yet placed stays",
+      "note": "They stay in the trash 30 days, then are deleted for good. You can restore them until then.",
+      "cancel": "Cancel",
+      "confirm": "Move to trash"
+    }
   },
   "superStorage": {
     "title": "File storage",

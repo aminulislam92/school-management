@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ImagePlus, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,25 +72,28 @@ function AddPhotos({ today, room, max }: { today: string; room: number; max: num
   const [busy, setBusy] = useState<{ done: number; of: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
-  async function upload(files: File[]) {
+  /** New files, or (T18.7) the key of an earlier website picture picked from the library. */
+  async function upload(files: (File | string)[]) {
     setErrors([]);
     const take = files.slice(0, room);
     const errs: string[] = files.length > room ? [t("photosFull", { max })] : [];
     setBusy({ done: 0, of: take.length });
     for (const [i, f] of take.entries()) {
-      if (f.size > MAX_MB * 1024 * 1024) errs.push(`${f.name}: ${tu("errors.tooBig", { mb: MAX_MB })}`);
+      const name = typeof f === "string" ? (f.split("/").pop() ?? f) : f.name;
+      if (typeof f !== "string" && f.size > MAX_MB * 1024 * 1024) errs.push(`${name}: ${tu("errors.tooBig", { mb: MAX_MB })}`);
       else {
         try {
           const body = new FormData();
           body.set("kind", "sitePhoto");
-          body.set("file", f);
+          if (typeof f === "string") body.set("from", f);
+          else body.set("file", f);
           body.set("album", album);
           body.set("takenOn", day);
           body.set("caption", "");
           const data = (await (await fetch("/api/files/upload", { method: "POST", body })).json().catch(() => ({}))) as { ok?: boolean; error?: string };
-          if (!data.ok) errs.push(`${f.name}: ${data.error === "tooMany" ? t("photosFull", { max }) : tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB })}`);
+          if (!data.ok) errs.push(`${name}: ${data.error === "tooMany" ? t("photosFull", { max }) : tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB })}`);
         } catch {
-          errs.push(`${f.name}: ${tu("errors.failed", { mb: MAX_MB })}`);
+          errs.push(`${name}: ${tu("errors.failed", { mb: MAX_MB })}`);
         }
       }
       setBusy({ done: i + 1, of: take.length });
@@ -121,6 +125,7 @@ function AddPhotos({ today, room, max }: { today: string; room: number; max: num
           <ImagePlus className="size-4" />
           {busy ? t("uploading", { done: busy.done, of: busy.of }) : room <= 0 ? t("photosFull", { max }) : t("choosePhotos")}
         </Button>
+        <LibraryPicker target="sitePhoto" size="default" disabled={!!busy || room <= 0} onPick={(k) => void upload([k])} />
         {errors.length > 0 && <ul role="alert" id="photos-error" className="w-full space-y-1 text-sm text-destructive">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
       </CardContent>
     </Card>

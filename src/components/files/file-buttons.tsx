@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ShrinkButton } from "./rework-buttons";
 import { purgeFileAction, purgeFilesAction, restoreFileAction, restoreFilesAction, trashFileAction, trashFilesAction } from "@/server/files/trash-actions";
 
 function Submit({ children, variant = "destructive", id }: { children: React.ReactNode; variant?: "destructive" | "outline"; id?: string }) {
@@ -99,7 +100,7 @@ export function TrashRowButtons({ fileKey, back, name }: { fileKey: string; back
 
 // ── Many at once ────────────────────────────────────────────────────────
 
-type BulkItem = { key: string; name: string; uses: { place: string; text: string }[] };
+type BulkItem = { key: string; name: string; uses: { place: string; text: string }[]; shrink?: boolean };
 type Bulk = { selected: ReadonlySet<string>; toggle: (key: string) => void; setAll: (on: boolean) => void; total: number };
 const BulkContext = createContext<Bulk | null>(null);
 const SHOW_USES = 8;
@@ -141,6 +142,8 @@ export function BulkFiles({ mode, back, items, children }: { mode: "files" | "tr
           <span className="font-medium tabular-nums">{t("selected", { n })}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => bulk.setAll(false)}>{t("clearSelection")}</Button>
           <div className="ms-auto flex flex-wrap gap-1">
+            {/* T18.9: the ticked pictures that can be shrunk */}
+            {mode === "files" && chosen.some((i) => i.shrink) && <ShrinkButton keys={chosen.filter((i) => i.shrink).map((i) => i.key)} back={back} variant="bar" />}
             {mode === "trash" && (
               <form action={restoreFilesAction}>
                 {keyInputs(selected)}

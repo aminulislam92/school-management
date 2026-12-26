@@ -3,6 +3,8 @@
 // noticePdf: ADMIN (notice.manage), a PDF only.
 // staffDocument (T11.3): a staff member's paper (+ staffId, docKind, title): staff.manage; a photo or a PDF, private.
 // homeworkFile (T15.7): a homework's PDF or picture (+ homeworkId): lessonPlan.write, the teacher's own; private.
+// T18.7: instead of `file`, `from` = an earlier website picture of this school (a key) for a place
+// that may take one (src/server/files/image-rules.ts: PICK_TARGETS) — copied and cut to this place's size.
 // T18.2: a school whose files have reached its plan's storage limit uploads nothing (413 "storageFull");
 // after an upload the admins' bell hears once at 80% and once at 100%.
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
@@ -26,6 +28,8 @@ import { revalidateTag } from "next/cache";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 import { uploadStaffDocument } from "@/server/staff/documents";
 import { setHomeworkFile } from "@/server/lessons/homework";
+import { isPickTarget } from "@/server/files/image-rules";
+import { pickSource } from "@/server/files/rework";
 
 const KINDS = {
   logo: "settings.manage",
@@ -76,10 +80,20 @@ export async function POST(request: Request) {
   // only after a picture is shrunk, so the last upload before the limit may pass it by a little.
   if (!(await mayUpload((await getSchoolDb()).sdb))) return fail("storageFull", 413);
 
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return fail("noFile", 400);
-  if (file.size > MAX_UPLOAD_BYTES) return fail("tooBig", 413);
-  const upload = Buffer.from(await file.arrayBuffer());
+  let upload: Buffer;
+  const from = String(form.get("from") ?? "");
+  if (from) {
+    // T18.7: an earlier website picture, read from the storage (only a website place, only a website picture)
+    if (!isPickTarget(kind)) return fail("badRequest", 400);
+    const picked = await pickSource((await getSchoolDb()).sdb, school.id, from, kind);
+    if (!picked.ok) return fail(picked.error, picked.error === "notAllowed" ? 403 : 404);
+    upload = picked.body;
+  } else {
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) return fail("noFile", 400);
+    if (file.size > MAX_UPLOAD_BYTES) return fail("tooBig", 413);
+    upload = Buffer.from(await file.arrayBuffer());
+  }
 
   let result;
   if (kind === "homeworkFile") {
