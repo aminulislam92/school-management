@@ -89,6 +89,12 @@ async function Staff({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         </div>
       </div>
+      {one(sp.deleted) === "1" && (
+        <p id="staff-deleted" role="status" className="flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 shrink-0" />
+          {t("deletedNote")}
+        </p>
+      )}
       {added && (
         <p id="staff-added" role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
           <CheckCircle2 className="size-4 shrink-0" />

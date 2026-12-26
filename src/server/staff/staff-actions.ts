@@ -8,6 +8,7 @@ import type { RowActionState } from "@/server/academic/class-actions";
 import { removePhoto } from "@/server/students/photo";
 import { fieldErrors, rolesFromForm, StaffInput, staffFormValues } from "./staff-schema";
 import { parseStaffCsv } from "./staff-import-schema";
+import { deleteStaff, type StaffRecord } from "./staff-delete";
 import { createStaff, createStaffLogin, importStaff, planStaffImport, setStaffActive, setStaffRoles, updateStaff, type ImportedLogin, type PlannedStaffLine } from "./staff";
 
 /** added (T2.17): saved with "save and add another" — the form empties and names who was saved. */
@@ -75,6 +76,19 @@ export async function setStaffActiveAction(_prev: RowActionState, formData: Form
   if (!r.ok) return { error: Object.values(r.errors)[0], at: Date.now() };
   refresh(staffId);
   return { at: Date.now() };
+}
+
+export type DeleteStaffState = { error?: "notFound" | "self" | "hasRecords"; records?: Partial<Record<StaffRecord, number>>; at?: number };
+
+/** T2.20: a staff member added by mistake, deleted (bound: deleteStaffAction.bind(null, id)). */
+export async function deleteStaffAction(staffId: number): Promise<DeleteStaffState> {
+  const user = await assertPermission("staff.manage");
+  const { school, sdb } = await getSchoolDb();
+  const r = await deleteStaff(sdb, school.id, staffId, user.id);
+  if (!r.ok) return { error: r.error, records: r.records, at: Date.now() };
+  refresh();
+  revalidatePath("/", "layout"); // the website's teachers, if they were shown there
+  redirect("/admin/staff?deleted=1");
 }
 
 export async function removeStaffPhotoAction(staffId: number): Promise<{ ok: boolean }> {
