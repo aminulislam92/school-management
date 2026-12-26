@@ -20,11 +20,12 @@ export const PICK_TARGETS = {
   siteHead: "photo",
   siteChair: "photo",
   siteMember: "photo",
+  siteVideo: "cover", // T26.4: a gallery video's cover
 } as const satisfies Record<string, ImageKind>;
 export type PickTarget = keyof typeof PICK_TARGETS;
 
 /** The pictures that may be picked: the website's own (whole ones — a gallery thumbnail is too small). */
-export const PICK_SOURCES: readonly FileKind[] = ["siteSlide", "siteHead", "siteChair", "siteMember", "galleryPhoto", "siteFacility", "sitePopup"];
+export const PICK_SOURCES: readonly FileKind[] = ["siteSlide", "siteHead", "siteChair", "siteMember", "galleryPhoto", "siteFacility", "sitePopup", "siteVideo"];
 
 export const isPickTarget = (kind: string): kind is PickTarget => Object.hasOwn(PICK_TARGETS, kind);
 export const mayPick = (source: string, target: string) => isPickTarget(target) && (PICK_SOURCES as readonly string[]).includes(source);
@@ -53,6 +54,7 @@ export const REPLACE_SIZE: Partial<Record<FileKind, ImageKind>> = {
   galleryPhoto: "gallery",
   siteFacility: "facility",
   sitePopup: "popup",
+  siteVideo: "cover",
 };
 export const mayReplace = (kind: string) => Object.hasOwn(REPLACE_SIZE, kind);
 

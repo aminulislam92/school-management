@@ -2,7 +2,7 @@
 
 // The gallery on /admin/settings/website/gallery: add photos (several at once, one album and day
 // for the batch; each goes up on its own through /api/files/upload, kind sitePhoto), edit or
-// remove each; add and remove YouTube videos.
+// remove each; add and remove videos — YouTube or Facebook links (T26.3), each with an optional cover.
 import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,10 +12,11 @@ import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addVideoAction, removePhotoAction, removeVideoAction, savePhotoAction, type GalleryFormState } from "@/server/school/gallery-actions";
+import { addVideoAction, removePhotoAction, savePhotoAction, type GalleryFormState } from "@/server/school/gallery-actions";
+import { facebookVideo } from "@/server/school/gallery-schema";
+import { VideoCard, type VideoRow } from "./video-card";
 
 type PhotoRow = { id: number; thumb: string; caption: string; album: string; takenOn: string };
-type VideoRow = { id: number; thumb: string; title: string; takenOn: string; youtubeId: string };
 const MAX_MB = 5;
 
 export function GalleryEditor({ photos, videos, albums, today, max }: { photos: PhotoRow[]; videos: VideoRow[]; albums: string[]; today: string; max: { photos: number; videos: number } }) {
@@ -32,29 +33,14 @@ export function GalleryEditor({ photos, videos, albums, today, max }: { photos: 
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="gallery-photos">{photos.map((p) => <li key={p.id}><PhotoCard p={p} /></li>)}</ul>
         )}
       </section>
-      <section className="space-y-4">
+      <section className="space-y-4" id="videos">
         <h2 className="text-lg font-semibold">{t("videos", { n: videos.length })}</h2>
         {videos.length < max.videos ? <AddVideo today={today} /> : <p className="text-sm text-muted-foreground">{t("videosFull", { max: max.videos })}</p>}
         {videos.length === 0 ? (
           <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{t("noVideos")}</p>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="gallery-videos">
-            {videos.map((v) => (
-              <li key={v.id} className="overflow-hidden rounded-xl border bg-card" id={`video-${v.id}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
-                <img src={v.thumb} alt="" className="aspect-video w-full object-cover" />
-                <div className="flex items-start gap-2 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium">{v.title}</p>
-                    <p className="text-xs text-muted-foreground">{v.takenOn}</p>
-                  </div>
-                  <form action={removeVideoAction} onSubmit={(e) => { if (!window.confirm(t("removeVideoAsk"))) e.preventDefault(); }}>
-                    <input type="hidden" name="id" value={v.id} />
-                    <Button type="submit" variant="ghost" size="icon-sm" className="text-destructive" aria-label={t("remove")} title={t("remove")}><Trash2 className="size-4" /></Button>
-                  </form>
-                </div>
-              </li>
-            ))}
+            {videos.map((v) => <li key={v.id}><VideoCard v={v} /></li>)}
           </ul>
         )}
       </section>
@@ -161,8 +147,6 @@ function PhotoCard({ p }: { p: PhotoRow }) {
 function AddVideo({ today }: { today: string }) {
   const t = useTranslations("websiteSettings.gallery");
   const [state, action, pending] = useActionState(addVideoAction, { at: 0 } as GalleryFormState);
-  const v = state.values ?? { link: "", title: "", takenOn: today };
-  const err = (k: string) => state.errors?.[k] && <p className="text-xs text-destructive" role="alert">{t(`errors.${state.errors[k]}`)}</p>;
   return (
     <Card id="video-add">
       <CardHeader>
@@ -170,11 +154,36 @@ function AddVideo({ today }: { today: string }) {
         <CardDescription>{t("addVideoHint")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={action} className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end" key={state.at}>
+        {/* a fresh form after each answer: an added video empties it, a refused one keeps what was typed */}
+        <VideoForm key={state.at} state={state} action={action} pending={pending} today={today} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function VideoForm({ state, action, pending, today }: { state: GalleryFormState; action: (f: FormData) => void; pending: boolean; today: string }) {
+  const t = useTranslations("websiteSettings.gallery");
+  const v = state.values ?? { link: "", title: "", takenOn: today, vertical: "" };
+  // T26.3: what the link is, as it's typed — a Facebook link shows the "tall" tick (a reel ticks it)
+  const [link, setLink] = useState(v.link);
+  const fb = facebookVideo(link);
+  const isFb = fb !== null;
+  const err = (k: string) => state.errors?.[k] && <p className="text-xs text-destructive" role="alert">{t(`errors.${state.errors[k]}`)}</p>;
+  return (
+        <form action={action} className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-start">
           <div className="space-y-1">
             <Label htmlFor="video-link">{t("link")}</Label>
-            <Input id="video-link" name="link" defaultValue={v.link} inputMode="url" placeholder="https://youtu.be/…" aria-invalid={!!state.errors?.link} />
+            <Input id="video-link" name="link" defaultValue={v.link} onChange={(e) => setLink(e.target.value)} inputMode="url" placeholder="https://youtu.be/… · https://facebook.com/reel/…" aria-invalid={!!state.errors?.link} aria-describedby={isFb ? "video-fb-note" : undefined} />
             {err("link")}
+            {isFb && fb !== "short" && (
+              <label className="flex items-center gap-2 pt-1 text-sm" htmlFor="video-vertical">
+                {/* key: a reel link ticks it (and locks it); another Facebook link leaves the choice */}
+                <input id="video-vertical" key={fb.reel ? "reel" : "video"} type="checkbox" name="vertical" defaultChecked={fb.reel || v.vertical === "on"} disabled={fb.reel} className="size-4" />
+                {fb.reel && <input type="hidden" name="vertical" value="on" />}
+                {t("vertical")}
+              </label>
+            )}
+            {isFb && <p className="text-xs text-muted-foreground" id="video-fb-note">{fb === "short" ? t("errors.fbShort") : t("fbPublic")}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="video-title">{t("videoTitle")}</Label>
@@ -186,9 +195,7 @@ function AddVideo({ today }: { today: string }) {
             <Input id="video-day" name="takenOn" type="date" defaultValue={v.takenOn} />
             {err("takenOn")}
           </div>
-          <Button type="submit" disabled={pending}>{pending ? t("adding") : t("add")}</Button>
+          <Button type="submit" disabled={pending} className="sm:mt-6">{pending ? t("adding") : t("add")}</Button>
         </form>
-      </CardContent>
-    </Card>
   );
 }

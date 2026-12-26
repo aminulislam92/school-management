@@ -1,4 +1,4 @@
-// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo, `album`/`caption`/`takenOn` for a gallery photo, `facilityId` for a facility's picture).
+// POST /api/files/upload — multipart form: `kind` + `file` (+ `studentId` / `staffId` for a photo, `noticeId` for a notice's PDF, `memberId` for a committee member's photo, `album`/`caption`/`takenOn` for a gallery photo, `facilityId` for a facility's picture, `videoId` for a gallery video's cover).
 // logo, signature, staffPhoto: ADMIN (settings.manage / staff.manage). studentPhoto: office staff (student.write).
 // noticePdf: ADMIN (notice.manage), a PDF only.
 // staffDocument (T11.3): a staff member's paper (+ staffId, docKind, title): staff.manage; a photo or a PDF, private.
@@ -19,7 +19,7 @@ import { setPhoto } from "@/server/students/photo";
 import { setAttachment } from "@/server/notices/notices";
 import { addSlide, setWebsiteImage } from "@/server/school/website";
 import { setMemberPhoto } from "@/server/school/committee";
-import { addPhoto } from "@/server/school/gallery";
+import { addPhoto, setVideoCover } from "@/server/school/gallery";
 import { setFacilityImage } from "@/server/school/facilities";
 import { setPopupImage } from "@/server/school/popups";
 import { setExpenseVoucher } from "@/server/expenses/expenses";
@@ -44,6 +44,7 @@ const KINDS = {
   sitePhoto: "settings.manage", // a gallery photo (+ album, caption, takenOn)
   siteFacility: "settings.manage", // a facility's picture (+ facilityId)
   sitePopup: "settings.manage", // T20.1: a website pop-up's picture (+ popupId)
+  siteVideo: "settings.manage", // T26.3: a gallery video's cover picture (+ videoId)
   expenseVoucher: "expense.manage", // T21.4: an expense's bill, a picture or PDF (+ expenseId): private
   staffDocument: "staff.manage", // a staff member's paper (+ staffId, docKind, title): private
   homeworkFile: "lessonPlan.write", // T15.7: homework's PDF or picture (+ homeworkId): private; a teacher only their own
@@ -132,6 +133,11 @@ export async function POST(request: Request) {
     const { sdb } = await getSchoolDb();
     result = await setPopupImage(sdb, school.id, id, upload, user.id);
     if (result.ok) revalidateTag(popupTag(school.id), { expire: 0 }); // the website's cached pop-ups show the new picture
+  } else if (kind === "siteVideo") {
+    const id = Number(form.get("videoId"));
+    if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);
+    const { sdb } = await getSchoolDb();
+    result = await setVideoCover(sdb, school.id, id, upload, user.id);
   } else if (kind === "siteFacility") {
     const id = Number(form.get("facilityId"));
     if (!Number.isInteger(id) || id <= 0) return fail("badRequest", 400);

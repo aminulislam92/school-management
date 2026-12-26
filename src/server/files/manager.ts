@@ -44,6 +44,8 @@ async function keysByOwner(sdb: SchoolDb, q: string, kinds: ReadonlySet<FileKind
     jobs.push(sdb.facility.findMany({ where: { imageUrl: { not: null }, name: like(q) }, select: { imageUrl: true }, take }).then((r) => add(r, "imageUrl")));
   if (kinds.has("sitePopup"))
     jobs.push(sdb.sitePopup.findMany({ where: { imageUrl: { not: null }, title: like(q) }, select: { imageUrl: true }, take }).then((r) => add(r, "imageUrl")));
+  if (kinds.has("siteVideo"))
+    jobs.push(sdb.galleryVideo.findMany({ where: { coverUrl: { not: null }, title: like(q) }, select: { coverUrl: true }, take }).then((r) => add(r, "coverUrl")));
   if (kinds.has("siteSlide"))
     jobs.push(sdb.siteSlide.findMany({ where: { caption: like(q) }, select: { imageUrl: true }, take }).then((r) => add(r, "imageUrl")));
   await Promise.all(jobs);
@@ -63,7 +65,7 @@ export type FileUse = { place: Use["place"]; label: string; href: string | null 
 export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise<Map<Use, FileUse>> {
   const ids = (model: Use["model"]) => [...new Set(uses.filter((u) => u.model === model).map((u) => u.id))];
   const none = Promise.resolve([] as never[]);
-  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups, expenses] = await Promise.all([
+  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups, expenses, videos] = await Promise.all([
     ids("student").length ? sdb.student.findMany({ where: { id: { in: ids("student") } }, select: { id: true, nameBn: true, nameEn: true, studentCode: true } }) : none,
     ids("staff").length ? sdb.staff.findMany({ where: { id: { in: ids("staff") } }, select: { id: true, nameBn: true, nameEn: true } }) : none,
     ids("staffDocument").length ? sdb.staffDocument.findMany({ where: { id: { in: ids("staffDocument") } }, select: { id: true, title: true, staffId: true, staff: { select: { nameBn: true, nameEn: true } } } }) : none,
@@ -77,9 +79,10 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
     ids("siteSlide").length ? sdb.siteSlide.findMany({ where: { id: { in: ids("siteSlide") } }, select: { id: true, caption: true } }) : none,
     ids("sitePopup").length ? sdb.sitePopup.findMany({ where: { id: { in: ids("sitePopup") } }, select: { id: true, title: true } }) : none,
     ids("expense").length ? sdb.expense.findMany({ where: { id: { in: ids("expense") } }, select: { id: true, category: true, amount: true, date: true } }) : none,
+    ids("galleryVideo").length ? sdb.galleryVideo.findMany({ where: { id: { in: ids("galleryVideo") } }, select: { id: true, title: true } }) : none,
   ]);
   const by = <T extends { id: number }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
-  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups), expenses: by(expenses) };
+  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups), expenses: by(expenses), videos: by(videos) };
   const name = (p: { nameBn: string | null; nameEn: string }) => (bn && p.nameBn) || p.nameEn;
   const out = new Map<Use, FileUse>();
   for (const u of uses) {
@@ -100,6 +103,7 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
       case "galleryPhoto": label = m.gallery.get(u.id)?.caption ?? ""; href = "/admin/settings/website/gallery"; break;
       case "siteSlide": label = m.slides.get(u.id)?.caption ?? ""; href = "/admin/settings/website"; break;
       case "sitePopup": label = m.popups.get(u.id)?.title ?? ""; href = "/admin/settings/website/popups"; break;
+      case "galleryVideo": label = m.videos.get(u.id)?.title ?? ""; href = "/admin/settings/website/gallery#videos"; break;
       case "expense": { const e = m.expenses.get(u.id); label = e ? `${e.category} · ৳${e.amount.toFixed(2)}` : ""; href = e ? `/admin/expenses?month=${e.date.toISOString().slice(0, 7)}` : "/admin/expenses"; break; }
     }
     out.set(u, { place: u.place, label, href });

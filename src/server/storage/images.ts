@@ -24,6 +24,7 @@ export const IMAGE_SIZES = {
   gallery: { width: 1600, height: 1600, crop: false, quality: 80 }, // a gallery photo, whole (fits inside)
   thumb: { width: 600, height: 450, crop: true, quality: 78 }, // its small 4:3 copy for the gallery's grid
   facility: { width: 1200, height: 900, crop: true, quality: 80 }, // a facility's picture on the website, 4:3
+  cover: { width: 1280, height: 1280, crop: false, quality: 80 }, // T26.3: a Facebook video's cover picture (whole: a reel's is tall)
   popup: { width: 1200, height: 1200, crop: false, quality: 80 }, // T20.1: a website pop-up's picture (whole, fits inside)
   document: { width: 2000, height: 2000, crop: false, quality: 86 }, // a photo of a paper (birth registration …, T10.4): readable, whole
 } as const;
