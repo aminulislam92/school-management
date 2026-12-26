@@ -1751,7 +1751,9 @@
     "createAnother": "Save and add another",
     "addedNote": "{name} has been added.",
     "addedLogin": "Make a login account",
-    "addAnother": "Add another"
+    "addAnother": "Add another",
+    "deleteTitle": "Added by mistake?",
+    "deletedNote": "The staff member was deleted. Their photo and documents stay in the trash for 30 days."
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -12082,6 +12084,34 @@
       "offerBody": "Up to 400 characters, without < >.",
       "offerEndsAt": "Enter a valid date.",
       "offerOn": "Please try again."
+    }
+  },
+  "staffDelete": {
+    "hint": "Added by mistake (say, the same person twice)? Deleting removes their details, PDS and their login (if never used); their photo and documents stay in the trash for 30 days.",
+    "button": "Delete staff member",
+    "confirm": "Yes, delete",
+    "cancel": "Cancel",
+    "deleting": "Deleting…",
+    "self": "You can't delete yourself.",
+    "kept": "They can't be deleted: there is work on record under their name:",
+    "markLeft": "If they are no longer here, press \"Mark as left\" at the top: they leave the lists, the website and attendance; the records stay.",
+    "records": {
+      "attendance": "Attendance ({n, number} days)",
+      "leave": "Leave requests ({n, number})",
+      "leaveOpening": "Opening leave balance",
+      "classTeacher": "Class teacher",
+      "subjects": "Subjects taught ({n, number})",
+      "routine": "In the class routine ({n, number} periods)",
+      "library": "Library card, books or fines",
+      "certificates": "Certificates ({n, number})",
+      "marksTime": "Extra time for marks",
+      "machine": "Fingerprint or card on the attendance machine",
+      "loginUsed": "Has signed in and worked in the app"
+    },
+    "errors": {
+      "notFound": "Staff member not found.",
+      "self": "You can't delete yourself.",
+      "hasRecords": "There is work on record under their name: not deleted."
     }
   }
 }

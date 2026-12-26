@@ -12,7 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { can } from "@/server/auth/permissions";
-import { createStaffLoginAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
+import { createStaffLoginAction, deleteStaffAction, setStaffActiveAction, setStaffRolesAction, updateStaffAction } from "@/server/staff/staff-actions";
+import { staffRecords } from "@/server/staff/staff-delete";
+import { DeleteStaff } from "./_components/delete-staff";
 import { getStaff } from "@/server/staff/staff";
 import { getProfile, profileSummary } from "@/server/staff/profile";
 import { toDhakaYmd } from "@/lib/dates";
@@ -53,6 +55,7 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
   const created = (await searchParams).created === "1";
   const isMe = s.userId === me.id;
   const teaching = await teachingOf(sdb, s.id);
+  const records = await staffRecords(sdb, s.id); // T2.20: what keeps them from being deleted
   const profile = (await getProfile(sdb, s.id))!;
   const sum = profileSummary(profile, toDhakaYmd(new Date()));
   const tp = await getTranslations("staffProfile");
@@ -207,6 +210,16 @@ async function StaffMember({ params, searchParams }: { params: Params; searchPar
               joiningDate: s.joiningDate ?? "", qualification: s.qualification ?? "", indexNo: s.indexNo ?? "", grade: s.grade ?? "",
             }}
           />
+        </CardContent>
+      </Card>
+
+      {/* T2.20: added by mistake? */}
+      <Card id="delete" className="border-destructive/30">
+        <CardHeader>
+          <CardTitle className="text-base">{t("deleteTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DeleteStaff action={deleteStaffAction.bind(null, s.id)} records={records} self={isMe} />
         </CardContent>
       </Card>
     </div>
