@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarOff,
   Building2, ChevronDown, ExternalLink, Home, Images, LogIn, Megaphone, Menu, MessageSquareQuote, Phone, School, UserRoundPen, Users, X,
 } from "lucide-react";
 
@@ -18,7 +19,7 @@ export type MenuLink = { id: string; href: string; label: string; external: bool
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   home: Home, messages: MessageSquareQuote, notices: Megaphone, admission: UserRoundPen, committee: Users,
-  teachers: School, facilities: Building2, gallery: Images, contact: Phone,
+  teachers: School, facilities: Building2, gallery: Images, holidays: CalendarOff, contact: Phone,
 };
 
 export function SiteMenu({ items, active, school, links, labels, children }: {

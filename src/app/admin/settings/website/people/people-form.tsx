@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,26 @@ export type PersonRow = {
 export function PeopleForm({ rows }: { rows: PersonRow[] }) {
   const t = useTranslations("websiteSettings.people");
   const [state, action, pending] = useActionState(savePeopleAction, { at: 0 } as { saved?: number; at: number });
+  // T2.19: changed since the last save? (a change after the save's time) — then a bar stays at the
+  // bottom of the screen with the save button, and leaving the page asks first
+  const [changedAt, setChangedAt] = useState(0);
+  const dirty = changedAt > state.at && !pending;
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [dirty]);
   if (!rows.length) return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{t("empty")}</p>;
   const tick = "size-4 accent-[var(--primary)]";
   // every photo box at once (the boxes stay uncontrolled: React's reset after saving keeps working)
-  const allPhotos = (on: boolean) => document.querySelectorAll<HTMLInputElement>('#people-form input[name^="photo:"]').forEach((b) => (b.checked = on));
+  const allPhotos = (on: boolean) => {
+    document.querySelectorAll<HTMLInputElement>('#people-form input[name^="photo:"]').forEach((b) => (b.checked = on));
+    setChangedAt(Date.now());
+  };
   const withPhoto = rows.filter((r) => r.photo).length;
   return (
-    <form action={action} className="max-w-5xl space-y-4" id="people-form">
+    <form action={action} className="max-w-5xl space-y-4" id="people-form" onChange={() => setChangedAt(Date.now())}>
       {withPhoto > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Button type="button" size="sm" variant="outline" onClick={() => allPhotos(true)} id="photos-all">{t("photosAll", { n: withPhoto })}</Button>
@@ -83,9 +96,15 @@ export function PeopleForm({ rows }: { rows: PersonRow[] }) {
         </table>
       </div>
       <p className="text-xs text-muted-foreground">{t("orderHint")}</p>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending} id="people-save">{pending ? t("saving") : t("save")}</Button>
-        {state.saved !== undefined && !pending && <p className="text-sm text-muted-foreground" role="status">{t("saved", { n: state.saved })}</p>}
+      {/* sticks to the bottom of the screen while there are changes to save (the list can be long) */}
+      <div
+        id="people-savebar"
+        data-dirty={dirty || undefined}
+        className={dirty ? "sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-t-lg border border-b-0 bg-background/95 px-3 py-2.5 shadow-[0_-4px_12px_-6px_rgb(0_0_0/0.25)] backdrop-blur" : "flex flex-wrap items-center gap-3"}
+      >
+        {dirty && <p className="text-sm font-medium text-amber-700 dark:text-amber-400" role="status">{t("unsaved")}</p>}
+        <Button type="submit" disabled={pending} id="people-save" className={dirty ? "ms-auto" : undefined}>{pending ? t("saving") : dirty ? t("saveChanges") : t("save")}</Button>
+        {state.saved !== undefined && !pending && !dirty && <p className="text-sm text-muted-foreground" role="status">{t("saved", { n: state.saved })}</p>}
       </div>
     </form>
   );

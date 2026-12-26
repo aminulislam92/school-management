@@ -25,7 +25,7 @@ export async function schoolSitemap(school: { id: number; status: string }, orig
     { url: url("/notices"), lastModified: latest, changeFrequency: "daily", priority: 0.8 },
   ];
   if (nav.admission || circulars.length) out.push({ url: url("/admission"), changeFrequency: "weekly", priority: 0.8 });
-  for (const [on, path] of [[nav.teachers, "/teachers"], [nav.gallery, "/gallery"], [nav.committee, "/committee"], [nav.facilities, "/facilities"]] as const) {
+  for (const [on, path] of [[nav.teachers, "/teachers"], [nav.gallery, "/gallery"], [nav.committee, "/committee"], [nav.facilities, "/facilities"], [nav.holidays, "/holidays"]] as const) {
     if (on) out.push({ url: url(path), lastModified: site?.updatedAt, changeFrequency: "monthly", priority: 0.6 });
   }
   for (const c of circulars) out.push({ url: url(`/admission/${c.id}`), lastModified: c.publishedAt ?? undefined, changeFrequency: "weekly", priority: 0.7 });

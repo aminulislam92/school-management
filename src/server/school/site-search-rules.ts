@@ -66,6 +66,7 @@ export const SEARCH_PAGES = {
   committee: { href: "/committee", words: ["কমিটি", "ম্যানেজিং", "গভর্নিং", "সভাপতি", "committee"] },
   facilities: { href: "/facilities", words: ["সুবিধা", "সুবিধাসমূহ", "facility", "facilities"] },
   gallery: { href: "/gallery", words: ["গ্যালারি", "ছবি", "ভিডিও", "gallery", "photo", "photos", "video"] },
+  holidays: { href: "/holidays", words: ["ছুটি", "ছুটির", "বন্ধ", "holiday", "holidays", "closed"] }, // T27.4
   results: { href: "/portal/results", words: ["ফলাফল", "রেজাল্ট", "ফল", "result", "results"] },
   routine: { href: "/portal/routine", words: ["রুটিন", "routine", "সময়সূচি"] },
   login: { href: "/login", words: ["লগইন", "login", "প্রবেশ"] },

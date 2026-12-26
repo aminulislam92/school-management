@@ -28,7 +28,7 @@ describe("school days", () => {
       { date: "2027-04-03", title: "ঈদ" }, // a gap → new range
       { date: "2027-04-04", title: "অন্য" },
     ];
-    expect(holidayRanges(rows)).toEqual([
+    expect(holidayRanges(rows).map(({ closesAt, onWebsite, ...r }) => (expect([closesAt, onWebsite]).toEqual([null, true]), r))).toEqual([
       { title: "শহীদ দিবস", from: "2027-02-21", to: "2027-02-21", days: 1 },
       { title: "ঈদ", from: "2027-03-30", to: "2027-04-01", days: 3 },
       { title: "ঈদ", from: "2027-04-03", to: "2027-04-03", days: 1 },

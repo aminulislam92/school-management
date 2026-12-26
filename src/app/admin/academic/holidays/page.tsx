@@ -10,7 +10,8 @@ import { cn } from "cn";
 import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
-import { deleteHolidayAction } from "@/server/academic/holiday-actions";
+import { deleteHolidayAction, setHolidayWebsiteAction } from "@/server/academic/holiday-actions";
+import { Badge } from "@/components/ui/badge";
 import { holidayYears, listHolidays } from "@/server/academic/holidays";
 import { getGeneralSettings } from "@/server/school/settings";
 import { RowActionButton } from "../_components/row-action-button";
@@ -84,11 +85,18 @@ async function Holidays({ searchParams }: { searchParams: SearchParams }) {
               <TableBody>
                 {ranges.map((r) => (
                   <TableRow key={`${r.from}-${r.title}`} data-holiday={r.from}>
-                    <TableCell className="font-medium">{r.title}</TableCell>
+                    <TableCell className="font-medium">
+                      {r.title}
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {r.closesAt && <Badge variant="secondary" data-closes={r.closesAt}>{t("closesAtBadge", { time: format.dateTime(new Date(`2000-01-01T${r.closesAt}:00Z`), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) })}</Badge>}
+                        <Badge variant={r.onWebsite ? "outline" : "secondary"} className={r.onWebsite ? "border-emerald-600/50 text-emerald-800 dark:text-emerald-300" : "text-muted-foreground"}>{r.onWebsite ? t("shownOnWebsite") : t("notOnWebsite")}</Badge>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-sm">{r.days === 1 ? day(r.from) : `${day(r.from)} – ${day(r.to)}`}</TableCell>
                     <TableCell className="text-right tabular-nums">{format.number(r.days)}</TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-1">
+                        <RowActionButton action={setHolidayWebsiteAction} fields={{ from: r.from, to: r.to, title: r.title, on: r.onWebsite ? "0" : "1" }} label={r.onWebsite ? t("hideFromWebsite") : t("showOnWebsite")} />
                         <RowActionButton action={deleteHolidayAction} fields={{ from: r.from, to: r.to, title: r.title }} label={t("delete")} confirmLabel={t("confirmDelete")} />
                       </div>
                     </TableCell>

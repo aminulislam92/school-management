@@ -23,19 +23,25 @@ export function isSchoolDay(ymd: string, weeklyHolidays: readonly string[], holi
 }
 
 export type HolidayDay = { date: string; title: string };
-export type HolidayRange = { title: string; from: string; to: string; days: number };
+/** closesAt: a part-day holiday's closing time, null = all day; onWebsite: shown on the website (T27.1). */
+export type HolidayRange = { title: string; from: string; to: string; days: number; closesAt: string | null; onWebsite: boolean };
 
-/** Next-to-each-other days with the same name become one range: Eid 28 Mar – 3 Apr (7 days). */
-export function holidayRanges(rows: HolidayDay[]): HolidayRange[] {
+/**
+ * Next-to-each-other days with the same name become one range: Eid 28 Mar – 3 Apr (7 days) — only
+ * when they also close the same way and are shown (or not) on the website alike.
+ */
+export function holidayRanges(rows: (HolidayDay & { closesAt?: string | null; onWebsite?: boolean })[]): HolidayRange[] {
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
   const out: HolidayRange[] = [];
   for (const r of sorted) {
+    const closesAt = r.closesAt ?? null;
+    const onWebsite = r.onWebsite ?? true;
     const last = out.at(-1);
-    if (last && last.title === r.title && addDays(last.to, 1) === r.date) {
+    if (last && last.title === r.title && last.closesAt === closesAt && last.onWebsite === onWebsite && addDays(last.to, 1) === r.date) {
       last.to = r.date;
       last.days += 1;
     } else {
-      out.push({ title: r.title, from: r.date, to: r.date, days: 1 });
+      out.push({ title: r.title, from: r.date, to: r.date, days: 1, closesAt, onWebsite });
     }
   }
   return out;

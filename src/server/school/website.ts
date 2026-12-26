@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { cache } from "react";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
+import { dateOnly, toDhakaYmd } from "@/lib/dates";
 import { audit } from "@/server/audit";
 import { forSchool, type SchoolDb } from "@/server/db/school-db";
 import { admissionOnline } from "@/server/admission/applications";
@@ -244,7 +245,8 @@ export async function publicNotices(sdb: SchoolDb, now: Date, page: number, perP
  */
 export async function siteNav(schoolId: number, now: Date) {
   const sdb = forSchool(schoolId);
-  const [site, staff, members, facilities, pictures, notices, online, circulars] = await Promise.all([
+  const year = Number(toDhakaYmd(now).slice(0, 4));
+  const [site, staff, members, facilities, pictures, notices, online, circulars, holidays] = await Promise.all([
     sdb.schoolWebsite.findFirst({ select: { headMessage: true, chairMessage: true, showTeachers: true, showResults: true } }),
     sdb.staff.count({ where: { isActive: true, onWebsite: true } }),
     sdb.committeeMember.count(),
@@ -253,6 +255,8 @@ export async function siteNav(schoolId: number, now: Date) {
     sdb.notice.findMany({ where: { ...publicNotice, publishedAt: { lte: now } }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: 8, select: { id: true, title: true, publishedAt: true } }),
     admissionOnline(schoolId, now),
     sdb.admissionCircular.count({ where: { publishedAt: { not: null, lte: now }, applyTo: { gte: new Date(now.getTime() - 60 * 24 * 3600_000) } } }),
+    // T27.4: the holiday list, when this year has holidays on the website
+    sdb.holiday.count({ where: { onWebsite: true, date: { gte: dateOnly(`${year}-01-01`), lte: dateOnly(`${year}-12-31`) } } }),
   ]);
   const week = now.getTime() - 7 * 24 * 3600_000;
   return {
@@ -263,6 +267,7 @@ export async function siteNav(schoolId: number, now: Date) {
     facilities: facilities > 0,
     admission: online && circulars > 0,
     results: site?.showResults ?? false, // the result search (/results), turned on in the website settings
+    holidays: holidays > 0,
     headlines: notices.map((n) => ({ id: n.id, title: n.title, isNew: n.publishedAt!.getTime() >= week })),
   };
 }

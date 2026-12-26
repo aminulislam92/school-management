@@ -52,7 +52,7 @@ export async function fillExamsDemo(sdb: SchoolDb, schoolId: number, actorId: nu
   const hadHoliday = await sdb.holiday.findFirst({ where: { title: DEMO_HOLIDAY, date: { gte: dateOnly(annualStart) } }, select: { date: true } });
   if (hadHoliday) out.holiday = ymdOf(hadHoliday.date);
   else if (!(await sdb.holiday.findFirst({ where: { date: dateOnly(holidayDay) }, select: { id: true } }))) {
-    await sdb.holiday.create({ data: { schoolId, date: dateOnly(holidayDay), title: DEMO_HOLIDAY } });
+    await sdb.holiday.create({ data: { schoolId, date: dateOnly(holidayDay), title: DEMO_HOLIDAY, onWebsite: false } }); // a test of the routine, not for the website
     out.holiday = holidayDay;
   }
   const halfStart = schoolDays(addDays(annualStart, -182), 1, (d) => weekly.has(weekdayCode(d)))[0];

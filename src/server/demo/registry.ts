@@ -17,6 +17,7 @@ import { fillLessonPlansDemo } from "./lesson-plans-demo";
 import { fillLibraryDemo } from "./library-demo";
 import { fillNotificationsDemo } from "./notifications-demo";
 import { fillPopupsDemo } from "./popups-demo";
+import { fillHolidaysDemo } from "./holidays-demo";
 import { fillNoticesDemo } from "./notices-demo";
 import { fillResultsDemo } from "./results-fill";
 import { fillRoutineDemo } from "./routine-demo";
@@ -51,6 +52,7 @@ const RUN: Record<DemoStep, (c: DemoContext) => Promise<unknown>> = {
   certificates: (c) => fillCertificateDemo(forSchool(c.schoolId), c.schoolId, c.adminId, c.now),
   files: (c) => fillFilesDemo(c.schoolId),
   popups: (c) => fillPopupsDemo(c.schoolId, c.now),
+  holidays: (c) => fillHolidaysDemo(c.schoolId, c.adminId, c.now), // T27.5: national days, a winter break, a part day
   notices: (c) => fillNoticesDemo(c.schoolId, c.now), // published over two weeks, website, staff, families, a class, a PDF, a draft
   timeAttendance: (c) => fillTimeAttendanceDemo(c.schoolId, c.now), // T23.9
   notifications: (c) => fillNotificationsDemo(c.schoolId, c.now),

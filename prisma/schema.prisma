@@ -1252,11 +1252,16 @@ model ClassSubject {
   @@unique([classId, subjectId, groupId])
 }
 
+// T27.1: closesAt — a part-day holiday ("12:00": school closes early that day; the day still counts
+// for attendance); null = closed all day. onWebsite — shown on the school's website (home page bar,
+// /holidays).
 model Holiday {
-  id       Int      @id @default(autoincrement())
-  schoolId Int
-  date     DateTime @db.Date
-  title    String
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  date      DateTime @db.Date
+  title     String
+  closesAt  String?  @db.VarChar(5)
+  onWebsite Boolean  @default(true)
 
   school School @relation(fields: [schoolId], references: [id])
 

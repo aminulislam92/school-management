@@ -11,6 +11,7 @@ import { publicHome } from "@/server/school/website";
 import { recentPublicResults } from "@/server/results/public-results";
 import { ProductHome } from "./_product/product-home";
 import { SchoolJsonLd } from "./_site/json-ld";
+import { homeHolidayBanner } from "@/server/school/site-holidays";
 import { SchoolHome, type HomeAdmission, type HomeResult } from "./_site/school-home";
 import type { Metadata } from "next";
 import { siteMetadata } from "@/server/school/seo";
@@ -42,7 +43,7 @@ async function Home() {
   const now = new Date();
   const sdb = forSchool(school.id);
   const bn = (await getLocale()) === "bn";
-  const [home, online, recent] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now), recentPublicResults(sdb, now)]);
+  const [home, online, recent, holiday] = await Promise.all([publicHome(sdb, school.id, now), admissionOnline(school.id, now), recentPublicResults(sdb, now), homeHolidayBanner(school.id, now)]);
   const results: HomeResult[] = recent.map((r) => ({ id: r.id, title: [bn ? r.class.nameBn : r.class.nameEn, r.exam].filter(Boolean).join(" · "), kind: r.kind, session: r.session, publishedAt: r.publishedAt }));
   const admission: HomeAdmission[] = online
     ? (await publicCirculars(sdb, now))
@@ -59,7 +60,7 @@ async function Home() {
   return (
     <>
       <SchoolJsonLd />
-      <SchoolHome schoolId={school.id} home={home} admission={admission} results={results} />
+      <SchoolHome schoolId={school.id} home={home} admission={admission} results={results} holiday={holiday} />
     </>
   );
 }

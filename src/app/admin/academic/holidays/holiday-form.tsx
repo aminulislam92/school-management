@@ -52,6 +52,20 @@ export function HolidayForm() {
         <p className="text-xs text-muted-foreground">{t("toHint")}</p>
         {error("from")}
         {error("to")}
+        {/* T27.1: a part-day holiday — school closes early; the day still counts for attendance */}
+        <div className="space-y-2">
+          <Label htmlFor="closesAt">{t("closesAt")}</Label>
+          <Input id="closesAt" type="time" name="closesAt" min="06:00" max="20:00" defaultValue={v.closesAt ?? ""} className="w-36" aria-invalid={!!errors.closesAt} aria-describedby="closesAt-hint" />
+          <p id="closesAt-hint" className="text-xs text-muted-foreground">{t("closesAtHint")}</p>
+          {error("closesAt")}
+        </div>
+        <label className="flex items-start gap-2 text-sm" htmlFor="onWebsite">
+          <input id="onWebsite" type="checkbox" name="onWebsite" defaultChecked={state.values ? v.onWebsite === "on" : true} className="mt-0.5 size-4 accent-primary" />
+          <span>
+            {t("onWebsite")}
+            <span className="block text-xs text-muted-foreground">{t("onWebsiteHint")}</span>
+          </span>
+        </label>
       </div>
       {state.added ? (
         <p id="form-saved" role="status" className="text-sm text-emerald-700 dark:text-emerald-400">

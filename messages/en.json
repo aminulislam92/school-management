@@ -1092,8 +1092,19 @@
       "toBeforeFrom": "The end can't be before the start.",
       "tooLong": "At most 60 days at once.",
       "taken": "These days are already holidays: {dates}",
-      "notFound": "Not found."
-    }
+      "notFound": "Not found.",
+      "time": "That time isn't right: give one between 6 am and 8 pm.",
+      "partOneDay": "A part-day holiday is a single day: leave \"to\" empty."
+    },
+    "closesAt": "Closes at (optional)",
+    "closesAtHint": "For a part-day holiday give the time, e.g. 12 noon. Empty: closed all day. A part day still counts as a school day for attendance.",
+    "onWebsite": "Show on the website",
+    "onWebsiteHint": "In the home page's bar (from 3 days before) and on the \"Holidays\" page.",
+    "closesAtBadge": "Closes at {time}",
+    "shownOnWebsite": "On the website",
+    "notOnWebsite": "Not on the website",
+    "hideFromWebsite": "Take off the website",
+    "showOnWebsite": "Show on the website"
   },
   "admission": {
     "errors": {
@@ -4865,7 +4876,8 @@
       "gallery": "Gallery",
       "facilities": "Facilities",
       "closeMenu": "Close the menu",
-      "results": "Results"
+      "results": "Results",
+      "holidays": "Holidays"
     },
     "noticeList": {
       "title": "Notices",
@@ -5009,7 +5021,8 @@
         "boardResults": "Board exam results",
         "teachersPortal": "Teachers' Portal",
         "nctb": "National Curriculum and Textbook Board (NCTB)",
-        "portal": "National Portal"
+        "portal": "National Portal",
+        "holidays": "Holidays"
       }
     },
     "search": {
@@ -5088,6 +5101,25 @@
       "badge": "Result published",
       "publishedOn": "Published {day}",
       "see": "See results"
+    },
+    "holidays": {
+      "heading": "Holidays {year}",
+      "years": "Year",
+      "coming": "Coming up",
+      "past": "Already over",
+      "none": "No holidays for this year on the website.",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "closesAt": "Closes at {time}",
+      "see": "All holidays",
+      "bar": {
+        "label": "Holiday notice",
+        "today": "Today, {title}: {closed}",
+        "tomorrow": "Tomorrow ({date}), {title}: {closed}",
+        "soon": "{date}: {title}, {closed}",
+        "closed": "school closed",
+        "closedUntil": "school closed until {date}",
+        "closesAt": "closes at {time}"
+      }
     }
   },
   "websiteSettings": {
@@ -5185,7 +5217,9 @@
       "empty": "No teachers or staff added yet.",
       "photosAll": "Show everyone's photo ({n, number})",
       "photosNone": "None",
-      "photosHint": "Then press \"Save\". Someone without an uploaded photo shows \"—\"."
+      "photosHint": "Then press \"Save\". Someone without an uploaded photo shows \"—\".",
+      "unsaved": "You have unsaved changes",
+      "saveChanges": "Save changes"
     },
     "committee": {
       "back": "Website settings",
@@ -10087,7 +10121,8 @@
       "gallery": "Photos and videos of {name}: events, sports, classes and more.",
       "committee": "The members of the managing committee of {name}.",
       "facilities": "The facilities of {name}: classrooms, labs, library and more.",
-      "admission": "Admission to {name}: circulars, seats per class, dates and applying online."
+      "admission": "Admission to {name}: circulars, seats per class, dates and applying online.",
+      "holidays": "Holidays at {name}: public holidays, breaks and days the school is closed."
     }
   },
   "financeHeads": {
@@ -10503,6 +10538,10 @@
       "popups": {
         "name": "Website pop-ups",
         "needs": "Admission, a health warning, a sports day."
+      },
+      "holidays": {
+        "name": "Holidays",
+        "needs": "National days, a winter break and a part-day holiday the day after tomorrow — on the website too."
       },
       "notices": {
         "name": "Notices",
