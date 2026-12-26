@@ -51,16 +51,17 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-3 md:px-6">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-2 sm:px-3 md:px-6">
           <Suspense fallback={null}>
             <MobileMenu nav={nav} title={<Brand />} />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-4 w-40 md:hidden" />}>
             <Brand className="truncate font-semibold md:hidden" />
           </Suspense>
-          <div className="ml-auto flex items-center gap-1">
+          {/* T7.13: tighter on a phone, so everything fits in 320 px without the page sliding sideways */}
+          <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:gap-0">
             {tools}
-            <LocaleSwitcher />
+            <LocaleSwitcher short />
             <Suspense fallback={<Skeleton className="h-8 w-24" />}>
               <HeaderUser />
             </Suspense>

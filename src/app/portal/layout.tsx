@@ -42,7 +42,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             <Suspense fallback={null}>
               <ManualHelpButton frame="portal" />
             </Suspense>
-            <LocaleSwitcher />
+            <LocaleSwitcher short />
             <Suspense fallback={<Skeleton className="h-8 w-20" />}>
               <Me />
             </Suspense>

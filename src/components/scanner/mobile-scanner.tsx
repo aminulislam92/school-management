@@ -162,7 +162,7 @@ export function MobileScanner({ canFees }: { canFees: boolean }) {
   const online = phones.filter((p) => p.online).length;
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} id="scanner-button" aria-label={t("button")} className="relative">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} id="scanner-button" aria-label={t("button")} className="relative max-lg:size-8 max-lg:px-0">
         <ScanLine className="size-4" />
         <span className="hidden lg:inline">{t("button")}</span>
         {pairing && <span className={cn("absolute right-1 top-1 size-2 rounded-full", online ? "bg-emerald-500" : "bg-amber-400")} aria-hidden />}
