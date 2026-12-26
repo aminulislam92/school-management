@@ -17,6 +17,8 @@ import { SideLinks } from "./side-links";
 import { signboardBorderOf } from "@/server/school/signboard";
 import { CountUp } from "./count-up";
 import { GallerySections } from "./gallery-sections";
+import { HolidayBar } from "./holiday-bar";
+import type { HolidayBanner } from "@/server/school/site-holidays-rules";
 import { FacilitiesRow } from "./facilities";
 import { memberCards, PeopleRow, staffCards } from "./people";
 
@@ -41,11 +43,14 @@ export async function SchoolHome({
   home,
   admission = [],
   results = [],
+  holiday = null,
 }: {
   schoolId: number;
   home: PublicHome;
   admission?: HomeAdmission[];
   results?: HomeResult[];
+  /** T27.3: a holiday today or in the next few days */
+  holiday?: HolidayBanner | null;
 }) {
   const t = await getTranslations("site");
   const tl = await getTranslations("schools.levels");
@@ -147,6 +152,9 @@ export async function SchoolHome({
       {/* from under the slider to the footer: the side link columns (wide screens) run down beside it */}
       <div className="relative flex flex-1 flex-col">
       <SideLinks schoolId={schoolId} />
+
+      {/* T27.3: a holiday today or in the next few days — first under the slider: it changes the visit */}
+      {holiday && <HolidayBar banner={holiday} />}
 
       {/* Admission: a notice nailed under the signboard while a circular is open or coming (T6.9) */}
       {admission.length > 0 && (

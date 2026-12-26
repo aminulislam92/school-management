@@ -167,7 +167,7 @@ Actions: `updateSchoolProfile`, `updateGeneralSettings`, `saveGradeScale`, `save
 | `/admin/academic/teachers` | A | বিষয় শিক্ষক ও শ্রেণি শিক্ষক অ্যাসাইন | 2.5 |
 | `/admin/academic/teachers/import` | A (`academic.manage`) | CSV দিয়ে শিক্ষক বণ্টন: class, section, subject_code (বা "শ্রেণি শিক্ষক"), teacher (মোবাইল বা একক নাম), ঐচ্ছিক shift/version/session (ফাঁকা = চলতি); "যাচাই করুন" প্রতিটি লাইন দেখায় (নতুন / বদলাবে — এখন কে আছেন / আগেই আছে / ভুল ও কারণ; শিক্ষক রোল না থাকলে সতর্কতা), ভালোগুলো এক transaction-এ (`importTeachersAction`, সর্বোচ্চ ১০০০ লাইন), কাউকে মোছে না; অডিট লগে আগে-পরের নাম; নমুনা CSV | — |
 | `/admin/academic/routine` | A | সেকশনের সাপ্তাহিক রুটিন গ্রিড, শিক্ষক ডাবল বুকিং চেক | 9.2 |
-| `/admin/academic/holidays` | A | ছুটির তালিকা | 2.6 |
+| `/admin/academic/holidays` | A | ছুটির তালিকা; T27.2 আংশিক দিনের ছুটি ("কখন ছুটি", শুধু এক দিন; হাজিরায় ক্লাসের দিন — `off-days.ts`), "ওয়েবসাইটে দেখাও" (শুরুতে চালু; তালিকা থেকে চালু/বন্ধ `setHolidayWebsiteAction`) | 2.6 |
 
 Actions: `saveSession`, `setCurrentSession`, `saveClass`, `saveGroup`, `saveSection`, `saveSubject`, `saveClassSubjects`, `saveSectionTeachers` (one section: class teacher + subject teachers), `copyTeachers` (from the previous session), `saveRoutinePeriod`, `deleteRoutinePeriod`, `saveHoliday`, `deleteHoliday`
 
@@ -317,6 +317,7 @@ Actions: `saveNotice`, `publishNotice`, `previewBulkSms(filter, templateKey)`, `
 | `/admin/settings/website/people` | A (`settings.manage`) | ওয়েবসাইটে শিক্ষক ও কর্মচারী: ধরন (শিক্ষক/কর্মচারী), দেখাবে কি না, ছবি ও ফোন (দুটোই টিক না দিলে বন্ধ), ক্রম (`savePeopleAction`); টিক দেওয়া ছবি লগইন ছাড়া খোলে | — |
 | `/` (স্কুলের সাইট) | সবার জন্য | স্কুলের পাবলিক হোমপেজ | — |
 | `/facilities` (স্কুলের সাইট) | সবার জন্য | স্কুলের সুবিধাসমূহ (মাঠ, বিজ্ঞানাগার, লাইব্রেরি…): ছবি, নাম, পুরো বর্ণনা, স্কুলের ক্রমে; হোমপেজে সরানো যায় এমন সারি (বর্ণনা ৩ লাইন); থাকলে মেনুতে "সুবিধাসমূহ" | — |
+| `/holidays` (`?year=` আগের/পরের বছর) (স্কুলের সাইট) | সবার জন্য | T27.4 ছুটির তালিকা: ওয়েবসাইটে দেখানো ছুটি, সামনেরগুলো আগে, টানা ছুটি এক সারিতে (নতুন বছর পেরোলেও পুরোটা), আংশিক দিনে সময়; মেনুর "ছুটি" (এ বছর ছুটি থাকলে), সাইট সার্চ, sitemap; হোমপেজে T27.3 বার — আজ বা ৩ দিনের মধ্যে ছুটি (`site-holidays.ts`) |
 | `/gallery` (স্কুলের সাইট) | সবার জন্য | ফটো গ্যালারি (নতুনগুলো আগে, `?album=` দিলে একটা অ্যালবাম; ছবিতে চাপলে বড় করে দেখা, ‹ › / তীর-চাবি / সোয়াইপ) আর YouTube ভিডিও (youtube-nocookie-তে পাতার ভেতরেই চলে); হোমপেজে ১২টা ছবি আর ৬টা ভিডিওর সারি; কিছু থাকলে মেনুতে "গ্যালারি" | — |
 | `/committee` (স্কুলের সাইট) | সবার জন্য | ম্যানেজিং কমিটি / গভর্নিং বডির সব সদস্য, স্কুলের ক্রমে; ফোন শুধু টিক দেওয়া থাকলে (`src/server/school/committee.ts`); হোমপেজে ১২ জনের সারি; সদস্য থাকলে মেনুতে "কমিটি" | — |
 | `/teachers` (স্কুলের সাইট) | সবার জন্য | ওয়েবসাইটে দেখানো শিক্ষক, তারপর কর্মচারী (ক্রম অনুযায়ী); ছবি ও ফোন নম্বর শুধু যার জন্য টিক দেওয়া (`src/server/school/site-people.ts`); হোমপেজে ১২ জন করে সরানো যায় এমন সারি; প্রতিটি কার্ড থেকে তাঁর নিজের পাতা | — |

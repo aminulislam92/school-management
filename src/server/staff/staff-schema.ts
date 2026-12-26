@@ -12,7 +12,13 @@ export const DESIGNATIONS = ["headTeacher", "assistantHead", "seniorTeacher", "a
 
 /** Office, accounts, library, lab, guard … work reads as STAFF (কর্মচারী), the rest as TEACHER; the school can change it (website settings). */
 const STAFF_WORK = /office|account|librar|lab|guard|peon|cleaner|clerk|driver|night|অফিস|হিসাব|গ্রন্থাগার|লাইব্রেরি|ল্যাব|প্রহরী|দারোয়ান|দপ্তরী|পিয়ন|পরিচ্ছন্ন|আয়া|ঝাড়ু|চালক|কেরানি|করণিক/i;
-export const categoryFor = (designation: string): "TEACHER" | "STAFF" => (STAFF_WORK.test(designation) ? "STAFF" : "TEACHER");
+/**
+ * T2.18: য়, ড়, ঢ় can be typed as one letter (U+09DF, U+09DC, U+09DD) or as য/ড/ঢ + the dot (়);
+ * keyboards differ. NFC turns both into the second (the one letters are excluded from composing), the
+ * form the words above are written in — so a typed "আয়া" is found either way.
+ */
+export const sameBangla = (s: string) => s.normalize("NFC");
+export const categoryFor = (designation: string): "TEACHER" | "STAFF" => (STAFF_WORK.test(sameBangla(designation)) ? "STAFF" : "TEACHER");
 
 const BANGLA = /[ঀ-৿]/;
 const optional = (max: number, message: string) =>

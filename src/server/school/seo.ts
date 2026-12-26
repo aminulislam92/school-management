@@ -34,7 +34,7 @@ type PageMeta = {
   /** What this page is about; none → a line for the kind of page, else the school's intro, else a default. */
   description?: string | null;
   /** A list page: its own line ("all the notices of <school>") so pages don't share one description. */
-  about?: "notices" | "teachers" | "gallery" | "committee" | "facilities" | "admission";
+  about?: "notices" | "teachers" | "gallery" | "committee" | "facilities" | "admission" | "holidays";
   /** The page's address on this site ("/notices", "/notices/12"). */
   path: string;
 };

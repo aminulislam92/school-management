@@ -6,7 +6,7 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import type { RowActionState } from "./class-actions";
 import { parseHolidayForm } from "./holiday-schema";
-import { addHoliday, deleteHolidayRange } from "./holidays";
+import { addHoliday, deleteHolidayRange, setHolidayWebsite } from "./holidays";
 
 const PATH = "/admin/academic/holidays";
 
@@ -20,7 +20,7 @@ async function context() {
 
 export async function addHolidayAction(_prev: HolidayFormState, formData: FormData): Promise<HolidayFormState> {
   const { user, schoolId, sdb } = await context();
-  const values = Object.fromEntries(["title", "from", "to"].map((k) => [k, String(formData.get(k) ?? "")]));
+  const values = Object.fromEntries(["title", "from", "to", "closesAt", "onWebsite"].map((k) => [k, String(formData.get(k) ?? "")]));
   const parsed = parseHolidayForm(formData);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -30,7 +30,21 @@ export async function addHolidayAction(_prev: HolidayFormState, formData: FormDa
   const result = await addHoliday(sdb, schoolId, parsed.data, user.id);
   if (!result.ok) return { errors: { [result.field ?? "form"]: result.error }, values, at: Date.now() };
   revalidatePath(PATH);
+  revalidatePath("/", "layout"); // T27.3: the website's bar, menu and /holidays
   return { added: result.days, at: Date.now() };
+}
+
+/** T27.2: a range shown on the website, or taken off it. */
+export async function setHolidayWebsiteAction(_prev: RowActionState, formData: FormData): Promise<RowActionState> {
+  const { user, schoolId, sdb } = await context();
+  const from = String(formData.get("from") ?? "");
+  const to = String(formData.get("to") ?? "");
+  if (!isYmd(from) || !isYmd(to)) return { error: "notFound", at: Date.now() };
+  const result = await setHolidayWebsite(sdb, schoolId, from, to, String(formData.get("title") ?? ""), formData.get("on") === "1", user.id);
+  if (!result.ok) return { error: result.error, at: Date.now() };
+  revalidatePath(PATH);
+  revalidatePath("/", "layout");
+  return { at: Date.now() };
 }
 
 export async function deleteHolidayAction(_prev: RowActionState, formData: FormData): Promise<RowActionState> {
@@ -41,5 +55,6 @@ export async function deleteHolidayAction(_prev: RowActionState, formData: FormD
   const result = await deleteHolidayRange(sdb, schoolId, from, to, String(formData.get("title") ?? ""), user.id);
   if (!result.ok) return { error: result.error, at: Date.now() };
   revalidatePath(PATH);
+  revalidatePath("/", "layout");
   return { at: Date.now() };
 }

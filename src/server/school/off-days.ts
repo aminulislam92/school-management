@@ -11,7 +11,8 @@ export type OffDay = { kind: "weekly"; day: string } | { kind: "holiday"; title:
 export async function offDays(sdb: SchoolDb, from: string, to: string): Promise<Map<string, OffDay>> {
   const [setting, holidays] = await Promise.all([
     sdb.schoolSetting.findFirst({ select: { weeklyHolidays: true } }),
-    sdb.holiday.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) } }, select: { date: true, title: true } }),
+    // a part-day holiday (closesAt: school closes early) is still a school day (T27.2)
+    sdb.holiday.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) }, closesAt: null }, select: { date: true, title: true } }),
   ]);
   const weekly = (setting?.weeklyHolidays as string[] | undefined) ?? [];
   const out = new Map<string, OffDay>();

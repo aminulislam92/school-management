@@ -10,7 +10,7 @@ import { NavLink } from "./nav-link";
 import { SiteSearch } from "./site-search";
 import { SiteMenu, type MenuLink } from "./site-menu";
 
-export type SiteNavKey = "home" | "notices" | "results" | "admission" | "teachers" | "committee" | "gallery" | "facilities";
+export type SiteNavKey = "home" | "notices" | "results" | "admission" | "teachers" | "committee" | "gallery" | "facilities" | "holidays";
 
 /** `school`, `links`: for the phone menu's drawer (site-menu.tsx): its top, and the school's important links. */
 export async function SiteNav({ nav, active, school, links }: { nav: SiteNavData; active?: SiteNavKey; school: { name: string; logo: string | null }; links: MenuLink[] }) {
@@ -26,6 +26,7 @@ export async function SiteNav({ nav, active, school, links }: { nav: SiteNavData
     ...(nav.teachers ? [{ key: "teachers", href: "/teachers", label: t("teachers") }] : []),
     ...(nav.facilities ? [{ key: "facilities", href: "/facilities", label: t("facilities") }] : []),
     ...(nav.gallery ? [{ key: "gallery", href: "/gallery", label: t("gallery") }] : []),
+    ...(nav.holidays ? [{ key: "holidays", href: "/holidays", label: t("holidays") }] : []), // T27.4
     { key: "contact", href: "#site-contact", label: t("contact") },
   ];
   const link = (i: (typeof items)[number], extra: string) => (

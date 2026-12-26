@@ -55,7 +55,7 @@ export async function siteSearch(schoolId: number, terms: string[], now: Date, p
         })
       : [],
   ]);
-  const has = (k: SearchPageKey) => (k === "admission" ? nav.admission : k === "teachers" ? nav.teachers : k === "committee" ? nav.committee : k === "facilities" ? nav.facilities : k === "gallery" ? nav.gallery : true);
+  const has = (k: SearchPageKey) => (k === "admission" ? nav.admission : k === "teachers" ? nav.teachers : k === "committee" ? nav.committee : k === "facilities" ? nav.facilities : k === "gallery" ? nav.gallery : k === "holidays" ? nav.holidays : true);
   return [
     ...matchPages(terms, has).map((k): SearchHit => ({ kind: "page", id: `page-${k}`, title: k, href: pageHref(k), pageKey: k })),
     ...circulars.map((c): SearchHit => ({ kind: "admission", id: `admission-${c.id}`, title: c.title, text: c.notes ? snippet(c.notes, terms) : undefined, href: `/admission/${c.id}`, date: c.applyTo })),
@@ -68,4 +68,4 @@ export async function siteSearch(schoolId: number, terms: string[], now: Date, p
   ];
 }
 
-const pageHref = (k: SearchPageKey) => ({ notices: "/notices", admission: "/admission", teachers: "/teachers", committee: "/committee", facilities: "/facilities", gallery: "/gallery", results: "/portal/results", routine: "/portal/routine", login: "/login", contact: "/#site-contact" })[k];
+const pageHref = (k: SearchPageKey) => ({ notices: "/notices", admission: "/admission", teachers: "/teachers", committee: "/committee", facilities: "/facilities", gallery: "/gallery", holidays: "/holidays", results: "/portal/results", routine: "/portal/routine", login: "/login", contact: "/#site-contact" })[k];
