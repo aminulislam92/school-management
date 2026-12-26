@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { submitSoon } from "@/server/seo/search-console";
 import { assertPermission } from "@/server/auth/dal";
 import { SchoolStatusInput } from "./school-schema";
 import { setSchoolStatus } from "./schools";
@@ -23,6 +25,7 @@ export async function setSchoolStatusAction(_prev: SchoolStatusState, formData: 
 
   const result = await setSchoolStatus(parsed.data, user.id);
   if (!result.ok) return { error: result.error };
+  if (result.changed && parsed.data.status === "ACTIVE") after(() => submitSoon(parsed.data.id)); // open again: back to Google (T19.5)
 
   revalidatePath(`/super/schools/${parsed.data.id}`);
   revalidatePath("/super/schools");

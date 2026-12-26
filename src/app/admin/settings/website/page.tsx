@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSchoolDb } from "@/lib/tenant";
+import { db } from "@/lib/db";
 import { requirePermission } from "@/server/auth/dal";
 import { getWebsite, listSlides, MAX_SLIDES } from "@/server/school/website";
 import { fileUrl } from "@/server/storage";
@@ -18,6 +19,7 @@ import { themeStyle } from "@/app/_site/site-chrome";
 import { sliderEffectOf, sliderSecondsOf } from "@/server/school/slider-settings";
 import { WebsiteForm } from "./website-form";
 import { ResultSearchForm } from "./result-search-form";
+import { GoogleVerificationForm } from "./google-verification-form";
 import { publicResultsSettings } from "@/server/results/public-results";
 
 export default async function WebsiteSettingsPage() {
@@ -38,8 +40,9 @@ export default async function WebsiteSettingsPage() {
 async function Website() {
   const t = await getTranslations("websiteSettings");
   await requirePermission("settings.manage");
-  const { sdb } = await getSchoolDb();
-  const [w, slides, results] = await Promise.all([getWebsite(sdb), listSlides(sdb), publicResultsSettings(sdb)]);
+  const { sdb, school } = await getSchoolDb();
+  const [w, slides, results, platform] = await Promise.all([getWebsite(sdb), listSlides(sdb), publicResultsSettings(sdb), db.platformSetting.findUnique({ where: { id: 1 }, select: { googleSaEmail: true } })]);
+  const account = platform?.googleSaEmail ?? null; // the platform's Google account, for the school's own domain (T19.7)
   const s = (x: string | number | null | undefined) => (x === null || x === undefined ? "" : String(x));
   return (
     <div className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_18rem]">
@@ -99,6 +102,7 @@ async function Website() {
         <SliderSettingsForm effect={sliderEffectOf(w?.sliderEffect)} seconds={sliderSecondsOf(w?.sliderSeconds)} />
         <SignboardForm border={signboardBorderOf(w?.signboardBorder)} theme={themeStyle(w?.theme)} />
         <ResultSearchForm on={results.on} needDob={results.needDob} showMarks={results.showMarks} />
+        {school.customDomain && <GoogleVerificationForm code={w?.googleVerification ?? ""} domain={school.customDomain} account={account} />}
         <ImageUpload kind="siteHead" url={fileUrl(w?.headPhotoUrl)} />
         <ImageUpload kind="siteChair" url={fileUrl(w?.chairPhotoUrl)} />
       </div>

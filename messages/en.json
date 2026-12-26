@@ -18,6 +18,26 @@
       "all": "All sections ({n, number})",
       "mine": "My routine",
       "edit": "Make / change routines"
+    },
+    "google": {
+      "title": {
+        "onGoogle": "Your website is on Google",
+        "submitted": "Your website has been submitted to Google",
+        "notVerified": "Your domain needs verifying for Google",
+        "error": "A problem submitting to Google",
+        "notSubmitted": "Your website isn't submitted to Google yet"
+      },
+      "hint": {
+        "onGoogle": "Google has read your home page ({date}). New notices will appear by themselves too.",
+        "submitted": "Submitted {date}. It usually takes a few days to two weeks to appear on Google — nothing to do.",
+        "notVerified": "Your own domain needs verifying in Google Search Console — the steps are in the website settings' \"Google verification code\" part.",
+        "error": "We're looking into it; you can submit again.",
+        "notSubmitted": "It will be submitted by itself tonight, or submit now."
+      },
+      "askAgain": "Submit again",
+      "asking": "Submitting…",
+      "asked": "Submitted",
+      "tomorrow": "Done once today — again tomorrow"
     }
   },
   "common": {
@@ -129,7 +149,8 @@
       "library": "Library",
       "transport": "Transport",
       "timeAttendance": "Time attendance",
-      "manual": "User manual"
+      "manual": "User manual",
+      "superSearch": "Search engines"
     },
     "upgradeBadge": "Upgrade",
     "openSite": "School site",
@@ -5539,6 +5560,18 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved."
+    },
+    "googleVerification": {
+      "title": "Google verification code",
+      "hint": "To bring your own domain ({domain}) to Google, Search Console needs to verify it. Search Console → Add property → URL prefix → https://{domain}/ → HTML tag — paste the line it gives here and save, then press \"Verify\" in Search Console.",
+      "label": "HTML tag or code",
+      "help": "Pasting the whole meta line is fine — only the code is kept. Save it empty to remove it.",
+      "error": "That doesn't look like a Google verification code — copy the whole HTML tag line from Search Console.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved — it's on the home page.",
+      "removed": "The code was removed.",
+      "addAccount": "Once verified: Search Console → Settings → Users and permissions → Add user → {account} → Owner. Then your site is submitted to Google by itself."
     }
   },
   "onlineAdmission": {
@@ -12179,5 +12212,99 @@
       "name": "Name",
       "code": "Student code"
     }
+  },
+  "superSearch": {
+    "title": "Search engines (Google)",
+    "hint": "The app submits every open school's website sitemap to Google Search Console by itself — at once when a school opens, then every night. See here which schools are on Google. Demo and closed schools aren't listed.",
+    "connection": {
+      "title": "Connection to Google",
+      "hint": "Done once: verify the main domain in Search Console, create a service account in Google Cloud, make it an Owner, then paste its JSON key here.",
+      "howTo": "See the steps",
+      "connectedAs": "Connected: {email}",
+      "notConnected": "Not connected yet — so no school is being submitted to Google.",
+      "propertyIs": "Property: {property}",
+      "unreadable": "The saved key can't be read any more (the server's SECRET_BOX_KEY changed?). Paste the JSON key again.",
+      "key": "The service account's JSON key",
+      "pickFile": "Choose file",
+      "keySaved": "A key is saved — paste a new one to replace it",
+      "keyKeep": "Leave empty to keep the saved key. The key is never shown again.",
+      "keyHint": "Google Cloud → IAM → Service accounts → Keys → Add key → JSON — choose the downloaded file or paste its text.",
+      "property": "Search Console property",
+      "propertyHint": "Empty: {property} — the main domain's Domain property, which covers every school's subdomain. If you verified a parent domain, enter it, e.g. sc-domain:diverceit.com",
+      "save": "Save",
+      "saved": "Saved. Now press \"Test the connection\".",
+      "test": "Test the connection",
+      "testing": "Testing…",
+      "testOk": "The connection works — schools can be submitted.",
+      "testErrors": {
+        "badKey": "Google doesn't accept the key — it may have been deleted or disabled. Paste a new JSON key.",
+        "notOwner": "{email} is on {property} but can only view. Make it Owner or Full in Search Console → Settings → Users and permissions.",
+        "noProperty": "This property wasn't found in Search Console.",
+        "noAccess": "{email} hasn't been added to {property}, or the property isn't verified. Search Console → Settings → Users and permissions → Add user → this email → Owner.",
+        "quota": "Google's limit for today is used up — it will try again tomorrow.",
+        "network": "Couldn't reach Google. Check the server's internet connection.",
+        "google": "Google isn't answering right now; try again later.",
+        "notSet": "Google isn't connected."
+      },
+      "clear": "Remove the connection",
+      "clearConfirm": "Remove the Google connection? No school will be submitted by itself after this.",
+      "errors": {
+        "empty": "Paste the JSON key.",
+        "notJson": "That isn't JSON — paste the whole text of the .json file from Google Cloud.",
+        "notServiceAccount": "That isn't a service account key (it needs \"type\": \"service_account\").",
+        "noEmail": "The key has no service account email (…iam.gserviceaccount.com).",
+        "noKey": "The key has no private_key.",
+        "badKey": "The private_key can't be read — check the whole file was copied.",
+        "property": "Write the property as sc-domain:example.com or https://example.com/",
+        "secretKey": "SECRET_BOX_KEY in the server's .env isn't set right, so the key can't be stored safely."
+      }
+    },
+    "tiles": {
+      "all": "Open schools",
+      "onGoogle": "On Google",
+      "submitted": "Submitted, waiting",
+      "problem": "To verify / problem",
+      "notSubmitted": "Not submitted"
+    },
+    "all": "All ({n, number})",
+    "missingOnly": "Not on Google ({n, number})",
+    "none": "No open schools.",
+    "noneMissing": "Every school is on Google.",
+    "states": {
+      "onGoogle": "On Google",
+      "submitted": "Submitted",
+      "notVerified": "To verify",
+      "error": "Problem",
+      "notSubmitted": "Not submitted"
+    },
+    "schools": {
+      "school": "School",
+      "state": "State",
+      "submitted": "Submitted",
+      "read": "Google last read",
+      "home": "Home page",
+      "actions": "Actions",
+      "notYet": "Not yet",
+      "homeOn": "On Google (last seen {date})",
+      "sitemapErrors": "{n, number} errors in the sitemap",
+      "submit": "Submit",
+      "submitAgain": "Submit again",
+      "checkNow": "Check now",
+      "done": "Done"
+    },
+    "errors": {
+      "badKey": "Google doesn't accept the key — it may have been deleted or disabled. Paste a new JSON key.",
+      "notOwner": "The service account doesn't have Owner or Full permission on the property. Change it in Search Console → Settings → Users and permissions.",
+      "noProperty": "This property wasn't found in Search Console.",
+      "quota": "Google's limit for today is used up — it will try again tomorrow.",
+      "network": "Couldn't reach Google. Check the server's internet connection.",
+      "google": "Google isn't answering right now; try again later.",
+      "notVerified": "The school's own domain isn't verified in Search Console yet.",
+      "notSet": "Google isn't connected.",
+      "closed": "Closed and demo schools aren't sent to Google.",
+      "notFound": "School not found.",
+      "tooSoon": "Already submitted today — you can do it again tomorrow."
+    },
+    "footnote": "\"Submitted\" means Google knows; pages usually take a few days to two weeks to appear. The state refreshes by itself every 3 days."
   }
 }

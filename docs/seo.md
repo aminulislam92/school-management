@@ -24,15 +24,42 @@
 - **নিয়মিত নোটিশ:** প্রতিটি পাবলিক নোটিশ আলাদা পাতা — যত বেশি ও যত পরিষ্কার শিরোনাম, তত খোঁজে আসে।
 - ছবির ক্যাপশন ও সুবিধার বর্ণনা বাংলায় পরিষ্কার করে লিখুন।
 
-## সাইট লাইভ হলে একবার (প্ল্যাটফর্মের দিক থেকে)
+## Google-এ নিজে থেকে জমা (T19.4–T19.8)
 
-1. **Google Search Console** (search.google.com/search-console) → "Domain" প্রপার্টি → মূল ডোমেইন (`ROOT_DOMAIN`, যেমন `example.com`) → DNS-এ TXT রেকর্ড দিয়ে যাচাই। এতে সব সাবডোমেইন (`<স্কুল>.example.com`) একসাথে ঢেকে যায়।
-2. একই প্রপার্টিতে প্রতিটি স্কুলের sitemap জমা দেওয়া যায়: Sitemaps → `https://<স্কুল>.example.com/sitemap.xml`। না দিলেও Google `robots.txt` থেকে sitemap খুঁজে নেয়, তবে জমা দিলে দ্রুত আসে।
-3. **নিজের ডোমেইনওয়ালা স্কুল** (যেমন `rahimpur.edu.bd`): সেই ডোমেইন আলাদা প্রপার্টি — স্কুলের ডোমেইনের DNS যার হাতে, তাঁকে দিয়ে TXT রেকর্ড বসিয়ে যাচাই, তারপর `https://rahimpur.edu.bd/sitemap.xml` জমা।
-4. যাচাই করে দেখুন:
-   - **Rich Results Test** (search.google.com/test/rich-results) — হোমপেজের ঠিকানা দিলে "School" তথ্য পড়তে পারছে কি না।
-   - **Facebook Sharing Debugger** (developers.facebook.com/tools/debug) — লিংকের ছবি ও লেখা; ছবি বদলালে "Scrape Again"।
-   - Search Console → URL Inspection → কোনো পাতা "Request indexing"।
+Google-এ "বোতাম চাপলেই ইনডেক্স" বলে কিছু নেই: sitemap ping ২০২৩-এ বন্ধ হয়েছে (এখন 404), আর Indexing API শুধু চাকরির বিজ্ঞপ্তি ও লাইভ ভিডিওর পাতার জন্য। তাই সফটওয়্যার **Search Console API** দিয়ে প্রতিটি স্কুলের sitemap নিজে জমা দেয় আর অবস্থা পড়ে।
+
+| কখন | কী হয় | কোড |
+| --- | --- | --- |
+| নতুন স্কুল খুললে, স্কুল আবার চালু (ACTIVE) হলে | sitemap জমা, তারপর অবস্থা পড়া (উত্তরের পরে, কাজ আটকায় না) | `submitSoon` (`src/server/seo/search-console.ts`) |
+| রোজ রাত ৪টা (`/api/cron/search-console`) | জমা না হওয়া চালু স্কুল জমা; ৩ দিনের পুরোনো অবস্থা নতুন করে (sitemap শেষ কবে পড়া হয়েছে, হোমপেজ URL Inspection); প্রতি রাতে সর্বোচ্চ ৪০টি স্কুল, কোটা শেষ হলে থামে; ব্যর্থ হলে পরের দিন | `runSearchConsoleJob` |
+| সুপার অ্যাডমিন `/super/search` | প্রতিটি স্কুলের অবস্থা, "আবার জমা দিন", "এখন দেখুন" | `superSchoolSearchAction` |
+| স্কুলের ড্যাশবোর্ড (`settings.manage`) | কার্ড: Google-এ আছে / জমা হয়েছে / যাচাই বাকি / সমস্যা; "আবার জমা দিন" দিনে একবার | `GoogleCard`, `askAgain` |
+| ওয়েবসাইটে নোটিশ বা ভর্তির বিজ্ঞপ্তি প্রকাশ, প্রতিটি জমা | IndexNow দিয়ে Bing/Yandex-কে সঙ্গে সঙ্গে (স্কুল প্রতি key, `/<key>.txt`) | `src/server/seo/indexnow.ts` |
+
+ডেমো ও বন্ধ স্কুল কখনো জমা হয় না। Google-এর কোনো প্যাকেজ নেই: service account-এর JWT `node:crypto` দিয়ে সই (`src/server/seo/google-api.ts`)।
+
+### একবারের সেটআপ (সুপার অ্যাডমিন, প্রায় ২০ মিনিট)
+
+1. **Search Console** (search.google.com/search-console) → **Add property → Domain** → মূল ডোমেইন (যেমন `diverceit.com`; `ROOT_DOMAIN` বা তার ওপরের ডোমেইন) → DNS-এ TXT রেকর্ড → **Verify**। এতে সব সাবডোমেইন (`<স্কুল>.edu.diverceit.com`) একসাথে ঢেকে যায়।
+2. **Google Cloud Console** (console.cloud.google.com) → নতুন প্রজেক্ট → **APIs & Services → Library → Google Search Console API → Enable**।
+3. **IAM & Admin → Service accounts → Create service account** (role লাগবে না) → সেটা খুলে **Keys → Add key → Create new key → JSON** → ফাইল নামবে।
+4. Search Console → property → **Settings → Users and permissions → Add user** → service account-এর ইমেইল → **Owner**।
+5. `/super/search` → JSON ফাইল বেছে নিন → property (খালি = `sc-domain:<ROOT_DOMAIN>`; ওপরের ডোমেইন যাচাই করলে যেমন `sc-domain:diverceit.com`) → **সেভ করুন** → **সংযোগ পরীক্ষা**।
+
+key `PlatformSetting.googleSaKeyEnc`-এ secret-box দিয়ে সিল করা (`SECRET_BOX_KEY`), পাতায় বা অডিট লগে কখনো নয়; `.env`-এ কিছু লাগে না। `SECRET_BOX_KEY` বদলালে key আবার বসাতে হয়।
+
+### নিজের ডোমেইনওয়ালা স্কুল
+
+স্কুলের ডোমেইন (যেমন `rahimpur.edu.bd`) মূল ডোমেইনের property-তে পড়ে না। সফটওয়্যার service account যে property-তে Owner/Full, তার মধ্যে খোঁজে: `sc-domain:rahimpur.edu.bd`, নইলে `https://rahimpur.edu.bd/`। কোনোটা না পেলে অবস্থা "যাচাই বাকি"।
+
+- স্কুল নিজে পারে: ওয়েবসাইট সেটিংসে **Google যাচাই কোড** (শুধু নিজের ডোমেইন থাকলে দেখায়) — Search Console → URL prefix property → HTML tag → কোড বসিয়ে সেভ → Verify → service account-এর ইমেইলকে Owner (ইমেইলটা সেই ঘরের নিচেই লেখা থাকে)।
+- অথবা ডোমেইনের DNS যার হাতে, তাঁকে দিয়ে Domain property-র TXT রেকর্ড, তারপর একই ভাবে service account-কে Owner।
+
+### যাচাই করে দেখুন
+
+- **Rich Results Test** (search.google.com/test/rich-results) — হোমপেজের ঠিকানা দিলে "School" তথ্য পড়তে পারছে কি না।
+- **Facebook Sharing Debugger** (developers.facebook.com/tools/debug) — লিংকের ছবি ও লেখা; ছবি বদলালে "Scrape Again"।
+- Search Console → URL Inspection → কোনো পাতা "Request indexing" (হাতে, দিনে সীমিত)।
 
 ## স্কুল নিজে যা করতে পারে
 

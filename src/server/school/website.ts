@@ -29,7 +29,7 @@ const FIELD = { head: "headPhotoUrl", chair: "chairPhotoUrl" } as const;
 
 export function getWebsite(sdb: SchoolDb) {
   return sdb.schoolWebsite.findFirst({
-    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true, facilitiesAuto: true, signboardBorder: true },
+    select: { theme: true, tagline: true, about: true, foundedYear: true, headName: true, headTitle: true, headMessage: true, headPhotoUrl: true, chairName: true, chairTitle: true, chairMessage: true, chairPhotoUrl: true, officeHours: true, mapQuery: true, facebookUrl: true, youtubeUrl: true, showTeachers: true, showStats: true, sliderEffect: true, sliderSeconds: true, facilitiesAuto: true, signboardBorder: true, googleVerification: true },
   });
 }
 
@@ -66,6 +66,20 @@ export async function saveSignboardBorder(sdb: SchoolDb, schoolId: number, borde
   let changed = false;
   await sdb.$transaction(async (tx) => {
     changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? undefined, after: data });
+    if (!changed) return;
+    if (before) await tx.schoolWebsite.updateMany({ data });
+    else await tx.schoolWebsite.create({ data: { schoolId, ...data } });
+  });
+  return { changed };
+}
+
+/** Search Console's HTML tag code (T19.7), checked by parseVerification; null removes it. */
+export async function saveGoogleVerification(sdb: SchoolDb, schoolId: number, code: string | null, actorId: number): Promise<{ changed: boolean }> {
+  const before = await sdb.schoolWebsite.findFirst({ select: { googleVerification: true } });
+  const data = { googleVerification: code };
+  let changed = false;
+  await sdb.$transaction(async (tx) => {
+    changed = await audit(tx, { schoolId, userId: actorId, action: before ? "UPDATE" : "CREATE", entity: "SchoolWebsite", entityId: schoolId, before: before ?? { googleVerification: null }, after: data });
     if (!changed) return;
     if (before) await tx.schoolWebsite.updateMany({ data });
     else await tx.schoolWebsite.create({ data: { schoolId, ...data } });

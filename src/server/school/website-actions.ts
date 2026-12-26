@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parsePeopleForm, savePeopleSettings } from "./site-people";
-import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveResultSearch, saveSignboardBorder, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
+import { moveSlide, parseWebsiteForm, removeSlide, removeWebsiteImage, saveGoogleVerification, saveResultSearch, saveSignboardBorder, saveSliderSettings, saveWebsite, setSlideCaption } from "./website";
 import { parseSliderForm } from "./slider-settings";
 import { parseSignboardForm } from "./signboard";
+import { parseVerification } from "./google-verification-rules";
 
 export type WebsiteFormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean; at?: number };
 
@@ -134,4 +135,19 @@ export async function savePeopleAction(_prev: { saved?: number; at: number }, fo
   revalidatePath("/");
   revalidatePath("/teachers");
   return { saved: r.changed, at: Date.now() };
+}
+
+export type GoogleVerificationState = { error?: boolean; saved?: boolean; value?: string; at?: number };
+
+/** Search Console's HTML tag code for a school on its own domain (T19.7): on the home page. */
+export async function saveGoogleVerificationAction(_prev: GoogleVerificationState, formData: FormData): Promise<GoogleVerificationState> {
+  const user = await assertPermission("settings.manage");
+  const value = String(formData.get("code") ?? "").slice(0, 400);
+  const r = parseVerification(value);
+  if (!r.ok) return { error: true, value, at: Date.now() };
+  const { school, sdb } = await getSchoolDb();
+  await saveGoogleVerification(sdb, school.id, r.code, user.id);
+  revalidatePath("/admin/settings/website");
+  revalidatePath("/");
+  return { saved: true, value: r.code ?? "", at: Date.now() };
 }

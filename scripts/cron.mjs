@@ -25,6 +25,7 @@ export const JOBS = [
   { path: "/api/cron/transport-papers", at: [9, 0] }, // vehicles' papers ending / ended: the transport staff's bell (T17.5)
   { path: "/api/cron/files-purge", at: [3, 0] }, // files 30 days in the trash: deleted for good (T18.4)
   { path: "/api/cron/storage", at: [7, 0] }, // files at 80% / 100% of the plan's storage: the admins' bell (T18.2)
+  { path: "/api/cron/search-console", at: [4, 0] }, // open schools' sitemaps to Google, statuses every 3 days (T19.5)
   // the 1st, and the 2nd and 3rd in case the server was down: a month is never billed twice
   { path: "/api/cron/monthly-invoices", at: [1, 0], days: [1, 2, 3] },
 ];

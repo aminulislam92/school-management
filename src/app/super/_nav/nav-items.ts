@@ -19,6 +19,7 @@ export const SUPER_NAV: NavGroup[] = [
       { key: "superHelp", href: "/super/help", icon: "help", permission: "super.manage", ready: true },
       { key: "plans", href: "/super/plans", icon: "plans", permission: "super.manage", ready: true },
       { key: "subscriptions", href: "/super/subscriptions", icon: "subscriptions", permission: "super.manage", ready: true },
+      { key: "superSearch", href: "/super/search", icon: "search", permission: "super.manage", ready: true }, // the schools' websites and Google (T19.4)
       { key: "superStorage", href: "/super/storage", icon: "files", permission: "super.manage", ready: true },
       { key: "superSms", href: "/super/sms", icon: "sms", permission: "super.manage", ready: true },
       { key: "superSettings", href: "/super/settings", icon: "settings", permission: "super.manage", ready: true },

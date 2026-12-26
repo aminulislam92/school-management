@@ -30,6 +30,13 @@ import { can, STAFF_ROLES } from "@/server/auth/permissions";
 import { staffHeadCount, studentHeadCount } from "@/server/students/head-count";
 import { percent } from "@/server/students/head-count-rules";
 import { RoutinePrintCard } from "./_components/routine-print-card";
+import { GoogleCard } from "./_components/google-card";
+
+/** The website-and-Google card (T19.6) needs "now" (once-a-day button). */
+async function GoogleNow({ schoolId }: { schoolId: number }) {
+  await connection();
+  return <GoogleCard schoolId={schoolId} now={new Date()} />;
+}
 
 // School panel home (US-10.1), cards by what the user may see: the school's numbers and the
 // subscription (admin, T5.18), money (report.finance), today's attendance still to take
@@ -79,6 +86,11 @@ async function Welcome() {
       {can(user.roles, "settings.manage") && (
         <Suspense fallback={null}>
           <StorageCard />
+        </Suspense>
+      )}
+      {can(user.roles, "settings.manage") && user.schoolId !== null && (
+        <Suspense fallback={null}>
+          <GoogleNow schoolId={user.schoolId} />
         </Suspense>
       )}
       {can(user.roles, "exam.manage") && on("exams") && (

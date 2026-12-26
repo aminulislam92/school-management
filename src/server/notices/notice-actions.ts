@@ -6,6 +6,8 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parseNoticeForm } from "./notice-schema";
 import { deleteNotice, removeAttachment, saveNotice, setPublished } from "./notices";
+import { after } from "next/server";
+import { pingNotice } from "@/server/seo/indexnow";
 
 export type NoticeState = { errors?: Record<string, string>; values?: Record<string, string>; done?: boolean; at?: number };
 
@@ -35,6 +37,7 @@ export async function setPublishedAction(id: number, publish: boolean) {
   const { school, sdb } = await getSchoolDb();
   await setPublished(sdb, school.id, id, publish, user.id);
   refresh(id);
+  if (publish) after(() => pingNotice(school.id, id)); // Bing and others at once (T19.8)
 }
 
 export async function deleteNoticeAction(id: number) {

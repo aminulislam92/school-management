@@ -344,6 +344,7 @@ model School {
 
   setting                SchoolSetting?
   website                SchoolWebsite?
+  searchConsole          SearchConsoleStatus?
   sitePopups             SitePopup[]
   demoSchedule           DemoSchedule?
   timeAttendanceSetting  TimeAttendanceSetting?
@@ -702,9 +703,38 @@ model SchoolWebsite {
   showResults      Boolean @default(false)
   resultsNeedDob   Boolean @default(true)
   resultsShowMarks Boolean @default(false)
+  // a school on its own domain: Search Console's HTML tag code, put on the home page (T19.7)
+  googleVerification String? @db.VarChar(100)
+  // IndexNow (T19.8): the key Bing and Yandex check at /<key>.txt; made on first use
+  indexNowKey      String? @db.VarChar(64)
   updatedAt     DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id])
+}
+
+// What Google Search Console says about one school's website (T19.5): when its sitemap was
+// submitted, when Google last read it, and whether the home page is on Google. Filled by
+// src/server/seo/search-console.ts; the super admin's /super/search and the school's dashboard.
+model SearchConsoleStatus {
+  id               Int       @id @default(autoincrement())
+  schoolId         Int       @unique
+  property         String?   @db.VarChar(255) // the Search Console property it was submitted to
+  sitemapUrl       String?   @db.VarChar(500)
+  submittedAt      DateTime?
+  lastDownloadedAt DateTime? // Google last read the sitemap
+  sitemapErrors    Int?
+  sitemapWarnings  Int?
+  pending          Boolean?
+  homeVerdict      String?   @db.VarChar(20) // PASS | NEUTRAL | FAIL | PARTIAL | VERDICT_UNSPECIFIED
+  homeCoverage     String?   @db.VarChar(160) // e.g. "Submitted and indexed"
+  homeLastCrawl    DateTime?
+  checkedAt        DateTime?
+  lastError        String?   @db.VarChar(40) // a GoogleFailure, or "notVerified"
+  lastErrorAt      DateTime?
+  schoolAskedAt    DateTime? // the school's own "submit again" (once a day)
+  updatedAt        DateTime  @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
 
 // The pictures of the slider at the top of the school's home page (up to 9 — MAX_SLIDES in website.ts — in their order;
@@ -2329,6 +2359,14 @@ model PlatformSetting {
   offerTitle       String?   @db.VarChar(100)
   offerBody        String?   @db.VarChar(400)
   offerEndsAt      DateTime? @db.Date
+  // Google Search Console (T19.4): the service account that submits every school's sitemap,
+  // set on /super/search. The private key only sealed (secret-box), never shown again, never logged.
+  googleSaEmail    String?   @db.VarChar(255)
+  googleSaKeyEnc   String?   @db.Text
+  googleProperty   String?   @db.VarChar(255) // null: sc-domain:<ROOT_DOMAIN>
+  googleTestedAt   DateTime?
+  googleTestOk     Boolean?
+  googleTestError  String?   @db.VarChar(40) // why the last test failed (a GoogleFailure)
   updatedAt        DateTime  @updatedAt
 }
 

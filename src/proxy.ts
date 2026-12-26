@@ -57,6 +57,9 @@ export async function proxy(request: NextRequest) {
 
   // Every site's tab icon is its own (the school's logo): browsers ask /favicon.ico on their own.
   if (path === "/favicon.ico") return NextResponse.rewrite(new URL("/api/favicon", request.url), { request: { headers } });
+  // A school site's IndexNow key file (T19.8): /<32 hex>.txt → the route that checks it is the school's.
+  const key = /^\/([0-9a-f]{32})\.txt$/.exec(path);
+  if (key && !isRoot) return NextResponse.rewrite(new URL(`/api/indexnow-key?k=${key[1]}`, request.url), { request: { headers } });
 
   return NextResponse.next({ request: { headers } });
 }
@@ -72,5 +75,7 @@ export const config = {
     "/favicon.ico",
     // Each site's own robots.txt (T19.2) needs the school's headers too.
     "/robots.txt",
+    // A school site's IndexNow key file (T19.8).
+    "/:key([0-9a-f]{32}\\.txt)",
   ],
 };
