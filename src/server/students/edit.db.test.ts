@@ -6,6 +6,9 @@ import { NewSchoolInput } from "@/server/super/school-schema";
 import { createSchool } from "@/server/super/schools";
 import { AdmissionInput, admitStudent } from "./admission";
 import { getStudentForEdit, parseEditForm, studentHistory, updateStudent } from "./edit";
+import { EnrollmentInput } from "./admission-schema";
+import { correctClass, planClassFix } from "./class-correction";
+import { generateInvoices } from "@/server/fees/invoices";
 
 const run = Date.now().toString(36);
 let S: number;
@@ -94,6 +97,10 @@ afterAll(async () => {
   for (const schoolId of [S, other]) {
     const where = { schoolId };
     await db.enrollmentSubject.deleteMany({ where });
+    await db.payment.deleteMany({ where });
+    await db.invoiceLine.deleteMany({ where: { invoice: where } });
+    await db.invoice.deleteMany({ where });
+    await db.feeStructure.deleteMany({ where });
     await db.enrollment.deleteMany({ where });
     await db.studentGuardian.deleteMany({ where: { student: where } });
     await db.guardian.deleteMany({ where });
@@ -243,5 +250,45 @@ describe("editing a student", () => {
     expect([h[0].by?.nameBn, h[0].by?.nameEn]).toEqual(["অফিস সহকারী", "Office Staff"]);
     expect(h[5].by).toBeNull(); // the admitting user isn't one of this school's users
     expect(await studentHistory(forSchool(other), id.rahim)).toEqual([]);
+  });
+});
+
+describe("correcting the class (T2.21)", () => {
+  const en = async (sectionId: number, roll: number, o: { group?: number; electives?: number[]; fourth?: number } = {}) => {
+    const session = await db.academicSession.findFirstOrThrow({ where: { schoolId: S, isCurrent: true } });
+    return EnrollmentInput.parse({ sessionId: String(session.id), sectionId: String(sectionId), roll: String(roll), groupId: o.group ? String(o.group) : "", electiveSubjectIds: (o.electives ?? []).map(String), optionalSubjectId: o.fourth ? String(o.fourth) : "" });
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const month = today.slice(0, 7);
+
+  it("a class 9 student admitted to class 6: moved with group and subjects; unpaid bills made again at the new rate", async () => {
+    const session = await db.academicSession.findFirstOrThrow({ where: { schoolId: S, isCurrent: true } });
+    const fee = await db.feeType.findFirstOrThrow({ where: { schoolId: S, frequency: "MONTHLY" } });
+    await db.feeStructure.createMany({ data: [{ schoolId: S, sessionId: session.id, classId: id.six, feeTypeId: fee.id, amount: "300" }, { schoolId: S, sessionId: session.id, classId: id.nine, feeTypeId: fee.id, amount: "600" }] });
+    const r0 = await generateInvoices(sdb(), S, { sessionId: session.id, feeTypeId: fee.id, classIds: [id.six], enrollmentIds: [(await db.enrollment.findFirstOrThrow({ where: { studentId: id.jamal } })).id], period: { kind: "MONTHLY", from: month, to: month } }, actor, today);
+    expect(r0).toMatchObject({ ok: true, made: 1 });
+
+    // the same class: the ordinary edit does it; the roll taken: refused
+    expect(await planClassFix(sdb(), id.jamal, await en(id.sixA, 9))).toMatchObject({ ok: false, code: "sameClass" });
+    expect(await planClassFix(sdb(), id.jamal, await en(id.nineSci, 1, { electives: [id.bio], fourth: id.bio }))).toMatchObject({ ok: false, code: "rollTaken" });
+    // class 9 needs its group's subject rule like admission does
+    const plan = await planClassFix(sdb(), id.jamal, await en(id.nineSci, 2, { electives: [id.bio], fourth: id.bio }));
+    expect(plan).toMatchObject({ ok: true, from: { section: "B", roll: 1 }, to: { classId: id.nine, section: "Science", roll: 2, groupEn: "Science" }, rebill: 1, examFees: 0 });
+
+    const r = await correctClass(sdb(), S, id.jamal, await en(id.nineSci, 2, { electives: [id.bio], fourth: id.bio }), staffUser, today);
+    expect(r).toMatchObject({ ok: true, made: 1 });
+    const e = await db.enrollment.findFirstOrThrow({ where: { studentId: id.jamal }, include: { electives: true, invoices: true } });
+    expect([e.classId, e.sectionId, e.roll, e.groupId, e.optionalSubjectId]).toEqual([id.nine, id.nineSci, 2, id.science, id.bio]);
+    expect(e.electives.map((x) => x.subjectId)).toEqual([id.bio]);
+    expect(e.invoices.map((i) => Number(i.totalAmount))).toEqual([600]);
+    const log = await db.auditLog.findFirstOrThrow({ where: { schoolId: S, entity: "Student", entityId: String(id.jamal), action: "CLASS_FIX" } });
+    expect(log.after).toMatchObject({ fromSection: "B", fromRoll: 1, section: "Science", roll: 2, groupEn: "Science", billsRemade: 1 });
+  });
+
+  it("money paid keeps the student in their class; another school's student is not found", async () => {
+    const e = await db.enrollment.findFirstOrThrow({ where: { studentId: id.karim } });
+    await db.payment.create({ data: { schoolId: S, receiptNo: `R-${run}`, enrollmentId: e.id, amount: "100", method: "CASH", paidAt: new Date(), collectedById: staffUser } });
+    expect(await planClassFix(sdb(), id.karim, await en(id.sevenA, 1))).toMatchObject({ ok: false, code: "blocked", blocks: { payments: 1 } });
+    expect(await planClassFix(forSchool(other), id.karim, await en(id.sevenA, 1))).toMatchObject({ ok: false, code: "notFound" });
   });
 });

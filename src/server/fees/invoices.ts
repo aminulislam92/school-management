@@ -24,6 +24,8 @@ export type InvoiceRequest = {
   feeTypeId: number;
   classIds: number[];
   period: { kind: "MONTHLY"; from: string; to: string } | { kind: "ONE_TIME"; dueDate: string };
+  /** T2.21: only these students (a class correction re-bills one student, not the whole class). */
+  enrollmentIds?: number[];
 };
 
 type Loaded = Awaited<ReturnType<typeof load>>;
@@ -40,7 +42,7 @@ async function load(sdb: SchoolDb, req: InvoiceRequest) {
   const classIds = classes.filter((c) => sessionTypeOf(c.level) === session.type).map((c) => c.id);
   const [enrollments, amounts, existing] = await Promise.all([
     sdb.enrollment.findMany({
-      where: { sessionId: session.id, classId: { in: classIds }, status: "ACTIVE", student: { status: "ACTIVE" } },
+      where: { sessionId: session.id, classId: { in: classIds }, status: "ACTIVE", student: { status: "ACTIVE" }, ...(req.enrollmentIds ? { id: { in: req.enrollmentIds } } : {}) },
       orderBy: [{ classId: "asc" }, { sectionId: "asc" }, { roll: "asc" }],
       select: {
         id: true, classId: true, groupId: true, createdAt: true,
