@@ -1164,7 +1164,9 @@
       "fourthNeeds": "With this 4th subject, subject {code} must be taken as a main subject.",
       "photo": "That photo isn't usable; use a JPG or PNG.",
       "deadGuardian": "A parent who has died can't be the guardian; pick someone else.",
-      "docsNotSeen": "{n, number} required originals not seen — tick them on the application's page."
+      "docsNotSeen": "{n, number} required originals not seen — tick them on the application's page.",
+      "sameClass": "That's the same class: change the section or roll through Edit.",
+      "blocked": "This class has records: not corrected."
     },
     "warnings": {
       "ageForClass": "The student's age looks unusual for this class. Please check the date of birth.",
@@ -1463,7 +1465,10 @@
     "certificateCancelled": "Cancelled (printed with \"cancelled\")",
     "certificateDone": "The certificate is in the register. Print it from the \"Certificates\" row below.",
     "giveAttestation": "Studying / character",
-    "idCardPvcHint": "For a PVC card printer: one face per page, the card's own size"
+    "idCardPvcHint": "For a PVC card printer: one face per page, the card's own size",
+    "classFix": "Correct the class",
+    "classFixed": "The class was corrected; bills were made again at the new class's rates.",
+    "classFixedNoBills": "The class was corrected. There were no bills to make again."
   },
   "studentEdit": {
     "title": "{name}: edit details",
@@ -1480,7 +1485,8 @@
       "ADMIT": "Admitted",
       "UPDATE": "Details changed",
       "TC": "TC given",
-      "TC_UNDO": "TC undone, studying again"
+      "TC_UNDO": "TC undone, studying again",
+      "CLASS_FIX": "Class corrected"
     },
     "photoAdded": "Photo added",
     "photoChanged": "Photo changed",
@@ -1507,7 +1513,8 @@
       "guardianRemoved": "Guardian removed",
       "leftOn": "Left on"
     },
-    "tcDetails": "Date: {date} · Reason: {reason}"
+    "tcDetails": "Date: {date} · Reason: {reason}",
+    "classFixDetails": "{fromClass} {fromSection}, roll {fromRoll} → {toClass} {toSection}, roll {toRoll}{group}"
   },
   "guardiansPage": {
     "title": "Guardians",
@@ -4539,7 +4546,8 @@
       "DEMO_SCHEDULE": "Demo reset schedule",
       "REPLACE": "Picture replaced",
       "SHRINK": "Picture shrunk",
-      "PUBLISH_PHOTO": "Profile photo put on the website"
+      "PUBLISH_PHOTO": "Profile photo put on the website",
+      "CLASS_FIX": "Class corrected"
     }
   },
   "reportsHub": {
@@ -12113,5 +12121,34 @@
       "self": "You can't delete yourself.",
       "hasRecords": "There is work on record under their name: not deleted."
     }
+  },
+  "classFix": {
+    "back": "Back to the profile",
+    "title": "{name}: correct the class",
+    "now": "Now: {cls}, section {section}, roll {roll, number}",
+    "hint": "Admitted to the wrong class? Give the right class, section and roll here (and the group and subjects from class 9). This session only. The student code, photo, guardians and attendance stay. Moving up a class is promotion, not this.",
+    "blocked": "The class can't be corrected now: this class has records:",
+    "blocks": {
+      "payments": "Fee receipts ({n, number})",
+      "marks": "Exam marks ({n, number})",
+      "results": "A result or result remarks",
+      "board": "On the board candidate list"
+    },
+    "todo": {
+      "payments": "first cancel the receipts in fee corrections",
+      "marks": "first delete their marks in marks entry",
+      "results": "withdraw the result and process it again",
+      "board": "first take them off the board candidate list"
+    },
+    "place": "{cls}, section {section}, roll {roll, number}",
+    "to": "to",
+    "rebill": "{n, number} of this year's bills (nothing paid) are made again at the new class's rates.",
+    "noBills": "No bills to make again.",
+    "examFees": "{n, number} exam-fee bills of the old class are removed; bill the new class's exam fee again.",
+    "kept": "{n, number} bills stay as they are (transport, or partly paid).",
+    "stays": "Attendance, discounts, transport and leave stay with the student.",
+    "check": "See what changes",
+    "checking": "Checking…",
+    "apply": "Correct the class"
   }
 }

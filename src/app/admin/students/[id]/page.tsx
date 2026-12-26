@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, FileBadge, IdCard, LogOut, Pencil, Phone, Printer, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, CheckCircle2, FileBadge, IdCard, LogOut, Pencil, Phone, Printer, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -68,7 +68,7 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
   const tabs = TABS.filter((x) => (x !== "history" || canWrite) && (x !== "fees" || canFees));
   const sp = await searchParams;
   const tab: Tab = tabs.includes(sp.tab as Tab) ? (sp.tab as Tab) : "info";
-  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : sp.saved === "certificate" ? "certificateDone" : null;
+  const saved = sp.saved === "1" ? "saved" : sp.saved === "0" ? "unchanged" : sp.saved === "tc" ? "tcDone" : sp.saved === "certificate" ? "certificateDone" : sp.saved === "classFix" ? "classFixed" : sp.saved === "classFixNoBills" ? "classFixedNoBills" : null;
   const t = await getTranslations("studentProfile");
   const bn = (await getLocale()) === "bn";
   const format = await getFormatter();
@@ -118,6 +118,12 @@ async function Profile({ params, searchParams }: { params: Params; searchParams:
                     <Pencil className="size-4" />
                     {t("edit")}
                   </Link>
+                  {p.status === "ACTIVE" && (
+                    <Link href={`/admin/students/${p.id}/class-fix`} id="class-fix-link" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      <ArrowRightLeft className="size-4" />
+                      {t("classFix")}
+                    </Link>
+                  )}
                   <a id="admission-form-pdf" href={`/api/pdf/admission-form/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })}>
                     <Printer className="size-4" />
                     {t("admissionForm")}
@@ -483,6 +489,19 @@ async function HistoryTab({ studentId }: { studentId: number }) {
             {r.action === "TC" && (
               <p className="mt-1 text-muted-foreground">
                 {t("tcDetails", { date: show("leftOn", r.after.leftOn), reason: String(r.after.reason ?? "—") })}
+              </p>
+            )}
+            {r.action === "CLASS_FIX" && (
+              <p className="mt-1 text-muted-foreground">
+                {(() => {
+                  type P = { classBn?: string; classEn?: string; section?: string; roll?: number; groupBn?: string | null; groupEn?: string | null; fromClassBn?: string; fromClassEn?: string; fromSection?: string; fromRoll?: number };
+                  const b = r.after as P;
+                  return t("classFixDetails", {
+                    fromClass: (bn ? b.fromClassBn : b.fromClassEn) ?? "—", fromSection: b.fromSection ?? "", fromRoll: show("roll", b.fromRoll),
+                    toClass: (bn ? b.classBn : b.classEn) ?? "—", toSection: b.section ?? "", toRoll: show("roll", b.roll),
+                    group: (bn ? b.groupBn : b.groupEn) ? `, ${bn ? b.groupBn : b.groupEn}` : "",
+                  });
+                })()}
               </p>
             )}
             {r.action === "UPDATE" && (
