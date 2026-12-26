@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, IdCard, KeyRound, LogOut } from "lucide-react";
+import { ChevronDown, CircleUserRound, IdCard, KeyRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,9 +34,11 @@ export function UserMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2" />}>
-        <span className="max-w-36 truncate">{name}</span>
-        <ChevronDown className="size-4 opacity-60" />
+      {/* T7.13: on a phone only an icon (the name is inside the menu), so the top bar fits 320 px */}
+      <DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 max-sm:size-8 max-sm:px-0" aria-label={name} />}>
+        <CircleUserRound className="size-5 sm:hidden" aria-hidden />
+        <span className="max-w-36 truncate max-sm:hidden">{name}</span>
+        <ChevronDown className="size-4 opacity-60 max-sm:hidden" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
