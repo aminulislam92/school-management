@@ -1,6 +1,7 @@
 // /admin/my-profile — a teacher's or staff member's own profile (T11.5): what the office keeps (read
 // only), the PDS, and asking for changes to their contact, addresses, exams passed and trainings
 // (the office approves them). Only their own staff row: found from the login, never from the URL.
+import { PasswordChangedNote } from "@/components/auth/password-changed-note";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -26,6 +27,7 @@ import { WithdrawButton } from "./_components/withdraw-button";
 export default function MyProfilePage() {
   return (
     <div className="max-w-4xl space-y-4">
+      <Suspense fallback={null}><PasswordChangedNote /></Suspense>
       <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
         <MyProfile />
       </Suspense>

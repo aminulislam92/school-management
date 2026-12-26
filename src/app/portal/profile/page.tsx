@@ -1,5 +1,6 @@
 // /portal/profile — the chosen child's details, read only (US-9.1 / 9.2, T5.14). A change goes
 // through the school office. Guardians' NID numbers are not shown here.
+import { PasswordChangedNote } from "@/components/auth/password-changed-note";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -13,9 +14,12 @@ import { NoChild } from "../_components/no-child";
 
 export default function PortalProfilePage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <Profile />
-    </Suspense>
+    <div className="space-y-4">
+      <Suspense fallback={null}><PasswordChangedNote /></Suspense>
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <Profile />
+      </Suspense>
+    </div>
   );
 }
 

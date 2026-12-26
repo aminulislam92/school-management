@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getCurrentSchool, getTenantHost } from "@/lib/tenant";
 import { authenticate } from "./authenticate";
 import { changePassword, type ChangePasswordResult } from "./change-password";
-import { createSession, deleteSession, getCurrentUser, homePathFor } from "./dal";
+import { createSession, deleteSession, getCurrentUser, homePathFor, profilePathFor } from "./dal";
 import { requestPasswordReset, resetPassword, type ResetResult } from "./password-reset";
 import { isStaff } from "./permissions";
 import { schoolHas } from "@/server/school/plan-access";
@@ -83,7 +83,8 @@ export async function changePasswordAction(
 
   // Other devices are now logged out; give this device a fresh cookie.
   await createSession({ uid: user.id, sch: user.schoolId, roles: user.roles, ver: result.sessionVersion });
-  redirect(homePathFor(user.roles));
+  // T1.22: to one's own profile, which says the password was changed
+  redirect(`${profilePathFor(user.roles)}?password=changed`);
 }
 
 export type ForgotPasswordState = {

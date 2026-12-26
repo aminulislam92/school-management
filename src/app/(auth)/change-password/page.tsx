@@ -33,7 +33,7 @@ async function ChangePasswordContent() {
         <CardDescription>{user.mustChangePassword ? t("firstLogin") : t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ChangePasswordForm cancelHref={user.mustChangePassword ? null : homePathFor(user.roles)} />
+        <ChangePasswordForm cancelHref={user.mustChangePassword ? null : homePathFor(user.roles)} firstLogin={user.mustChangePassword} />
       </CardContent>
     </>
   );

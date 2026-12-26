@@ -1,5 +1,6 @@
 // /super/profile — the super admin's own profile (T6.14): name and mobile, the email (changed only
 // after a code to the new address), password, log out other devices, the last 20 things done.
+import { PasswordChangedNote } from "@/components/auth/password-changed-note";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -18,6 +19,7 @@ export default async function SuperProfilePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <Suspense fallback={null}><PasswordChangedNote /></Suspense>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Profile />
       </Suspense>
