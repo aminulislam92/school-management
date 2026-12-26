@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isPictureKey, mayPick, mayReplace, mayShrink, rekey, shrinkPlan, tooSmall, worthIt } from "./image-rules";
+import { isStaffPhotoTarget, staffRank } from "./image-rules";
 
 describe("picking an earlier picture", () => {
   it("a website place takes only the website's own pictures; private ones never", () => {
@@ -55,5 +56,21 @@ describe("replacing and shrinking", () => {
   it("kept only when at least 5% smaller", () => {
     expect(worthIt(1000, 940)).toBe(true);
     expect(worthIt(1000, 960)).toBe(false);
+  });
+});
+
+describe("a teacher's profile photo for the website (T18.11)", () => {
+  it("only the head's, the president's and a committee member's places", () => {
+    expect(["siteHead", "siteChair", "siteMember", "siteSlide", "sitePhoto", "logo"].filter(isStaffPhotoTarget)).toEqual(["siteHead", "siteChair", "siteMember"]);
+  });
+  it("the head first, then titles that name the head, then teachers, then other staff", () => {
+    expect(staffRank("প্রধান শিক্ষক", "TEACHER")).toBe(0);
+    expect(staffRank(" ভারপ্রাপ্ত  প্রধান শিক্ষক ", "TEACHER")).toBe(0);
+    expect(staffRank("অধ্যক্ষ", "TEACHER")).toBe(0);
+    expect(staffRank("Head Teacher", "TEACHER")).toBe(0);
+    expect(staffRank("সহকারী প্রধান শিক্ষক", "TEACHER")).toBe(1);
+    expect(staffRank("উপাধ্যক্ষ", "TEACHER")).toBe(1);
+    expect(staffRank("সহকারী শিক্ষক", "TEACHER")).toBe(2);
+    expect(staffRank("অফিস সহকারী", "STAFF")).toBe(3);
   });
 });

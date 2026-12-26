@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { forSchool } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
 import { shrinkPlan } from "./image-rules";
-import { libraryPage, pickSource, replaceFile, shrinkFiles, shrinkPreview, trashUnused, unusedFiles } from "./rework";
+import { libraryPage, pickSource, replaceFile, shrinkFiles, shrinkPreview, staffPhotos, staffPhotoSource, trashUnused, unusedFiles } from "./rework";
 import { restoreFile } from "./trash";
 
 const run = Date.now().toString(36);
@@ -46,6 +46,7 @@ afterAll(async () => {
     await db.siteSlide.deleteMany({ where: { schoolId: s } });
   }
   await db.student.deleteMany({ where: { schoolId: S } });
+  await db.staff.deleteMany({ where: { schoolId: { in: [S, other] } } });
   await db.userRole.deleteMany({ where: { user: { schoolId: S } } });
   await db.user.deleteMany({ where: { schoolId: S } });
   await db.school.deleteMany({ where: { id: { in: [S, other] } } });
@@ -156,5 +157,32 @@ describe("unused files (T18.10)", () => {
     expect(r.n).toBe(1);
     expect((await reg(old))?.deletedAt).not.toBeNull();
     expect((await reg(fresh))?.deletedAt).toBeNull();
+  });
+});
+
+describe("a teacher's profile photo for the website (T18.11)", () => {
+  it("working staff with a photo, head first; only for the head / president / member places; only this school's", async () => {
+    const mk = (nameBn: string, designation: string, o: object = {}) =>
+      db.staff.create({ data: { schoolId: S, nameEn: nameBn, nameBn, designation, phone: `017${Math.floor(Math.random() * 1e8)}`, ...o } });
+    const photoKey = (x: string) => k(`staff/${x}-${run}.webp`);
+    await put(photoKey("t"), 300, 400);
+    await put(photoKey("h"), 300, 400);
+    await put(photoKey("a"), 300, 400);
+    const teacher = await mk("ক শিক্ষক", "সহকারী শিক্ষক", { photoUrl: photoKey("t") });
+    const head = await mk("খ প্রধান", "প্রধান শিক্ষক", { photoUrl: photoKey("h") });
+    const asst = await mk("গ সহকারী প্রধান", "সহকারী প্রধান শিক্ষক", { photoUrl: photoKey("a") });
+    await mk("ঘ ছবি নেই", "সহকারী শিক্ষক");
+    await mk("ঙ চলে গেছেন", "প্রধান শিক্ষক", { photoUrl: photoKey("t"), isActive: false });
+    const theirs = await db.staff.create({ data: { schoolId: other, nameEn: "Other", designation: "প্রধান শিক্ষক", phone: "01700000999", photoUrl: k(`staff/o-${run}.webp`, other) } });
+
+    expect((await staffPhotos(sdb(), "")).map((x) => x.nameBn)).toEqual(["খ প্রধান", "গ সহকারী প্রধান", "ক শিক্ষক"]);
+    expect((await staffPhotos(sdb(), "সহকারী")).map((x) => x.id)).toEqual([asst.id, teacher.id]);
+
+    const got = await staffPhotoSource(sdb(), S, head.id, "siteHead");
+    expect(got.ok && got.staff).toEqual({ id: head.id, name: "খ প্রধান" });
+    expect((await staffPhotoSource(sdb(), S, head.id, "siteSlide")).ok).toBe(false); // not a place for a person's photo
+    expect(await staffPhotoSource(sdb(), S, theirs.id, "siteHead")).toEqual({ ok: false, error: "notFound" }); // another school's
+    const gone = await db.staff.findFirstOrThrow({ where: { schoolId: S, isActive: false } });
+    expect(await staffPhotoSource(sdb(), S, gone.id, "siteMember")).toEqual({ ok: false, error: "notFound" });
   });
 });

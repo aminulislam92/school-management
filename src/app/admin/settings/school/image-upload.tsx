@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ImageUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LibraryPicker } from "@/components/files/library-picker";
+import { StaffPhotoPicker } from "@/components/files/staff-photo-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { removeSchoolImageAction } from "@/server/school/profile-actions";
 import { removeWebsiteImageAction } from "@/server/school/website-actions";
@@ -19,16 +20,17 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteH
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** A new file, or (T18.7) the key of an earlier website picture picked from the library. */
-  async function upload(file: File | string) {
+  /** A new file, an earlier website picture's key (T18.7), or a staff member whose profile photo to copy (T18.11). */
+  async function upload(file: File | string | { staff: number }) {
     setError(null);
-    if (typeof file !== "string" && file.size > MAX_MB * 1024 * 1024) return setError("tooBig"); // save the user a slow upload
+    if (file instanceof File && file.size > MAX_MB * 1024 * 1024) return setError("tooBig"); // save the user a slow upload
     setBusy(true);
     try {
       const body = new FormData();
       body.set("kind", kind);
       if (typeof file === "string") body.set("from", file);
-      else body.set("file", file);
+      else if (file instanceof File) body.set("file", file);
+      else body.set("fromStaff", String(file.staff));
       const res = await fetch("/api/files/upload", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!data.ok) return setError(data.error ?? "failed");
@@ -73,6 +75,7 @@ export function ImageUpload({ kind, url }: { kind: "logo" | "signature" | "siteH
             {busy ? t("uploading") : url ? t("change") : t("choose")}
           </Button>
           {(kind === "siteHead" || kind === "siteChair") && <LibraryPicker target={kind} disabled={busy} onPick={(k) => void upload(k)} />}
+          {(kind === "siteHead" || kind === "siteChair") && <StaffPhotoPicker target={kind} disabled={busy} onPick={(id) => void upload({ staff: id })} />}
           {url && (
             <form action={kind.startsWith("site") ? removeWebsiteImageAction : removeSchoolImageAction}>
               <input type="hidden" name="kind" value={kind} />
