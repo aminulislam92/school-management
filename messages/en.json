@@ -1704,7 +1704,7 @@
     "back": "Staff list",
     "newTitle": "New teacher / staff",
     "newHint": "Save the details first; then make their login account from the profile.",
-    "create": "Save",
+    "create": "Save and back to the list",
     "save": "Save",
     "details": "Details",
     "createdNote": "Saved. You can now make a login account below (not needed for staff who won't use the app).",
@@ -1729,7 +1729,11 @@
     "categories": {
       "TEACHER": "Teachers",
       "STAFF": "Staff"
-    }
+    },
+    "createAnother": "Save and add another",
+    "addedNote": "{name} has been added.",
+    "addedLogin": "Make a login account",
+    "addAnother": "Add another"
   },
   "staffForm": {
     "nameBn": "Name (Bangla)",
@@ -1758,7 +1762,9 @@
       "guard": "Night Guard"
     },
     "grade": "Grade (optional)",
-    "gradeHint": "e.g. 10"
+    "gradeHint": "e.g. 10",
+    "added": "Saved: {name}. Now fill in the next one.",
+    "addedLogin": "Make a login account"
   },
   "staffLogin": {
     "title": "Login account & roles",
@@ -4512,7 +4518,8 @@
       "DEMO_RESET": "Demo reset",
       "DEMO_SCHEDULE": "Demo reset schedule",
       "REPLACE": "Picture replaced",
-      "SHRINK": "Picture shrunk"
+      "SHRINK": "Picture shrunk",
+      "PUBLISH_PHOTO": "Profile photo put on the website"
     }
   },
   "reportsHub": {
@@ -10028,6 +10035,20 @@
       "note": "They stay in the trash 30 days, then are deleted for good. You can restore them until then.",
       "cancel": "Cancel",
       "confirm": "Move to trash"
+    },
+    "staffPicker": {
+      "open": "From a teacher's profile",
+      "title": "A teacher's profile photo",
+      "hint": "Staff now working who have a profile photo, the head first. A copy of the one you pick goes in this place.",
+      "public": "Everyone will see this photo on the website. The profile's own photo stays private, as before.",
+      "search": "Name or title",
+      "find": "Search",
+      "loading": "Loading…",
+      "none": "No staff member has a profile photo yet.",
+      "noneFound": "No one matches.",
+      "failed": "Couldn't load the list. Try again.",
+      "forbidden": "You may not see staff profiles.",
+      "head": "Head"
     }
   },
   "superStorage": {

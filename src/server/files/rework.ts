@@ -17,7 +17,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { getFileStore } from "@/server/storage";
 import { cleanImage, webpOf } from "@/server/storage/images";
 import { fileOf, type FileKind } from "./file-kinds";
-import { isLosslessKind, mayPick, mayReplace, mayShrink, PICK_SOURCES, PICK_TARGETS, REPLACE_SIZE, rekey, tooSmall, worthIt, type PickTarget, type ShrinkPlan } from "./image-rules";
+import { isLosslessKind, isStaffPhotoTarget, mayPick, mayReplace, mayShrink, PICK_SOURCES, PICK_TARGETS, REPLACE_SIZE, rekey, staffRank, tooSmall, worthIt, type PickTarget, type ShrinkPlan } from "./image-rules";
 import { trashFile } from "./trash";
 import { fileUsage, keysInUse } from "./usage";
 
@@ -224,3 +224,26 @@ export async function trashUnused(sdb: SchoolDb, schoolId: number, kinds: readon
   return { n, bytes };
 }
 
+// ── T18.11: a teacher's profile photo, copied to a website place ──
+
+/** Staff now working who have a profile photo, head first (staffRank), searchable by name or title. */
+export async function staffPhotos(sdb: SchoolDb, q: string) {
+  const rows = await sdb.staff.findMany({
+    where: { isActive: true, photoUrl: { not: null }, ...(q ? { OR: [{ nameBn: { contains: q } }, { nameEn: { contains: q } }, { designation: { contains: q } }] } : {}) },
+    select: { id: true, nameBn: true, nameEn: true, designation: true, category: true, photoUrl: true },
+    take: 300,
+  });
+  return rows
+    .map((r) => ({ ...r, rank: staffRank(r.designation, r.category) }))
+    .sort((a, b) => a.rank - b.rank || (a.nameBn ?? a.nameEn).localeCompare(b.nameBn ?? b.nameEn, "bn"));
+}
+
+/** The photo's bytes, for a place that may take one; only a working staff member's, only this school's. */
+export async function staffPhotoSource(sdb: SchoolDb, schoolId: number, staffId: number, target: string): Promise<{ ok: true; body: Buffer; staff: { id: number; name: string } } | { ok: false; error: "notFound" | "notAllowed" }> {
+  if (!isStaffPhotoTarget(target)) return { ok: false, error: "notAllowed" };
+  const s = await sdb.staff.findFirst({ where: { id: staffId, isActive: true }, select: { id: true, nameBn: true, nameEn: true, photoUrl: true } });
+  if (!s?.photoUrl || fileOf(s.photoUrl)?.schoolId !== schoolId) return { ok: false, error: "notFound" };
+  const body = await getFileStore().get(s.photoUrl);
+  if (!body) return { ok: false, error: "notFound" };
+  return { ok: true, body, staff: { id: s.id, name: s.nameBn || s.nameEn } };
+}

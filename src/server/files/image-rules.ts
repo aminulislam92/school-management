@@ -101,3 +101,28 @@ export function shrinkPlan(level: ShrinkLevel, custom: { maxSide?: number | null
 
 /** Worth keeping? Only when the new file is at least 5% smaller — otherwise the old one stays. */
 export const worthIt = (before: number, after: number) => after < before * 0.95;
+
+// ── T18.11: a teacher's profile photo for a website place ──
+
+/**
+ * The website places that may take a staff member's profile photo: the head's and the president's
+ * photos, a committee member's. Profile photos are private; the admin picks one on purpose and the
+ * website gets a public copy (the profile keeps its own, still private).
+ */
+export const STAFF_PHOTO_TARGETS = ["siteHead", "siteChair", "siteMember"] as const;
+export type StaffPhotoTarget = (typeof STAFF_PHOTO_TARGETS)[number];
+export const isStaffPhotoTarget = (k: string): k is StaffPhotoTarget => (STAFF_PHOTO_TARGETS as readonly string[]).includes(k);
+
+const HEAD_TITLES = ["প্রধান শিক্ষক", "ভারপ্রাপ্ত প্রধান শিক্ষক", "অধ্যক্ষ", "ভারপ্রাপ্ত অধ্যক্ষ", "সুপার", "সুপারিনটেনডেন্ট", "head teacher", "headmaster", "headmistress", "principal", "acting head teacher", "acting principal"];
+const NEAR_HEAD = /প্রধান|অধ্যক্ষ|াধ্যক্ষ|সুপার|head|principal/i; // "াধ্যক্ষ": উপাধ্যক্ষ (the vowel joins)
+
+/**
+ * Who comes first in the list: the head (প্রধান শিক্ষক, অধ্যক্ষ, সুপার — also "ভারপ্রাপ্ত"), then
+ * titles that name the head (সহকারী প্রধান শিক্ষক, উপাধ্যক্ষ …), then teachers, then other staff.
+ */
+export function staffRank(designation: string, category: string): number {
+  const d = designation.trim().replace(/\s+/g, " ").toLowerCase();
+  if (HEAD_TITLES.includes(d)) return 0;
+  if (NEAR_HEAD.test(d)) return 1;
+  return category === "TEACHER" ? 2 : 3;
+}

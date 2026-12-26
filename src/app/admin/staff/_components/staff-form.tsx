@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,9 +14,11 @@ type Props = {
   action: (prev: StaffFormState, formData: FormData) => Promise<StaffFormState>;
   initial?: Record<string, string>;
   submitLabel: string;
+  /** T2.17 (new staff): a second button, "save and add another" — the form stays, empty. */
+  anotherLabel?: string;
 };
 
-export function StaffForm({ action, initial = {}, submitLabel }: Props) {
+export function StaffForm({ action, initial = {}, submitLabel, anotherLabel }: Props) {
   const t = useTranslations("staffForm");
   const te = useTranslations("staffErrors");
   const [state, formAction, pending] = useActionState(action, {});
@@ -35,7 +38,15 @@ export function StaffForm({ action, initial = {}, submitLabel }: Props) {
   );
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    // after "save and add another" the form starts again, empty (key: a new form each time)
+    <form action={formAction} className="space-y-4" noValidate key={state.added ? state.at : "form"}>
+      {state.added && (
+        <p id="s-added" role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-emerald-600/40 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 shrink-0" />
+          {t("added", { name: state.added.name })}
+          <Link href={`/admin/staff/${state.added.id}#login`} className="font-medium underline underline-offset-2">{t("addedLogin")}</Link>
+        </p>
+      )}
       <div key={state.at ?? 0} className="grid gap-4 sm:grid-cols-2">
         {field("nameBn")}
         {field("nameEn", { autoCapitalize: "words" })}
@@ -63,9 +74,16 @@ export function StaffForm({ action, initial = {}, submitLabel }: Props) {
           {t(state.saved)}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
-        {pending ? t("saving") : submitLabel}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" name="then" value="list" disabled={pending} id="s-save">
+          {pending ? t("saving") : submitLabel}
+        </Button>
+        {anotherLabel && (
+          <Button type="submit" name="then" value="another" variant="outline" disabled={pending} id="s-save-another">
+            {anotherLabel}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

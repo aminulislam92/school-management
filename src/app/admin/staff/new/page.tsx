@@ -33,7 +33,7 @@ async function NewStaff() {
       </div>
       <Card>
         <CardContent className="pt-6">
-          <StaffForm action={createStaffAction} submitLabel={t("create")} />
+          <StaffForm action={createStaffAction} submitLabel={t("create")} anotherLabel={t("createAnother")} />
         </CardContent>
       </Card>
     </div>

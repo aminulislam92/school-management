@@ -3,6 +3,8 @@
 // noticePdf: ADMIN (notice.manage), a PDF only.
 // staffDocument (T11.3): a staff member's paper (+ staffId, docKind, title): staff.manage; a photo or a PDF, private.
 // homeworkFile (T15.7): a homework's PDF or picture (+ homeworkId): lessonPlan.write, the teacher's own; private.
+// T18.11: or `fromStaff` = a working staff member's id: their profile photo, for siteHead / siteChair /
+// siteMember only (also needs staff.manage: who may see profile photos); audited as PUBLISH_PHOTO.
 // T18.7: instead of `file`, `from` = an earlier website picture of this school (a key) for a place
 // that may take one (src/server/files/image-rules.ts: PICK_TARGETS) — copied and cut to this place's size.
 // T18.2: a school whose files have reached its plan's storage limit uploads nothing (413 "storageFull");
@@ -10,6 +12,7 @@
 import { getCurrentSchool, getSchoolDb } from "@/lib/tenant";
 import { featureRefusal, getCurrentUser, isReadOnly } from "@/server/auth/dal";
 import { can, type Permission } from "@/server/auth/permissions";
+import { audit } from "@/server/audit";
 import { setSchoolImage } from "@/server/school/profile";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
 import { signedFileUrl } from "@/server/storage/signed-url";
@@ -28,8 +31,8 @@ import { revalidateTag } from "next/cache";
 import { parsePhotoMeta } from "@/server/school/gallery-schema";
 import { uploadStaffDocument } from "@/server/staff/documents";
 import { setHomeworkFile } from "@/server/lessons/homework";
-import { isPickTarget } from "@/server/files/image-rules";
-import { pickSource } from "@/server/files/rework";
+import { isPickTarget, isStaffPhotoTarget } from "@/server/files/image-rules";
+import { pickSource, staffPhotoSource } from "@/server/files/rework";
 
 const KINDS = {
   logo: "settings.manage",
@@ -82,8 +85,19 @@ export async function POST(request: Request) {
   if (!(await mayUpload((await getSchoolDb()).sdb))) return fail("storageFull", 413);
 
   let upload: Buffer;
+  let fromStaff: { id: number; name: string } | null = null;
   const from = String(form.get("from") ?? "");
-  if (from) {
+  const staffId = Number(form.get("fromStaff") ?? 0);
+  if (staffId) {
+    // T18.11: a staff member's profile photo, copied to the head's / president's / a member's place (the profile keeps its own)
+    if (!isStaffPhotoTarget(kind)) return fail("badRequest", 400);
+    if (!can(user.roles, "staff.manage")) return fail("forbidden", 403);
+    if (!Number.isInteger(staffId) || staffId <= 0) return fail("badRequest", 400);
+    const picked = await staffPhotoSource((await getSchoolDb()).sdb, school.id, staffId, kind);
+    if (!picked.ok) return fail(picked.error, picked.error === "notAllowed" ? 403 : 404);
+    upload = picked.body;
+    fromStaff = picked.staff;
+  } else if (from) {
     // T18.7: an earlier website picture, read from the storage (only a website place, only a website picture)
     if (!isPickTarget(kind)) return fail("badRequest", 400);
     const picked = await pickSource((await getSchoolDb()).sdb, school.id, from, kind);
@@ -163,6 +177,10 @@ export async function POST(request: Request) {
     result = await setSchoolImage(school.id, kind as "logo" | "signature", upload, user.id);
   }
   if (!result.ok) return fail(result.error, "error" in result && result.error === "notFound" ? 404 : 400);
+  // T18.11: a profile photo made public — who put whose photo where, on the audit log
+  if (fromStaff) {
+    await audit((await getSchoolDb()).sdb, { schoolId: school.id, userId: user.id, action: "PUBLISH_PHOTO", entity: "Staff", entityId: fromStaff.id, after: { staff: fromStaff.name, place: kind, key: result.key } });
+  }
   // T18.1: who uploaded it, on the file register (a gallery photo's thumbnail too)
   await noteUploader([result.key, ...(kind === "sitePhoto" ? [result.key.replace("/site-gallery-", "/site-thumb-")] : [])], user.id);
   // T18.2: crossed 80% / 100%? The admins hear once (a failure here never fails the upload).
