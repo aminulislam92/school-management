@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ImageUp, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -128,15 +129,17 @@ function MemberCard({ m, first, last, n }: { m: MemberRow; first: boolean; last:
   const [photoError, setPhotoError] = useState<string | null>(null);
   const v = state.values ? fromState(state.values) : m;
 
-  async function upload(f: File) {
+  /** A new file, or (T18.7) the key of an earlier website picture picked from the library. */
+  async function upload(f: File | string) {
     setPhotoError(null);
-    if (f.size > MAX_MB * 1024 * 1024) return setPhotoError(tu("errors.tooBig", { mb: MAX_MB }));
+    if (typeof f !== "string" && f.size > MAX_MB * 1024 * 1024) return setPhotoError(tu("errors.tooBig", { mb: MAX_MB }));
     setBusy(true);
     try {
       const body = new FormData();
       body.set("kind", "siteMember");
       body.set("memberId", String(m.id));
-      body.set("file", f);
+      if (typeof f === "string") body.set("from", f);
+      else body.set("file", f);
       const data = (await (await fetch("/api/files/upload", { method: "POST", body })).json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!data.ok) setPhotoError(tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB }));
       else router.refresh();
@@ -165,6 +168,7 @@ function MemberCard({ m, first, last, n }: { m: MemberRow; first: boolean; last:
             <input ref={file} id={`member-file-${m.id}`} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
             <div className="flex flex-wrap gap-1">
               <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => file.current?.click()}><ImageUp className="size-4" />{busy ? tu("uploading") : m.photo ? tu("change") : t("addPhoto")}</Button>
+              <LibraryPicker target="siteMember" disabled={busy} onPick={(k) => void upload(k)} />
               {m.photo && (
                 <form action={removeMemberPhotoAction}><input type="hidden" name="id" value={m.id} /><Button type="submit" variant="ghost" size="sm">{tu("remove")}</Button></form>
               )}

@@ -22,13 +22,16 @@ describe("visibleKinds", () => {
 
 describe("parseFileQuery / filesHref", () => {
   it("unknown values fall back to the defaults", () => {
-    expect(parseFileQuery({ kind: "secret", status: "x", sort: "y", page: "-2", q: "  রহিম  " })).toEqual({ kind: null, status: "all", sort: "new", q: "রহিম", page: 1 });
+    expect(parseFileQuery({ kind: "secret", status: "x", sort: "y", page: "-2", q: "  রহিম  " })).toEqual({ kind: null, status: "all", size: "all", sort: "new", q: "রহিম", page: 1 });
   });
   it("round trip, defaults left out", () => {
     const q = parseFileQuery({ kind: "studentPhoto", status: "unused", sort: "big", page: "3", q: "a b" });
     expect(filesHref(q)).toBe("/admin/files?kind=studentPhoto&status=unused&sort=big&q=a+b&page=3");
     expect(filesHref(parseFileQuery({}))).toBe("/admin/files");
     expect(filesHref(q, { page: 1 })).not.toContain("page=");
+    // T18.9 / T18.10: big pictures, old unused files
+    expect(filesHref(parseFileQuery({ status: "oldUnused", size: "big" }))).toBe("/admin/files?status=oldUnused&size=big");
+    expect(parseFileQuery({ size: "huge" }).size).toBe("all");
   });
   it("public kinds: the logo and the website's pictures, never a student's photo or a signature", () => {
     expect(["logo", "siteSlide", "siteHead", "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup"].every(isPublicKind)).toBe(true);

@@ -39,11 +39,16 @@ export function visibleKinds(roles: readonly Role[], features: ReadonlySet<PlanF
 /** Served without a signature (the school's website): the logo and the home page's pictures. */
 export const isPublicKind = (kind: string) => kind === "logo" || kind.startsWith("site") || kind === "galleryPhoto" || kind === "galleryThumb";
 
-export const FILE_STATUSES = ["all", "used", "unused"] as const;
+/** "oldUnused" (T18.10): unused and uploaded more than 30 days ago (a picture just uploaded, not yet placed, is spared). */
+export const FILE_STATUSES = ["all", "used", "unused", "oldUnused"] as const;
+export const OLD_UNUSED_DAYS = 30;
+/** "big" (T18.9): pictures over 500 KB — the ones worth shrinking. */
+export const FILE_SIZES = ["all", "big"] as const;
+export const BIG_BYTES = 500 * 1024;
 export const FILE_SORTS = ["new", "old", "big"] as const;
 export const FILES_PAGE_SIZE = 50;
 
-export type FileQuery = { kind: FileKind | null; status: (typeof FILE_STATUSES)[number]; sort: (typeof FILE_SORTS)[number]; q: string; page: number };
+export type FileQuery = { kind: FileKind | null; status: (typeof FILE_STATUSES)[number]; size: (typeof FILE_SIZES)[number]; sort: (typeof FILE_SORTS)[number]; q: string; page: number };
 
 /** The page's search params → a query (anything unknown → the default). */
 export function parseFileQuery(sp: Record<string, string | string[] | undefined>): FileQuery {
@@ -53,6 +58,7 @@ export function parseFileQuery(sp: Record<string, string | string[] | undefined>
   return {
     kind: (FILE_KINDS as readonly string[]).includes(one("kind")) ? (one("kind") as FileKind) : null,
     status: pick(FILE_STATUSES, one("status"), "all"),
+    size: pick(FILE_SIZES, one("size"), "all"),
     sort: pick(FILE_SORTS, one("sort"), "new"),
     q: one("q").trim().slice(0, 100),
     page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -65,6 +71,7 @@ export function filesHref(q: FileQuery, change: Partial<FileQuery> = {}) {
   const p = new URLSearchParams();
   if (v.kind) p.set("kind", v.kind);
   if (v.status !== "all") p.set("status", v.status);
+  if (v.size !== "all") p.set("size", v.size);
   if (v.sort !== "new") p.set("sort", v.sort);
   if (v.q) p.set("q", v.q);
   if (v.page > 1) p.set("page", String(v.page));

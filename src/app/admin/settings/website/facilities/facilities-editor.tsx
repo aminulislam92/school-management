@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ImageUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LibraryPicker } from "@/components/files/library-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,15 +61,17 @@ function FacilityCard({ r, first, last }: { r: Row; first: boolean; last: boolea
   const [photoError, setPhotoError] = useState<string | null>(null);
   const v = state.values ? { name: state.values.name, description: state.values.description } : r;
 
-  async function upload(f: File) {
+  /** A new file, or (T18.7) the key of an earlier website picture picked from the library. */
+  async function upload(f: File | string) {
     setPhotoError(null);
-    if (f.size > MAX_MB * 1024 * 1024) return setPhotoError(tu("errors.tooBig", { mb: MAX_MB }));
+    if (typeof f !== "string" && f.size > MAX_MB * 1024 * 1024) return setPhotoError(tu("errors.tooBig", { mb: MAX_MB }));
     setBusy(true);
     try {
       const body = new FormData();
       body.set("kind", "siteFacility");
       body.set("facilityId", String(r.id));
-      body.set("file", f);
+      if (typeof f === "string") body.set("from", f);
+      else body.set("file", f);
       const data = (await (await fetch("/api/files/upload", { method: "POST", body })).json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!data.ok) setPhotoError(tu(`errors.${data.error ?? "failed"}`, { mb: MAX_MB }));
       else router.refresh();
@@ -90,9 +93,12 @@ function FacilityCard({ r, first, last }: { r: Row; first: boolean; last: boolea
           <span className="grid size-full place-items-center text-sm text-muted-foreground">{t("noPicture")}</span>
         )}
         <input ref={file} id={`facility-file-${r.id}`} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => file.current?.click()} className="absolute bottom-2 right-2 shadow">
-          <ImageUp className="size-4" />{busy ? tu("uploading") : r.image ? tu("change") : t("addPicture")}
-        </Button>
+        <div className="absolute bottom-2 right-2 flex gap-1">
+          <LibraryPicker target="siteFacility" variant="secondary" disabled={busy} onPick={(k) => void upload(k)} className="shadow" />
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => file.current?.click()} className="shadow">
+            <ImageUp className="size-4" />{busy ? tu("uploading") : r.image ? tu("change") : t("addPicture")}
+          </Button>
+        </div>
       </div>
       <CardContent className="space-y-3">
         {photoError && <p className="text-xs text-destructive" role="alert">{photoError}</p>}
