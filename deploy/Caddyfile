@@ -56,3 +56,17 @@ http:// {
 		redir https://{host}{uri} permanent
 	}
 }
+
+# স্কুল ম্যানেজমেন্টের deploy/Caddyfile-এ diverceit.com-এর জন্য এই অংশ।
+www.diverceit.com {
+	redir https://diverceit.com{uri} permanent
+}
+
+diverceit.com {
+	encode zstd gzip
+	reverse_proxy diverceit-web:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
