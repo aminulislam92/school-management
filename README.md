@@ -92,4 +92,4 @@ To run it on a server, follow [docs/deploy.md](docs/deploy.md).
 
 ## Author
 
-Built by [Md. Aminul Islam](https://github.com/aminulislam92) at [Diverce IT](https://diverceit.com). To see it for your school, write to [info@diverceit.net](mailto:info@diverceit.net).
+Built by [Md. Aminul Islam](https://github.com/aminulislam92) at [Diverce IT](https://diverceit.com). To see it for your school, write to [info@diverceit.com](mailto:info@diverceit.com).
