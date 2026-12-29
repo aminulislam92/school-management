@@ -9,7 +9,7 @@ export const PRODUCT_SITE_DEFAULT = {
   pricePerStudent: 5,
   yearFreeMonths: 0,
   salesPhone: "01740855599" as string | null,
-  salesEmail: "info@diverceit.net" as string | null,
+  salesEmail: "info@diverceit.com" as string | null,
   // the offer pop-up: on, the default heading and words (null), no last day
   offerOn: true,
   offerTitle: null as string | null,

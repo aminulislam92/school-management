@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DemoRequestInput, offerShows, parseProductSite, planPrice, whatsappNumber, type ProductSiteField } from "./product-site-schema";
 
 const form = (v: Partial<Record<ProductSiteField, string>>) => (k: ProductSiteField) => v[k] ?? null;
-const ok = { pricePerStudent: "5", yearFreeMonths: "0", salesPhone: "01740855599", salesEmail: "Info@Diverceit.net" };
+const ok = { pricePerStudent: "5", yearFreeMonths: "0", salesPhone: "01740855599", salesEmail: "Info@Diverceit.com" };
 
 describe("product website price", () => {
   it("a month is students × price; a year is 12 months less the free ones", () => {
@@ -14,7 +14,7 @@ describe("product website price", () => {
   it("the settings form: whole taka 1–100, 0–6 free months, a Bangladeshi mobile, an email (both may be empty)", () => {
     expect(parseProductSite(form(ok))).toEqual({
       ok: true,
-      value: { pricePerStudent: 5, yearFreeMonths: 0, salesPhone: "01740855599", salesEmail: "info@diverceit.net", offerOn: false, offerTitle: null, offerBody: null, offerEndsAt: null },
+      value: { pricePerStudent: 5, yearFreeMonths: 0, salesPhone: "01740855599", salesEmail: "info@diverceit.com", offerOn: false, offerTitle: null, offerBody: null, offerEndsAt: null },
     });
     expect(parseProductSite(form({ ...ok, pricePerStudent: "৭", yearFreeMonths: "২" }))).toMatchObject({ ok: true, value: { pricePerStudent: 7, yearFreeMonths: 2 } });
     expect(parseProductSite(form({ ...ok, salesPhone: "", salesEmail: "" }))).toMatchObject({ ok: true, value: { salesPhone: null, salesEmail: null } });
