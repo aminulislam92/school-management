@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ScanSearch,
   Award,
   UserPlus,
   Contact,
@@ -75,6 +76,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   library: LibraryBig,
   transport: Bus,
   files: FolderOpen,
+  search: ScanSearch,
 };
 
 // Labels are translated on the server and passed in as plain strings.

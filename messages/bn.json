@@ -18,6 +18,26 @@
       "all": "সব সেকশন ({n, number}টি)",
       "mine": "আমার রুটিন",
       "edit": "রুটিন বানান / বদলান"
+    },
+    "google": {
+      "title": {
+        "onGoogle": "আপনার ওয়েবসাইট Google-এ আছে",
+        "submitted": "ওয়েবসাইট Google-এ জমা হয়েছে",
+        "notVerified": "Google-এর জন্য ডোমেইন যাচাই বাকি",
+        "error": "Google-এ জমায় সমস্যা",
+        "notSubmitted": "ওয়েবসাইট এখনো Google-এ জমা হয়নি"
+      },
+      "hint": {
+        "onGoogle": "Google আপনার হোমপেজ পড়েছে ({date})। নতুন নোটিশ দিলে সেগুলোও নিজে থেকে আসবে।",
+        "submitted": "জমা হয়েছে {date}। Google-এ আসতে সাধারণত কয়েক দিন থেকে দুই সপ্তাহ লাগে — কিছু করতে হবে না।",
+        "notVerified": "আপনার নিজের ডোমেইন Google Search Console-এ যাচাই করা দরকার — ওয়েবসাইট সেটিংসের \"Google যাচাই কোড\" অংশে ধাপগুলো দেওয়া আছে।",
+        "error": "আমরা দেখছি; চাইলে আবার জমা দিন।",
+        "notSubmitted": "আজ রাতের মধ্যে নিজে থেকে জমা হবে, চাইলে এখনই দিন।"
+      },
+      "askAgain": "আবার জমা দিন",
+      "asking": "জমা হচ্ছে…",
+      "asked": "জমা হয়েছে",
+      "tomorrow": "আজ একবার দেওয়া হয়েছে — কাল আবার"
     }
   },
   "common": {
@@ -129,7 +149,8 @@
       "library": "লাইব্রেরি",
       "transport": "যাতায়াত",
       "timeAttendance": "টাইম অ্যাটেনড্যান্স",
-      "manual": "সহায়িকা"
+      "manual": "সহায়িকা",
+      "superSearch": "সার্চ ইঞ্জিন"
     },
     "upgradeBadge": "আপগ্রেড",
     "openSite": "স্কুলের সাইট",
@@ -5539,6 +5560,18 @@
       "save": "সেভ করুন",
       "saving": "সেভ হচ্ছে…",
       "saved": "সেভ হয়েছে।"
+    },
+    "googleVerification": {
+      "title": "Google যাচাই কোড",
+      "hint": "আপনার নিজের ডোমেইন ({domain}) Google-এ আনতে Search Console-এ যাচাই লাগে। Search Console → Add property → URL prefix → https://{domain}/ → HTML tag — যে লাইনটা দেয়, এখানে বসিয়ে সেভ করুন, তারপর Search Console-এ \"Verify\" চাপুন।",
+      "label": "HTML tag বা কোড",
+      "help": "পুরো meta লাইন বসালেও চলবে — শুধু কোডটুকু রাখা হয়। খালি করে সেভ করলে মুছে যায়।",
+      "error": "এটা Google-এর যাচাই কোড মনে হচ্ছে না — Search Console-এর HTML tag লাইনটা পুরো কপি করে বসান।",
+      "save": "সেভ করুন",
+      "saving": "সেভ হচ্ছে…",
+      "saved": "সেভ হয়েছে — হোমপেজে বসে গেছে।",
+      "removed": "কোড মুছে ফেলা হয়েছে।",
+      "addAccount": "যাচাই হলে Search Console → Settings → Users and permissions → Add user → {account} → Owner। এতে আপনার সাইট নিজে থেকে Google-এ জমা হবে।"
     }
   },
   "onlineAdmission": {
@@ -12179,5 +12212,99 @@
       "name": "নাম",
       "code": "শিক্ষার্থী কোড"
     }
+  },
+  "superSearch": {
+    "title": "সার্চ ইঞ্জিন (Google)",
+    "hint": "প্রতিটি চালু স্কুলের ওয়েবসাইটের sitemap অ্যাপ নিজেই Google Search Console-এ জমা দেয় — নতুন স্কুল খুললে সঙ্গে সঙ্গে, তারপর রোজ রাতে। এখানে দেখুন কোন স্কুল Google-এ এসেছে। ডেমো ও বন্ধ স্কুল এখানে নেই।",
+    "connection": {
+      "title": "Google-এর সাথে সংযোগ",
+      "hint": "একবারই করতে হয়: Search Console-এ মূল ডোমেইন যাচাই, Google Cloud-এ একটা service account, তাকে property-র Owner করা, তারপর তার JSON key এখানে।",
+      "howTo": "ধাপগুলো দেখুন",
+      "connectedAs": "সংযুক্ত: {email}",
+      "notConnected": "এখনো সংযুক্ত নয় — তাই কোনো স্কুল Google-এ জমা হচ্ছে না।",
+      "propertyIs": "Property: {property}",
+      "unreadable": "সেভ করা key আর পড়া যাচ্ছে না (সার্ভারের SECRET_BOX_KEY বদলেছে?)। JSON key আবার বসান।",
+      "key": "Service account-এর JSON key",
+      "pickFile": "ফাইল বেছে নিন",
+      "keySaved": "key সেভ করা আছে — বদলাতে নতুনটা বসান",
+      "keyKeep": "খালি রাখলে আগের key থাকে। key কখনো আবার দেখানো হয় না।",
+      "keyHint": "Google Cloud → IAM → Service accounts → Keys → Add key → JSON — নামানো ফাইলটা বেছে নিন বা ভেতরের লেখা বসান।",
+      "property": "Search Console property",
+      "propertyHint": "খালি রাখলে {property} — মূল ডোমেইনের Domain property, সব স্কুলের সাবডোমেইন এতে পড়ে। মূল ডোমেইনের ওপরের ডোমেইন যাচাই করে থাকলে সেটা লিখুন, যেমন sc-domain:diverceit.com",
+      "save": "সেভ করুন",
+      "saved": "সেভ হয়েছে। এবার \"সংযোগ পরীক্ষা\" চাপুন।",
+      "test": "সংযোগ পরীক্ষা",
+      "testing": "পরীক্ষা হচ্ছে…",
+      "testOk": "সংযোগ ঠিক আছে — স্কুলগুলো জমা দেওয়া যাবে।",
+      "testErrors": {
+        "badKey": "Google key মানছে না — key মুছে ফেলা বা নিষ্ক্রিয় হয়ে থাকতে পারে। নতুন JSON key বসান।",
+        "notOwner": "{email} property {property}-এ আছে, কিন্তু শুধু দেখার অনুমতি নিয়ে। Search Console → Settings → Users and permissions-এ Owner বা Full করে দিন।",
+        "noProperty": "Search Console-এ এই property পাওয়া যায়নি।",
+        "noAccess": "{email}-কে {property}-এ যোগ করা হয়নি, বা property যাচাই হয়নি। Search Console → Settings → Users and permissions → Add user → এই ইমেইল → Owner।",
+        "quota": "Google-এর আজকের সীমা শেষ — কাল আবার চেষ্টা হবে।",
+        "network": "Google-এর সাথে যোগাযোগ হয়নি। সার্ভারের ইন্টারনেট দেখুন।",
+        "google": "Google এখন উত্তর দিচ্ছে না, পরে আবার চেষ্টা করুন।",
+        "notSet": "Google-এর সাথে সংযোগ করা নেই।"
+      },
+      "clear": "সংযোগ মুছুন",
+      "clearConfirm": "Google-এর সংযোগ মুছবেন? এরপর কোনো স্কুল নিজে থেকে জমা হবে না।",
+      "errors": {
+        "empty": "JSON key বসান।",
+        "notJson": "এটা JSON নয় — Google Cloud থেকে নামানো .json ফাইলের পুরো লেখা বসান।",
+        "notServiceAccount": "এটা service account-এর key নয় (\"type\": \"service_account\" থাকতে হবে)।",
+        "noEmail": "key-তে service account-এর ইমেইল (…iam.gserviceaccount.com) নেই।",
+        "noKey": "key-তে private_key নেই।",
+        "badKey": "private_key পড়া যাচ্ছে না — ফাইলটা পুরো কপি হয়েছে কি না দেখুন।",
+        "property": "property লিখুন এভাবে: sc-domain:example.com বা https://example.com/",
+        "secretKey": "সার্ভারের .env-এ SECRET_BOX_KEY ঠিক নেই, তাই key নিরাপদে রাখা যাচ্ছে না।"
+      }
+    },
+    "tiles": {
+      "all": "চালু স্কুল",
+      "onGoogle": "Google-এ আছে",
+      "submitted": "জমা হয়েছে, অপেক্ষা",
+      "problem": "যাচাই বাকি / সমস্যা",
+      "notSubmitted": "জমা হয়নি"
+    },
+    "all": "সব ({n, number})",
+    "missingOnly": "Google-এ নেই ({n, number})",
+    "none": "কোনো চালু স্কুল নেই।",
+    "noneMissing": "সব স্কুল Google-এ আছে।",
+    "states": {
+      "onGoogle": "Google-এ আছে",
+      "submitted": "জমা হয়েছে",
+      "notVerified": "যাচাই বাকি",
+      "error": "সমস্যা",
+      "notSubmitted": "জমা হয়নি"
+    },
+    "schools": {
+      "school": "স্কুল",
+      "state": "অবস্থা",
+      "submitted": "জমা",
+      "read": "Google শেষ পড়েছে",
+      "home": "হোমপেজ",
+      "actions": "কাজ",
+      "notYet": "এখনো পড়েনি",
+      "homeOn": "Google-এ আছে (শেষ দেখা {date})",
+      "sitemapErrors": "sitemap-এ {n, number}টি ভুল",
+      "submit": "জমা দিন",
+      "submitAgain": "আবার জমা দিন",
+      "checkNow": "এখন দেখুন",
+      "done": "হয়েছে"
+    },
+    "errors": {
+      "badKey": "Google key মানছে না — key মুছে ফেলা বা নিষ্ক্রিয় হয়ে থাকতে পারে। নতুন JSON key বসান।",
+      "notOwner": "service account-এর property-তে Owner বা Full অনুমতি নেই। Search Console → Settings → Users and permissions-এ বদলে দিন।",
+      "noProperty": "Search Console-এ এই property পাওয়া যায়নি।",
+      "quota": "Google-এর আজকের সীমা শেষ — কাল আবার চেষ্টা হবে।",
+      "network": "Google-এর সাথে যোগাযোগ হয়নি। সার্ভারের ইন্টারনেট দেখুন।",
+      "google": "Google এখন উত্তর দিচ্ছে না, পরে আবার চেষ্টা করুন।",
+      "notVerified": "নিজের ডোমেইন Search Console-এ যাচাই করা বাকি।",
+      "notSet": "Google-এর সাথে সংযোগ করা নেই।",
+      "closed": "বন্ধ বা ডেমো স্কুল Google-এ পাঠানো হয় না।",
+      "notFound": "স্কুল পাওয়া যায়নি।",
+      "tooSoon": "আজ একবার জমা দেওয়া হয়েছে — কাল আবার পারবেন।"
+    },
+    "footnote": "\"জমা হয়েছে\" মানে Google জানে; পাতা Google-এ আসতে সাধারণত কয়েক দিন থেকে দুই সপ্তাহ লাগে। অবস্থা প্রতি ৩ দিনে নিজে থেকে নতুন হয়।"
   }
 }

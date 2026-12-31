@@ -17,7 +17,7 @@ export const schoolSeo = cache(async () => {
   const school = await getCurrentSchool();
   if (!school) return null;
   const [site, extra, h] = await Promise.all([
-    forSchool(school.id).schoolWebsite.findFirst({ select: { tagline: true, about: true } }),
+    forSchool(school.id).schoolWebsite.findFirst({ select: { tagline: true, about: true, googleVerification: true } }),
     forSchool(school.id).school.findFirst({ select: { upazila: true, district: true } }),
     headers(),
   ]);
@@ -62,5 +62,7 @@ export async function siteMetadata(page: PageMeta): Promise<Metadata> {
     openGraph: { type: "website", siteName: name, title, description, url: page.path, locale: bn ? "bn_BD" : "en_US", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },
     robots: s.school.status === "ACTIVE" ? { index: true, follow: true } : { index: false, follow: false },
+    // a school on its own domain proves it to Search Console with this tag (T19.7)
+    ...(page.path === "/" && s.site?.googleVerification ? { verification: { google: s.site.googleVerification } } : {}),
   };
 }

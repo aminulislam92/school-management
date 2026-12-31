@@ -7,6 +7,8 @@ import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
 import { parseCircularForm } from "./admission-schema";
 import { circularChoices, deleteCircular, saveCircular, setCircularPublished, setSeatOpen } from "./circulars";
+import { after } from "next/server";
+import { pingIndexNow } from "@/server/seo/indexnow";
 
 export type CircularState = { errors?: Record<string, string>; values?: Record<string, string>; done?: boolean; at?: number };
 export type PublishState = { error?: string; at?: number };
@@ -38,6 +40,7 @@ export async function publishCircularAction(id: number, publish: boolean): Promi
   const { school, sdb } = await getSchoolDb();
   const r = await setCircularPublished(sdb, school.id, id, publish, user.id);
   refresh(id);
+  if (r.ok && publish) after(() => pingIndexNow(school.id, [`/admission/${id}`, "/admission", "/"])); // Bing and others at once (T19.8)
   return r.ok ? { at: Date.now() } : { error: r.error, at: Date.now() };
 }
 
