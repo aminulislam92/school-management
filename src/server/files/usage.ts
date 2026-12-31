@@ -15,6 +15,7 @@ export const FILE_FIELDS = [
   { model: "homework", field: "fileKey", place: "homeworkFile" },
   { model: "admissionApplication", field: "photoKey", place: "applicantPhoto" },
   { model: "admissionDocument", field: "fileKey", place: "admissionDocument" },
+  { model: "studentEntry", field: "photoKey", place: "entryPhoto" }, // T28
   { model: "schoolWebsite", field: "headPhotoUrl", place: "siteHead" },
   { model: "schoolWebsite", field: "chairPhotoUrl", place: "siteChair" },
   { model: "siteSlide", field: "imageUrl", place: "siteSlide" },

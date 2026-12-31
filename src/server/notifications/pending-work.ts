@@ -29,6 +29,7 @@ export async function pendingWork(sdb: SchoolDb, schoolId: number, user: { id: n
   if (may("attendance.take")) one("attendanceToday", "/admin/attendance", pendingAttendance(sdb, user, today).then((p) => p.sections.length));
   // a free class's applications wait for the office to accept them (a paid one is accepted by its payment)
   if (may("admission.manage")) one("applications", "/admin/admission", sdb.admissionApplication.count({ where: { status: "SUBMITTED", seat: { fee: 0 } } }));
+  if (may("student.write")) one("studentEntries", "/admin/students/collect", sdb.studentEntry.count({ where: { status: "PENDING" } })); // T28
   if (may("report.finance")) one("onlineNoReceipt", "/admin/fees/online", sdb.feeOnlinePayment.count({ where: { status: "VERIFIED", paymentId: null } }));
 
   // a guardian (or a student allowed to): each child's dues

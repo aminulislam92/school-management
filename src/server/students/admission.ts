@@ -11,7 +11,7 @@ import type { SchoolDb } from "@/server/db/school-db";
 import { audit } from "@/server/audit";
 import { admissionWarnings, type AdmissionInput, type AdmissionWarning } from "./admission-schema";
 import { checkEnrollment, missingReligionSubject } from "./enrollment-check";
-import { photoFromApplication } from "./photo";
+import { photoFromApplication, photoFromEntry } from "./photo";
 import { studentPlaces } from "./places";
 
 export * from "./admission-schema";
@@ -79,11 +79,13 @@ export async function studentLimit(sdb: SchoolDb, now = new Date()) {
 // ── Admission ──────────────────────────────────────────────────────────
 
 class ApplicationTaken extends Error {}
+class EntryTaken extends Error {}
 
 /**
  * @param acceptWarnings the user saw the warnings (odd age, birth-registration year) and said "admit anyway".
  * @param applicationId admitted from this online application (T6.11): it must still be SELECTED and
  *   not admitted; it becomes ADMITTED with the new student, in the same transaction.
+ * @param entryId approved from what the family filled in (T28): still waiting, then APPROVED, the same way.
  */
 export async function admitStudent(
   sdb: SchoolDb,
@@ -91,7 +93,7 @@ export async function admitStudent(
   input: AdmissionInput,
   actorId: number,
   {
-    acceptWarnings = false, now = new Date(), applicationId = null as number | null,
+    acceptWarnings = false, now = new Date(), applicationId = null as number | null, entryId = null as number | null,
     parents = null as { fatherName: string | null; motherName: string | null } | null, // a list upload: names without their own phone
   } = {},
 ): Promise<AdmissionResult> {
@@ -172,9 +174,16 @@ export async function admitStudent(
           const took = await tx.admissionApplication.updateMany({ where: { id: applicationId, schoolId, status: "SELECTED", studentId: null }, data: { status: "ADMITTED", studentId: s.id } });
           if (took.count !== 1) throw new ApplicationTaken();
         }
+        if (entryId !== null) {
+          const took = await tx.studentEntry.updateMany({
+            where: { id: entryId, schoolId, status: "PENDING", studentId: null },
+            data: { status: "APPROVED", studentId: s.id, sectionId: section.id, roll: en.roll, note: null, decidedById: actorId, decidedAt: now },
+          });
+          if (took.count !== 1) throw new EntryTaken();
+        }
         await audit(tx, {
           schoolId, userId: actorId, action: "ADMIT", entity: "Student", entityId: s.id,
-          after: { studentCode, nameEn: student.nameEn, ...(applicationId !== null ? { application: applicationId } : {}), sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
+          after: { studentCode, nameEn: student.nameEn, ...(applicationId !== null ? { application: applicationId } : {}), ...(entryId !== null ? { entry: entryId } : {}), sessionId: session.id, sectionId: section.id, roll: en.roll, groupId, electives: en.electiveSubjectIds, fourth: en.optionalSubjectId, warningsAccepted: warnings },
         });
         return { studentId: s.id, studentCode };
       },
@@ -182,9 +191,11 @@ export async function admitStudent(
     );
     // the photo the parent sent with the application becomes the student's (a copy: the application keeps its own)
     if (applicationId !== null) await photoFromApplication(sdb, schoolId, applicationId, created.studentId).catch(() => {});
+    if (entryId !== null) await photoFromEntry(sdb, schoolId, entryId, created.studentId).catch(() => {});
     return { ok: true, ...created };
   } catch (e) {
     if (e instanceof ApplicationTaken) return fail("form", "applicationTaken");
+    if (e instanceof EntryTaken) return fail("form", "entryTaken");
     // Someone took the same roll / birth registration a moment ago.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       const target = String(e.meta?.target ?? "");

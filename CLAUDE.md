@@ -36,6 +36,7 @@ The developer is learning Next.js: after each change, explain briefly in Bangla 
 - Schema (source of truth): `prisma/schema.prisma`; default master data: `src/server/school-defaults.ts`
 
 ## Rules
+- Student entries (T28, `src/server/students/entries.ts`): what a family sends from a class's link is not a student. Only `approveEntries` makes one, through `admitStudent(…, { entryId })`; never write a Student from an entry elsewhere. The public page must never say anything about another child.
 - Multi-tenant: inside a school, always query through `const { school, sdb } = await getSchoolDb()` (`src/lib/tenant.ts`), never the plain `db`. `sdb` adds the school filter to every query and refuses cross-school writes (`src/server/db/school-db.ts`). Plain `db` is only for super-admin pages, seed and system jobs.
 - New Prisma model: give it `schoolId`, or add it to `CHILD_MODELS`/`GLOBAL_MODELS` in `src/server/db/tenant-scope.ts` — `npm test` fails until you do. A school's table also goes in `RESET_KEEP` or `RESET_WIPE` in `src/server/demo/reset-plan.ts` (what the demo school's reset keeps; `reset-plan.test.ts` fails until you decide).
 - `sdb` does not check ids inside nested writes (`connect`, nested `create`): when an action receives foreign ids (sectionId, subjectId ...), load them through `sdb` first. No raw SQL with school data.

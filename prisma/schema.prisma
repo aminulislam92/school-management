@@ -447,6 +447,8 @@ model School {
   routeStops     RouteStop[]
   transportAssignments TransportAssignment[]
   transportNotices     TransportNotice[]
+  entryForms StudentEntryForm[] // T28
+  studentEntries StudentEntry[] // T28
 }
 
 model SchoolSetting {
@@ -1038,6 +1040,7 @@ model User {
   staffChangesAsked     StaffChangeRequest[]   @relation("StaffChangeRequestedBy")
   staffChangesDecided   StaffChangeRequest[]   @relation("StaffChangeDecidedBy")
   notifications         Notification[]
+  decidedEntries StudentEntry[] @relation("EntryDecidedBy") // T28
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -1139,6 +1142,7 @@ model AcademicSession {
   resultConfigs      ResultConfig[]
   resultBatches      ResultBatch[]
   resultAdjustments  ResultAdjustment[]
+  entryForms StudentEntryForm[] // T28
 
   @@unique([schoolId, type, name])
   lessonPlans LessonPlan[]
@@ -1168,6 +1172,7 @@ model SchoolClass {
   admissionSeats AdmissionSeat[]
 
   electiveRules ElectiveRule[]
+  entryForms StudentEntryForm[] // T28
 
   @@unique([schoolId, order])
 }
@@ -1212,6 +1217,7 @@ model Section {
   notices         Notice[]
   marksExtensions MarksExtension[]
   marksRequests   MarksExtensionRequest[]
+  studentEntries StudentEntry[] // T28
 
   @@unique([classId, name, version, shift])
   @@index([schoolId])
@@ -1349,6 +1355,7 @@ model Student {
   guardians   StudentGuardian[]
   enrollments Enrollment[]
   application AdmissionApplication? // admitted from an online application (T6.11)
+  entry StudentEntry? // T28: made from what the family filled in
 
   @@unique([schoolId, studentCode])
   @@unique([schoolId, birthRegNo])
@@ -3911,4 +3918,74 @@ model DeviceTemplate {
   template BiometricTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@unique([deviceId, templateId])
+}
+
+// T28: a school that is starting brings in the children who already study there. The office turns
+// one class's form on, the families open it from a link or a QR code (no login) and fill in the
+// child with the section and roll they have now; the office checks and approves, and only then is
+// there a student. One form per class and session; `code` is the secret in the link.
+model StudentEntryForm {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  sessionId Int
+  classId   Int
+  code      String    @unique @db.VarChar(20)
+  isOpen    Boolean   @default(true)
+  closesOn  DateTime? @db.Date // the last Dhaka day families may send; null = until switched off
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  school  School          @relation(fields: [schoolId], references: [id])
+  session AcademicSession @relation(fields: [sessionId], references: [id])
+  class   SchoolClass     @relation(fields: [classId], references: [id])
+  entries StudentEntry[]
+
+  @@unique([sessionId, classId])
+  @@index([schoolId])
+}
+
+enum StudentEntryStatus {
+  PENDING // sent, waiting for the office
+  RETURNED // the office asked for a correction (note)
+  APPROVED // a student was made
+  REJECTED // not one of ours, or sent twice
+}
+
+model StudentEntry {
+  id          Int                @id @default(autoincrement())
+  schoolId    Int
+  formId      Int
+  entryNo     Int // counts up in the school: what the family quotes
+  token       String             @unique @db.VarChar(40) // the secret in the link to their own copy
+  status      StudentEntryStatus @default(PENDING)
+  // read out of `values` for lists and checks
+  sectionId   Int
+  roll        Int
+  nameBn      String             @db.VarChar(100)
+  nameEn      String             @db.VarChar(100)
+  fatherName  String             @db.VarChar(100)
+  phone       String             @db.VarChar(11)
+  dateOfBirth DateTime           @db.Date
+  birthRegNo  String?            @db.VarChar(17)
+  // everything as typed (src/server/students/entry-schema.ts ENTRY_KEYS): the form is filled from it
+  // again, and approval reads it by the same rules
+  values      Json
+  photoKey    String?
+  note        String?            @db.VarChar(300) // why it was returned or rejected (shown to the family)
+  studentId   Int?               @unique
+  decidedById Int?
+  decidedAt   DateTime?
+  ip          String?            @db.VarChar(45) // for the per-hour limit
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  school    School           @relation(fields: [schoolId], references: [id])
+  form      StudentEntryForm @relation(fields: [formId], references: [id])
+  section   Section          @relation(fields: [sectionId], references: [id])
+  student   Student?         @relation(fields: [studentId], references: [id])
+  decidedBy User?            @relation("EntryDecidedBy", fields: [decidedById], references: [id])
+
+  @@unique([schoolId, entryNo])
+  @@index([formId, status])
+  @@index([formId, sectionId, roll])
 }

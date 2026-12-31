@@ -18,7 +18,7 @@ export function clip(text: string | null | undefined, max = DESCRIPTION_MAX): st
 export const NO_INDEX: Metadata = { robots: { index: false, follow: false } };
 
 /** What no search engine should open on any site: panels, logins, private links, the API (but the public pictures and icons). */
-export const PRIVATE_PATHS = ["/admin", "/portal", "/portal-off", "/super", "/login", "/forgot-password", "/change-password", "/admission/a/", "/r/", "/scan/", "/verify/", "/dev/", "/api/"] as const;
+export const PRIVATE_PATHS = ["/admin", "/portal", "/portal-off", "/super", "/login", "/forgot-password", "/change-password", "/admission/a/", "/f/", "/r/", "/scan/", "/verify/", "/dev/", "/api/"] as const;
 export const PUBLIC_API = ["/api/files/", "/api/og-image", "/api/favicon"] as const;
 
 /**

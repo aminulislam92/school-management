@@ -16,6 +16,7 @@ export const KIND_ACCESS: Record<FileKind, { permission: Permission; feature?: P
   homeworkFile: { permission: "lessonPlan.approve", feature: "lessonplan" },
   applicantPhoto: { permission: "admission.manage", feature: "admission" },
   admissionDocument: { permission: "admission.manage", feature: "admission" },
+  entryPhoto: { permission: "student.write" },
   siteSlide: { permission: "settings.manage" },
   siteHead: { permission: "settings.manage" },
   siteChair: { permission: "settings.manage" },

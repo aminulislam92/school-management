@@ -15,7 +15,7 @@ describe("visibleKinds", () => {
     expect(v).toContain("studentPhoto");
   });
   it("office staff: student photos and admission files only; a teacher nothing", () => {
-    expect(visibleKinds(["OFFICE_STAFF"], new Set(["admission"]))).toEqual(["studentPhoto", "applicantPhoto", "admissionDocument"]);
+    expect(visibleKinds(["OFFICE_STAFF"], new Set(["admission"]))).toEqual(["studentPhoto", "applicantPhoto", "admissionDocument", "entryPhoto"]);
     expect(visibleKinds(["TEACHER"], null)).toEqual([]);
   });
 });

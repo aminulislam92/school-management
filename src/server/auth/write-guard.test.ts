@@ -21,6 +21,9 @@ const OPEN: Record<string, string[]> = {
   // parents on the school's website (T6.9): no login; the service refuses when the school
   // doesn't take applications (plan, view-only, suspended) or the circular isn't open
   "src/server/admission/apply-actions.ts": ["applyAction", "findApplicationAction"],
+  // T28: families fill in a child who already studies here, from the class's secret link: no login; the
+  // service refuses when the form is off, the school is suspended or view-only, or past the limits
+  "src/server/students/entry-actions.ts": ["sendEntryAction", "correctEntryAction", "findEntryAction"],
   // a visitor's "free demo" request on the product website (main domain): no login, no school's data;
   // main site only, a flood from one address refused
   "src/server/product/product-actions.ts": ["requestDemoAction"],
