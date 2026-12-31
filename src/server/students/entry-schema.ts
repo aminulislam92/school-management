@@ -31,9 +31,17 @@ export type EntryValues = Record<EntryKey, string>;
 /** The boxes that may stay empty, together at the end of the form. */
 export const OPTIONAL_KEYS: readonly EntryKey[] = ["birthRegNo", "bloodGroup", "fatherNid", "fatherOccupation", "motherNid", "motherOccupation"];
 
-/** What a class's form asks on top of the rest: the group (9-12), the parents' English names (the board's registration, 9-12). */
+/**
+ * What a class's form asks on top of the rest: the group (9-12), and the parents' English names —
+ * every class since T28.10 (the school's decision: ready for the board's registration in class 9).
+ */
 export type EntryNeeds = { group: boolean; parentsEn: boolean };
-export const entryNeeds = (c: { level: Level; hasGroups: boolean }): EntryNeeds => ({ group: c.hasGroups, parentsEn: c.hasGroups || c.level === "HIGHER_SECONDARY" });
+export const entryNeeds = (c: { level: Level; hasGroups: boolean }): EntryNeeds => ({ group: c.hasGroups, parentsEn: true });
+/**
+ * Approving: an entry sent before T28.10 from a class below 9 was never asked the English names, so
+ * approval asks them only where the board needs them (9-12); sending and correcting ask everywhere.
+ */
+export const approvalNeeds = (c: { level: Level; hasGroups: boolean }): EntryNeeds => ({ group: c.hasGroups, parentsEn: c.hasGroups || c.level === "HIGHER_SECONDARY" });
 
 const cut = (s: string) => s.slice(0, 300); // no box takes more; a row can't be stuffed
 

@@ -336,3 +336,17 @@ describe("guarding the form (T28.9)", () => {
     expect(await requestEntryCode(sdb(), S, (await formOf(six)), phone, null, NOW)).toEqual({ ok: false, error: "off" });
   });
 });
+
+describe("parents' English names in every class (T28.10)", () => {
+  it("a new send from class six needs them; one sent before without them can still be approved", async () => {
+    const f = await formOf(six);
+    expect(await submitEntry(sdb(), S, f, child({ roll: "400", fatherNameEn: "", motherNameEn: "" }), "", { userId: actor }, NOW)).toMatchObject({ errors: { fatherNameEn: "nameEn", motherNameEn: "nameEn" } });
+    const r = await submitEntry(sdb(), S, f, child({ roll: "401" }), "", { userId: actor }, NOW);
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    // as an entry sent before the change: no English names in what was typed
+    const e = await db.studentEntry.findUniqueOrThrow({ where: { id: r.id }, select: { values: true } });
+    await db.studentEntry.update({ where: { id: r.id }, data: { values: { ...(e.values as object), fatherNameEn: "", motherNameEn: "" } } });
+    const out = await approveEntries(sdb(), S, f, [{ id: r.id, sectionId: String(a), roll: "401" }], actor, NOW);
+    expect(out[0]).toMatchObject({ ok: true });
+  });
+});

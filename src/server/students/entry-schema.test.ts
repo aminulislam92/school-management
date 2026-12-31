@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doubleRolls, ENTRY_KEYS, entryErrors, entryNeeds, type EntryValues, formOpen, parseEntry, parseEntryNo, readValues } from "./entry-schema";
+import { approvalNeeds, doubleRolls, ENTRY_KEYS, entryErrors, entryNeeds, type EntryValues, formOpen, parseEntry, parseEntryNo, readValues } from "./entry-schema";
 
 const NOW = new Date("2027-01-10T06:00:00Z");
 const opts = { sessionId: 1, admissionDate: "2027-01-01", needs: { group: false, parentsEn: false }, now: NOW };
@@ -31,7 +31,14 @@ describe("parseEntry", () => {
   it("classes 9-12 give the group and the parents' English names", () => {
     const needs = entryNeeds({ level: "SECONDARY", hasGroups: true });
     expect(errorsOf(values(), { ...opts, needs })).toMatchObject({ groupId: "groupId", fatherNameEn: "nameEn", motherNameEn: "nameEn" });
-    expect(entryNeeds({ level: "PRIMARY", hasGroups: false })).toEqual({ group: false, parentsEn: false });
+    expect(entryNeeds({ level: "PRIMARY", hasGroups: false })).toEqual({ group: false, parentsEn: true });
+  });
+  it("every class asks the parents' English names; approving asks them only in 9-12 (T28.10)", () => {
+    const six = entryNeeds({ level: "SECONDARY", hasGroups: false });
+    expect(errorsOf(values(), { ...opts, needs: six })).toMatchObject({ fatherNameEn: "nameEn", motherNameEn: "nameEn" });
+    expect(approvalNeeds({ level: "SECONDARY", hasGroups: false }).parentsEn).toBe(false);
+    expect(approvalNeeds({ level: "SECONDARY", hasGroups: true }).parentsEn).toBe(true);
+    expect(approvalNeeds({ level: "HIGHER_SECONDARY", hasGroups: false }).parentsEn).toBe(true);
   });
   it("refuses an impossible age", () => {
     expect(errorsOf(values({ dateOfBirth: "2026-05-01" })).dateOfBirth).toBe("age");
