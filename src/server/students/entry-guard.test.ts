@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPhoneProof, cleanCode, hashEntryCode, makePhoneProof, oddName, PROOF_MINUTES } from "./entry-guard";
+import { checkPhoneProof, cleanCode, hashEntryCode, makePhoneProof, oddName, parsePerDevice, PROOF_MINUTES, suspectFrom } from "./entry-guard";
 
 const S = "test-secret";
 const now = new Date("2026-12-31T06:00:00Z");
@@ -34,5 +34,18 @@ describe("the mobile code", () => {
   });
   it("reads Bangla digits", () => {
     expect(cleanCode(" ১২৩ ৪৫৬ ")).toBe("123456");
+  });
+});
+
+describe("a class's limit per phone (T28.11)", () => {
+  it("reads the office's number", () => {
+    expect(parsePerDevice("40")).toBe(40);
+    expect(parsePerDevice(" ৪০ ")).toBe(40);
+    for (const bad of ["0", "201", "", "abc", "4.5", "-3"]) expect(parsePerDevice(bad), bad).toBeNull();
+  });
+  it("flags many from one phone as before at the default, past the class's own limit when raised", () => {
+    expect(suspectFrom(5)).toBe(3);
+    expect(suspectFrom(2)).toBe(3);
+    expect(suspectFrom(40)).toBe(40);
   });
 });

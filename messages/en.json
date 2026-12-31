@@ -12453,7 +12453,7 @@
       "duplicate": "This student's details have already been sent. To change them, open them with the entry number and mobile.",
       "tooMany": "Many have been sent in a short time. Try again in a while.",
       "decided": "The office has already dealt with this, so it can't be changed.",
-      "tooManyDevice": "Many entries were sent from this phone today. Give the rest on paper at the office, or try again tomorrow.",
+      "tooManyDevice": "This phone has sent as many entries today as this class allows. Send the rest tomorrow, or give paper forms at the office.",
       "tooManyPhone": "No more entries can be sent with this mobile number this session. If this is wrong, contact the office."
     },
     "find": {
@@ -12636,6 +12636,15 @@
       "onHint": "On: a code goes to the guardian's number before sending",
       "offHint": "Off",
       "confirm": "Turn on the mobile check? Each code costs the school one SMS credit ({n, number} left now). When credits run out, nobody can send."
+    },
+    "deviceLimit": {
+      "label": "From one phone a day",
+      "save": "Save",
+      "saved": "Saved",
+      "hint": "5 to start. If a class teacher fills the whole class on their own phone, set it to the class size; give each child their family's own mobile number.",
+      "raised": "The limit is raised. Set it back to {d, number} when done.",
+      "error": "Enter a number from {min, number} to {max, number}.",
+      "phoneCheckWarning": "The mobile check is on: the code goes to the guardian's phone, which a teacher in class won't have. Turn the check off for this class while the teacher fills, or call the guardian for the code."
     }
   }
 }

@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { isYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { approveEntries, type ApproveOutcome, decideEntry, formById, rejectEntries, renewFormCode, setClassForm, setPhoneCheck, submitEntry, updateEntry } from "./entries";
+import { parsePerDevice } from "./entry-guard";
+import { approveEntries, type ApproveOutcome, decideEntry, formById, rejectEntries, renewFormCode, setClassForm, setDeviceLimit, setPhoneCheck, submitEntry, updateEntry } from "./entries";
 import type { EntryState } from "./entry-actions";
 import { APPROVE_MAX, entryValues } from "./entry-schema";
 
@@ -99,4 +100,18 @@ export async function rejectEntriesAction(formId: number, _prev: RejectState, f:
   const r = await rejectEntries(sdb, school.id, formId, ids, String(f.get("rejectNote") ?? ""), user.id, new Date());
   refresh();
   return r.ok ? { rejected: r.rejected, at: Date.now() } : { error: r.error, at: Date.now() };
+}
+
+export type DeviceLimitState = { error?: "limit"; saved?: boolean; value?: string; at?: number };
+
+/** T28.11: entries one phone may send a day on this class's form. */
+export async function setDeviceLimitAction(formId: number, _prev: DeviceLimitState, f: FormData): Promise<DeviceLimitState> {
+  const user = await assertPermission("student.write");
+  const { school, sdb } = await getSchoolDb();
+  const raw = String(f.get("perDeviceDay") ?? "").slice(0, 10);
+  const n = parsePerDevice(raw);
+  if (n === null) return { error: "limit", value: raw, at: Date.now() };
+  const r = await setDeviceLimit(sdb, school.id, formId, n, user.id);
+  refresh();
+  return r.ok ? { saved: true, value: String(n), at: Date.now() } : { error: "limit", value: raw, at: Date.now() };
 }
