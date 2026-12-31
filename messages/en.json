@@ -1385,7 +1385,8 @@
     "import": "Add from a list",
     "subjectList": "Subjects",
     "genderSplit": "Boys {male, number} · Girls {female, number}",
-    "genderOther": "Other {n, number}"
+    "genderOther": "Other {n, number}",
+    "sessionFix": "Correct session"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1507,7 +1508,8 @@
       "UPDATE": "Details changed",
       "TC": "TC given",
       "TC_UNDO": "TC undone, studying again",
-      "CLASS_FIX": "Class corrected"
+      "CLASS_FIX": "Class corrected",
+      "SESSION_FIX": "Session corrected"
     },
     "photoAdded": "Photo added",
     "photoChanged": "Photo changed",
@@ -1535,7 +1537,8 @@
       "leftOn": "Left on"
     },
     "tcDetails": "Date: {date} · Reason: {reason}",
-    "classFixDetails": "{fromClass} {fromSection}, roll {fromRoll} → {toClass} {toSection}, roll {toRoll}{group}"
+    "classFixDetails": "{fromClass} {fromSection}, roll {fromRoll} → {toClass} {toSection}, roll {toRoll}{group}",
+    "sessionFixDetails": "Session {from} → {to}: {cls} {section}, roll {fromRoll} → {toRoll}"
   },
   "guardiansPage": {
     "title": "Guardians",
@@ -4568,7 +4571,8 @@
       "REPLACE": "Picture replaced",
       "SHRINK": "Picture shrunk",
       "PUBLISH_PHOTO": "Profile photo put on the website",
-      "CLASS_FIX": "Class corrected"
+      "CLASS_FIX": "Class corrected",
+      "SESSION_FIX": "Session corrected"
     }
   },
   "reportsHub": {
@@ -12182,7 +12186,9 @@
     "stays": "Attendance, discounts, transport and leave stay with the student.",
     "check": "See what changes",
     "checking": "Checking…",
-    "apply": "Correct the class"
+    "apply": "Correct the class",
+    "wrongSession": "Right class but wrong session (a 2027 student entered in 2026)?",
+    "toSessionFix": "Correct the session"
   },
   "studentPhotos": {
     "button": "Download photos (ZIP)",
@@ -12306,5 +12312,57 @@
       "tooSoon": "Already submitted today — you can do it again tomorrow."
     },
     "footnote": "\"Submitted\" means Google knows; pages usually take a few days to two weeks to appear. The state refreshes by itself every 3 days."
+  },
+  "sessionFix": {
+    "title": "Correct the session",
+    "hint": "Move students admitted to the wrong session to the right one — e.g. 2027's class 6 entered in 2026. Class, section, group and subjects stay; the enrollment itself moves, so nothing of the old session is left in the history. This isn't moving up a class at year end — that's promotion.",
+    "from": "Now in session",
+    "class": "Class",
+    "to": "Move to session",
+    "show": "Show",
+    "needSession": "There's no other session to move to. Create the new session first.",
+    "toSessions": "Go to sessions",
+    "setupErrors": {
+      "session": "Session not found.",
+      "sameSession": "Choose two different sessions.",
+      "kind": "Can't move between school and college sessions.",
+      "class": "This session has no classes."
+    },
+    "noStudents": "Nobody is studying in {class} in session {session}.",
+    "path": "{class}: from session {from} to session {to}. Tick the students to move.",
+    "pickAll": "Everyone who can move",
+    "student": "Student",
+    "section": "Section",
+    "roll": "Roll",
+    "state": "State",
+    "rollN": "{n, number}",
+    "already": "Already enrolled in {session}",
+    "blocked": "Can't move: {list}",
+    "blocks": {
+      "payments": "{n, number} payments",
+      "marks": "{n, number} marks",
+      "results": "results",
+      "board": "board registration",
+      "attendance": "attendance on {n, number} days",
+      "homework": "{n, number} homework checks",
+      "leaves": "{n, number} leave requests"
+    },
+    "ready": "Can move",
+    "readyBills": "Can move · {n, number} unpaid bills will be removed",
+    "move": "Move {n, number} selected to {session}",
+    "moving": "Moving…",
+    "confirm": "Move {n, number} students to session {session}? Their unpaid bills in the old session will be removed.",
+    "rollNote": "The roll stays if it's free in the new session, otherwise the next number.",
+    "done": "{n, number} students moved to session {session}.",
+    "billsMade": "{n, number} one-time fee bills were made again at the new session's rates. Monthly bills come with the new session's monthly bills.",
+    "billsShort": "{n, number} one-time fee bills were removed, but only {made, number} could be made in {session} — its fees may not be set. Make them from Fees → Generate bills.",
+    "errors": {
+      "none": "Tick at least one student.",
+      "changed": "Something changed meanwhile (someone paid or was enrolled). Open the page again.",
+      "session": "Session not found.",
+      "sameSession": "Choose two different sessions.",
+      "kind": "Can't move between school and college sessions.",
+      "class": "Class not found."
+    }
   }
 }

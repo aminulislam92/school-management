@@ -504,6 +504,18 @@ async function HistoryTab({ studentId }: { studentId: number }) {
                 })()}
               </p>
             )}
+            {r.action === "SESSION_FIX" && (
+              <p className="mt-1 text-muted-foreground">
+                {(() => {
+                  type P = { fromSession?: string; session?: string; classBn?: string; classEn?: string; section?: string; fromRoll?: number; roll?: number };
+                  const b = r.after as P;
+                  return t("sessionFixDetails", {
+                    from: b.fromSession ?? "—", to: b.session ?? "—", cls: (bn ? b.classBn : b.classEn) ?? "—", section: b.section ?? "",
+                    fromRoll: show("roll", b.fromRoll), toRoll: show("roll", b.roll),
+                  });
+                })()}
+              </p>
+            )}
             {r.action === "UPDATE" && (
               <ul className="mt-2 space-y-1">
                 {photo && <li>{t(photo)}</li>}

@@ -64,6 +64,10 @@ async function ClassFix({ params }: { params: Params }) {
         </p>
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{t("hint")}</p>
+      <p className="max-w-prose text-sm" id="to-session-fix">
+        {t("wrongSession")}{" "}
+        <Link href={`/admin/students/session-fix?from=${e.sessionId}&class=${e.classId}`} className="text-primary underline-offset-4 hover:underline">{t("toSessionFix")}</Link>
+      </p>
       <ClassFixForm options={options} initial={initial} blocked={blocks} action={classFixAction.bind(null, s.id)} />
     </div>
   );
