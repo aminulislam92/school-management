@@ -14,7 +14,8 @@ import { requirePermission } from "@/server/auth/dal";
 import { signedFileUrl } from "@/server/storage/signed-url";
 import { ENTRY_STATUSES, formById, listEntries } from "@/server/students/entries";
 import { entryChoices } from "@/server/students/entry-choices";
-import { approveEntriesAction } from "@/server/students/entry-office-actions";
+import { approveEntriesAction, rejectEntriesAction } from "@/server/students/entry-office-actions";
+import { DEVICE_RE } from "@/server/students/entry-guard";
 import { ApproveForm } from "../_components/approve-form";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -44,17 +45,18 @@ async function Entries({ params, searchParams }: Props) {
   const sp = await searchParams;
   const status = ENTRY_STATUSES.find((s) => s === one(sp.status)) ?? "PENDING";
   const q = one(sp.q).slice(0, 60);
+  const device = DEVICE_RE.test(one(sp.device)) ? one(sp.device) : null; // T28.9: everything one phone sent
   const choices = await entryChoices(sdb, form);
   const sectionId = choices.sections.find((s) => String(s.id) === one(sp.section))?.id ?? null;
   const [rows, counts] = await Promise.all([
-    listEntries(sdb, form, { status, sectionId, q }),
+    listEntries(sdb, form, { status, sectionId, q, device }),
     sdb.studentEntry.groupBy({ by: ["status"], where: { formId: form.id }, _count: { _all: true } }),
   ]);
   const n = (s: string) => counts.find((c) => c.status === s)?._count._all ?? 0;
   const list = rows.map((r) => ({
     id: r.id, entryNo: r.entryNo, name: bn ? r.nameBn : r.nameEn, other: bn ? r.nameEn : r.nameBn, father: r.fatherName, phone: r.phone, sectionId: r.sectionId, roll: r.roll, flags: r.flags, note: r.note,
     born: format.dateTime(r.dateOfBirth, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }), photo: r.photoKey ? signedFileUrl(r.photoKey) : null,
-    student: r.student && { id: r.studentId!, code: r.student.studentCode },
+    student: r.student && { id: r.studentId!, code: r.student.studentCode }, device: r.device,
   }));
   return (
     <>
@@ -79,7 +81,13 @@ async function Entries({ params, searchParams }: Props) {
         <Input key={q} name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="h-8 w-64" />
         <Button type="submit" variant="outline" size="sm">{t("show")}</Button>
       </form>
-      <ApproveForm key={`${status}:${sectionId}:${q}`} formId={form.id} status={status} rows={list} sections={choices.sections.map(({ id, label }) => ({ id, label }))} action={approveEntriesAction.bind(null, form.id)} />
+      {device && (
+        <p className="flex flex-wrap items-center gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950" id="device-filter">
+          {t("deviceOnly", { n: list.length })}
+          <Link href={`/admin/students/collect/${form.id}?status=${status}`} className="text-primary underline">{t("deviceAll")}</Link>
+        </p>
+      )}
+      <ApproveForm key={`${status}:${sectionId}:${q}:${device}`} reject={rejectEntriesAction.bind(null, form.id)} formId={form.id} status={status} rows={list} sections={choices.sections.map(({ id, label }) => ({ id, label }))} action={approveEntriesAction.bind(null, form.id)} />
     </>
   );
 }

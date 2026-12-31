@@ -26,6 +26,7 @@ import { checkEnrollment } from "./enrollment-check";
 import {
   APPROVE_MAX, doubleRolls, ENTRY_PER_FORM, ENTRY_PER_IP_HOUR, entryErrors, entryNeeds, type EntryValues, formOpen, NOTE_MAX, parseEntry, parseEntryNo, readValues,
 } from "./entry-schema";
+import { checkPhoneProof, ENTRY_PER_DEVICE_DAY, ENTRY_PER_PHONE, oddName, REJECT_MAX, SUSPECT_PER_DEVICE } from "./entry-guard";
 import { studentPlaces } from "./places";
 
 export const ENTRY_STATUSES = ["PENDING", "RETURNED", "APPROVED", "REJECTED"] as const satisfies readonly StudentEntryStatus[];
@@ -41,7 +42,7 @@ const CODE = /^[a-z0-9]{8,20}$/;
 export async function classForms(sdb: SchoolDb, session: { id: number; type: "SCHOOL" | "COLLEGE" }) {
   const [classes, forms, counts, enrolled] = await Promise.all([
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, _count: { select: { sections: { where: { isActive: true } } } } } }),
-    sdb.studentEntryForm.findMany({ where: { sessionId: session.id }, select: { id: true, classId: true, code: true, isOpen: true, closesOn: true } }),
+    sdb.studentEntryForm.findMany({ where: { sessionId: session.id }, select: { id: true, classId: true, code: true, isOpen: true, closesOn: true, phoneCheck: true } }),
     sdb.studentEntry.groupBy({ by: ["formId", "status"], where: { form: { sessionId: session.id } }, _count: { _all: true } }),
     sdb.enrollment.groupBy({ by: ["classId"], where: { sessionId: session.id, status: "ACTIVE" }, _count: { _all: true } }),
   ]);
@@ -50,7 +51,7 @@ export async function classForms(sdb: SchoolDb, session: { id: number; type: "SC
     const n = (status: StudentEntryStatus) => counts.find((x) => x.formId === form?.id && x.status === status)?._count._all ?? 0;
     return {
       ...c, sections: _count.sections, enrolled: enrolled.find((e) => e.classId === c.id)?._count._all ?? 0,
-      form: form && { id: form.id, code: form.code, isOpen: form.isOpen, closesOn: form.closesOn && ymdOf(form.closesOn) },
+      form: form && { id: form.id, code: form.code, isOpen: form.isOpen, closesOn: form.closesOn && ymdOf(form.closesOn), phoneCheck: form.phoneCheck },
       counts: { PENDING: n("PENDING"), RETURNED: n("RETURNED"), APPROVED: n("APPROVED"), REJECTED: n("REJECTED") },
     };
   });
@@ -92,8 +93,20 @@ export async function renewFormCode(sdb: SchoolDb, schoolId: number, formId: num
   });
 }
 
+/** T28.9: the guardian's mobile proved by an SMS code before sending (each code costs the school a credit). */
+export async function setPhoneCheck(sdb: SchoolDb, schoolId: number, formId: number, on: boolean, actorId: number): Promise<Result> {
+  return sdb.$transaction(async (tx) => {
+    const before = await tx.studentEntryForm.findUnique({ where: { id: formId }, select: { phoneCheck: true } });
+    if (!before) return { ok: false, error: "notFound" };
+    if (before.phoneCheck === on) return { ok: true };
+    await tx.studentEntryForm.update({ where: { id: formId }, data: { phoneCheck: on } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "StudentEntryForm", entityId: formId, before: { phoneCheck: before.phoneCheck }, after: { phoneCheck: on } });
+    return { ok: true };
+  });
+}
+
 const formSelect = {
-  id: true, code: true, isOpen: true, closesOn: true, classId: true, sessionId: true,
+  id: true, code: true, isOpen: true, closesOn: true, phoneCheck: true, classId: true, sessionId: true,
   class: { select: { id: true, nameBn: true, nameEn: true, level: true, order: true, hasGroups: true } },
   session: { select: { id: true, name: true, startDate: true } },
 } as const;
@@ -121,7 +134,14 @@ export async function entriesOnline(schoolId: number, now: Date): Promise<boolea
 
 // ── Sending and correcting ─────────────────────────────────────────────
 
-export type EntryResult = { ok: true; id: number; token: string; entryNo: number } | { ok: false; error: "closed" | "fields" | "duplicate" | "tooMany" | "decided" | "busy"; errors?: Record<string, string> };
+export type EntryResult =
+  | { ok: true; id: number; token: string; entryNo: number }
+  | { ok: false; error: "closed" | "fields" | "duplicate" | "tooMany" | "tooManyDevice" | "tooManyPhone" | "decided" | "busy"; errors?: Record<string, string> };
+/** How a family's send came: its internet address, its phone's mark, the proof of its mobile (T28.9). */
+export type FamilyBy = { family: true; ip: string | null; device?: string | null; proof?: string };
+
+/** The guardian's mobile in an entry (as the admission rules keep it). */
+const phoneOf = (d: AdmissionInput) => normalizeBdPhone(d.guardians[0]?.phone ?? "") ?? "";
 type Checked = { ok: true; data: AdmissionInput } | { ok: false; errors: Record<string, string> };
 
 /** The boxes, by the admission rules: class, section, group, subjects, a free roll, the address down to the union. */
@@ -167,16 +187,24 @@ const sameChild = (formId: number, d: AdmissionInput): Prisma.StudentEntryWhereI
  * One child sent in. `by` "family": from the link (the form must be open, limits per address);
  * a user id: the office typing a paper form, allowed while the form is off too.
  */
-export async function submitEntry(sdb: SchoolDb, schoolId: number, form: EntryForm, values: EntryValues, photo: string, by: { family: true; ip: string | null } | { userId: number }, now: Date): Promise<EntryResult> {
+export async function submitEntry(sdb: SchoolDb, schoolId: number, form: EntryForm, values: EntryValues, photo: string, by: FamilyBy | { userId: number }, now: Date): Promise<EntryResult> {
   const family = "family" in by;
   if (family) {
     if (!formOpen(form, now) || !(await entriesOnline(schoolId, now))) return { ok: false, error: "closed" };
     const recent = by.ip ? await sdb.studentEntry.count({ where: { ip: by.ip, createdAt: { gte: new Date(now.getTime() - 3600_000) } } }) : 0;
     if (recent >= ENTRY_PER_IP_HOUR) return { ok: false, error: "tooMany" };
+    const fromDevice = by.device ? await sdb.studentEntry.count({ where: { device: by.device, createdAt: { gte: new Date(now.getTime() - 24 * 3600_000) } } }) : 0;
+    if (fromDevice >= ENTRY_PER_DEVICE_DAY) return { ok: false, error: "tooManyDevice" };
   }
   if ((await sdb.studentEntry.count({ where: { formId: form.id } })) >= ENTRY_PER_FORM) return { ok: false, error: "tooMany" };
   const c = await checkValues(sdb, form, values, now);
   if (!c.ok) return { ok: false, error: "fields", errors: c.errors };
+  if (family) {
+    const phone = phoneOf(c.data);
+    if (form.phoneCheck && !checkPhoneProof(schoolId, phone, by.proof ?? "", now)) return { ok: false, error: "fields", errors: { phone: "phoneCode" } };
+    const onPhone = await sdb.studentEntry.count({ where: { phone, status: { not: "REJECTED" }, form: { sessionId: form.sessionId } } });
+    if (onPhone >= ENTRY_PER_PHONE) return { ok: false, error: "tooManyPhone" };
+  }
   if (await sdb.studentEntry.findFirst({ where: sameChild(form.id, c.data), select: { id: true } })) return { ok: false, error: "duplicate" };
   const photoKey = await storePhoto(schoolId, photo);
   if (photoKey === null) return { ok: false, error: "fields", errors: { photo: "photo" } };
@@ -184,7 +212,7 @@ export async function submitEntry(sdb: SchoolDb, schoolId: number, form: EntryFo
     return await sdb.$transaction(async (tx) => {
       const entryNo = await nextNumber(tx, schoolId, "entry");
       const token = randomBytes(18).toString("base64url");
-      const made = await tx.studentEntry.create({ data: { schoolId, formId: form.id, entryNo, token, ...columns(c.data, values), photoKey, ip: family ? by.ip : null }, select: { id: true } });
+      const made = await tx.studentEntry.create({ data: { schoolId, formId: form.id, entryNo, token, ...columns(c.data, values), photoKey, ip: family ? by.ip : null, device: family ? (by.device ?? null) : null }, select: { id: true } });
       if (!family) await audit(tx, { schoolId, userId: by.userId, action: "CREATE", entity: "StudentEntry", entityId: made.id, after: { entryNo, nameEn: c.data.student.nameEn } });
       return { ok: true as const, id: made.id, token, entryNo };
     });
@@ -195,13 +223,15 @@ export async function submitEntry(sdb: SchoolDb, schoolId: number, form: EntryFo
 }
 
 /** A correction, by the family (their link) or the office. A returned entry goes back to waiting. */
-export async function updateEntry(sdb: SchoolDb, schoolId: number, where: { token: string } | { id: number }, values: EntryValues, photo: string, by: { family: true } | { userId: number }, now: Date): Promise<EntryResult> {
+export async function updateEntry(sdb: SchoolDb, schoolId: number, where: { token: string } | { id: number }, values: EntryValues, photo: string, by: { family: true; proof?: string } | { userId: number }, now: Date): Promise<EntryResult> {
   const e = await sdb.studentEntry.findUnique({ where, select: { id: true, token: true, entryNo: true, status: true, photoKey: true, nameBn: true, nameEn: true, sectionId: true, roll: true, phone: true, form: { select: formSelect } } });
   const family = "family" in by;
   if (!e || (e.status !== "PENDING" && e.status !== "RETURNED")) return { ok: false, error: "decided" };
   if (family && (!canCorrect(e, now) || !(await entriesOnline(schoolId, now)))) return { ok: false, error: "closed" };
   const c = await checkValues(sdb, e.form, values, now);
   if (!c.ok) return { ok: false, error: "fields", errors: c.errors };
+  // a new mobile on a form that proves it: proved again (T28.9)
+  if (family && e.form.phoneCheck && phoneOf(c.data) !== e.phone && !checkPhoneProof(schoolId, phoneOf(c.data), by.proof ?? "", now)) return { ok: false, error: "fields", errors: { phone: "phoneCode" } };
   if (await sdb.studentEntry.findFirst({ where: { ...sameChild(e.form.id, c.data), id: { not: e.id } }, select: { id: true } })) return { ok: false, error: "duplicate" };
   const photoKey = await storePhoto(schoolId, photo);
   if (photoKey === null) return { ok: false, error: "fields", errors: { photo: "photo" } };
@@ -248,28 +278,32 @@ export async function findEntry(sdb: SchoolDb, no: string, phone: string): Promi
 
 // ── The office: checking and approving ─────────────────────────────────
 
-export type EntryFlag = "rollTwice" | "rollTaken" | "birthRegTaken" | AdmissionWarning;
+export type EntryFlag = "rollTwice" | "rollTaken" | "birthRegTaken" | "manyFromDevice" | "oddName" | AdmissionWarning;
 
 /** One status of a form's entries by section and roll, each with what the office should look at. */
-export async function listEntries(sdb: SchoolDb, form: EntryForm, q: { status: StudentEntryStatus; sectionId: number | null; q: string }) {
+export async function listEntries(sdb: SchoolDb, form: EntryForm, q: { status: StudentEntryStatus; sectionId: number | null; q: string; device?: string | null }) {
   const text = q.q.trim();
   const no = parseEntryNo(text);
   const rows = await sdb.studentEntry.findMany({
     where: {
-      formId: form.id, status: q.status, ...(q.sectionId ? { sectionId: q.sectionId } : {}),
+      formId: form.id, status: q.status, ...(q.sectionId ? { sectionId: q.sectionId } : {}), ...(q.device ? { device: q.device } : {}),
       ...(text ? { OR: [{ nameBn: { contains: text } }, { nameEn: { contains: text } }, { phone: { contains: normalizeBdPhone(text) ?? text } }, ...(no !== null ? [{ entryNo: no }, { roll: no }] : [])] } : {}),
     },
     orderBy: [{ sectionId: "asc" }, { roll: "asc" }, { id: "asc" }],
     take: ENTRY_PER_FORM,
-    select: { id: true, entryNo: true, sectionId: true, roll: true, nameBn: true, nameEn: true, fatherName: true, phone: true, dateOfBirth: true, birthRegNo: true, photoKey: true, note: true, studentId: true, student: { select: { studentCode: true } } },
+    select: { id: true, entryNo: true, sectionId: true, roll: true, nameBn: true, nameEn: true, fatherName: true, phone: true, dateOfBirth: true, birthRegNo: true, photoKey: true, note: true, studentId: true, device: true, student: { select: { studentCode: true } } },
   });
   if (q.status !== "PENDING") return rows.map((r) => ({ ...r, flags: [] as EntryFlag[] }));
   const numbers = rows.flatMap((r) => (r.birthRegNo ? [r.birthRegNo] : []));
-  const [waiting, taken, known] = await Promise.all([
+  const devices = [...new Set(rows.flatMap((r) => (r.device ? [r.device] : [])))];
+  const [waiting, taken, known, perDevice] = await Promise.all([
     sdb.studentEntry.findMany({ where: { formId: form.id, status: "PENDING" }, select: { sectionId: true, roll: true } }),
     sdb.enrollment.findMany({ where: { sessionId: form.sessionId, classId: form.classId }, select: { sectionId: true, roll: true } }),
     numbers.length ? sdb.student.findMany({ where: { birthRegNo: { in: numbers } }, select: { birthRegNo: true } }) : [],
+    // every form of the school: one phone sending for many classes is just as odd
+    devices.length ? sdb.studentEntry.groupBy({ by: ["device"], where: { device: { in: devices }, status: { not: "REJECTED" } }, _count: { _all: true } }) : [],
   ]);
+  const many = new Set(perDevice.filter((d) => d._count._all > SUSPECT_PER_DEVICE).map((d) => d.device));
   const twice = doubleRolls(waiting);
   const used = new Set(taken.map((t) => `${t.sectionId}:${t.roll}`));
   const inSchool = new Set(known.map((k) => k.birthRegNo));
@@ -278,6 +312,8 @@ export async function listEntries(sdb: SchoolDb, form: EntryForm, q: { status: S
     const flags: EntryFlag[] = [
       ...(used.has(at) ? (["rollTaken"] as const) : twice.has(at) ? (["rollTwice"] as const) : []),
       ...(r.birthRegNo && inSchool.has(r.birthRegNo) ? (["birthRegTaken"] as const) : []),
+      ...(r.device && many.has(r.device) ? (["manyFromDevice"] as const) : []),
+      ...(oddName(r.nameBn) || oddName(r.nameEn) ? (["oddName"] as const) : []),
       ...admissionWarnings({ dateOfBirth: ymdOf(r.dateOfBirth), admissionDate: ymdOf(form.session.startDate), birthRegNo: r.birthRegNo }, form.class.order),
     ];
     return { ...r, flags };
@@ -340,5 +376,23 @@ export async function decideEntry(sdb: SchoolDb, schoolId: number, formId: numbe
     if (r.count !== 1) return { ok: false, error: "entryTaken" };
     await audit(tx, { schoolId, userId: actorId, action: to === "PENDING" ? "REOPEN" : to === "RETURNED" ? "RETURN" : "REJECT", entity: "StudentEntry", entityId: id, after: { status: to, note: text || null } });
     return { ok: true };
+  });
+}
+
+/** T28.9: the ticked waiting or returned entries turned away together (rubbish from one phone), each with the reason and its own audit row. */
+export async function rejectEntries(sdb: SchoolDb, schoolId: number, formId: number, ids: readonly number[], note: string, actorId: number, now: Date): Promise<{ ok: true; rejected: number } | { ok: false; error: "note" | "nobody" | "tooManyPicked" }> {
+  const text = note.trim().replace(/\s+/g, " ").slice(0, NOTE_MAX);
+  const list = [...new Set(ids)];
+  if (!list.length) return { ok: false, error: "nobody" };
+  if (list.length > REJECT_MAX) return { ok: false, error: "tooManyPicked" };
+  if (!text) return { ok: false, error: "note" };
+  return sdb.$transaction(async (tx) => {
+    const open = await tx.studentEntry.findMany({ where: { formId, id: { in: list }, status: { in: ["PENDING", "RETURNED"] } }, select: { id: true } });
+    const ok = open.map((o) => o.id);
+    if (ok.length) {
+      await tx.studentEntry.updateMany({ where: { id: { in: ok } }, data: { status: "REJECTED", note: text, decidedById: actorId, decidedAt: now } });
+      await tx.auditLog.createMany({ data: ok.map((id) => ({ schoolId, userId: actorId, action: "REJECT", entity: "StudentEntry", entityId: String(id), after: { status: "REJECTED", note: text, together: ok.length }, createdAt: now })) });
+    }
+    return { ok: true as const, rejected: ok.length };
   });
 }

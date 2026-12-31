@@ -8,7 +8,7 @@ import { getCurrentSchool } from "@/lib/tenant";
 import { forSchool } from "@/server/db/school-db";
 import { NO_INDEX } from "@/server/school/seo-text";
 import { entriesOnline, formByCode } from "@/server/students/entries";
-import { sendEntryAction } from "@/server/students/entry-actions";
+import { checkEntryCodeAction, sendEntryAction, sendEntryCodeAction } from "@/server/students/entry-actions";
 import { entryChoices } from "@/server/students/entry-choices";
 import { formOpen } from "@/server/students/entry-schema";
 import { SiteFrame } from "../../_site/site-frame";
@@ -40,8 +40,9 @@ async function Entry({ params }: { params: Promise<{ code: string }> }) {
       <p className="mt-1 text-[#56616D]">{t("sessionN", { name: form.session.name })}</p>
       {open ? (
         <>
-          <p className="mt-3 max-w-[68ch] text-[#2E3A46]">{t("intro")}{form.closesOn && <> <b>{t("lastDay", { day: format.dateTime(form.closesOn, { dateStyle: "long", timeZone: "UTC" }) })}</b></>}</p>
-          <div className="mt-8"><EntryForm action={sendEntryAction.bind(null, form.code)} choices={await entryChoices(sdb, form)} submit={t("submit")} to="copy" /></div>
+          <p className="mt-3 max-w-[68ch] text-[#2E3A46]">{t("intro")}{form.phoneCheck && <> {t("phoneCheck.intro")}</>}{form.closesOn && <> <b>{t("lastDay", { day: format.dateTime(form.closesOn, { dateStyle: "long", timeZone: "UTC" }) })}</b></>}</p>
+          <div className="mt-8"><EntryForm action={sendEntryAction.bind(null, form.code)} choices={await entryChoices(sdb, form)} submit={t("submit")} to="copy"
+            phoneCheck={form.phoneCheck ? { send: sendEntryCodeAction.bind(null, form.code), check: checkEntryCodeAction.bind(null, form.code) } : undefined} /></div>
         </>
       ) : <p className="mt-6 bg-[var(--site-tint)] p-4 text-lg" id="entry-closed">{t("closed")}</p>}
       <section aria-labelledby="find-title" className="mt-12 border-t-2 border-[#D5DBE0] pt-6">

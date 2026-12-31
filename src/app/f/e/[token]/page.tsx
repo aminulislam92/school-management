@@ -10,7 +10,7 @@ import { forSchool } from "@/server/db/school-db";
 import { NO_INDEX } from "@/server/school/seo-text";
 import { fileDataUri } from "@/server/storage/data-uri";
 import { canCorrect, entriesOnline, entryByToken } from "@/server/students/entries";
-import { correctEntryAction } from "@/server/students/entry-actions";
+import { checkEntryCodeAction, correctEntryAction, sendEntryCodeAction } from "@/server/students/entry-actions";
 import { entryChoices } from "@/server/students/entry-choices";
 import { readValues } from "@/server/students/entry-schema";
 import { SiteFrame } from "../../../_site/site-frame";
@@ -62,7 +62,8 @@ async function Copy({ params, searchParams }: Props) {
       {editable && (
         <details open={e.status === "RETURNED"} className="mt-8 print:hidden" id="entry-edit">
           <summary className="cursor-pointer text-lg font-bold text-[var(--site-main)] underline underline-offset-4">{t("copy.edit")}</summary>
-          <div className="mt-6"><EntryForm action={correctEntryAction.bind(null, e.token)} choices={await entryChoices(sdb, e.form)} values={readValues(e.values)} photo={photo ?? undefined} submit={t("copy.save")} to="copy" /></div>
+          <div className="mt-6"><EntryForm action={correctEntryAction.bind(null, e.token)} choices={await entryChoices(sdb, e.form)} values={readValues(e.values)} photo={photo ?? undefined} submit={t("copy.save")} to="copy"
+            phoneCheck={e.form.phoneCheck ? { send: sendEntryCodeAction.bind(null, e.form.code), check: checkEntryCodeAction.bind(null, e.form.code), savedPhone: e.phone } : undefined} /></div>
         </details>
       )}
     </SiteFrame>

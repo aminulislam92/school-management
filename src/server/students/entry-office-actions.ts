@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { isYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { assertPermission } from "@/server/auth/dal";
-import { approveEntries, type ApproveOutcome, decideEntry, formById, renewFormCode, setClassForm, submitEntry, updateEntry } from "./entries";
+import { approveEntries, type ApproveOutcome, decideEntry, formById, rejectEntries, renewFormCode, setClassForm, setPhoneCheck, submitEntry, updateEntry } from "./entries";
 import type { EntryState } from "./entry-actions";
 import { APPROVE_MAX, entryValues } from "./entry-schema";
 
@@ -79,4 +79,24 @@ export async function officeCorrectAction(id: number, _prev: EntryState, f: Form
   if (!r.ok) return { error: r.error, errors: r.errors, ...t, at: Date.now() };
   refresh();
   return { entryNo: r.entryNo, token: r.token, at: Date.now() };
+}
+
+/** T28.9: the guardian's mobile proved by an SMS code on this class's form, or not. */
+export async function setPhoneCheckAction(formId: number, on: boolean): Promise<void> {
+  const user = await assertPermission("student.write");
+  const { school, sdb } = await getSchoolDb();
+  await setPhoneCheck(sdb, school.id, formId, on, user.id);
+  refresh();
+}
+
+export type RejectState = { rejected?: number; error?: string; at?: number };
+
+/** T28.9: the ticked rows `e` turned away together, with one reason. */
+export async function rejectEntriesAction(formId: number, _prev: RejectState, f: FormData): Promise<RejectState> {
+  const user = await assertPermission("student.write");
+  const { school, sdb } = await getSchoolDb();
+  const ids = [...new Set(f.getAll("e").map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+  const r = await rejectEntries(sdb, school.id, formId, ids, String(f.get("rejectNote") ?? ""), user.id, new Date());
+  refresh();
+  return r.ok ? { rejected: r.rejected, at: Date.now() } : { error: r.error, at: Date.now() };
 }

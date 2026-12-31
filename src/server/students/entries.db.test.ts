@@ -8,7 +8,9 @@ import { getFileStore } from "@/server/storage";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { createSchool } from "@/server/super/schools";
-import { approveEntries, canCorrect, classForms, decideEntry, entryByToken, entryById, findEntry, formByCode, formById, listEntries, renewFormCode, setClassForm, submitEntry, updateEntry } from "./entries";
+import { approveEntries, canCorrect, classForms, decideEntry, entryByToken, entryById, findEntry, formByCode, formById, listEntries, rejectEntries, renewFormCode, setClassForm, setPhoneCheck, submitEntry, updateEntry } from "./entries";
+import { ENTRY_PER_DEVICE_DAY, ENTRY_PER_PHONE } from "./entry-guard";
+import { requestEntryCode, verifyEntryCode } from "./entry-phone";
 import { ENTRY_KEYS, type EntryValues } from "./entry-schema";
 
 const run = Date.now().toString(36);
@@ -67,8 +69,11 @@ afterAll(async () => {
     const keys = (await db.storedFile.findMany({ where, select: { key: true } })).map((f) => f.key);
     for (const k of keys) await getFileStore().delete(k).catch(() => {});
     await db.storedFile.deleteMany({ where });
+    await db.entryPhoneCode.deleteMany({ where });
     await db.studentEntry.deleteMany({ where });
     await db.studentEntryForm.deleteMany({ where });
+    await db.smsMessage.deleteMany({ where });
+    await db.smsCreditTransaction.deleteMany({ where });
     await db.enrollmentSubject.deleteMany({ where });
     await db.enrollment.deleteMany({ where });
     await db.studentGuardian.deleteMany({ where: { student: where } });
@@ -242,5 +247,92 @@ describe("the office approves", () => {
     expect(row.counts.APPROVED).toBe(3);
     expect(row.enrolled).toBe(3);
     expect(row.counts.PENDING).toBeGreaterThan(3);
+  });
+});
+
+// ── T28.9: keeping rubbish out ─────────────────────────────────────────
+
+describe("guarding the form (T28.9)", () => {
+  const send = async (o: Partial<EntryValues>, by: Parameters<typeof submitEntry>[5]) => submitEntry(sdb(), S, await formOf(six), child(o), "", by, NOW);
+  const fromPhone = (device: string, proof?: string) => ({ family: true, ip: null, device, proof }) as const;
+
+  it("one phone sends at most a few a day; the office's paper forms have no such limit", async () => {
+    const device = `dev-a-${run}-0000000`;
+    for (let i = 0; i < ENTRY_PER_DEVICE_DAY; i++) expect((await send({ roll: String(300 + i) }, fromPhone(device))).ok).toBe(true);
+    expect(await send({ roll: "320" }, fromPhone(device))).toEqual({ ok: false, error: "tooManyDevice" });
+    expect((await send({ roll: "321" }, { userId: actor })).ok).toBe(true);
+    expect((await send({ roll: "322" }, fromPhone(`dev-b-${run}-0000000`))).ok).toBe(true);
+  });
+
+  it("many from one phone and odd names are flagged; the office sees just that phone's and rejects them together", async () => {
+    const f = await formOf(six);
+    const device = `dev-a-${run}-0000000`;
+    const odd = await send({ roll: "330", nameEn: "asdf asdf" }, fromPhone(`dev-c-${run}-0000000`));
+    const mine = await listEntries(sdb(), f, { status: "PENDING", sectionId: null, q: "", device });
+    expect(mine).toHaveLength(ENTRY_PER_DEVICE_DAY);
+    expect(mine.every((r) => r.flags.includes("manyFromDevice"))).toBe(true);
+    const all = await listEntries(sdb(), f, { status: "PENDING", sectionId: null, q: "" });
+    expect(all.find((r) => odd.ok && r.id === odd.id)?.flags).toContain("oddName");
+    expect(all.find((r) => r.roll === 322)?.flags).not.toContain("manyFromDevice");
+
+    expect(await rejectEntries(sdb(), S, f.id, mine.map((r) => r.id), " ", actor, NOW)).toEqual({ ok: false, error: "note" });
+    expect(await rejectEntries(sdb(), S, f.id, [], "x", actor, NOW)).toEqual({ ok: false, error: "nobody" });
+    expect(await rejectEntries(sdb(), S, f.id, mine.map((r) => r.id), "ভুয়া", actor, NOW)).toEqual({ ok: true, rejected: ENTRY_PER_DEVICE_DAY });
+    expect(await listEntries(sdb(), f, { status: "PENDING", sectionId: null, q: "", device })).toHaveLength(0);
+    expect(await db.auditLog.count({ where: { schoolId: S, action: "REJECT", entityId: { in: mine.map((r) => String(r.id)) } } })).toBe(ENTRY_PER_DEVICE_DAY);
+    expect((await entryById(sdb(), f.id, mine[0].id))?.note).toBe("ভুয়া");
+    // already decided: not counted again
+    expect(await rejectEntries(sdb(), S, f.id, mine.map((r) => r.id), "ভুয়া", actor, NOW)).toEqual({ ok: true, rejected: 0 });
+  });
+
+  it("one mobile has a few children at most; a rejected one doesn't count", async () => {
+    const phone = "01922222222";
+    const sentIds: number[] = [];
+    for (let i = 0; i < ENTRY_PER_PHONE; i++) {
+      const r = await send({ roll: String(340 + i), phone }, fromPhone(`dev-p${i}-${run}-000000`));
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      sentIds.push(r.id);
+    }
+    expect(await send({ roll: "350", phone }, fromPhone(`dev-p9-${run}-000000`))).toEqual({ ok: false, error: "tooManyPhone" });
+    await rejectEntries(sdb(), S, (await formOf(six)).id, [sentIds[0]], "দুবার", actor, NOW);
+    expect((await send({ roll: "350", phone }, fromPhone(`dev-p9-${run}-000000`))).ok).toBe(true);
+  });
+
+  it("with the mobile check on: a code by SMS, a proof, then the send", async () => {
+    process.env.AUTH_SECRET ||= "test-secret-for-entries";
+    const f0 = await formOf(six);
+    await setPhoneCheck(sdb(), S, f0.id, true, actor);
+    const f = await formOf(six);
+    expect(f.phoneCheck).toBe(true);
+    const phone = "01633333333";
+    expect(await send({ roll: "360", phone }, fromPhone(`dev-q-${run}-0000000`))).toMatchObject({ ok: false, errors: { phone: "phoneCode" } });
+
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { smsCreditBalance: 0 } });
+    expect(await requestEntryCode(sdb(), S, f, phone, "1.1.1.1", new Date(NOW.getTime() - 120_000))).toEqual({ ok: false, error: "credits" });
+    await db.schoolSetting.update({ where: { schoolId: S }, data: { smsCreditBalance: 10 } });
+    const later = NOW;
+    const asked = await requestEntryCode(sdb(), S, f, phone, "1.1.1.1", later);
+    expect(asked).toMatchObject({ ok: true, phone });
+    expect(await requestEntryCode(sdb(), S, f, phone, "1.1.1.1", new Date(later.getTime() + 5_000))).toMatchObject({ ok: false, error: "wait" });
+    const sms = await db.smsMessage.findFirstOrThrow({ where: { schoolId: S, to: phone }, orderBy: { id: "desc" } });
+    const code = (sms.body.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).match(/\d{6}/) ?? [""])[0];
+    expect(code).toMatch(/^\d{6}$/);
+    expect(await verifyEntryCode(sdb(), S, f, phone, "000000" === code ? "111111" : "000000", later)).toEqual({ ok: false, error: "invalid" });
+    const ok = await verifyEntryCode(sdb(), S, f, phone, code, later);
+    if (!ok.ok) throw new Error("code");
+    expect(await verifyEntryCode(sdb(), S, f, phone, code, later)).toEqual({ ok: false, error: "invalid" }); // used once
+    const r = await send({ roll: "360", phone }, fromPhone(`dev-q-${run}-0000000`, ok.proof));
+    expect(r.ok).toBe(true);
+    // the proof is for that number only; a sister can come with the same proof
+    expect(await send({ roll: "361", phone: "01644444444" }, fromPhone(`dev-q-${run}-0000000`, ok.proof))).toMatchObject({ errors: { phone: "phoneCode" } });
+    expect((await send({ roll: "362", phone, nameBn: "রিমা", nameEn: "Rima", gender: "FEMALE" }, fromPhone(`dev-q-${run}-0000000`, ok.proof))).ok).toBe(true);
+    // correcting with another number needs a proof too; the same number doesn't
+    if (!r.ok) throw new Error();
+    const e = (await entryById(sdb(), f.id, r.id))!;
+    const values = { ...child({ roll: "360", phone }), nameBn: "রাহিম উদ্দিন" };
+    expect((await updateEntry(sdb(), S, { token: e.token }, values, "", { family: true }, NOW)).ok).toBe(true);
+    expect(await updateEntry(sdb(), S, { token: e.token }, { ...values, phone: "01655555555" }, "", { family: true }, NOW)).toMatchObject({ errors: { phone: "phoneCode" } });
+    await setPhoneCheck(sdb(), S, f.id, false, actor);
+    expect(await requestEntryCode(sdb(), S, (await formOf(six)), phone, null, NOW)).toEqual({ ok: false, error: "off" });
   });
 });
