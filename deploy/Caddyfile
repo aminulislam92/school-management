@@ -70,3 +70,17 @@ diverceit.com {
 		-Server
 	}
 }
+
+# Tutor LMS (/opt/tutor-lms): আলাদা Docker প্রজেক্ট, অ্যাপ 172.18.0.1:3100, LiveKit 7880
+diverceit.net, www.diverceit.net {
+	encode zstd gzip
+	reverse_proxy 172.18.0.1:3100
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+live.diverceit.net {
+	reverse_proxy 172.18.0.1:7880
+}
