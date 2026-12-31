@@ -12444,14 +12444,17 @@
       "planLimit": "The plan's student limit ({n}) is reached. The plan has to be raised.",
       "entryTaken": "This was approved or sent back in the meantime.",
       "busy": "Someone else saved at the same moment. Try again.",
-      "form": "Some details don't match. Check them again."
+      "form": "Some details don't match. Check them again.",
+      "phoneCode": "First get a code on the mobile and verify the number."
     },
     "sendErrors": {
       "closed": "Details aren't being taken right now. Please contact the school office.",
       "fields": "Some boxes aren't right. Fix the ones in red and send again.",
       "duplicate": "This student's details have already been sent. To change them, open them with the entry number and mobile.",
       "tooMany": "Many have been sent in a short time. Try again in a while.",
-      "decided": "The office has already dealt with this, so it can't be changed."
+      "decided": "The office has already dealt with this, so it can't be changed.",
+      "tooManyDevice": "Many entries were sent from this phone today. Give the rest on paper at the office, or try again tomorrow.",
+      "tooManyPhone": "No more entries can be sent with this mobile number this session. If this is wrong, contact the office."
     },
     "find": {
       "title": "Sent it already?",
@@ -12482,6 +12485,28 @@
       "edit": "Correct the details",
       "save": "Save and send",
       "studentId": "Student ID: {code}"
+    },
+    "phoneCheck": {
+      "intro": "Before sending, a code goes to the guardian's mobile to verify the number.",
+      "label": "Guardian's mobile number",
+      "hint": "Enter the number and press \"Send code\". A 6-digit code comes by SMS.",
+      "send": "Send code",
+      "sendAgain": "Send again",
+      "codeLabel": "The code from the SMS (valid {n, number} minutes)",
+      "check": "Verify",
+      "done": "Number verified",
+      "demo": "Demo school: no SMS is sent, the code is {code}",
+      "errors": {
+        "phone": "Enter a correct mobile number (01XXXXXXXXX).",
+        "wait": "You can send again in {n, number} seconds.",
+        "tooMany": "Too many codes were asked for this number or from here. Try again in an hour.",
+        "busyDay": "The school's codes for today are used up. Try tomorrow, or give a paper form at the office.",
+        "credits": "The school has no SMS left, so no code can be sent. Tell the office.",
+        "sms": "The code couldn't be sent; try again shortly.",
+        "closed": "This form is closed now.",
+        "off": "This form doesn't need verifying; open the page again.",
+        "invalid": "The code doesn't match or has expired. Ask for a new code."
+      }
     }
   },
   "entryOffice": {
@@ -12551,7 +12576,9 @@
       "rollTaken": "This roll already has a student",
       "birthRegTaken": "A student with this birth registration is already here",
       "ageForClass": "Unusual age for the class, check the date of birth",
-      "birthRegYear": "The birth registration year and the date of birth don't match"
+      "birthRegYear": "The birth registration year and the date of birth don't match",
+      "manyFromDevice": "Many entries from the same phone",
+      "oddName": "The name looks odd; check it"
     },
     "sentLine": "Entry {no, number, ::group-off} · {when}",
     "toStudent": "Student's page: {code}",
@@ -12595,6 +12622,20 @@
       "step3": "The office checks and approves it",
       "ready": "Have ready: date of birth, parents' names, the guardian's mobile.",
       "lastDay": "Last day: {day}"
+    },
+    "deviceSee": "Everything from this phone",
+    "deviceOnly": "Showing only entries from one phone ({n, number}). If they're fake, tick them all and reject them together.",
+    "deviceAll": "Show all entries",
+    "rejectNote": "Reason for rejecting",
+    "rejectNoteDefault": "Wrong or fake details",
+    "rejectPicked": "Reject {n, number} selected",
+    "rejectConfirm": "Reject {n, number} entries? The families will see the reason on their link.",
+    "rejectedN": "{n, number} entries rejected.",
+    "phoneCheck": {
+      "label": "Mobile check (SMS code)",
+      "onHint": "On: a code goes to the guardian's number before sending",
+      "offHint": "Off",
+      "confirm": "Turn on the mobile check? Each code costs the school one SMS credit ({n, number} left now). When credits run out, nobody can send."
     }
   }
 }

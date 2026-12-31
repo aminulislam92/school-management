@@ -13,11 +13,12 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { classForms } from "@/server/students/entries";
-import { renewFormCodeAction, setClassFormAction } from "@/server/students/entry-office-actions";
+import { renewFormCodeAction, setClassFormAction, setPhoneCheckAction } from "@/server/students/entry-office-actions";
 import { siteAddress } from "@/server/students/school-address";
 import { ClassSwitch } from "./_components/class-switch";
 import { CopyLink } from "./_components/copy-link";
 import { RenewLink } from "./_components/renew-link";
+import { PhoneCheckSwitch } from "./_components/phone-check-switch";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -49,6 +50,7 @@ async function Classes({ searchParams }: { searchParams: SearchParams }) {
   const rows = await classForms(sdb, session);
   const today = toDhakaYmd(new Date());
   const site = await siteAddress();
+  const credits = (await sdb.schoolSetting.findFirst({ select: { smsCreditBalance: true } }))?.smsCreditBalance ?? 0; // T28.9: what the mobile code would spend from
   return (
     <div className="space-y-4">
       {sessions.length > 1 && (
@@ -86,6 +88,7 @@ async function Classes({ searchParams }: { searchParams: SearchParams }) {
                   {on && <RenewLink action={renewFormCodeAction.bind(null, c.form.id)} />}
                 </div>
               )}
+              {c.form && <PhoneCheckSwitch on={c.form.phoneCheck} credits={credits} action={setPhoneCheckAction.bind(null, c.form.id)} />}
             </li>
           );
         })}

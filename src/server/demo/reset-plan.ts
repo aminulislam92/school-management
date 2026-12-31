@@ -29,7 +29,7 @@ export const RESET_WIPE: readonly ModelName[] = [
   "StudentDiscount", "Invoice", "InvoiceLine", "Payment", "PaymentAllocation", "FeeOnlinePayment",
   "Exam", "ExamClass", "ExamSubject", "Mark", "ResultConfig", "ResultConfigWeight", "ResultBatch", "Result", "ResultRemark", "ResultAdjustment",
   "MarksExtension", "MarksExtensionRequest", "BoardCandidate", "BoardCandidateSubject",
-  "StudentEntryForm", "StudentEntry", // T28
+  "StudentEntryForm", "StudentEntry", "EntryPhoneCode", // T28, T28.9
   "AdmissionCircular", "AdmissionSeat", "AdmissionApplication", "AdmissionDocument", "AdmissionPayment",
   "Certificate", "Notice", "SmsMessage", "HelpRequest", "HelpReply", "Notification",
   "LessonPlan", "Homework", "HomeworkCheck",

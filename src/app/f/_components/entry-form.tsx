@@ -18,6 +18,7 @@ import { PhotoPick } from "../../admission/_components/photo-pick";
 import { PlacePick } from "../../admission/_components/place-pick";
 import { field, label } from "../../admission/_components/site-form";
 import { SubjectPick } from "../../admission/_components/subject-pick";
+import { PhoneVerify, type PhoneVerifyProps, type Proved } from "./phone-verify";
 
 export type EntryChoices = {
   classId: number; needs: EntryNeeds;
@@ -33,14 +34,19 @@ type Props = {
   submit: string;
   /** Where to go after saving: the family's own copy, or the office's page. */
   to: "copy" | "stay" | string;
+  /** T28.9: the class's form proves the guardian's mobile by an SMS code (the families' side only). */
+  phoneCheck?: { send: PhoneVerifyProps["send"]; check: PhoneVerifyProps["check"]; savedPhone?: string };
 };
+type Verify = Omit<PhoneVerifyProps, "savedPhone"> & { savedPhone?: string };
 
-export function EntryForm({ action, choices, values, photo, submit, to }: Props) {
+export function EntryForm({ action, choices, values, photo, submit, to, phoneCheck }: Props) {
   const t = useTranslations("studentEntry");
   const router = useRouter();
   const [state, formAction, pending] = useActionState(action, {});
   const top = useRef<HTMLDivElement>(null);
   const saved = !!state.token;
+  const [proved, setProved] = useState<Proved>(null);
+  const verify: Verify | undefined = phoneCheck && { ...phoneCheck, proved, onProved: setProved };
   useEffect(() => {
     if (!state.at) return;
     if (saved && to !== "stay") router.push(to === "copy" ? `/f/e/${state.token}?new=1` : to);
@@ -54,7 +60,7 @@ export function EntryForm({ action, choices, values, photo, submit, to }: Props)
         {saved && to === "stay" && <p role="status" className="border-l-4 border-[var(--site-main)] bg-[var(--site-tint)] p-3" id="entry-saved">{t("savedNext", { no: state.entryNo ?? 0 })}</p>}
         {state.error && <p role="alert" className="border-l-4 border-[#B42318] bg-[#FEF3F2] p-3 text-[#7A271A]" id="entry-error">{t(`sendErrors.${state.error}`)}</p>}
       </div>
-      <Boxes key={state.at ?? 0} choices={choices} v={saved ? undefined : (state.values ?? values)} photo={saved ? undefined : (state.photo ?? photo)} errors={state.errors ?? {}} />
+      <Boxes key={state.at ?? 0} choices={choices} v={saved ? undefined : (state.values ?? values)} photo={saved ? undefined : (state.photo ?? photo)} errors={state.errors ?? {}} verify={verify} />
       {/* Hidden from people; a bot that fills it is turned away. */}
       <div aria-hidden className="absolute left-[-10000px] top-auto size-px overflow-hidden">
         <label htmlFor={HONEYPOT}>Website</label>
@@ -67,7 +73,7 @@ export function EntryForm({ action, choices, values, photo, submit, to }: Props)
   );
 }
 
-function Boxes({ choices, v = {} as EntryValues, photo, errors }: { choices: EntryChoices; v?: EntryValues; photo?: string; errors: Record<string, string> }) {
+function Boxes({ choices, v = {} as EntryValues, photo, errors, verify }: { choices: EntryChoices; v?: EntryValues; photo?: string; errors: Record<string, string>; verify?: Verify }) {
   const t = useTranslations("studentEntry");
   const ta = useTranslations("apply");
   const tf = useTranslations("admissionForm");
@@ -160,7 +166,9 @@ function Boxes({ choices, v = {} as EntryValues, photo, errors }: { choices: Ent
         </fieldset>
         <div className={grid}>
           {guardian === "OTHER" && <>{text("guardianName")}{text("guardianLabel", { max: 40, placeholder: ta("parent.labelHint") })}</>}
-          {text("phone", { inputMode: "tel", max: 20, placeholder: "01XXXXXXXXX", autoComplete: "tel" })}
+          {verify
+            ? <PhoneVerify {...verify} initial={v.phone ?? ""} error={err("phone")} />
+            : text("phone", { inputMode: "tel", max: 20, placeholder: "01XXXXXXXXX", autoComplete: "tel" })}
         </div>
       </fieldset>
 
