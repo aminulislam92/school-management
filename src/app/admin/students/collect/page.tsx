@@ -13,11 +13,12 @@ import { toDhakaYmd } from "@/lib/dates";
 import { getSchoolDb } from "@/lib/tenant";
 import { requirePermission } from "@/server/auth/dal";
 import { classForms } from "@/server/students/entries";
-import { renewFormCodeAction, setClassFormAction, setPhoneCheckAction } from "@/server/students/entry-office-actions";
+import { renewFormCodeAction, setClassFormAction, setDeviceLimitAction, setPhoneCheckAction } from "@/server/students/entry-office-actions";
 import { siteAddress } from "@/server/students/school-address";
 import { ClassSwitch } from "./_components/class-switch";
 import { CopyLink } from "./_components/copy-link";
 import { RenewLink } from "./_components/renew-link";
+import { DeviceLimitForm } from "./_components/device-limit-form";
 import { PhoneCheckSwitch } from "./_components/phone-check-switch";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -89,6 +90,7 @@ async function Classes({ searchParams }: { searchParams: SearchParams }) {
                 </div>
               )}
               {c.form && <PhoneCheckSwitch on={c.form.phoneCheck} credits={credits} action={setPhoneCheckAction.bind(null, c.form.id)} />}
+              {c.form && <DeviceLimitForm formId={c.form.id} value={c.form.perDeviceDay} phoneCheck={c.form.phoneCheck} action={setDeviceLimitAction.bind(null, c.form.id)} />}
             </li>
           );
         })}

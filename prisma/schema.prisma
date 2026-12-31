@@ -3934,6 +3934,7 @@ model StudentEntryForm {
   isOpen    Boolean   @default(true)
   closesOn  DateTime? @db.Date // the last Dhaka day families may send; null = until switched off
   phoneCheck Boolean  @default(false) // T28.9: the guardian's mobile proved with an SMS code before sending (costs credits)
+  perDeviceDay Int    @default(5) // T28.11: entries one phone may send a day (a class teacher filling for the class: raise it)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 

@@ -26,7 +26,7 @@ import { checkEnrollment } from "./enrollment-check";
 import {
   APPROVE_MAX, approvalNeeds, doubleRolls, ENTRY_PER_FORM, ENTRY_PER_IP_HOUR, entryErrors, entryNeeds, type EntryValues, formOpen, NOTE_MAX, parseEntry, parseEntryNo, readValues,
 } from "./entry-schema";
-import { checkPhoneProof, ENTRY_PER_DEVICE_DAY, ENTRY_PER_PHONE, oddName, REJECT_MAX, SUSPECT_PER_DEVICE } from "./entry-guard";
+import { checkPhoneProof, ENTRY_PER_PHONE, oddName, PER_DEVICE_MAX, PER_DEVICE_MIN, REJECT_MAX, suspectFrom } from "./entry-guard";
 import { studentPlaces } from "./places";
 
 export const ENTRY_STATUSES = ["PENDING", "RETURNED", "APPROVED", "REJECTED"] as const satisfies readonly StudentEntryStatus[];
@@ -42,7 +42,7 @@ const CODE = /^[a-z0-9]{8,20}$/;
 export async function classForms(sdb: SchoolDb, session: { id: number; type: "SCHOOL" | "COLLEGE" }) {
   const [classes, forms, counts, enrolled] = await Promise.all([
     sdb.schoolClass.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, nameBn: true, nameEn: true, level: true, _count: { select: { sections: { where: { isActive: true } } } } } }),
-    sdb.studentEntryForm.findMany({ where: { sessionId: session.id }, select: { id: true, classId: true, code: true, isOpen: true, closesOn: true, phoneCheck: true } }),
+    sdb.studentEntryForm.findMany({ where: { sessionId: session.id }, select: { id: true, classId: true, code: true, isOpen: true, closesOn: true, phoneCheck: true, perDeviceDay: true } }),
     sdb.studentEntry.groupBy({ by: ["formId", "status"], where: { form: { sessionId: session.id } }, _count: { _all: true } }),
     sdb.enrollment.groupBy({ by: ["classId"], where: { sessionId: session.id, status: "ACTIVE" }, _count: { _all: true } }),
   ]);
@@ -51,7 +51,7 @@ export async function classForms(sdb: SchoolDb, session: { id: number; type: "SC
     const n = (status: StudentEntryStatus) => counts.find((x) => x.formId === form?.id && x.status === status)?._count._all ?? 0;
     return {
       ...c, sections: _count.sections, enrolled: enrolled.find((e) => e.classId === c.id)?._count._all ?? 0,
-      form: form && { id: form.id, code: form.code, isOpen: form.isOpen, closesOn: form.closesOn && ymdOf(form.closesOn), phoneCheck: form.phoneCheck },
+      form: form && { id: form.id, code: form.code, isOpen: form.isOpen, closesOn: form.closesOn && ymdOf(form.closesOn), phoneCheck: form.phoneCheck, perDeviceDay: form.perDeviceDay },
       counts: { PENDING: n("PENDING"), RETURNED: n("RETURNED"), APPROVED: n("APPROVED"), REJECTED: n("REJECTED") },
     };
   });
@@ -105,8 +105,21 @@ export async function setPhoneCheck(sdb: SchoolDb, schoolId: number, formId: num
   });
 }
 
+/** T28.11: how many entries one phone may send a day on this class's form (a class teacher filling for the class). */
+export async function setDeviceLimit(sdb: SchoolDb, schoolId: number, formId: number, n: number, actorId: number): Promise<Result> {
+  if (!Number.isInteger(n) || n < PER_DEVICE_MIN || n > PER_DEVICE_MAX) return { ok: false, error: "limit" };
+  return sdb.$transaction(async (tx) => {
+    const before = await tx.studentEntryForm.findUnique({ where: { id: formId }, select: { perDeviceDay: true } });
+    if (!before) return { ok: false, error: "notFound" };
+    if (before.perDeviceDay === n) return { ok: true };
+    await tx.studentEntryForm.update({ where: { id: formId }, data: { perDeviceDay: n } });
+    await audit(tx, { schoolId, userId: actorId, action: "UPDATE", entity: "StudentEntryForm", entityId: formId, before: { perDeviceDay: before.perDeviceDay }, after: { perDeviceDay: n } });
+    return { ok: true };
+  });
+}
+
 const formSelect = {
-  id: true, code: true, isOpen: true, closesOn: true, phoneCheck: true, classId: true, sessionId: true,
+  id: true, code: true, isOpen: true, closesOn: true, phoneCheck: true, perDeviceDay: true, classId: true, sessionId: true,
   class: { select: { id: true, nameBn: true, nameEn: true, level: true, order: true, hasGroups: true } },
   session: { select: { id: true, name: true, startDate: true } },
 } as const;
@@ -194,7 +207,7 @@ export async function submitEntry(sdb: SchoolDb, schoolId: number, form: EntryFo
     const recent = by.ip ? await sdb.studentEntry.count({ where: { ip: by.ip, createdAt: { gte: new Date(now.getTime() - 3600_000) } } }) : 0;
     if (recent >= ENTRY_PER_IP_HOUR) return { ok: false, error: "tooMany" };
     const fromDevice = by.device ? await sdb.studentEntry.count({ where: { device: by.device, createdAt: { gte: new Date(now.getTime() - 24 * 3600_000) } } }) : 0;
-    if (fromDevice >= ENTRY_PER_DEVICE_DAY) return { ok: false, error: "tooManyDevice" };
+    if (fromDevice >= form.perDeviceDay) return { ok: false, error: "tooManyDevice" };
   }
   if ((await sdb.studentEntry.count({ where: { formId: form.id } })) >= ENTRY_PER_FORM) return { ok: false, error: "tooMany" };
   const c = await checkValues(sdb, form, values, now);
@@ -303,7 +316,7 @@ export async function listEntries(sdb: SchoolDb, form: EntryForm, q: { status: S
     // every form of the school: one phone sending for many classes is just as odd
     devices.length ? sdb.studentEntry.groupBy({ by: ["device"], where: { device: { in: devices }, status: { not: "REJECTED" } }, _count: { _all: true } }) : [],
   ]);
-  const many = new Set(perDevice.filter((d) => d._count._all > SUSPECT_PER_DEVICE).map((d) => d.device));
+  const many = new Set(perDevice.filter((d) => d._count._all > suspectFrom(form.perDeviceDay)).map((d) => d.device));
   const twice = doubleRolls(waiting);
   const used = new Set(taken.map((t) => `${t.sectionId}:${t.roll}`));
   const inSchool = new Set(known.map((k) => k.birthRegNo));

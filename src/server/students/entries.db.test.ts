@@ -8,7 +8,7 @@ import { getFileStore } from "@/server/storage";
 import { NewSchoolInput } from "@/server/super/school-schema";
 import { PLAN_FEATURES } from "@/server/super/plan-schema";
 import { createSchool } from "@/server/super/schools";
-import { approveEntries, canCorrect, classForms, decideEntry, entryByToken, entryById, findEntry, formByCode, formById, listEntries, rejectEntries, renewFormCode, setClassForm, setPhoneCheck, submitEntry, updateEntry } from "./entries";
+import { approveEntries, canCorrect, classForms, decideEntry, entryByToken, entryById, findEntry, formByCode, formById, listEntries, rejectEntries, renewFormCode, setClassForm, setDeviceLimit, setPhoneCheck, submitEntry, updateEntry } from "./entries";
 import { ENTRY_PER_DEVICE_DAY, ENTRY_PER_PHONE } from "./entry-guard";
 import { requestEntryCode, verifyEntryCode } from "./entry-phone";
 import { ENTRY_KEYS, type EntryValues } from "./entry-schema";
@@ -348,5 +348,30 @@ describe("parents' English names in every class (T28.10)", () => {
     await db.studentEntry.update({ where: { id: r.id }, data: { values: { ...(e.values as object), fatherNameEn: "", motherNameEn: "" } } });
     const out = await approveEntries(sdb(), S, f, [{ id: r.id, sectionId: String(a), roll: "401" }], actor, NOW);
     expect(out[0]).toMatchObject({ ok: true });
+  });
+});
+
+describe("a class teacher filling the class on one phone (T28.11)", () => {
+  it("the class's own limit decides, and its flag follows it", async () => {
+    const f0 = await formOf(six);
+    expect(await setDeviceLimit(sdb(), S, f0.id, 0, actor)).toEqual({ ok: false, error: "limit" });
+    expect(await setDeviceLimit(sdb(), S, f0.id, 8, actor)).toEqual({ ok: true });
+    const f = await formOf(six);
+    expect(f.perDeviceDay).toBe(8);
+    const device = `dev-t-${run}-0000000`;
+    const by = { family: true, ip: null, device } as const;
+    for (let i = 0; i < 8; i++) {
+      const r = await submitEntry(sdb(), S, f, child({ roll: String(500 + i), phone: `0181${run.slice(-3).replace(/\D/g, "0").padStart(3, "0")}${String(1000 + i)}` }), "", by, NOW);
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+    }
+    expect(await submitEntry(sdb(), S, f, child({ roll: "520" }), "", by, NOW)).toEqual({ ok: false, error: "tooManyDevice" });
+    // 8 from one phone on a class that allows 8: not flagged
+    const rows = await listEntries(sdb(), f, { status: "PENDING", sectionId: null, q: "", device });
+    expect(rows).toHaveLength(8);
+    expect(rows.some((r) => r.flags.includes("manyFromDevice"))).toBe(false);
+    expect(await db.auditLog.count({ where: { schoolId: S, entity: "StudentEntryForm", entityId: String(f.id), action: "UPDATE" } })).toBeGreaterThan(0);
+    await setDeviceLimit(sdb(), S, f.id, 5, actor);
+    const back = await listEntries(sdb(), await formOf(six), { status: "PENDING", sectionId: null, q: "", device });
+    expect(back.every((r) => r.flags.includes("manyFromDevice"))).toBe(true);
   });
 });

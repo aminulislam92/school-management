@@ -8,12 +8,26 @@
 //               the send carries — brothers and sisters can be sent with the same proof.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** Entries the families' link takes from one phone (its cookie) in 24 hours. A teacher helping a class types paper forms in the office instead. */
+/** Entries the families' link takes from one phone (its cookie) in 24 hours, by default; each class's form sets its own (T28.11). */
 export const ENTRY_PER_DEVICE_DAY = 5;
+export const PER_DEVICE_MIN = 1;
+export const PER_DEVICE_MAX = 200;
 /** Entries one guardian's mobile may have in a session, rejected ones left out: hardly a family has more children in one school. */
 export const ENTRY_PER_PHONE = 4;
 /** From one phone more than this many: the office is told to look. */
 export const SUSPECT_PER_DEVICE = 3;
+/**
+ * When "many from one phone" shows, for a class's limit: as before (more than 3) at the default
+ * or lower; a class opened wider for a teacher only when its own limit is passed (T28.11).
+ */
+export const suspectFrom = (perDeviceDay: number) => (perDeviceDay <= ENTRY_PER_DEVICE_DAY ? SUSPECT_PER_DEVICE : perDeviceDay);
+/** The office's number, read: a whole number in range, else null. */
+export function parsePerDevice(raw: string): number | null {
+  const v = raw.trim().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+  if (!/^\d{1,3}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= PER_DEVICE_MIN && n <= PER_DEVICE_MAX ? n : null;
+}
 /** Rejected in one go. */
 export const REJECT_MAX = 200;
 
