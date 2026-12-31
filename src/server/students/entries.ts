@@ -24,7 +24,7 @@ import { admitStudent } from "./admission";
 import { admissionWarnings, type AdmissionInput, type AdmissionWarning } from "./admission-schema";
 import { checkEnrollment } from "./enrollment-check";
 import {
-  APPROVE_MAX, doubleRolls, ENTRY_PER_FORM, ENTRY_PER_IP_HOUR, entryErrors, entryNeeds, type EntryValues, formOpen, NOTE_MAX, parseEntry, parseEntryNo, readValues,
+  APPROVE_MAX, approvalNeeds, doubleRolls, ENTRY_PER_FORM, ENTRY_PER_IP_HOUR, entryErrors, entryNeeds, type EntryValues, formOpen, NOTE_MAX, parseEntry, parseEntryNo, readValues,
 } from "./entry-schema";
 import { checkPhoneProof, ENTRY_PER_DEVICE_DAY, ENTRY_PER_PHONE, oddName, REJECT_MAX, SUSPECT_PER_DEVICE } from "./entry-guard";
 import { studentPlaces } from "./places";
@@ -340,7 +340,7 @@ export async function approveEntries(sdb: SchoolDb, schoolId: number, form: Entr
       continue;
     }
     const values = { ...readValues(e.values), sectionId: pick.sectionId, roll: pick.roll };
-    const p = parseEntry(values, { sessionId: form.sessionId, admissionDate: ymdOf(form.session.startDate), needs: entryNeeds(form.class), now });
+    const p = parseEntry(values, { sessionId: form.sessionId, admissionDate: ymdOf(form.session.startDate), needs: approvalNeeds(form.class), now });
     if (!p.ok) {
       out.push({ ...who, ok: false, error: Object.values(p.errors)[0] ?? "form" });
       continue;
