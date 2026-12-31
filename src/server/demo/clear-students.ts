@@ -43,6 +43,7 @@ export async function clearStudents(db: PrismaClient, schoolId: number): Promise
       // online admission: payments, then applications (they may point to an admitted student)
       await tx.admissionPayment.deleteMany({ where: w });
       await tx.admissionApplication.deleteMany({ where: w });
+      await tx.studentEntry.deleteMany({ where: w }); // T28 (the class forms stay)
       // board candidates
       await tx.boardCandidateSubject.deleteMany({ where: w });
       await tx.boardCandidate.deleteMany({ where: w });

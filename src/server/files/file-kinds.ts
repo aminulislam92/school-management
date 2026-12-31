@@ -2,7 +2,7 @@
 // tests share it. Keys are "schools/<id>/<where>…" (see each uploader); anything else is "other".
 export const FILE_KINDS = [
   "logo", "signature", "studentPhoto", "staffPhoto", "staffDocument", "noticePdf", "homeworkFile",
-  "applicantPhoto", "admissionDocument", "siteSlide", "siteHead", "siteChair", "siteMember",
+  "applicantPhoto", "admissionDocument", "entryPhoto", "siteSlide", "siteHead", "siteChair", "siteMember",
   "galleryPhoto", "galleryThumb", "siteFacility", "sitePopup", "siteVideo", "expenseVoucher", "other",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -17,6 +17,7 @@ const RULES: [RegExp, FileKind][] = [
   [/^homework\//, "homeworkFile"],
   [/^applications\/docs\//, "admissionDocument"],
   [/^applications\//, "applicantPhoto"],
+  [/^entries\//, "entryPhoto"], // T28
   [/^site-(?:slide|banner)-/, "siteSlide"],
   [/^site-head-/, "siteHead"],
   [/^site-chair-/, "siteChair"],

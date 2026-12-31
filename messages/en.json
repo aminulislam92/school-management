@@ -1386,7 +1386,8 @@
     "subjectList": "Subjects",
     "genderSplit": "Boys {male, number} · Girls {female, number}",
     "genderOther": "Other {n, number}",
-    "sessionFix": "Correct session"
+    "sessionFix": "Correct session",
+    "collect": "Collect details"
   },
   "studentPhoto": {
     "title": "Student photo",
@@ -1509,7 +1510,10 @@
       "TC": "TC given",
       "TC_UNDO": "TC undone, studying again",
       "CLASS_FIX": "Class corrected",
-      "SESSION_FIX": "Session corrected"
+      "SESSION_FIX": "Session corrected",
+      "NEW_LINK": "New link",
+      "RETURN": "Returned",
+      "REOPEN": "Reopened"
     },
     "photoAdded": "Photo added",
     "photoChanged": "Photo changed",
@@ -4506,7 +4510,9 @@
       "StaffShift": "Staff shifts",
       "AttendanceDevice": "Attendance machine",
       "AttendanceIdentity": "Machine PIN and card",
-      "BiometricTemplate": "Biometric templates (count only)"
+      "BiometricTemplate": "Biometric templates (count only)",
+      "StudentEntry": "Details form (student)",
+      "StudentEntryForm": "Collect details (class)"
     },
     "actions": {
       "ACTIVATE": "Turned on",
@@ -4572,7 +4578,10 @@
       "SHRINK": "Picture shrunk",
       "PUBLISH_PHOTO": "Profile photo put on the website",
       "CLASS_FIX": "Class corrected",
-      "SESSION_FIX": "Session corrected"
+      "SESSION_FIX": "Session corrected",
+      "NEW_LINK": "New link",
+      "RETURN": "Returned",
+      "REOPEN": "Reopened"
     }
   },
   "reportsHub": {
@@ -8716,7 +8725,8 @@
       "attendanceToday": "Today's attendance not taken in {n, plural, one {# section} other {# sections}}",
       "applications": "{n, plural, one {# free online application waits} other {# free online applications wait}} to be accepted",
       "onlineNoReceipt": "{n, plural, one {# fee paid online has} other {# fees paid online have}} no receipt",
-      "feesDue": "{name}: ৳{amount, number} due"
+      "feesDue": "{name}: ৳{amount, number} due",
+      "studentEntries": "{n, plural, one {# student's details wait} other {# students' details wait}} for approval"
     },
     "workTitle": "Waiting for you",
     "prefs": {
@@ -9948,7 +9958,8 @@
       "other": "Other",
       "sitePopup": "Website pop-up picture",
       "expenseVoucher": "Expense voucher",
-      "siteVideo": "Video cover"
+      "siteVideo": "Video cover",
+      "entryPhoto": "Details form photo"
     },
     "places": {
       "logo": "School logo",
@@ -9969,7 +9980,8 @@
       "siteFacility": "Facility",
       "sitePopup": "Pop-up message",
       "expenseVoucher": "Expense",
-      "siteVideo": "Gallery video"
+      "siteVideo": "Gallery video",
+      "entryPhoto": "Details form"
     },
     "delete": "Delete",
     "cancel": "Cancel",
@@ -10028,7 +10040,8 @@
       "siteFacility": "The facility loses its picture.",
       "sitePopup": "The website's pop-up loses its picture (the pop-up stays).",
       "expenseVoucher": "The expense loses its voucher (the expense stays).",
-      "siteVideo": "The video shows without its cover."
+      "siteVideo": "The video shows without its cover.",
+      "entryPhoto": "The details form loses the photo."
     },
     "selected": "{n, number} selected",
     "clearSelection": "Clear selection",
@@ -12363,6 +12376,225 @@
       "sameSession": "Choose two different sessions.",
       "kind": "Can't move between school and college sessions.",
       "class": "Class not found."
+    }
+  },
+  "studentEntry": {
+    "title": "{class}: student details",
+    "sessionN": "Session {name}",
+    "intro": "Give the details of a student who studies at this school now. It takes a few minutes. The office will check what you send.",
+    "lastDay": "Last day: {day}.",
+    "closed": "This form isn't taking details right now. Please contact the school office.",
+    "submit": "Send",
+    "sending": "Sending…",
+    "savedNext": "Saved, number {no, number, ::group-off}. Enter the next student.",
+    "classPart": "Section and roll",
+    "childPart": "Student",
+    "parentsPart": "Parents and guardian",
+    "addressPart": "Present address",
+    "morePart": "More details",
+    "moreHint": "Photo, birth registration, NID, occupation. You can leave these for later.",
+    "declaration": "Before sending, check the spelling of the names, the date of birth and the roll.",
+    "fields": {
+      "sectionId": "Section",
+      "roll": "Roll now",
+      "groupId": "Group",
+      "nameBn": "Student's name (Bangla)",
+      "nameEn": "Student's name (English)",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "religion": "Religion",
+      "fatherName": "Father's name",
+      "motherName": "Mother's name",
+      "fatherNameEn": "Father's name (English)",
+      "motherNameEn": "Mother's name (English)",
+      "fatherDead": "Father has died",
+      "motherDead": "Mother has died",
+      "guardianRelation": "Who is the guardian",
+      "guardianName": "Guardian's name",
+      "guardianLabel": "Relation to the student",
+      "phone": "Guardian's mobile (the school's SMS go here)",
+      "sameAddress": "Permanent address is the same",
+      "birthRegNo": "Birth registration number",
+      "bloodGroup": "Blood group",
+      "fatherNid": "Father's NID",
+      "motherNid": "Mother's NID",
+      "fatherOccupation": "Father's occupation",
+      "motherOccupation": "Mother's occupation"
+    },
+    "errors": {
+      "section": "Choose the section.",
+      "roll": "Give the roll number (1 to 999).",
+      "rollTaken": "This section already has this roll. Check the roll.",
+      "group": "Choose the group.",
+      "groupRequired": "Choose the group.",
+      "groupNotSection": "This section is of another group.",
+      "birthRegTaken": "A student with this birth registration number is already here.",
+      "bornAfterAdmission": "Give the right date of birth.",
+      "guardianName": "Give the guardian's name.",
+      "relationLabel": "At most 40 letters.",
+      "parentName": "At most 100 letters.",
+      "occupation": "At most 80 letters.",
+      "bloodGroup": "Choose one.",
+      "subject": "Choose the subjects again.",
+      "electiveNotOffered": "This class doesn't have this subject.",
+      "session": "The session doesn't match. Tell the office.",
+      "sessionType": "The session doesn't match. Tell the office.",
+      "photo": "This picture can't be used. Choose another, or send without one.",
+      "sectionFull": "The section is full ({n}).",
+      "planLimit": "The plan's student limit ({n}) is reached. The plan has to be raised.",
+      "entryTaken": "This was approved or sent back in the meantime.",
+      "busy": "Someone else saved at the same moment. Try again.",
+      "form": "Some details don't match. Check them again."
+    },
+    "sendErrors": {
+      "closed": "Details aren't being taken right now. Please contact the school office.",
+      "fields": "Some boxes aren't right. Fix the ones in red and send again.",
+      "duplicate": "This student's details have already been sent. To change them, open them with the entry number and mobile.",
+      "tooMany": "Many have been sent in a short time. Try again in a while.",
+      "decided": "The office has already dealt with this, so it can't be changed."
+    },
+    "find": {
+      "title": "Sent it already?",
+      "hint": "Your entry number and the mobile given in the form open what you sent.",
+      "no": "Entry number",
+      "phone": "Mobile",
+      "go": "Open",
+      "notFound": "Nothing found for this number and mobile. Check them."
+    },
+    "status": {
+      "PENDING": "Waiting for the office",
+      "RETURNED": "Please correct and send again",
+      "APPROVED": "Approved",
+      "REJECTED": "Not accepted"
+    },
+    "statusHint": {
+      "PENDING": "You'll see it here once the office has checked it.",
+      "RETURNED": "Correct the details below and save.",
+      "APPROVED": "The student is on the school's list.",
+      "REJECTED": "If this looks wrong, contact the office."
+    },
+    "copy": {
+      "done": "The details have been sent.",
+      "no": "Entry number",
+      "place": "{class}, section {section}, roll {roll, number}",
+      "keep": "Write the number down or take a picture of this page.",
+      "print": "Print",
+      "edit": "Correct the details",
+      "save": "Save and send",
+      "studentId": "Student ID: {code}"
+    }
+  },
+  "entryOffice": {
+    "title": "Collect details",
+    "back": "Students",
+    "hint": "For students who already study here: the family fills in the details on a phone. Switch on the class you need, pass on the link or QR poster, then check and approve.",
+    "session": "Session",
+    "current": "current",
+    "noSession": "A session is needed first.",
+    "toSessions": "Add a session",
+    "on": "On",
+    "off": "Off",
+    "over": "Last day has passed",
+    "enrolled": "{n, number} on the list",
+    "until": "last day {day}",
+    "noSection": "This class has no section.",
+    "toSections": "Add a section",
+    "lastDay": "Last day (optional)",
+    "saveDay": "Save date",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "check": "{n, number} waiting, check",
+    "openList": "See entries",
+    "counts": "Sent {sent, number} · approved {approved, number} · returned {returned, number}",
+    "poster": "QR poster",
+    "paper": "Paper form",
+    "link": "This class's link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "renew": "New link",
+    "renewConfirm": "With a new link the old link and the printed posters stop working. Make one?",
+    "linkNote": "Anyone with the link can open the form, so give it only to your own families. The form shows no other student's details.",
+    "listTitle": "{class}: details sent",
+    "typePaper": "Type a paper form",
+    "typePaperTitle": "{class}: typing paper forms",
+    "typePaperHint": "Each one saved joins the waiting list, and the form empties for the next.",
+    "saveNext": "Save and next",
+    "saveFix": "Save the correction",
+    "status": "Status",
+    "tabs": {
+      "PENDING": "Waiting",
+      "RETURNED": "Returned",
+      "APPROVED": "Approved",
+      "REJECTED": "Turned away"
+    },
+    "empty": {
+      "PENDING": "Nobody is waiting.",
+      "RETURNED": "Nothing has been sent back.",
+      "APPROVED": "Nobody has been approved yet.",
+      "REJECTED": "Nobody has been turned away."
+    },
+    "section": "Section",
+    "roll": "Roll",
+    "allSections": "All sections",
+    "search": "Name, mobile, roll or entry number",
+    "show": "Show",
+    "tickClean": "Tick the {n, number} with no problem",
+    "approve": "Approve {n, number}",
+    "approving": "Approving…",
+    "approved": "{n, plural, one {# student is} other {# students are}} on the list now.",
+    "fatherIs": "Father {name}",
+    "entryLine": "Entry {no, number, ::group-off} · born {born}",
+    "noteIs": "Reason: {note}",
+    "place": "Section {section}, roll {roll, number}",
+    "flags": {
+      "rollTwice": "Another entry gives the same roll in this section",
+      "rollTaken": "This roll already has a student",
+      "birthRegTaken": "A student with this birth registration is already here",
+      "ageForClass": "Unusual age for the class, check the date of birth",
+      "birthRegYear": "The birth registration year and the date of birth don't match"
+    },
+    "sentLine": "Entry {no, number, ::group-off} · {when}",
+    "toStudent": "Student's page: {code}",
+    "ownLink": "The family's own link (give them this when you send it back):",
+    "noteLabel": "Reason (the family sees it)",
+    "notePlaceholder": "For example: check the spelling of the mother's name",
+    "sendBack": "Send back to correct",
+    "reject": "Turn away",
+    "reopen": "Put back in waiting",
+    "noSms": "No SMS goes out when you send it back. Call them or send the link above.",
+    "errors": {
+      "date": "Check the date.",
+      "class": "This class isn't in this session.",
+      "noSection": "Add a section to this class first.",
+      "nobody": "Tick someone first.",
+      "tooManyPicked": "At most {max, number} at once.",
+      "notFound": "Not found.",
+      "note": "Write the reason.",
+      "entryTaken": "This has changed in the meantime. Open the page again.",
+      "form": "Try again."
+    },
+    "pdf": {
+      "title": "Student details form",
+      "class": "Class",
+      "session": "Session",
+      "photo": "Photo (if any)",
+      "fillNote": "Write clearly. Boxes marked * must be filled in.",
+      "optional": "may be left empty",
+      "tick": "tick one",
+      "subjects": "Elective subjects (tick those taken, write 4 beside the 4th subject)",
+      "guardianSign": "Guardian's signature and date",
+      "officeSign": "Office signature",
+      "present": "Present address",
+      "permanent": "Permanent address (if different)",
+      "dateHint": "day / month / year",
+      "noEngine": "The PDF can't be made.",
+      "posterTitle": "Fill in your own details",
+      "posterText": "Scan this with your phone's camera, or type the address.",
+      "step1": "Open the form and give the section, roll, name and address",
+      "step2": "Send it and write down the entry number",
+      "step3": "The office checks and approves it",
+      "ready": "Have ready: date of birth, parents' names, the guardian's mobile.",
+      "lastDay": "Last day: {day}"
     }
   }
 }

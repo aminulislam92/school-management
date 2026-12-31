@@ -25,6 +25,7 @@ const usage = {
   exams: true,
   resultConfigs: true,
   resultBatches: true,
+  entryForms: true, // T28
 } as const;
 
 export async function listSessions(sdb: SchoolDb) {

@@ -24,7 +24,7 @@ export async function listSections(sdb: SchoolDb) {
   const everUsed = new Set(
     (
       await sdb.section.findMany({
-        where: { OR: [{ enrollments: { some: {} } }, { classTeachers: { some: {} } }, { subjectTeachers: { some: {} } }, { routinePeriods: { some: {} } }, { notices: { some: {} } }] },
+        where: { OR: [{ enrollments: { some: {} } }, { classTeachers: { some: {} } }, { subjectTeachers: { some: {} } }, { routinePeriods: { some: {} } }, { notices: { some: {} } }, { studentEntries: { some: {} } }] },
         select: { id: true },
       })
     ).map((s) => s.id),

@@ -65,7 +65,7 @@ export type FileUse = { place: Use["place"]; label: string; href: string | null 
 export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise<Map<Use, FileUse>> {
   const ids = (model: Use["model"]) => [...new Set(uses.filter((u) => u.model === model).map((u) => u.id))];
   const none = Promise.resolve([] as never[]);
-  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups, expenses, videos] = await Promise.all([
+  const [students, staff, docs, notices, homework, apps, appDocs, members, facilities, gallery, slides, popups, expenses, videos, entries] = await Promise.all([
     ids("student").length ? sdb.student.findMany({ where: { id: { in: ids("student") } }, select: { id: true, nameBn: true, nameEn: true, studentCode: true } }) : none,
     ids("staff").length ? sdb.staff.findMany({ where: { id: { in: ids("staff") } }, select: { id: true, nameBn: true, nameEn: true } }) : none,
     ids("staffDocument").length ? sdb.staffDocument.findMany({ where: { id: { in: ids("staffDocument") } }, select: { id: true, title: true, staffId: true, staff: { select: { nameBn: true, nameEn: true } } } }) : none,
@@ -80,9 +80,10 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
     ids("sitePopup").length ? sdb.sitePopup.findMany({ where: { id: { in: ids("sitePopup") } }, select: { id: true, title: true } }) : none,
     ids("expense").length ? sdb.expense.findMany({ where: { id: { in: ids("expense") } }, select: { id: true, category: true, amount: true, date: true } }) : none,
     ids("galleryVideo").length ? sdb.galleryVideo.findMany({ where: { id: { in: ids("galleryVideo") } }, select: { id: true, title: true } }) : none,
+    ids("studentEntry").length ? sdb.studentEntry.findMany({ where: { id: { in: ids("studentEntry") } }, select: { id: true, formId: true, entryNo: true, nameBn: true, nameEn: true } }) : none,
   ]);
   const by = <T extends { id: number }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
-  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups), expenses: by(expenses), videos: by(videos) };
+  const m = { students: by(students), staff: by(staff), docs: by(docs), notices: by(notices), homework: by(homework), apps: by(apps), appDocs: by(appDocs), members: by(members), facilities: by(facilities), gallery: by(gallery), slides: by(slides), popups: by(popups), expenses: by(expenses), videos: by(videos), entries: by(entries) };
   const name = (p: { nameBn: string | null; nameEn: string }) => (bn && p.nameBn) || p.nameEn;
   const out = new Map<Use, FileUse>();
   for (const u of uses) {
@@ -98,6 +99,7 @@ export async function describe(sdb: SchoolDb, uses: Use[], bn: boolean): Promise
       case "homework": label = m.homework.get(u.id)?.title ?? ""; href = `/admin/homework/${u.id}`; break;
       case "admissionApplication": { const a = m.apps.get(u.id); label = a ? `${name(a)} (${a.appNo})` : ""; href = a ? `/admin/admission/${a.circularId}/applications/${a.id}` : null; break; }
       case "admissionDocument": { const a = m.appDocs.get(u.id)?.application; label = a ? `${name(a)} (${a.appNo})` : ""; href = a ? `/admin/admission/${a.circularId}/applications/${a.id}` : null; break; }
+      case "studentEntry": { const e = m.entries.get(u.id); label = e ? `${name(e)} (${e.entryNo})` : ""; href = e ? `/admin/students/collect/${e.formId}/${e.id}` : null; break; }
       case "committeeMember": label = m.members.get(u.id)?.name ?? ""; href = "/admin/settings/website/committee"; break;
       case "facility": label = m.facilities.get(u.id)?.name ?? ""; href = "/admin/settings/website/facilities"; break;
       case "galleryPhoto": label = m.gallery.get(u.id)?.caption ?? ""; href = "/admin/settings/website/gallery"; break;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { CalendarRange, BookOpen, ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
+import { CalendarRange, BookOpen, ClipboardList, ChevronLeft, ChevronRight, FileSpreadsheet, GraduationCap, IdCard, KeyRound, UserPlus, UserRound } from "lucide-react";
 import { ExportLinks } from "@/components/export-links";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -80,6 +80,12 @@ async function Students({ searchParams }: { searchParams: SearchParams }) {
           <Link href="/admin/students/session-fix" className={buttonVariants({ variant: "outline" })} id="to-session-fix">
             <CalendarRange className="size-4" />
             {t("sessionFix")}
+          </Link>
+        )}
+        {canWrite && (
+          <Link href="/admin/students/collect" className={buttonVariants({ variant: "outline" })} id="to-collect">
+            <ClipboardList className="size-4" />
+            {t("collect")}
           </Link>
         )}
         {canWrite && (

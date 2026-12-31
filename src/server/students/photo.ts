@@ -63,11 +63,20 @@ export async function removePhoto(sdb: SchoolDb, schoolId: number, owner: PhotoO
 /** The photo of the application a student was admitted from, copied to the student (no log: part of the admission). */
 export async function photoFromApplication(sdb: SchoolDb, schoolId: number, applicationId: number, studentId: number): Promise<boolean> {
   const app = await sdb.admissionApplication.findUnique({ where: { id: applicationId }, select: { photoKey: true } });
-  if (!app?.photoKey) return false;
+  return app?.photoKey ? copyToStudent(sdb, schoolId, app.photoKey, studentId) : false;
+}
+
+/** The same for a student approved from what the family filled in (T28). */
+export async function photoFromEntry(sdb: SchoolDb, schoolId: number, entryId: number, studentId: number): Promise<boolean> {
+  const entry = await sdb.studentEntry.findUnique({ where: { id: entryId }, select: { photoKey: true } });
+  return entry?.photoKey ? copyToStudent(sdb, schoolId, entry.photoKey, studentId) : false;
+}
+
+async function copyToStudent(sdb: SchoolDb, schoolId: number, from: string, studentId: number): Promise<boolean> {
   const store = getFileStore();
-  const body = await store.get(app.photoKey);
+  const body = await store.get(from);
   if (!body) return false;
-  const key = `schools/${schoolId}/students/${studentId}-${randomBytes(6).toString("hex")}.${app.photoKey.slice(app.photoKey.lastIndexOf(".") + 1)}`;
+  const key = `schools/${schoolId}/students/${studentId}-${randomBytes(6).toString("hex")}.${from.slice(from.lastIndexOf(".") + 1)}`;
   await store.put(key, body);
   const done = await sdb.student.updateMany({ where: { id: studentId, photoUrl: null }, data: { photoUrl: key } });
   if (done.count === 0) await store.delete(key).catch(() => {}); // a photo was put in meanwhile: keep that one
